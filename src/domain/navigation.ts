@@ -28,11 +28,8 @@ export function destinationRoute(destination: Destination) {
     };
   if (destination.kind === 'repeats') return { pathname: '/series' as const };
   if (destination.kind === 'lists') return { pathname: '/lists' as const };
-  if (destination.kind === 'completed' || destination.kind === 'trash')
-    return {
-      pathname: '/records' as const,
-      params: { view: destination.kind === 'trash' ? 'deleted' : 'completed' },
-    };
+  if (destination.kind === 'completed') return { pathname: '/completed' as const };
+  if (destination.kind === 'trash') return { pathname: '/trash' as const };
   return { pathname: '/' as const };
 }
 export function listOriginParams(listId: string | null) {

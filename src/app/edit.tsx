@@ -8,7 +8,6 @@ import { Redirect, router, useLocalSearchParams, useNavigation } from 'expo-rout
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, TextInput, View } from 'react-native';
 import type {
-  CalendarCreationDisposition,
   Command,
   CommandResult,
   RecurrenceDraft,
@@ -16,14 +15,14 @@ import type {
   Series,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
-  changeCalendarAllDay,
+  changeIndependentEventAllDay,
   changeDraftZone,
   chooseConflict,
   editorDraft,
   editorPreviewPayload,
   hasSeparateEvent,
   moveDraftAlert,
-  moveDraftCalendarEvent,
+  moveIndependentEvent,
   moveDraftDue,
   moveDraftEvent,
   relinkTimedSnapshot,
@@ -373,38 +372,8 @@ function EditorForm({
   });
   const latestRoutine = routinePlans.data?.find((plan) => plan.id === loadedRoutine?.id);
   const routineStale = !!latestRoutine && latestRoutine.revision !== loadedRoutine?.revision;
-  const managed = useQuery({
-    queryKey: ['calendar', 'managed'],
-    queryFn: () => engine().getManagedCalendarState(),
-    enabled: nativeAvailable && creation && !routine,
-  });
-  const [calendarDisposition, setCalendarDisposition] =
-    useState<CalendarCreationDisposition>('Default');
-  const calendar = useQuery({
-    queryKey: ['calendar', 'publications'],
-    queryFn: () => engine().getCalendarPublications(),
-    enabled: nativeAvailable && !!editingId && !editingSeries,
-  });
-  // An unavailable publication read must not let a coincident published event move.
-  const calendarLinks = useQuery({
-    queryKey: ['calendar', 'links'],
-    queryFn: () => engine().getCalendarLinks(),
-    enabled: nativeAvailable && !!editingId && !editingSeries,
-  });
-  const hasCalendarContext =
-    calendar.data?.some((item) => item.occurrenceId === editingId) ||
-    calendarLinks.data?.some((item) => item.occurrenceId === editingId);
-  const preserveEvent =
-    !!editingId &&
-    !editingSeries &&
-    (!calendar.data ||
-      !!calendar.error ||
-      !calendarLinks.data ||
-      !!calendarLinks.error ||
-      !!hasCalendarContext);
   const dirty =
     saveAsNew ||
-    calendarDisposition !== 'Default' ||
     JSON.stringify(state) !== JSON.stringify(baseline) ||
     editorType !== baselineType ||
     JSON.stringify(weekly) !== JSON.stringify(baselineWeekly);
@@ -557,13 +526,13 @@ function EditorForm({
   };
   const moveAlert = (value: number) => {
     void updateTiming(
-      () => moveDraftAlert(draft, value, (input) => engine().convertTime(input), preserveEvent),
+      () => moveDraftAlert(draft, value, (input) => engine().convertTime(input)),
       'alarmAtMs',
     ).catch(() => {});
   };
-  const moveCalendarEvent = (value: number) => {
+  const moveEventStart = (value: number) => {
     void updateTiming(
-      () => moveDraftCalendarEvent(draft, value, (input) => engine().convertTime(input)),
+      () => moveIndependentEvent(draft, value, (input) => engine().convertTime(input)),
       'eventStartMs',
     ).catch(() => {});
   };
@@ -581,8 +550,11 @@ function EditorForm({
     );
   const changeAllDay = (allDay: boolean) => {
     void updateTiming(async () => {
-      const changed = await changeCalendarAllDay(draft, allDay, timedSnapshot.current, (input) =>
-        engine().convertTime(input),
+      const changed = await changeIndependentEventAllDay(
+        draft,
+        allDay,
+        timedSnapshot.current,
+        (input) => engine().convertTime(input),
       );
       timedSnapshot.current = changed.snapshot;
       return changed;
@@ -771,13 +743,11 @@ function EditorForm({
                       ...payload,
                       recurrence: cleanRepeat(recurrence),
                       kind: 'CreateSeries',
-                      calendarDisposition,
                       operationId: engine().createOperationId(),
                     }
                   : {
                       ...payload,
                       kind: 'Create',
-                      calendarDisposition,
                       operationId: engine().createOperationId(),
                     }
           ) as Command;
@@ -857,8 +827,7 @@ function EditorForm({
   const resolvedDraft = { ...draft, ...preview.data };
   const noAlert = draft.mode === 'None';
   const timingLabel = noAlert ? t('m_75ba69e3a8b7') : modeLabel(draft.mode) + t('m_4a8f540240f1');
-  const calendarSummary =
-    hasSeparateEvent(resolvedDraft) || preserveEvent ? eventRange(resolvedDraft) : undefined;
+  const eventSummary = hasSeparateEvent(resolvedDraft) ? eventRange(resolvedDraft) : undefined;
   const reviewed = review?.conflicts.reduce(
     (value, conflict) => chooseConflict(value, conflict, review.choices[conflict.key] ?? 'yours'),
     review.merged,
@@ -1149,7 +1118,6 @@ function EditorForm({
                   startMs={draft.eventStartMs}
                   zoneId={zone}
                   previewDraft={draft}
-                  hasPublication={hasCalendarContext}
                 />
                 {invalid(['recurrence']) && (
                   <RowSupport>
@@ -1257,70 +1225,16 @@ function EditorForm({
             error={invalid(['notes'])}
           />
         </Disclosure>
-        {!routine && creation && !!managed.data?.calendarId && managed.data.mode !== 'Disabled' && (
-          <ConnectedGroup
-            title={t('m_b074310e911f')}
-            footer={
-              <Copy muted>
-                {managed.data.mode === 'Paused' ? t('m_6191bfd04e38') : t('m_7c56eff50082')}
-              </Copy>
-            }
-          >
-            <Toggle
-              key="sync"
-              label={t('m_3e44eada38e6')}
-              value={
-                calendarDisposition === 'Managed' ||
-                (calendarDisposition === 'Default' && managed.data.policy.exportNewReminders)
-              }
-              disabled={frozen}
-              onChange={(value) => setCalendarDisposition(value ? 'Managed' : 'LocalOnly')}
-            />
-            <Copy muted>
-              {calendarDisposition === 'LocalOnly'
-                ? t('m_c905013aab29')
-                : managed.data.calendarName}
-            </Copy>
-            {recurrence?.zoneMode === 'floating' && calendarDisposition !== 'LocalOnly' && (
-              <Copy muted>
-                {t('m_09f21e33c391')}
-                {zone} {t('m_0bdc93934138')}
-              </Copy>
-            )}
-            {draft.allDay &&
-              managed.data.calendarZone !== zone &&
-              calendarDisposition !== 'LocalOnly' && (
-                <Copy muted>
-                  {t('m_4171fe0e2802')}
-                  {zone}
-                  {t('m_2307d01ab2a5')}
-                  {managed.data.calendarZone}
-                  {t('m_6e558a290d11')}
-                </Copy>
-              )}
-          </ConnectedGroup>
-        )}
-        {!routine && creation && managed.error && (
-          <ActionFeedback message={t('m_7ef8b1a640de')} tone="warning" />
-        )}
         {!routine && (
           <Disclosure
             title={t('m_22609ce661b0')}
             icon="event"
-            summary={calendarSummary}
+            summary={eventSummary}
             forceOpen={
               (!noAlert && !!invalid(['eventStartMs', 'allDay', 'eventEndMs'])) ||
               !!invalid(['eventEndMs'])
             }
           >
-            <Copy muted size={13}>
-              {creation &&
-              managed.data?.calendarId &&
-              managed.data.mode !== 'Disabled' &&
-              calendarDisposition !== 'LocalOnly'
-                ? t('m_dcfcd4d17b81')
-                : t('m_5da6242c60ee')}
-            </Copy>
             <ConnectedGroup
               footer={
                 invalid(['eventStartMs', 'allDay', 'eventEndMs']) ? (
@@ -1341,7 +1255,7 @@ function EditorForm({
                     zoneId={zone}
                     allDay={!!draft.allDay}
                     onError={dateError}
-                    onChange={moveCalendarEvent}
+                    onChange={moveEventStart}
                     disabled={frozen}
                   />
                 </View>

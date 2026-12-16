@@ -280,13 +280,8 @@ export default function Backup() {
                   <RowSupport>
                     <Copy heading>{item.title}</Copy>
                     <Copy muted size={14}>
-                      {item.calendarCollision
-                        ? t('m_6bc9b1c63bb2')
-                        : item.conflict
-                          ? t('m_1a3503399c91')
-                          : t('m_9e8f821a26a5')}
+                      {item.conflict ? t('m_1a3503399c91') : t('m_9e8f821a26a5')}
                     </Copy>
-                    {item.calendarCollision && <Copy muted>{t('m_380f30e3f29a')}</Copy>}
                     <Copy muted size={14}>
                       {item.futureAlert ? t('m_f2131f6ed0be') : t('m_ac8de684100b')}
                     </Copy>

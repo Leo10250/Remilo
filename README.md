@@ -3,8 +3,6 @@
 Android-first offline reminders, recurring plans and home-screen widgets. React
 Native/Expo presents the interface; an autonomous Kotlin engine owns Room, exact
 alarms, actions and audio. Local use needs no account, Metro or network.
-Optional [Google Calendar integration](docs/calendar.md) supports reviewed publishing,
-import and synchronization while preserving independent local delivery.
 
 Read [AGENTS.md](AGENTS.md) for repository boundaries. Current behavior is in
 [product](docs/product.md), ownership/recovery in [architecture](docs/architecture.md),
@@ -43,7 +41,7 @@ npm run preview:ui
 Use an Expo development build. `android/` is owned source: edit native files
 directly and never run Prebuild. Release builds bundle JavaScript. The memory-only
 web preview defaults to port 8092; `--port NUMBER` changes it and Ctrl+C stops it.
-It is isolated from phone data and Google.
+It is isolated from phone data.
 
 Follow [visual direction](docs/visual-direction.md) and shared components/tokens.
 Use [localization guidance](localization/README.md) and `$remilo-localize` for

@@ -3,12 +3,11 @@ import { useLocalizedState, useTranslation } from '../../localization/react';
 import { RootNotice, notifyTrash } from '../../ui/navigation';
 import { useTimeFormatting } from '../../ui/time-display';
 import { useQuery } from '@tanstack/react-query';
-import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import type {
-  CalendarCommand,
   ContentCommand,
   DeliveryCommand,
   Occurrence,
@@ -58,9 +57,6 @@ import { useAppearanceHold, useFontScaleOverride, useTheme } from '../../ui/them
 import { useAppearanceConfirmation } from '../../ui/confirmation';
 import { PurgeConfirmation } from '../../ui/purge-confirmation';
 import { TrashConfirmation } from '../../ui/trash-confirmation';
-import { CalendarExceptionNotice, CalendarSummaryRow } from '../../ui/calendar-association';
-import { calendarCaptureRejected } from '../../domain/calendar-link';
-import { calendarError } from '../../domain/calendar';
 
 const activity: Record<string, string> = live(() => ({
   Purge: t('m_ddba37fd352b'),
@@ -132,28 +128,6 @@ export default function ReminderDetails() {
     settings = useSettings(),
     command = useCommand(),
     colors = useTheme();
-  const calendar = useQuery({
-    queryKey: ['calendar', 'publications'],
-    queryFn: () => engine().getCalendarPublications(),
-    enabled: nativeAvailable,
-  });
-  const publication = calendar.data?.find((value) => value.occurrenceId === id);
-  const calendarLinks = useQuery({
-    queryKey: ['calendar', 'links'],
-    queryFn: () => engine().getCalendarLinks(),
-    enabled: nativeAvailable,
-  });
-  const calendarOperations = useQuery({
-    queryKey: ['calendar', 'operations'],
-    queryFn: () => engine().getCalendarOperations(),
-    enabled: nativeAvailable,
-  });
-  const calendarLink = calendarLinks.data?.find(
-    (value) => value.occurrenceId === id || (!!item?.seriesId && value.seriesId === item.seriesId),
-  );
-  const unlinkCommand = useRef<CalendarCommand | null>(null);
-  const [unlinkBusy, setUnlinkBusy] = useState(false),
-    [unlinkUncertain, setUnlinkUncertain] = useState(false);
   const scale = useFontScaleOverride(),
     { fontScale, width } = useWindowDimensions();
   const confirm = useAppearanceConfirmation();
@@ -190,7 +164,7 @@ export default function ReminderDetails() {
   const [uncertain, setUncertain] = useState(false);
   const [recoveryKind, setRecoveryKind] = useState<string>();
   useAppearanceHold(command.isPending || uncertain || postponeAction.guarded);
-  usePreventRemove(command.isPending || uncertain || unlinkBusy || unlinkUncertain, () => {
+  usePreventRemove(command.isPending || uncertain, () => {
     confirm(t('m_62b815b59b7a'), t('m_b920b015452f'));
   });
   useEffect(() => {
@@ -333,31 +307,6 @@ export default function ReminderDetails() {
     );
   };
   const active = item && !item.deleted && !item.completed && !item.skipped;
-  const unlink = async () => {
-    if (unlinkBusy || !calendarLink) return;
-    unlinkCommand.current ??= {
-      kind: 'UnlinkCalendar',
-      occurrenceId: calendarLink.occurrenceId,
-      operationId: engine().createOperationId(),
-      expectedLinkRevision: calendarLink.revision,
-    };
-    setUnlinkBusy(true);
-    try {
-      await engine().applyCalendarCommand(unlinkCommand.current);
-      unlinkCommand.current = null;
-      setUnlinkUncertain(false);
-      await calendarLinks.refetch();
-      await calendarOperations.refetch();
-    } catch (error) {
-      if (calendarCaptureRejected(error)) {
-        unlinkCommand.current = null;
-        setUnlinkUncertain(false);
-      } else setUnlinkUncertain(true);
-      setFeedback({ message: calendarError(error), tone: 'warning' });
-    } finally {
-      setUnlinkBusy(false);
-    }
-  };
   const adjust = item && canAdjustAlert(item),
     postponeEligible = canPostponeReminder(item),
     completion = recordedCompletionTime(item?.history);
@@ -580,32 +529,7 @@ export default function ReminderDetails() {
               }}
             />
           )}
-          <CalendarExceptionNotice
-            item={item}
-            link={calendarLink}
-            jobs={
-              calendarOperations.data?.filter((operation) => operation.occurrenceId === id) || []
-            }
-            disabled={command.isPending || uncertain || unlinkBusy || unlinkUncertain}
-            onTrash={moveToTrash}
-            onManage={() =>
-              router.push({
-                pathname: '/calendar-manage',
-                params: {
-                  id: calendarLink?.occurrenceId ?? id,
-                  ...routeParams,
-                  originReminderId: id,
-                },
-              } as Href)
-            }
-          />
-          <Schedule
-            item={item}
-            details={false}
-            connected
-            occurrence
-            hasPublication={!!publication || !!calendarLink}
-          />
+          <Schedule item={item} details={false} connected occurrence />
           {item.segmentId && (
             <ConnectedGroup
               title={t('m_b6b7a0065808')}
@@ -689,29 +613,7 @@ export default function ReminderDetails() {
               />
             )}
           </ConnectedGroup>
-          <ScheduleDetails
-            item={item}
-            occurrence
-            hasPublication={!!publication || !!calendarLink}
-          />
-          <CalendarSummaryRow
-            id={id}
-            link={calendarLink}
-            publication={publication}
-            jobs={
-              calendarOperations.data?.filter((operation) => operation.occurrenceId === id) || []
-            }
-            origin={routeParams}
-            disabled={command.isPending || uncertain || unlinkBusy || unlinkUncertain}
-          />
-          {unlinkUncertain && (
-            <Button
-              label={t('m_3a8c6f6adf3a')}
-              variant="secondary"
-              disabled={unlinkBusy}
-              onPress={() => void unlink()}
-            />
-          )}
+          <ScheduleDetails item={item} occurrence />
         </>
       )}
       <Sheet
@@ -723,52 +625,6 @@ export default function ReminderDetails() {
       >
         {item && !item.deleted && (
           <SettingRow intent="action" icon="edit" label={t('m_464c4ffd019e')} onPress={edit} />
-        )}
-        {active &&
-          !item.segmentId &&
-          !calendarLink &&
-          (!publication || publication.state === 'Cancelled') && (
-            <SettingRow
-              intent="action"
-              icon="event"
-              label={t('m_3a4c8285963f')}
-              disabled={command.isPending || uncertain}
-              onPress={() => {
-                setMenu(false);
-                router.push({
-                  pathname: '/calendar-publish',
-                  params: { id, ...routeParams, originReminderId: id },
-                });
-              }}
-            />
-          )}
-        {calendarLink && calendarLink.state !== 'Detached' && (
-          <SettingRow
-            intent="action"
-            icon="close"
-            label={t('m_d9203b69027f')}
-            disabled={unlinkBusy || unlinkUncertain}
-            onPress={() => {
-              setMenu(false);
-              confirm(
-                t('m_b89208529acc'),
-                t(
-                  calendarOperations.data?.some(
-                    (operation) =>
-                      operation.occurrenceId === id &&
-                      operation.remoteAttempted &&
-                      !['Confirmed', 'Cancelled', 'Conflict', 'Failed'].includes(operation.state),
-                  )
-                    ? 'unlink_reminder_confirmation_pending'
-                    : 'unlink_reminder_confirmation',
-                ),
-                [
-                  { text: t('m_19766ed6ccb2'), style: 'cancel' },
-                  { text: t('m_b90108da0bd2'), onPress: () => void unlink() },
-                ],
-              );
-            }}
-          />
         )}
         <SettingRow
           intent="action"

@@ -22,12 +22,6 @@ internal class SeriesCoordinator(
   private val alerts
     get() = operational.records()
 
-  data class CalendarUpdate(
-    val segment: SeriesRecord,
-    val record: ReminderRecord,
-    val rule: RecurrenceRule,
-  )
-
   private fun unlocked() = context.getSystemService(UserManager::class.java).isUserUnlocked
 
   private fun zone() = ZoneId.systemDefault()
@@ -166,7 +160,7 @@ internal class SeriesCoordinator(
   private fun occurrenceId(segment: String, nominal: String) =
     UUID.nameUUIDFromBytes("remilo:$segment:$nominal".toByteArray()).toString()
 
-  fun calendarOccurrence(segmentId: String, nominal: String): ReminderRecord =
+  fun resolveOccurrence(segmentId: String, nominal: String): ReminderRecord =
     resolveRecord(
       requireNotNull(db().records().series(segmentId)),
       nominal,
@@ -432,8 +426,6 @@ internal class SeriesCoordinator(
     allocatedId: String? = null,
     checkpoint: () -> Unit = {},
     afterCommit: () -> Unit = {},
-    calendarRule: RecurrenceRule? = null,
-    calendarFutureWork: Boolean = false,
   ): Map<String, Any?> {
     val dao = db().records()
     dao.receipt(operation)?.let {
@@ -441,14 +433,8 @@ internal class SeriesCoordinator(
       recover()
       return mapOf("status" to "Applied", "segmentId" to it.occurrenceId)
     }
-    val rule =
-      rule(record, spec).let {
-        if (calendarRule == null) it else it.copy(endExclusive = calendarRule.endExclusive)
-      }
-    require(
-      Recurrence.future(rule, now(), zone(), record.mode).any() ||
-        calendarRule != null && calendarFutureWork
-    ) {
+    val rule = rule(record, spec)
+    require(Recurrence.future(rule, now(), zone(), record.mode).any()) {
       "No future occurrences. Change the rule or its ending."
     }
     val id = allocatedId ?: UUID.randomUUID().toString()
@@ -475,88 +461,6 @@ internal class SeriesCoordinator(
         },
       "segmentId" to id,
     )
-
-  fun calendarStatus(id: String): Map<String, Any?> = response(id)
-
-  /** Calendar keeps its original segment/nominal identities when editing a master. */
-  fun calendarSchedule(
-    operation: String,
-    segment: SeriesRecord,
-    record: ReminderRecord,
-    rule: RecurrenceRule,
-    checkpoint: () -> Unit,
-    afterCommit: () -> Unit,
-    additional: List<CalendarUpdate> = emptyList(),
-  ): Map<String, Any?> {
-    val updates = listOf(CalendarUpdate(segment, record, rule)) + additional
-    updates.forEach { update ->
-      require(Recurrence.future(update.rule, now(), zone(), update.record.mode).any()) {
-        "No future occurrences."
-      }
-    }
-    updates.forEach { update ->
-      if (
-        update.segment.rule != RuleCodec.encode(update.rule) ||
-          !com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            com.remilo.alarm.calendar.CalendarLinkMapper.fields(template(update.segment))
-              .get("schedule"),
-            com.remilo.alarm.calendar.CalendarLinkMapper.fields(update.record).get("schedule"),
-          )
-      )
-        fence(update.segment)
-    }
-    db().runInTransaction {
-      updates.forEach { update ->
-        db()
-          .records()
-          .series(
-            update.segment.copy(
-              template = encodeTemplate(update.record),
-              rule = RuleCodec.encode(update.rule),
-              revision = update.segment.revision + 1,
-            )
-          )
-        db()
-          .records()
-          .pendingSeries(PendingSeries("$operation:${update.segment.id}", update.segment.id))
-      }
-      db().records().receipt(CreationReceipt(operation, segment.id, "CalendarSeriesSchedule"))
-      checkpoint()
-    }
-    afterCommit()
-    recover()
-    return response(segment.id)
-  }
-
-  fun calendarMetadata(
-    operation: String,
-    segment: SeriesRecord,
-    record: ReminderRecord,
-    checkpoint: () -> Unit,
-    afterCommit: () -> Unit,
-  ): Map<String, Any?> {
-    val dao = db().records()
-    val renamed = mutableListOf<String>()
-    db().runInTransaction {
-      dao.series(segment.copy(template = encodeTemplate(record), revision = segment.revision + 1))
-      dao
-        .all()
-        .filter {
-          it.segmentId == segment.id && !it.exception && !it.completed && !it.deleted && !it.skipped
-        }
-        .forEach {
-          if (it.title != record.title) renamed.add(it.id)
-          dao.update(
-            it.copy(title = record.title, notes = record.notes, revision = it.revision + 1)
-          )
-        }
-      dao.receipt(CreationReceipt(operation, segment.id, "CalendarSeriesMetadata"))
-      checkpoint()
-    }
-    afterCommit()
-    renamed.forEach { onRename(it, record.title) }
-    return response(segment.id)
-  }
 
   private fun fence(series: SeriesRecord, from: LocalDateTime? = null, pausing: Boolean = false) {
     alerts.plan(series.id)?.let {

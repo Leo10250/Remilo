@@ -93,7 +93,6 @@ export function Schedule({
   details = true,
   connected = false,
   occurrence = false,
-  hasPublication = false,
   children,
 }: PropsWithChildren<{
   item: ScheduleItem;
@@ -101,12 +100,10 @@ export function Schedule({
   details?: boolean;
   connected?: boolean;
   occurrence?: boolean;
-  hasPublication?: boolean;
 }>) {
   'use no memo';
   const t = useTranslation();
-  const { alertPresentation, detailSchedulePresentation, eventRange, scheduleDateTime } =
-    useTimeFormatting();
+  const { alertPresentation, eventRange, scheduleDateTime } = useTimeFormatting();
   const zone = item.zoneId || deviceZone();
   const {
     label: alert,
@@ -116,19 +113,9 @@ export function Schedule({
   } = alertPresentation(item, draft);
   const showZone = zone !== deviceZone() || item.repeatRule?.zoneMode === 'pinned',
     showAlertZone = changed && currentZone !== zone;
-  const summary = detailSchedulePresentation(item, undefined, hasPublication);
   const rows = occurrence
     ? [
-        summary.showEvent && (
-          <InformationRow
-            intent="navigation"
-            key="when"
-            icon="event"
-            label={t('m_1d7fc661c9ce')}
-            value={eventRange(item)}
-          />
-        ),
-        summary.showDue && (
+        !ordinaryDue(item) && (
           <InformationRow
             intent="navigation"
             key="due"
@@ -202,14 +189,7 @@ export function Schedule({
       {showAlertZone && (
         <ZoneSummary zoneId={currentZone} atMs={current!} prefix={t('m_d05811a2fdbe')} />
       )}
-      {details && (
-        <ScheduleDetails
-          item={item}
-          draft={draft}
-          occurrence={occurrence}
-          hasPublication={hasPublication}
-        />
-      )}
+      {details && <ScheduleDetails item={item} draft={draft} occurrence={occurrence} />}
     </>
   );
   if (!rows.length)
@@ -237,12 +217,10 @@ export function ScheduleDetails({
   item,
   draft = false,
   occurrence = false,
-  hasPublication = false,
 }: {
   item: ScheduleItem;
   draft?: boolean;
   occurrence?: boolean;
-  hasPublication?: boolean;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -256,10 +234,10 @@ export function ScheduleDetails({
   const zone = item.zoneId || deviceZone(),
     mode = modeLabel(item.mode);
   const { changed } = alertPresentation(item, draft);
-  const summary = detailSchedulePresentation(item, undefined, hasPublication);
+  const summary = detailSchedulePresentation(item);
   return occurrence || scheduleNeedsDetails(item) ? (
     <Disclosure title={t('m_cd3b1cbbbae9')} icon="info">
-      {occurrence && !summary.showEvent && (
+      {occurrence && item.mode !== 'None' && (
         <Copy size={typography.supporting}>
           {t('m_5b54d3a975a0')}
           {eventRange(item)}

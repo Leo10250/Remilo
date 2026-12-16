@@ -89,15 +89,12 @@ in the failed run's `android-verification-reports` artifact for seven days.
   complete prevalidation, stale/concurrent publication and interrupted recovery.
 - Build/deploy scripts: controlled argument, cancellation, signing/data and
   reporting fixtures before an authorized device operation.
-- Calendar: relevant consent/comparison/transport/recovery cases; fixture state
-  does not establish real Google transport or background timing.
 
 ## UI preview
 
 `npm run preview:ui -- --port 8092` runs memory-only fixtures through production
 components. Preview variables remain child-only and are stripped from release
-builds. Fixtures cannot initialize real scheduling, credentials, Google transport,
-persistence or Android actions.
+builds. Fixtures cannot initialize real scheduling, persistence or Android actions.
 
 Inspect affected empty/loading/error/recovery states. Cover atmosphere/brightness
 variants for shared theme changes and larger text/narrow widths for layout/copy.
@@ -120,8 +117,6 @@ Select relevant scenarios from this reusable release smoke menu:
   registrations and Direct Boot privacy.
 - Data-preserving in-place upgrade/restore when storage/export changes.
 - Changed UI/native/widget behavior, English/Chinese, text scaling/accessibility.
-- Live Calendar authorization, both directions, conflicts, uncertain writes and
-  relevant background/reconnection opportunities.
 
 This is a menu, not a full matrix required for every feature. A reported failure
 remains actionable; absence of old paperwork alone is not a failure. Describe the

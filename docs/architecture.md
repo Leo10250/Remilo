@@ -3,9 +3,8 @@
 React Native presents Remilo's main interface. Ordinary Kotlin classes own durable
 content, scheduling, actions and recovery. Expo module instances, React contexts,
 activities, JavaScript timers and network availability are not engine lifetimes.
-[Product](product.md) owns user-visible semantics; [Calendar](calendar.md) owns the
-optional integration protocol; [verification](verification.md) owns how changes
-are checked. Exact versions and data structures remain executable source.
+[Product](product.md) owns user-visible semantics. [Verification](verification.md)
+describes how changes are checked. Exact versions and data structures remain executable source.
 
 ## Source map and mutation ownership
 
@@ -17,7 +16,6 @@ are checked. Exact versions and data structures remain executable source.
 | Android registration, delivery, audio and presentation | [system](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/system) |
 | Native bridge and public types | [RemiloAlarmModule](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/RemiloAlarmModule.kt), [bridge types](../modules/remilo-alarm/src/RemiloAlarm.types.ts) |
 | Main routes, presentation and process-only controllers | [src/app](../src/app), [src/ui](../src/ui), [src/domain](../src/domain) |
-| Calendar native ownership/transport | [calendar](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/calendar) |
 | Native widget projection/actions | [widget](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/widget) |
 | Native policy, migration and lifecycle regressions | [native tests](../modules/remilo-alarm/android/src/test/java/com/remilo/alarm) |
 
@@ -25,7 +23,7 @@ UI and system actions enter the same serialized native mutation worker. Coordina
 reuse it rather than introduce independent queues or state owners. Database reads
 that need reconciliation use this owner before projecting results. UI queries,
 optimistic drafts, observers and previews do not schedule or persist independently.
-Calendar HTTPS, authorization, photo decoding and archive streaming use separate
+Photo decoding and archive streaming use separate
 I/O execution, posting guarded results back to the owner. Slow I/O must not block
 alarm actions. A bridge/activity teardown cannot cancel already captured durable work.
 
@@ -34,8 +32,8 @@ delivery generation, session/date and member scope. Reusing an operation ID with
 different input is rejected. Exact receipt lookup precedes validation against newer
 live state, so a lost reply can acknowledge its original result without repeating
 work. A new action still validates current eligibility. UI uncertainty retains the
-same request; an acknowledgement is distinct from successful OS registration or
-remote synchronization. Report Scheduled, Blocked, Pending, Partial and rejection
+same request. An acknowledgement is distinct from successful OS registration.
+Report Scheduled, Blocked, Pending, Partial and rejection
 according to actual native outcomes.
 
 Database commits and Android registration are not atomic. Fence older generations
@@ -48,12 +46,12 @@ outcomes never justify an automatically allocated replacement operation.
 
 | Store | Authority and allowed data | Exclusions |
 |---|---|---|
-| Credential-protected Room (CE) | Private definitions, event/due/authored alert, lists, history, immutable routine versions/dated progress, Calendar state and durable private operation data | Must not be opened before unlock |
-| Device-protected Room (DP) | Current operational eligibility/targets/generations, allowlisted recurrence/delivery profiles, sessions, native action receipts, pending completion, minimal global appearance/language/Postpone mirrors | Titles, notes, list/category identities, routine steps/checks, user image paths, Calendar content/account labels/tokens and credentials |
+| Credential-protected Room (CE) | Private definitions, event/due/authored alert, lists, history, immutable routine versions/dated progress and durable private operation data | Must not be opened before unlock |
+| Device-protected Room (DP) | Current operational eligibility/targets/generations, allowlisted recurrence/delivery profiles, sessions, native action receipts, pending completion, minimal global appearance/language/Postpone mirrors | Titles, notes, list/category identities, routine steps/checks, user image paths, credentials |
 | Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files | No permanent picker URI as authored image identity |
-| Portable backup | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images | Credentials, Calendar links/jobs/cache/permissions, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
+| Portable backup | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
 
-Current source declares CE **17**, DP **10** and portable format **9** in the linked
+Current source declares CE **18**, DP **10** and portable format **9** in the linked
 databases and [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt).
 Room schemas/migrations and their tests own exact compatibility. Do not infer
 compatibility from a matching version integer alone. DP10 accepts the two known
@@ -70,8 +68,7 @@ substituting guessed settings; unlocked reconciliation repairs it.
 
 Purge commits minimal anti-resurrection identity and receipt with private record,
 history/outbox and payload removal. Materialization/import/completion replay respect
-those exclusions. Recurring exclusions restore before replenishment. Late Calendar
-or engine callbacks cannot restore erased content. This is logical deletion, not
+those exclusions. Recurring exclusions restore before replenishment. Late engine callbacks cannot restore erased content. This is logical deletion, not
 secure erasure of database pages or external backups.
 
 Native failure diagnostics use a bounded allowlist of failure category, numeric
@@ -281,7 +278,7 @@ None is a second durable authority. Route/search/selection guards precede naviga
 
 The opt-in UI fixture preview is web-only, memory-only and uses a Metro replacement
 restricted to platform=web. Android always resolves the real bridge. Fixture controls
-cannot authorize Google, access durable data, schedule alarms or prove native behavior.
+cannot access durable data, schedule alarms or prove native behavior.
 
 The owned native app/module compile against the app's selected Compose runtime API.
 Release tooling compares resolved compile/runtime graphs before tests/lint/assembly;

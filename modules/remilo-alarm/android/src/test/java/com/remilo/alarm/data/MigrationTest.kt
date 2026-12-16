@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import com.remilo.alarm.core.RecurrenceRule
+import java.time.LocalDateTime
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -16,7 +18,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class MigrationTest {
   @Test
-  fun chooserCredentialVersion13PreservesPostponeHistoryAndAuthoredTimingThroughRoutineUpgrade17() {
+  fun chooserCredentialVersion13PreservesPostponeHistoryAndAuthoredTimingThroughCurrentUpgrade() {
     val context = RuntimeEnvironment.getApplication()
     val name = "chooser-content-v13.db"
     legacy(context, "com.remilo.alarm.data.ContentDatabase", name, 13).use { raw ->
@@ -30,12 +32,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, name)
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       val reminder = db.records().find("postponed")!!
@@ -51,7 +48,7 @@ class MigrationTest {
       assertEquals("Postpone", history.kind)
       assertEquals(99000L, history.targetMs)
       assertEquals(8L, history.generation)
-      assertEquals(17, db.openHelper.readableDatabase.version)
+      assertEquals(ContentDatabase.VERSION, db.openHelper.readableDatabase.version)
     } finally {
       db.close()
       context.deleteDatabase(name)
@@ -129,7 +126,7 @@ class MigrationTest {
   }
 
   @Test
-  fun languageMigrationPreservesContentAndMapsOnlyKnownCalendarCopy() {
+  fun languageMigrationPreservesContentAndDropsLegacyAccount() {
     val context = RuntimeEnvironment.getApplication()
     legacy(context, "com.remilo.alarm.data.ContentDatabase", "language-migration.db", 12).use { db
       ->
@@ -146,13 +143,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, "language-migration.db")
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       val settings = db.records().settings()!!
@@ -163,13 +154,7 @@ class MigrationTest {
       assertEquals("My title 标题", db.records().find("one")!!.title)
       assertEquals("Private notes", db.records().find("one")!!.notes)
       assertEquals(7L, db.records().find("one")!!.revision)
-      val connection = db.calendar().connection()!!
-      assertTrue(connection.messageKey.isNotEmpty())
-      assertEquals(
-        "Google account connected. Review Calendar setup to continue.",
-        connection.message,
-      )
-      assertEquals(5L, connection.revision)
+      assertLocalSchema(db)
     } finally {
       db.close()
       context.deleteDatabase("language-migration.db")
@@ -203,225 +188,7 @@ class MigrationTest {
   }
 
   @Test
-  fun managedMigrationRecordsExistingInstallationWithoutGrantingPermission() {
-    val context = RuntimeEnvironment.getApplication()
-    legacy(context, "com.remilo.alarm.data.ContentDatabase", "managed-migration.db", 11).use { db ->
-      db.execSQL(
-        "INSERT INTO calendar_connection VALUES ('google',5,1,'subject','owner@example.test','owned','Owned','UTC','Retained')"
-      )
-      db.execSQL(
-        "INSERT INTO reminders (id,title,eventStartMs,eventEndMs,dueAtMs,createdAtMs,completed,revision,notes) VALUES ('one','Local title',1000,2000,1500,500,0,7,'Retained notes')"
-      )
-    }
-    val db =
-      Room.databaseBuilder(context, ContentDatabase::class.java, "managed-migration.db")
-        .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
-        .build()
-    try {
-      assertEquals("ExistingInstallation", db.managedCalendar().installation()!!.origin)
-      val installationId = db.managedCalendar().installation()!!.installationId
-      assertEquals(installationId, java.util.UUID.fromString(installationId).toString())
-      assertEquals(installationId, db.managedCalendar().installation()!!.installationId)
-      assertNull(db.managedCalendar().binding())
-      assertNull(db.managedCalendar().policy())
-      assertTrue(db.managedCalendar().candidates().isEmpty())
-      assertTrue(db.managedCalendar().exports().isEmpty())
-      assertEquals(5L, db.calendar().connection()!!.revision)
-      assertEquals("Retained notes", db.records().find("one")!!.notes)
-      db.close()
-      val reopened =
-        Room.databaseBuilder(context, ContentDatabase::class.java, "managed-migration.db")
-          .allowMainThreadQueries()
-          .build()
-      try {
-        assertEquals(installationId, reopened.managedCalendar().installation()!!.installationId)
-      } finally {
-        reopened.close()
-      }
-    } finally {
-      db.close()
-      context.deleteDatabase("managed-migration.db")
-    }
-  }
-
-  @Test
-  fun newManagedSchemaRecordsFreshOrigin() {
-    val context = RuntimeEnvironment.getApplication()
-    context.deleteDatabase("remilo-content.db")
-    val db = ContentDatabase.open(context)
-    try {
-      db.openHelper.writableDatabase.query("SELECT origin FROM calendar_installation_origin").use {
-        cursor ->
-        assertTrue(cursor.moveToFirst())
-        assertEquals("FreshInstallation", cursor.getString(0))
-      }
-      val installationId =
-        db.openHelper.writableDatabase
-          .query("SELECT installationId FROM calendar_installation_origin")
-          .use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            cursor.getString(0)
-          }
-      assertEquals(installationId, java.util.UUID.fromString(installationId).toString())
-      db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM calendar_managed_binding").use {
-        cursor ->
-        assertTrue(cursor.moveToFirst())
-        assertEquals(0, cursor.getInt(0))
-      }
-      db.close()
-      val reopened = ContentDatabase.open(context)
-      try {
-        reopened.openHelper.writableDatabase
-          .query("SELECT installationId FROM calendar_installation_origin")
-          .use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals(installationId, cursor.getString(0))
-          }
-      } finally {
-        reopened.close()
-      }
-    } finally {
-      db.close()
-      context.deleteDatabase("remilo-content.db")
-    }
-  }
-
-  @Test
-  fun observationMigrationPreservesLinksAndDoesNotInferRemoteDeletionFromOldMessages() {
-    val context = RuntimeEnvironment.getApplication()
-    legacy(context, "com.remilo.alarm.data.ContentDatabase", "observations-migration.db", 8).use {
-      db ->
-      db.execSQL(
-        "INSERT INTO calendar_connection VALUES ('google',5,1,'subject','original@example.test','owned','Owned','UTC','Retained')"
-      )
-      db.execSQL(
-        "INSERT INTO reminders (id,title,eventStartMs,eventEndMs,dueAtMs,createdAtMs,completed,revision,notes) VALUES ('one','Local title',1000,2000,1500,500,0,7,'Retained notes')"
-      )
-      db.execSQL(
-        "INSERT INTO calendar_links (occurrenceId,remoteKey,subject,calendarId,eventId,calendarName,origin,baseline,etag,state,message,htmlLink,revision,erased,checkedAtMs) VALUES ('one','identity','subject','owned','event','Owned','Imported','common values','reviewed etag','Suspended','Removed or cancelled','',3,0,1234)"
-      )
-      db.execSQL(
-        "INSERT INTO calendar_links (occurrenceId,remoteKey,subject,calendarId,eventId,calendarName,origin,baseline,etag,state,message,htmlLink,revision,erased,checkedAtMs) VALUES ('other','other-identity','other-subject','other','event','Other','Imported','other values','other etag','Detached','Unlinked','',2,0,2345)"
-      )
-      db.execSQL(
-        "INSERT INTO pending_schedules (operationId,occurrenceId,targetMs,generation) VALUES ('pending','one',9000,8)"
-      )
-    }
-    val db =
-      Room.databaseBuilder(context, ContentDatabase::class.java, "observations-migration.db")
-        .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_8_9,
-          ContentDatabase.MIGRATION_9_10,
-          ContentDatabase.MIGRATION_10_11,
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
-        .build()
-    try {
-      val link = db.links().link("one")!!
-      assertEquals("Unknown", link.availability)
-      assertNull(link.observedAtMs)
-      assertEquals(1234L, link.lastCheckAttemptAtMs)
-      assertTrue(link.requiresReview)
-      assertEquals("original@example.test", link.accountEmail)
-      assertEquals("common values", link.baseline)
-      assertEquals(3L, link.revision)
-      assertEquals("reviewed etag", link.etag)
-      assertEquals("", db.links().link("other")!!.accountEmail)
-      assertEquals("Detached", db.links().link("other")!!.state)
-      assertEquals("Retained notes", db.records().find("one")!!.notes)
-      assertEquals(8L, db.records().pending().single().generation)
-    } finally {
-      db.close()
-      context.deleteDatabase("observations-migration.db")
-    }
-  }
-
-  @Test
-  fun linkMigrationPreservesPublicationJobsAndDoesNotOptInOrBackfill() {
-    val context = RuntimeEnvironment.getApplication()
-    legacy(context, "com.remilo.alarm.data.ContentDatabase", "links-migration.db", 7).use { db ->
-      db.execSQL(
-        "INSERT INTO calendar_connection VALUES ('google',5,1,'subject','private@example.test','owned','Owned','UTC','Retained connection')"
-      )
-      val values =
-        linkedMapOf<String, Any>(
-          "operationId" to "publish",
-          "occurrenceId" to "one",
-          "requestKey" to "immutable",
-          "reminderRevision" to 3,
-          "connectionRevision" to 5,
-          "subject" to "subject",
-          "email" to "private@example.test",
-          "calendarId" to "owned",
-          "calendarName" to "Owned",
-          "zoneId" to "UTC",
-          "eventId" to "stable-id",
-          "fingerprint" to "saved-hash",
-          "payload" to "immutable private payload",
-          "state" to "Unconfirmed",
-          "attempted" to 1,
-          "readOnly" to 0,
-          "message" to "Retained",
-          "htmlLink" to "",
-          "etag" to "reviewed",
-          "publishedAtMs" to 100,
-        )
-      db.execSQL(
-        "INSERT INTO calendar_operations (" +
-          values.keys.joinToString(",") +
-          ") VALUES (" +
-          values.keys.joinToString(",") { "?" } +
-          ")",
-        values.values.toTypedArray(),
-      )
-      db.execSQL("INSERT INTO calendar_publications VALUES ('one','publish')")
-    }
-    val db =
-      Room.databaseBuilder(context, ContentDatabase::class.java, "links-migration.db")
-        .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_7_8,
-          ContentDatabase.MIGRATION_8_9,
-          ContentDatabase.MIGRATION_9_10,
-          ContentDatabase.MIGRATION_10_11,
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
-        .build()
-    try {
-      assertEquals(5L, db.calendar().connection()!!.revision)
-      assertEquals("stable-id", db.calendar().operation("publish")!!.eventId)
-      assertEquals("immutable private payload", db.calendar().operation("publish")!!.payload)
-      assertEquals("Unconfirmed", db.calendar().operation("publish")!!.state)
-      assertEquals("publish", db.calendar().binding("one")!!.operationId)
-      assertTrue(db.links().links().isEmpty())
-      assertTrue(db.links().operations().isEmpty())
-    } finally {
-      db.close()
-      context.deleteDatabase("links-migration.db")
-    }
-  }
-
-  @Test
-  fun calendarMigrationPreservesVersionSixContentAndPendingAlarmState() {
+  fun earlyUpgradePreservesVersionSixContentAndPendingAlarmState() {
     val context = RuntimeEnvironment.getApplication()
     legacy(context, "com.remilo.alarm.data.ContentDatabase", "calendar-migration.db", 6).use { db ->
       db.execSQL(
@@ -440,19 +207,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, "calendar-migration.db")
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_6_7,
-          ContentDatabase.MIGRATION_7_8,
-          ContentDatabase.MIGRATION_8_9,
-          ContentDatabase.MIGRATION_9_10,
-          ContentDatabase.MIGRATION_10_11,
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       assertEquals("Retained", db.records().find("one")!!.notes)
@@ -463,8 +218,7 @@ class MigrationTest {
       assertNotNull(db.records().purged("purged"))
       assertEquals(8L, db.records().pending().single().generation)
       assertEquals(9000L, db.records().pending().single().targetMs)
-      assertNull(db.calendar().connection())
-      assertTrue(db.calendar().operations().isEmpty())
+      assertLocalSchema(db)
     } finally {
       db.close()
       context.deleteDatabase("calendar-migration.db")
@@ -487,20 +241,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, "content-v5-purge.db")
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_5_6,
-          ContentDatabase.MIGRATION_6_7,
-          ContentDatabase.MIGRATION_7_8,
-          ContentDatabase.MIGRATION_8_9,
-          ContentDatabase.MIGRATION_9_10,
-          ContentDatabase.MIGRATION_10_11,
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       assertEquals("Keep until confirmed", db.records().find("old")!!.notes)
@@ -514,6 +255,164 @@ class MigrationTest {
     } finally {
       db.close()
       context.deleteDatabase("content-v5-purge.db")
+    }
+  }
+
+  @Test
+  fun everyHistoricalContentSchemaUpgradesAndReopens() {
+    val context = RuntimeEnvironment.getApplication()
+    val name = "historical-content.db"
+    try {
+      for (version in 1..17) {
+        legacy(context, "com.remilo.alarm.data.ContentDatabase", name, version).use {
+          it.execSQL(
+            "INSERT INTO reminders (id,title,eventStartMs,eventEndMs,dueAtMs,createdAtMs,completed,revision) " +
+              "VALUES ('one','Reminder $version',1000,2000,1500,500,0,7)"
+          )
+        }
+        repeat(2) {
+          openContent(context, name).withDatabase { db ->
+            assertLocalSchema(db)
+            assertEquals("Reminder $version", db.records().find("one")!!.title)
+          }
+        }
+      }
+    } finally {
+      context.deleteDatabase(name)
+    }
+  }
+
+  @Test
+  fun retirementDropsRemoteStateAndPreservesLocalTimingAndReceipts() {
+    val context = RuntimeEnvironment.getApplication()
+    val name = "content-v17-retirement.db"
+    val rule =
+      RecurrenceRule(LocalDateTime.parse("2026-12-15T09:00"), "daily", zoneId = "Asia/Shanghai")
+    val template = ReminderRecord("segment", "Imported repeat", 1000, 2000, 1500, 500)
+    try {
+      legacy(context, "com.remilo.alarm.data.ContentDatabase", name, 17).use { db ->
+        db.execSQL(
+          "INSERT INTO reminders (id,title,eventStartMs,eventEndMs,dueAtMs,createdAtMs,completed," +
+            "revision,notes,zoneId,definedAlarmAtMs,alarmLinked) VALUES " +
+            "('imported','Imported reminder',1000,2000,1500,500,0,7,'Original notes','Asia/Shanghai',1200,0)"
+        )
+        db.execSQL(
+          "INSERT INTO pending_schedules (operationId,occurrenceId,targetMs,generation) VALUES ('pending','imported',99000,8)"
+        )
+        db.execSQL("INSERT INTO history VALUES ('postponed','imported','Postpone',700,8,99000)")
+        db.execSQL(
+          "INSERT INTO calendar_connection (id, revision, connected, subject, email, calendarId, calendarName, calendarZone, message) VALUES ('google',5,1,'subject','owner@example.test','remote','Owned','UTC','Connected')"
+        )
+        db.execSQL("INSERT INTO creation_receipts VALUES ('created','imported','Create',NULL)")
+        db.execSQL(
+          "INSERT INTO creation_receipts VALUES ('retired','imported','CalendarUnlink','remote-private-id')"
+        )
+        db.execSQL(
+          "INSERT INTO series VALUES ('segment','family',?, ?,4,'Paused',500)",
+          arrayOf(JSONObject(BackupCodec.record(template)).toString(), RuleCodec.encode(rule)),
+        )
+        db.execSQL(
+          "INSERT INTO purged_occurrences VALUES ('excluded-slot','segment','2026-12-16T09:00')"
+        )
+        db.execSQL("INSERT INTO pending_series VALUES ('project-series','segment')")
+        db.execSQL(
+          "INSERT INTO calendar_links (occurrenceId,remoteKey,subject,calendarId,eventId," +
+            "calendarName,origin,revision,baseline,etag,state,message,htmlLink,erased) VALUES " +
+            "('segment','link','subject','remote','master','Owned','Imported',2,'{}','v2','Linked','','',0)"
+        )
+        db.execSQL(
+          "INSERT INTO calendar_managed_issues VALUES ('review','Link','segment','Conflict','saved',600,1,'')"
+        )
+        db.execSQL(
+          "INSERT INTO calendar_operations (operationId,occurrenceId,requestKey,reminderRevision," +
+            "connectionRevision,subject,email,calendarId,calendarName,zoneId,eventId,fingerprint," +
+            "payload,state,attempted,readOnly,message,htmlLink,etag) VALUES " +
+            "('publication','imported','private-request',7,5,'subject','owner@example.test','remote'," +
+            "'Owned','UTC','remote-event','proof','private snapshot','Unconfirmed',1,0,'','','')"
+        )
+        db.execSQL(
+          "INSERT INTO calendar_link_operations (operationId,occurrenceId,remoteKey,kind,requestKey," +
+            "subject,calendarId,eventId,calendarName,origin,expectedRevision,expectedGeneration," +
+            "expectedLinkRevision,expectedConnectionRevision,etag,remote,desired,draft,patch," +
+            "disableReminders,state,localApplied,remoteAttempted,localStatus,message,erased,htmlLink) " +
+            "VALUES ('import','never-created','remote-key','ImportCalendarEvent','request','subject'," +
+            "'remote','event','Owned','Imported',0,0,0,5,'','{}','{}','{}','{}',0,'Pending',0,0,'','',0,'')"
+        )
+      }
+      repeat(2) {
+        openContent(context, name).withDatabase { db ->
+          assertLocalSchema(db)
+          val reminder = db.records().find("imported")!!
+          assertEquals("Imported reminder", reminder.title)
+          assertEquals("Original notes", reminder.notes)
+          assertEquals("Asia/Shanghai", reminder.zoneId)
+          assertEquals(1200L, reminder.definedAlarmAtMs)
+          assertFalse(reminder.alarmLinked)
+          assertEquals(99000L, db.records().pending().single().targetMs)
+          assertEquals(8L, db.records().pending().single().generation)
+          assertEquals(99000L, db.records().history("imported").single().targetMs)
+          val series = db.records().series("segment")!!
+          assertEquals("family", series.seriesId)
+          assertEquals("Paused", series.state)
+          assertEquals(4L, series.revision)
+          assertEquals(rule, RuleCodec.decode(series.rule))
+          assertEquals(
+            "Imported repeat",
+            BackupCodec.decodeRecord(JSONObject(series.template)).title,
+          )
+          assertEquals("2026-12-16T09:00", db.records().purged("excluded-slot")!!.nominalSlot)
+          assertEquals(
+            PendingSeries("project-series", "segment"),
+            db.records().pendingSeries().single(),
+          )
+          assertEquals(CreationReceipt("created", "imported"), db.records().receipt("created"))
+          assertEquals(
+            CreationReceipt("retired", "", ContentDatabase.RETIRED_OPERATION),
+            db.records().receipt("retired"),
+          )
+          for (operation in listOf("publication", "import")) {
+            assertEquals(
+              CreationReceipt(operation, "", ContentDatabase.RETIRED_OPERATION),
+              db.records().receipt(operation),
+            )
+          }
+          assertNull(db.records().find("never-created"))
+        }
+      }
+    } finally {
+      context.deleteDatabase(name)
+    }
+  }
+
+  @Test
+  fun freshContentSchemaHasNoIntegrationTables() {
+    val context = RuntimeEnvironment.getApplication()
+    val name = "fresh-content-v18.db"
+    try {
+      openContent(context, name).withDatabase(::assertLocalSchema)
+    } finally {
+      context.deleteDatabase(name)
+    }
+  }
+
+  private fun <T> ContentDatabase.withDatabase(block: (ContentDatabase) -> T): T =
+    try {
+      block(this)
+    } finally {
+      close()
+    }
+
+  private fun openContent(context: Context, name: String): ContentDatabase =
+    Room.databaseBuilder(context, ContentDatabase::class.java, name)
+      .allowMainThreadQueries()
+      .addMigrations(*ContentDatabase.MIGRATIONS)
+      .build()
+
+  private fun assertLocalSchema(db: ContentDatabase) {
+    val sqlite = db.openHelper.readableDatabase
+    assertEquals(ContentDatabase.VERSION, sqlite.version)
+    sqlite.query("SELECT name FROM sqlite_master WHERE name GLOB '*calendar_*'").use {
+      assertFalse(it.moveToFirst())
     }
   }
 
@@ -567,24 +466,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, "content-migration.db")
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_1_2,
-          ContentDatabase.MIGRATION_2_3,
-          ContentDatabase.MIGRATION_3_4,
-          ContentDatabase.MIGRATION_4_5,
-          ContentDatabase.MIGRATION_5_6,
-          ContentDatabase.MIGRATION_6_7,
-          ContentDatabase.MIGRATION_7_8,
-          ContentDatabase.MIGRATION_8_9,
-          ContentDatabase.MIGRATION_9_10,
-          ContentDatabase.MIGRATION_10_11,
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       val record = db.records().find("old")!!
@@ -641,23 +523,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, "content-v2.db")
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_2_3,
-          ContentDatabase.MIGRATION_3_4,
-          ContentDatabase.MIGRATION_4_5,
-          ContentDatabase.MIGRATION_5_6,
-          ContentDatabase.MIGRATION_6_7,
-          ContentDatabase.MIGRATION_7_8,
-          ContentDatabase.MIGRATION_8_9,
-          ContentDatabase.MIGRATION_9_10,
-          ContentDatabase.MIGRATION_10_11,
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       assertEquals(1800L, db.records().find("v2")!!.definedAlarmAtMs)
@@ -733,22 +599,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, "content-v3-lists.db")
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_3_4,
-          ContentDatabase.MIGRATION_4_5,
-          ContentDatabase.MIGRATION_5_6,
-          ContentDatabase.MIGRATION_6_7,
-          ContentDatabase.MIGRATION_7_8,
-          ContentDatabase.MIGRATION_8_9,
-          ContentDatabase.MIGRATION_9_10,
-          ContentDatabase.MIGRATION_10_11,
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       assertEquals(setOf("Work", "work", " Work "), db.records().lists().map { it.name }.toSet())
@@ -793,21 +644,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, "content-v4-appearance.db")
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_4_5,
-          ContentDatabase.MIGRATION_5_6,
-          ContentDatabase.MIGRATION_6_7,
-          ContentDatabase.MIGRATION_7_8,
-          ContentDatabase.MIGRATION_8_9,
-          ContentDatabase.MIGRATION_9_10,
-          ContentDatabase.MIGRATION_10_11,
-          ContentDatabase.MIGRATION_11_12,
-          ContentDatabase.MIGRATION_12_13,
-          ContentDatabase.MIGRATION_13_14,
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       val settings = db.records().settings()!!
@@ -976,11 +813,7 @@ class MigrationTest {
     val db =
       Room.databaseBuilder(context, ContentDatabase::class.java, "routine-revisions.db")
         .allowMainThreadQueries()
-        .addMigrations(
-          ContentDatabase.MIGRATION_14_15,
-          ContentDatabase.MIGRATION_15_16,
-          ContentDatabase.MIGRATION_16_17,
-        )
+        .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
       assertEquals(listOf(1L, 2L), db.routines().versions("plan").map { it.revision })

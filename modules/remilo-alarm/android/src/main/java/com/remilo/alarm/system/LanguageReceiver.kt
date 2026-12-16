@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.remilo.alarm.engine.AlarmEngine
 
-/** Locale changes refresh presentation only; never Calendar work or scheduling. */
+/** Locale changes refresh presentation only; without changing delivery. */
 class LanguageReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action != Intent.ACTION_LOCALE_CHANGED) return

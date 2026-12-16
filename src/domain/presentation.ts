@@ -328,7 +328,6 @@ export function cardTimingPresentation(
 export function detailSchedulePresentation(
   item: ScheduleItem,
   now = Date.now(),
-  hasPublication = false,
   options: TimeDisplayOptions = {},
 ) {
   const delivery = alertPresentation(item, false, now, options),
@@ -377,7 +376,6 @@ export function detailSchedulePresentation(
         ? eventRange(item, now, false, options)
         : scheduleDateTime(instant, primaryZone, now, options),
     supporting: support ? ownedMessage(support, options.resolvedLanguage) : support,
-    showEvent: item.mode !== 'None' && hasPublication,
     showDue: !ordinaryDue(item),
     changed: delivery.changed,
     target: instant,

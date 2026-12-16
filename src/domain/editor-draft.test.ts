@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TimeConversionInput } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
-  changeCalendarAllDay,
+  changeIndependentEventAllDay,
   changeDraftAllDay,
   changeDraftZone,
   chooseConflict,
@@ -9,7 +9,7 @@ import {
   editorPreviewPayload,
   hasSeparateEvent,
   moveDraftAlert,
-  moveDraftCalendarEvent,
+  moveIndependentEvent,
   moveDraftDue,
   moveDraftEvent,
   relinkTimedSnapshot,
@@ -538,7 +538,7 @@ describe('schedule-only editor preview', () => {
   });
 });
 
-describe('primary alert time and optional Calendar timing', () => {
+describe('primary alert time and optional event timing', () => {
   const target = Date.UTC(2027, 0, 8, 10, 50);
   it('moves the ordinary linked schedule from the primary Alarm or Notification choice', async () => {
     for (const mode of ['Alarm', 'Notification'] as const) {
@@ -584,9 +584,9 @@ describe('primary alert time and optional Calendar timing', () => {
       expect(convert).not.toHaveBeenCalled();
     }
   });
-  it('protects a published or uncertain Calendar event even when its clock coincides with the alarm', async () => {
-    const draft = state().draft,
-      changed = (await moveDraftAlert(draft, target, utc, true)).draft;
+  it('protects a deliberately independent event even when its clock coincides with the alarm', async () => {
+    const draft = { ...state().draft, alarmLinked: false },
+      changed = (await moveDraftAlert(draft, target, utc)).draft;
     expect(changed.eventStartMs).toBe(draft.eventStartMs);
     expect(changed.eventEndMs).toBe(draft.eventEndMs);
     expect(changed.dueAtMs).toBe(draft.dueAtMs);
@@ -599,29 +599,29 @@ describe('primary alert time and optional Calendar timing', () => {
     expect((await moveDraftAlert(draft, laterFold, convert)).draft.alarmAtMs).toBe(laterFold);
     expect(convert).not.toHaveBeenCalled();
   });
-  it('makes an explicit Calendar date independent without moving its selected alert', async () => {
+  it('makes an explicit event date independent without moving its selected alert', async () => {
     const draft = state().draft;
-    const calendar = (await moveDraftCalendarEvent(draft, target + 600_000, utc)).draft;
-    expect(calendar).toMatchObject({
+    const event = (await moveIndependentEvent(draft, target + 600_000, utc)).draft;
+    expect(event).toMatchObject({
       eventStartMs: target + 600_000,
       eventEndMs: target + 2_400_000,
       dueAtMs: target + 600_000,
       alarmAtMs: draft.alarmAtMs,
       alarmLinked: false,
     });
-    const alarm = (await moveDraftAlert(calendar, target, utc)).draft;
+    const alarm = (await moveDraftAlert(event, target, utc)).draft;
     expect(alarm).toMatchObject({
-      eventStartMs: calendar.eventStartMs,
-      eventEndMs: calendar.eventEndMs,
-      dueAtMs: calendar.dueAtMs,
+      eventStartMs: event.eventStartMs,
+      eventEndMs: event.eventEndMs,
+      dueAtMs: event.dueAtMs,
       alarmAtMs: target,
     });
   });
-  it('keeps an alarm exact through Calendar all-day transitions and changed dates', async () => {
+  it('keeps an alarm exact through all-day transitions and changed dates', async () => {
     const original = state().draft;
-    const on = await changeCalendarAllDay(original, true, null, utc);
-    const dated = await moveDraftCalendarEvent(on.draft, Date.UTC(2027, 0, 9), utc);
-    const off = await changeCalendarAllDay(dated.draft, false, on.snapshot, utc);
+    const on = await changeIndependentEventAllDay(original, true, null, utc);
+    const dated = await moveIndependentEvent(on.draft, Date.UTC(2027, 0, 9), utc);
+    const off = await changeIndependentEventAllDay(dated.draft, false, on.snapshot, utc);
     for (const draft of [on.draft, dated.draft, off.draft])
       expect(draft).toMatchObject({ alarmAtMs: original.alarmAtMs, alarmLinked: false });
     expect(off.draft).toMatchObject({
@@ -631,7 +631,7 @@ describe('primary alert time and optional Calendar timing', () => {
   });
   it('keeps No alert scheduling and all-day boundaries on the event date', async () => {
     const original = { ...state().draft, mode: 'None' as const };
-    const on = await changeCalendarAllDay(original, true, null, utc);
+    const on = await changeIndependentEventAllDay(original, true, null, utc);
     expect(on.draft).toMatchObject({
       dueAtMs: Date.UTC(2027, 0, 6),
       alarmLinked: true,
@@ -652,10 +652,10 @@ describe('primary alert time and optional Calendar timing', () => {
         throw new Error('Conversion failed');
       });
     expect((await moveDraftAlert(draft, draft.alarmAtMs, fail)).draft).toBe(draft);
-    expect((await moveDraftCalendarEvent(draft, draft.eventStartMs, fail)).draft).toBe(draft);
+    expect((await moveIndependentEvent(draft, draft.eventStartMs, fail)).draft).toBe(draft);
     await expect(moveDraftAlert(draft, target, fail)).rejects.toThrow('Conversion failed');
-    await expect(moveDraftCalendarEvent(draft, target, fail)).rejects.toThrow('Conversion failed');
-    await expect(changeCalendarAllDay(draft, true, null, fail)).rejects.toThrow(
+    await expect(moveIndependentEvent(draft, target, fail)).rejects.toThrow('Conversion failed');
+    await expect(changeIndependentEventAllDay(draft, true, null, fail)).rejects.toThrow(
       'Conversion failed',
     );
     expect(draft).toEqual(before);

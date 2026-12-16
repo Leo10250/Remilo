@@ -3,7 +3,6 @@ import { useTranslation } from '../localization/react';
 import { View } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { Button, Copy, Sheet } from './components';
-import { useCalendarAssociation } from './calendar-association';
 
 /** Parents capture the displayed identities/revisions before opening this sheet. */
 export function PurgeConfirmation({
@@ -17,10 +16,6 @@ export function PurgeConfirmation({
 }) {
   'use no memo';
   const t = useTranslation();
-  const associated = useCalendarAssociation(
-    items.map((item) => item.id),
-    items.length > 0,
-  );
   return (
     <Sheet
       title={
@@ -33,7 +28,6 @@ export function PurgeConfirmation({
     >
       {items.length === 1 && <Copy heading>{items[0].title}</Copy>}
       <Copy>{t('m_78136cc030b2')}</Copy>
-      {associated && <Copy muted>{t('m_3a10249164ca')}</Copy>}
       {items.some((item) => !!item.segmentId) && <Copy muted>{t('m_75f706a0f85d')}</Copy>}
       <View style={{ gap: 8 }}>
         <Button

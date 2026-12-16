@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { redirectSystemPath } from '../app/+native-intent';
 import {
   parsePostponeRequest,
   postPostponeLink,
@@ -17,6 +18,12 @@ const group = {
   ],
 };
 describe('notification Postpone operational routes', () => {
+  it('opens Agenda from a retired review notification and preserves routine links', () => {
+    expect(redirectSystemPath({ path: 'remilo://calendar-reviews', initial: true })).toBe('/');
+    expect(redirectSystemPath({ path: '/calendar-reviews', initial: false })).toBe('/');
+    const path = 'remilo:///routine-session?id=sample&date=2026-12-16';
+    expect(redirectSystemPath({ path, initial: true })).toBe(path);
+  });
   it('parses copied single and captured group identities without a time target', () => {
     expect(parsePostponeRequest(JSON.stringify(single))).toEqual({
       kind: 'valid',

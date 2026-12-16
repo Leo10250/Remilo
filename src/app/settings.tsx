@@ -275,15 +275,6 @@ export default function Settings() {
             description={t('ui_widget_settings_description')}
             disabled={pending}
           />
-          <SettingRow
-            intent="navigation"
-            key="google-calendar"
-            icon="event"
-            label={t('m_b074310e911f')}
-            description={t('ui_calendar_settings_description')}
-            disabled={pending}
-            onPress={() => router.push({ pathname: '/calendar', params: routeParams })}
-          />
         </ConnectedGroup>
         <ConnectedGroup title={t('m_3334fee2c77f')}>
           <View key="export">

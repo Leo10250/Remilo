@@ -34,6 +34,7 @@ class MainApplication : Application(), ReactApplication, WorkConfiguration.Provi
 
   override fun onCreate() {
     super.onCreate()
+    com.remilo.alarm.system.RetiredIntegrationCleanup.remove(this)
     // Direct Boot/alarm startup must not initialize the product UI.
     Log.i("Remilo", "Application startup: native components only")
   }

@@ -6,15 +6,13 @@ JavaScript. React Native presents the main interface; the native implementation
 owns durable state and delivery. Current human instructions take precedence.
 
 This document owns intended behavior. [Architecture](architecture.md) explains
-ownership and recovery; [Calendar](calendar.md) defines the optional integration;
-[visual direction](visual-direction.md) describes the current presentation; and
+ownership and recovery. [Visual direction](visual-direction.md) describes the current presentation; and
 [localization](../localization/README.md) owns English and Simplified Chinese.
 [Backlog](backlog.md) contains open work, not a history of completed changes.
 
 ## Scope
 
-Android 14+ is the primary platform. Google Calendar is optional and cannot become
-a dependency of local use. Assistant actions, category suggestions, cloud
+Remilo supports Android 14+. Assistant actions, category suggestions, cloud
 coordination and dynamic launcher icons are future work until separately
 implemented. iOS comes last, after the Android extensions and optional cloud phase;
 do not add unused platform or integration scaffolding.
@@ -75,9 +73,9 @@ Timeout, interruption, system Back and dismissing a notification leave unfinishe
 work unfinished. Sound-preview Stop ends preview only.
 
 Before first unlock, native controls use generic content, operational time and
-allowlisted non-private preferences. Titles, notes, list names, images, Calendar
-content and credentials remain private. Unlocking does not authorize revealing
-private content on public notifications. Android may restrict full-screen, exact
+allowlisted non-private preferences. Titles, notes, list names, images and
+credentials remain private. Unlocking does not authorize revealing private content
+on public notifications. Android may restrict full-screen, exact
 alarm, notification and audio behavior; no overlay permission or forced takeover
 is part of the product. Power off, force-stop, locked Private Space, revoked access
 and OEM restrictions can prevent delivery.
@@ -161,8 +159,8 @@ row showing the current mode. Its picker offers Alarm, Notification and No alert
 Selecting a mode changes the draft; dismissing the picker preserves it. Date and
 Time have independent pickers. All-day uses Date only. Constrained layouts stack
 controls without shrinking targets.
-Optional Calendar event details are collapsed. Preserve independent Event/Due/Alert,
-existing publication context and untapped instants; opening details publishes nothing.
+Optional event details are collapsed. Preserve independent Event, Due and Alert times
+along with untouched instants.
 An All day round trip preserves the draft's timed values. No alert hides inapplicable
 clock controls without destroying the draft time. Preview describes schedule only.
 
@@ -212,8 +210,8 @@ Preview at least three occurrences. Skip/edit one, this and following, whole fam
 pause/resume and retained earlier unfinished/postponed occurrences have explicit scope.
 
 Occurrence identity derives from the original nominal slot, never the postponed
-instant. Floating schedules follow device zone; Calendar linkage pins a named zone
-after review. DST gaps shift by gap size and folds choose the earlier offset.
+instant. Floating schedules follow the device zone. Pinned schedules keep their
+selected zone. DST gaps shift by gap size and folds choose the earlier offset.
 Untouched stored instants remain unchanged. Invalid monthly days, fifth weekdays
 and February 29 are skipped without consuming COUNT. Count includes valid nominal
 slots even when their occurrences are individually skipped/completed.
@@ -311,7 +309,7 @@ for contextual vocabulary and evidence-based Chinese review.
 
 Export produces a private portable backup, including routine definitions, dated
 progress, referenced custom images and retained recurrence exclusions. Ordinary
-one-off Trash is excluded. Settings/appearance/language, Calendar credentials/links/jobs,
+one-off Trash is excluded. Settings/appearance/language, credentials,
 OS handles, operational generations, running alarm sessions and widget configuration
 are excluded. Treat backup files as private; the product provides no encrypted-backup
 or secure-erasure guarantee.
@@ -321,8 +319,7 @@ Conflicts default to Keep existing; Add separate copy is explicit and applies to
 whole repeating/routine family, with retry-stable remapped identities. Preview
 pagination does not restrict import, and lists-only backups are valid. Validate all
 metadata/media before atomic content application. Never replay elapsed alerts or restore
-a running alarm. Restored copies are unlinked/Local only; Calendar-derived collision
-review must preserve existing logical work by default.
+a running alarm. Restore detects collisions using local record and family identities.
 
 An applying/uncertain restore freezes its prepared input, copy choices and operation
 ID until definitive acknowledgement/rejection. A receipt-only retry confirms the

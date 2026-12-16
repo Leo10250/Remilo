@@ -56,16 +56,6 @@ export default function SeriesDetails() {
     queryFn: () => engine().queryRepeatFamilies(),
     enabled: nativeAvailable,
   });
-  const links = useQuery({
-    queryKey: ['calendar', 'links'],
-    queryFn: () => engine().getCalendarLinks(),
-    enabled: nativeAvailable,
-  });
-  const publications = useQuery({
-    queryKey: ['calendar', 'publications'],
-    queryFn: () => engine().getCalendarPublications(),
-    enabled: nativeAvailable,
-  });
   const familyId = requestedFamily ?? query.data?.seriesId;
   const family = families.data?.find(
     (item) => item.seriesId === familyId || item.current.id === id,
@@ -76,10 +66,6 @@ export default function SeriesDetails() {
     if (routineId) router.replace({ pathname: '/routine-edit', params: { routineId } });
   }, [routineId]);
   const seriesId = family?.seriesId ?? series?.seriesId;
-  const calendarLink = links.data?.find(
-    (item) => item.seriesId === seriesId || item.occurrenceId === seriesId,
-  );
-  const publication = publications.data?.find((item) => item.occurrenceId === seriesId);
   const occurrences = useInfiniteQuery({
     queryKey: ['series-occurrences', seriesId],
     enabled: nativeAvailable && !!seriesId,
@@ -268,7 +254,8 @@ export default function SeriesDetails() {
           <Group title={state === 'Paused' ? t('m_9b4aef8693f9') : t('m_2cc2a7090f66')}>
             {upcoming.slice(0, 3).map((slot) => {
               const paused = (slot.state ?? state) === 'Paused',
-                mode = slot.mode ?? series.template.mode;
+                mode = slot.mode ?? series.template.mode,
+                slotZone = slot.zoneId || series.rule.zoneId;
               return (
                 <SettingRow
                   intent="action"
@@ -291,43 +278,15 @@ export default function SeriesDetails() {
                         (paused ? ' · ' + t('m_e159b06187d3') : '')
                   }
                 >
-                  {(slot.zoneId ?? series.rule.zoneId) &&
-                    (slot.zoneId ?? series.rule.zoneId) !== deviceZone() && (
-                      <ZoneSummary
-                        zoneId={(slot.zoneId ?? series.rule.zoneId)!}
-                        atMs={slot.eventStartMs}
-                      />
-                    )}
+                  {slotZone && slotZone !== deviceZone() ? (
+                    <ZoneSummary zoneId={slotZone} atMs={slot.eventStartMs} />
+                  ) : null}
                 </SettingRow>
               );
             })}
             {!upcoming.length && !families.isLoading && !families.error && (
               <SettingRow intent="action" label={t('m_c4aba4adaad7')} />
             )}
-          </Group>
-          <Group>
-            <SettingRow
-              intent="navigation"
-              icon="event"
-              label={t('m_b074310e911f')}
-              description={
-                calendarLink
-                  ? t('m_464c52392b11')
-                  : publication
-                    ? t('m_f24802b28eb5')
-                    : t('m_645b7e55ef96')
-              }
-              disabled={action.guarded}
-              onPress={() =>
-                router.push({
-                  pathname: calendarLink || publication ? '/calendar-manage' : '/calendar-publish',
-                  params: {
-                    id: calendarLink?.occurrenceId ?? seriesId ?? series.id,
-                    ...familyOriginParams(params, seriesId ?? series.seriesId, series.id),
-                  },
-                })
-              }
-            />
           </Group>
           {!!upcoming.length && upcoming.length < 3 && (
             <Copy muted size={14}>

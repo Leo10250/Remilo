@@ -28,8 +28,8 @@ Edit the canonical `localization/catalog.json`, preserving stable keys, typed
 arguments and machine identities. Use complete messages, Chinese punctuation and
 quantity labels. Add useful translator context for new or ambiguous messages:
 where they appear, intended meaning, consequential action and relevant constraints.
-Do not translate authored names, notes, imported/Calendar content or arbitrary text.
-Preserve historical Calendar template recognition and captured retry identities.
+Do not translate authored names, notes, imported content or arbitrary text.
+Preserve captured retry identities.
 
 Generate outputs with `npm run localization:generate` after catalog edits. Integrate
 through the existing translator/typed-descriptor paths rather than a new translation
