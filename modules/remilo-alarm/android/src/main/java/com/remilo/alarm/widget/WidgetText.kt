@@ -29,7 +29,11 @@ internal object WidgetText {
   }
     .getOrDefault("")
 
-  fun reminder(context: Context, row: Map<String, Any?>): String {
+  fun reminder(
+    context: Context,
+    row: Map<String, Any?>,
+    now: Long = System.currentTimeMillis(),
+  ): String {
     val localized = PresentationLanguage.context(context)
     fun time(value: Any?): String =
       (value as? Number)
@@ -47,19 +51,22 @@ internal object WidgetText {
             .format(Date(it)) + " · " + time(value)
         }
         .orEmpty()
-    val original =
-      if (row["overdue"] == true) dated(row["overdueAtMs"])
-      else time(row["alarmAtMs"] ?: row["eventStartMs"])
-    val next = dated(row["nextAlertMs"])
-    val label =
-      if (row["overdue"] == true) L10n.text(localized, "Overdue") + " · " + original else original
+    if (row["mode"] == "None" && row["overdue"] != true)
+      return if (row["allDay"] == true) L10n.text(localized, "All day")
+      else time(row["eventStartMs"])
+    val target = row["agendaAtMs"] ?: row["nextAlertMs"] ?: row["alarmAtMs"] ?: row["eventStartMs"]
+    if (row["overdue"] != true) return time(target)
+    val boundary = dated(row["overdueAtMs"])
+    val label = L10n.text(localized, "Overdue") + " · " + boundary
+    val next = (row["nextAlertMs"] as? Number)?.toLong()
     return if (
-      row["overdue"] == true &&
-        row["mode"] != "None" &&
-        next.isNotEmpty() &&
-        row["nextAlertMs"] != row["overdueAtMs"]
+      row["mode"] != "None" &&
+        row["deliveryState"] == "Scheduled" &&
+        next != null &&
+        next > now &&
+        next != row["overdueAtMs"]
     )
-      label + " · " + L10n.text(localized, "Next alert: $next")
+      label + " · " + L10n.text(localized, "Next alert: ${dated(next)}")
     else label
   }
 }

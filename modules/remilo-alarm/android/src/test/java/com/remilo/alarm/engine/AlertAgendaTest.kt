@@ -118,17 +118,17 @@ class AlertAgendaTest {
   }
 
   @Test
-  fun overdueRemainsFirstWithFuturePostponeAndNoAlertUsesWhen() {
+  fun postponedRowsUseTheirNewDateAndNoAlertUsesWhen() {
     insert("postponed", start(1) + 36_000_000, start(4), event = start(-2), originalAlert = now - 1)
     insert("none", start(4), now - 1, event = now + 1_000, mode = "None", state = "NoAlert")
     val page = query()
     val rows = rows(page)
-    assertEquals("postponed", rows[0]["id"])
-    assertEquals("overdue", rows[0]["agendaGroup"])
-    assertEquals(start(1) + 36_000_000, rows[0]["agendaAtMs"])
-    assertEquals(now + 1_000, rows[1]["agendaAtMs"])
-    assertEquals(1, (page["groups"] as Map<*, *>)["overdue"])
-    assertEquals(1, query("overdue")["total"])
+    assertEquals("none", rows[0]["id"])
+    assertEquals(now + 1_000, rows[0]["agendaAtMs"])
+    assertEquals("postponed", rows[1]["id"])
+    assertEquals(start(1) + 36_000_000, rows[1]["agendaAtMs"])
+    assertEquals(false, rows[1]["overdue"])
+    assertEquals(0, query("overdue")["total"])
   }
 
   @Test

@@ -217,6 +217,34 @@ class WidgetRenderTest {
   }
 
   @Test
+  fun todayWidgetUsesTheCurrentTargetAndIgnoresTheHiddenNoAlertTime() {
+    val ctx = context("en", 1f)
+    val times = android.text.format.DateFormat.getTimeFormat(ctx)
+    val original = 3_600_000L
+    val target = original + 3_600_000L
+    val notification =
+      mapOf(
+        "mode" to "Notification",
+        "deliveryState" to "Scheduled",
+        "eventStartMs" to original,
+        "alarmAtMs" to original,
+        "agendaAtMs" to target,
+        "nextAlertMs" to target,
+      )
+    assertEquals(times.format(java.util.Date(target)), WidgetText.reminder(ctx, notification, 0))
+    val delivered =
+      notification +
+        mapOf(
+          "overdue" to true,
+          "overdueAtMs" to original,
+          "deliveryState" to "Notified",
+        )
+    assertFalse(WidgetText.reminder(ctx, delivered, target + 1).contains("Next alert"))
+    val silent = notification + mapOf("eventStartMs" to target, "mode" to "None")
+    assertEquals(times.format(java.util.Date(target)), WidgetText.reminder(ctx, silent, 0))
+  }
+
+  @Test
   fun actualRemoteViewsRenderEightAppearancesBothLanguagesAndAdaptiveSizes() {
     for (language in listOf("en", "zh-Hans")) for (scene in
       listOf("sunrise", "sky", "evening", "night")) for (brightness in listOf("light", "dark")) {

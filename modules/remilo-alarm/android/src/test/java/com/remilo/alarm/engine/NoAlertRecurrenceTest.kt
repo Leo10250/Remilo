@@ -176,19 +176,20 @@ class NoAlertRecurrenceTest {
   }
 
   @Test
-  fun pauseResumeAndCatchupRetainElapsedWhenSlotsDespiteHiddenOffsets() {
+  fun pauseResumeOmitsElapsedWhenSlotsDespiteHiddenOffsets() {
     val segments = listOf(-2L * 86_400_000, 2L * 86_400_000).map { create(it) }
     segments.forEach { mutate(it, "PauseSeries", 1) }
     now = instant("2027-01-06T08:00:00Z")
     for (segment in segments) {
       mutate(segment, "ResumeSeries", 2)
       val protected = rows().filter { it.segmentId == segment }
-      assertEquals(7, protected.size)
-      assertTrue(protected.all { it.state == "NoAlert" })
+      assertEquals(4, protected.size)
+      assertEquals(2, protected.count { it.state == "NoAlert" })
+      assertEquals(2, protected.count { it.state == "PauseSkipped" })
       val page =
         request { engine.query(mapOf("view" to "overdue", "segmentId" to segment), null) }
           as Map<*, *>
-      assertEquals(5, page["total"])
+      assertEquals(0, page["total"])
       assertEquals(
         listOf(start + 5 * 86_400_000, start + 6 * 86_400_000, start + 7 * 86_400_000),
         (series(segment)["upcoming"] as List<*>).map { (it as Map<*, *>)["eventStartMs"] },
