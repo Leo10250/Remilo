@@ -1092,7 +1092,7 @@
   <string name="l10n_m_c4aba4adaad7">没有后续日期</string>
   <string name="l10n_m_99ebbd2e633d">%1$s 次未完成</string>
   <string name="l10n_m_9b569cd06235">未完成</string>
-  <string name="l10n_m_6a458b78ef8b">重复提醒已暂停。</string>
+  <string name="l10n_m_6a458b78ef8b">暂停的提醒不会被标为逾期。</string>
   <string name="l10n_m_16ec9a74e6b4">没有后续日期。</string>
   <string name="l10n_m_211931fb9ac8">未完成提醒仍在日程中。单独更改过日期的提醒仍可能响起。</string>
   <string name="l10n_m_56a8e21ebc59">重复提醒已恢复。</string>

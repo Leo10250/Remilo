@@ -35,7 +35,8 @@ enum RemiloIOSWidgetProjection {
         let dayRange = iosMillis(start)..<iosMillis(end)
 
         let today = state.reminders.values.filter {
-            !$0.isTest && $0.routineID == nil && $0.active && ($0.overdue(at: now) || dayRange.contains($0.agendaAtMs))
+            !$0.isTest && $0.routineID == nil && $0.active && $0.deliveryState != "Paused" &&
+                !$0.hiddenSeriesDate(at: now) && ($0.overdue(at: now) || dayRange.contains($0.agendaAtMs))
         }.sorted { a, b in
             let aOverdue = a.overdue(at: now)
             let bOverdue = b.overdue(at: now)

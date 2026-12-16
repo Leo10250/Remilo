@@ -254,6 +254,11 @@ class AlarmNotifications(private val context: Context) {
     )
   }
 
+  fun renamePosted(record: AlertRecord, title: String, appearance: AppearancePolicy.Resolved) {
+    if (manager.activeNotifications.any { it.tag == record.occurrenceId && it.id == 1 })
+      regular(record, title, appearance, onlyAlertOnce = true)
+  }
+
   fun regular(
     record: AlertRecord,
     title: String,

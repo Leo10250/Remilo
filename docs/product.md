@@ -62,15 +62,17 @@ On Android, Notification may use approximate delivery when exact delivery is
 unavailable. The app discloses this. No alert retains a scheduled When and creates
 no delivery.
 
-Ordinary unfinished work is Overdue strictly after its original authored Alert for
+Ordinary unfinished work is Overdue strictly after its current Alert for
 Alarm/Notification, its When for timed No alert, or the next local midnight after
-its date for all-day No alert. Independent Due, a future Snooze/Postpone, and delivery
-outcomes do not move this boundary. Missed, Timed out and Interrupted are delivery
-outcomes, not completion. Historical Stopped work stays unfinished.
+its date for all-day No alert. Postpone and Snooze move the boundary for the selected
+occurrence even when delivery is blocked. Independent Due and delivery outcomes
+have no effect on this boundary. Missed, Timed out, Interrupted and historical
+Stopped outcomes leave work unfinished.
 
 Each alerting occurrence is independently registered. On Android an eligible
 callback no more than five minutes late may deliver; a later ordinary callback
-becomes Missed. Recovery after reboot, upgrade, restore, process interruption or
+becomes Missed. Foreground refresh keeps a scheduled callback eligible during
+that window. Recovery after reboot, upgrade, restore, process interruption or
 clock travel never replays elapsed alerts or interrupted sound. Permission/capability
 displays and a scheduled result are not proof of audibility.
 
@@ -118,7 +120,8 @@ their own heading and empty state. Bulk actions require all members to match the
 displayed session. List-scoped pages retain per-member actions.
 
 Postpone changes only the captured occurrences' next delivery and leaves them
-unfinished. It preserves original overdue, Event/Due and future recurring slots.
+unfinished. The selected time sets its new overdue boundary and date group.
+Event, Due, activity history and future recurring slots are preserved.
 Android native alarms and both apps use one eight-choice chooser: 15, 30 and 60
 minutes; 1 day; three saved Tomorrow clocks; and Custom. The default selected target
 is now plus 15 minutes. The default Tomorrow clocks are 10:00, 14:00 and 17:00.
@@ -159,7 +162,7 @@ then selection or draft guards, then navigates; non-Agenda root Back returns to 
 Agenda combines one-off and recurring occurrences. Next/intended delivery anchors
 date membership; No alert uses When. Groups are Overdue, Earlier, Today, Tomorrow
 and explicit future dates. Native filtering, ordering and full-query counts precede
-pagination. Overdue sorts by its original boundary then ID. Search and list, overdue
+pagination. Overdue sorts by its current boundary then ID. Search and list, overdue
 and Alert problems filters are local dataset controls. Alert problems includes
 Missed, Timed out, Interrupted, Blocked, Failed and iOS Unconfirmed, excluding
 No alert, Stopped, Notification sent and Updating. Filtered rows show the problem
@@ -235,9 +238,13 @@ Untouched stored instants remain unchanged. Invalid monthly days, fifth weekdays
 and February 29 are skipped without consuming COUNT. Count includes valid nominal
 slots even when their occurrences are individually skipped/completed.
 
-Following edits retain prior segments and their exceptions. Pause applies to ordinary
-future work across the active family without erasing independent exceptions; editing
-a paused family keeps it paused. Reopen/restore cannot replay elapsed targets.
+Following edits retain prior segments and their exceptions. Editing only series
+metadata preserves occurrence identities and scheduling decisions. Pause applies
+to ordinary future dates across the active family. Dates elapsed during a pause
+do not appear as overdue or user-skipped work. Resume recalculates future floating
+dates in the current device zone. Independent postponed dates and work already
+unfinished when the series was paused keep their own schedule. Reopening or
+restoring a reminder cannot replay an elapsed alert.
 Validation bounds are application limits, not claims about Android alarm capacity.
 
 ## Routines and widgets

@@ -22,16 +22,24 @@ extension RemiloIOSEngine {
         state.portableExclusions = exclusions
         state.excludedOccurrences.formUnion(additions.exclusions.keys)
         for (id, var record) in additions.reminders {
-            let target = record.nextAlertMs ?? record.alarmAtMs
+            let pending = record.nextAlertMs
+            let retained = record.history.last {
+                ["Notified", "Snooze", "Postpone"].contains($0.kind) && $0.targetMs != nil
+            }?.targetMs
+            let target = pending ?? (retained.flatMap { $0 <= now ? $0 : nil } ?? record.alarmAtMs)
             record.nextAlertMs = nil
-            if !record.active || record.mode == "None" {
+            if record.active, record.routineID == nil, record.deliveryState == "Paused" {
+                record.nextAlertMs = record.mode == "None" ? nil : target
+            } else if !record.active || record.mode == "None" {
                 replaceRegistration(&record, target: nil, state: &state, now: now)
             } else if let routineID = record.routineID, let plan = state.routines[routineID] {
                 let ended = state.routineSessions[id]?.ended == true
                 record.deliveryState = ended ? "Expired" : plan.state == "Active" && target > now ? "Pending" : "Paused"
                 if record.deliveryState == "Pending" { record.nextAlertMs = target }
+            } else if pending == nil && target <= now {
+                record.retainedAlertMs = target
+                record.deliveryState = record.elapsedOutcome(at: target)
             } else if record.segmentID == nil || record.independent == true {
-                let pending = additions.reminders[id]?.nextAlertMs
                 let adjustment = record.history.last { $0.targetMs != nil }
                 let explicitTarget = adjustment.map {
                     ["Snooze", "Postpone", "Reopen", "UndoDelete"].contains($0.kind) && $0.targetMs == pending

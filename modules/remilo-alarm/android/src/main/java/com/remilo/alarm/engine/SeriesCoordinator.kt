@@ -17,6 +17,7 @@ internal class SeriesCoordinator(
   private val scheduler: AlarmRegistrar,
   private val now: () -> Long,
   private val register: (AlertRecord) -> AlertRecord,
+  private val onRename: (String, String) -> Unit,
 ) {
   private val alerts
     get() = operational.records()
@@ -59,6 +60,29 @@ internal class SeriesCoordinator(
         zone(),
       )
     return resolved.eventStartMs
+  }
+
+  /** A label edit can mark a date as an exception without moving its alert. */
+  fun followsPausedSchedule(
+    record: ReminderRecord,
+    segment: SeriesRecord,
+    target: Long,
+    history: List<HistoryRecord> = db().records().history(record.id),
+  ): Boolean {
+    if (
+      record.mode != template(segment).mode ||
+        history.none { it.kind == "Edit" } ||
+        history.any { it.kind in setOf("Snooze", "Postpone", "Create") }
+    )
+      return false
+    val slot =
+      Recurrence.resolve(
+        RuleCodec.decode(segment.rule),
+        LocalDateTime.parse(record.nominalSlot),
+        ZoneId.of(record.zoneId),
+      )
+    return (if (record.mode == "None") record.eventStartMs else target) ==
+      scheduledAt(slot, record.mode)
   }
 
   fun template(series: SeriesRecord): ReminderRecord =
@@ -186,6 +210,7 @@ internal class SeriesCoordinator(
       .filter { it.segmentId != null && it.nominalSlot != null }
       .forEach { alert ->
         if (dao.purged(alert.occurrenceId) != null) return@forEach
+        if (alert.profile != RoutinePolicy.PROFILE && alert.state == "PauseSkipped") return@forEach
         val segment = dao.series(alert.segmentId!!) ?: return@forEach
         val existing = dao.find(alert.occurrenceId)
         val resolved =
@@ -198,13 +223,35 @@ internal class SeriesCoordinator(
             )
           )
         else if (alert.exception && !existing.exception) dao.update(existing.copy(exception = true))
+        else if (
+          alert.exception &&
+            existing.exception &&
+            existing.routineId == null &&
+            alert.resolvedZone.isNotEmpty() &&
+            existing.zoneId != alert.resolvedZone &&
+            alert.state in setOf("Scheduled", "Pending", "Blocked", "NoAlert") &&
+            alert.targetMs == resolved.definedAlarmAtMs
+        ) {
+          dao.update(
+            existing.copy(
+              eventStartMs = resolved.eventStartMs,
+              eventEndMs = resolved.eventEndMs,
+              dueAtMs = resolved.dueAtMs,
+              definedAlarmAtMs = resolved.definedAlarmAtMs,
+              zoneId = resolved.zoneId,
+            )
+          )
+        }
         // Eligibility uses the retained private schedule. Travel can move a future
         // No alert slot into the past; its newly resolved DP zone must still project.
         else if (
           !existing.exception &&
             !alert.exception &&
-            (if (alert.mode == "None") existing.eventStartMs else alert.targetMs) > now() &&
-            alert.state in setOf("Scheduled", "Pending", "Blocked", "Paused", "NoAlert")
+            ((if (alert.mode == "None") existing.eventStartMs else alert.targetMs) > now() &&
+              alert.state in setOf("Scheduled", "Pending", "Blocked", "Paused", "NoAlert") ||
+              alert.state == "Missed" &&
+                alert.resolvedZone.isNotEmpty() &&
+                existing.zoneId != alert.resolvedZone)
         )
           dao.update(
             resolved.copy(
@@ -290,7 +337,8 @@ internal class SeriesCoordinator(
           ordinary
             .flatMap { segment ->
               val original = template(segment)
-              Recurrence.future(RuleCodec.decode(segment.rule), at, zone(), original.mode)
+              val rule = RuleCodec.decode(segment.rule)
+              Recurrence.future(rule, at, zone(), original.mode)
                 .filter { slot ->
                   val id = occurrenceId(segment.id, slot.nominal.toString())
                   val record = records[id]
@@ -298,9 +346,13 @@ internal class SeriesCoordinator(
                   record?.completed != true &&
                     record?.deleted != true &&
                     record?.skipped != true &&
-                    record?.exception != true &&
-                    delivery?.exception != true &&
-                    delivery?.state !in setOf("Completed", "Deleted", "Skipped", "Replaced") &&
+                    ((record?.exception != true && delivery?.exception != true) ||
+                      (segment.state == "Paused" &&
+                        delivery?.state == "Paused" &&
+                        original.routineId == null &&
+                        scheduledAt(delivery, rule) > at)) &&
+                    delivery?.state !in
+                      setOf("Completed", "Deleted", "Skipped", "Replaced", "PauseSkipped") &&
                     routineDateEligible(original.routineId, id, slot.nominal.toString())
                 }
                 .take(3)
@@ -340,6 +392,10 @@ internal class SeriesCoordinator(
                 !it.completed &&
                 !it.deleted &&
                 !it.skipped &&
+                deliveries[it.id]?.state !in setOf("Replaced", "PauseSkipped") &&
+                !(deliveries[it.id]?.state == "Paused" &&
+                  (if (it.mode == "None") it.eventStartMs else deliveries[it.id]!!.targetMs) <=
+                    at) &&
                 (it.routineId == null ||
                   it.nominalSlot!!.substringBefore('T') >=
                     RoutinePolicy.date(at, zone()).toString() &&
@@ -480,6 +536,7 @@ internal class SeriesCoordinator(
     afterCommit: () -> Unit,
   ): Map<String, Any?> {
     val dao = db().records()
+    val renamed = mutableListOf<String>()
     db().runInTransaction {
       dao.series(segment.copy(template = encodeTemplate(record), revision = segment.revision + 1))
       dao
@@ -488,6 +545,7 @@ internal class SeriesCoordinator(
           it.segmentId == segment.id && !it.exception && !it.completed && !it.deleted && !it.skipped
         }
         .forEach {
+          if (it.title != record.title) renamed.add(it.id)
           dao.update(
             it.copy(title = record.title, notes = record.notes, revision = it.revision + 1)
           )
@@ -496,18 +554,28 @@ internal class SeriesCoordinator(
       checkpoint()
     }
     afterCommit()
+    renamed.forEach { onRename(it, record.title) }
     return response(segment.id)
   }
 
-  private fun fence(series: SeriesRecord, from: LocalDateTime? = null) {
-    alerts.plan(series.id)?.let { alerts.plan(it.copy(state = "Changing")) }
+  private fun fence(series: SeriesRecord, from: LocalDateTime? = null, pausing: Boolean = false) {
+    alerts.plan(series.id)?.let {
+      alerts.plan(it.copy(state = if (it.state == "Paused") "ChangingPaused" else "Changing"))
+    }
     val rule = RuleCodec.decode(series.rule)
+    fun followsSeries(alert: AlertRecord): Boolean {
+      if (!pausing || alert.nominalSlot == null || alert.profile == RoutinePolicy.PROFILE)
+        return false
+      val record = db().records().find(alert.occurrenceId) ?: return false
+      return followsPausedSchedule(record, series, alert.targetMs)
+    }
     alerts
       .all()
       .filter {
         it.segmentId == series.id &&
-          !it.exception &&
-          scheduledAt(it, rule) > now() &&
+          (!it.exception || it.state == "Paused" || followsSeries(it)) &&
+          (scheduledAt(it, rule) > now() ||
+            it.state == "Paused" && it.profile != RoutinePolicy.PROFILE) &&
           it.state in setOf("Scheduled", "Pending", "Blocked", "NoAlert", "Paused") &&
           (from == null || LocalDateTime.parse(it.nominalSlot) >= from)
       }
@@ -564,6 +632,61 @@ internal class SeriesCoordinator(
     }
     val nextRule =
       if (record != null) rule(record, command["recurrence"] as Map<String, Any?>) else priorRule
+    val original = template(old)
+    if (
+      record != null &&
+        kind == "EditSeries" &&
+        nextRule.copy(endExclusive = priorRule.endExclusive) == priorRule &&
+        record.mode == original.mode &&
+        record.sound == original.sound &&
+        record.vibration == original.vibration &&
+        record.dueLinked == original.dueLinked &&
+        record.alarmLinked == original.alarmLinked
+    ) {
+      fun updateMetadata(value: ReminderRecord) =
+        value.copy(
+          title = if (record.title != original.title) record.title else value.title,
+          notes = if (record.notes != original.notes) record.notes else value.notes,
+          listId = if (record.listId != original.listId) record.listId else value.listId,
+          listName = if (record.listId != original.listId) record.listName else value.listName,
+        )
+      val family = dao.series().filter { it.seriesId == old.seriesId && it.state != "Archived" }
+      val segments = family.map { it.id }.toSet()
+      val renamed = mutableListOf<String>()
+      db().runInTransaction {
+        family.forEach { segment ->
+          val before = template(segment)
+          val after = updateMetadata(before)
+          if (before != after)
+            dao.series(
+              segment.copy(template = encodeTemplate(after), revision = segment.revision + 1)
+            )
+        }
+        dao
+          .all()
+          .filter {
+            it.segmentId in segments &&
+              !it.completed &&
+              !it.deleted &&
+              !it.skipped &&
+              (!it.exception ||
+                dao.history(it.id).let { history ->
+                  history.any { action -> action.kind in setOf("Snooze", "Postpone") } &&
+                    history.none { action -> action.kind in setOf("Edit", "Create") }
+                })
+          }
+          .forEach { value ->
+            val updated = updateMetadata(value)
+            if (updated.title != value.title) renamed.add(value.id)
+            if (updated != value) dao.update(updated.copy(revision = value.revision + 1))
+          }
+        dao.receipt(CreationReceipt(operation, id, kind, id))
+        checkpoint()
+      }
+      afterCommit()
+      renamed.forEach { onRename(it, record.title) }
+      return response(id)
+    }
     if (record != null)
       require(Recurrence.future(nextRule, now(), zone(), record.mode).any()) {
         "No future occurrences. Change the rule or its ending."
@@ -575,7 +698,10 @@ internal class SeriesCoordinator(
           it.state != "Archived" &&
           (following == null || it.id == old.id || RuleCodec.decode(it.rule).anchor >= following)
       }
-    related.forEach { fence(it, if (it.id == old.id) following else null) }
+    if (kind == "PauseSeries") replenish()
+    related.forEach {
+      fence(it, if (it.id == old.id) following else null, pausing = kind == "PauseSeries")
+    }
     db().runInTransaction {
       if (record == null)
         related.forEach {
@@ -704,7 +830,7 @@ internal class SeriesCoordinator(
         }
       val ids =
         (dao.pendingSeries().map { it.segmentId } +
-            alerts.plans().filter { it.state == "Changing" }.map { it.id })
+            alerts.plans().filter { it.state in setOf("Changing", "ChangingPaused") }.map { it.id })
           .distinct()
       ids.forEach { id ->
         val series = dao.series(id) ?: return@forEach
@@ -764,6 +890,25 @@ internal class SeriesCoordinator(
                 }
               }
           }
+          val previousPlan = alerts.plan(id)
+          val resumingPaused =
+            private.routineId == null &&
+              series.state == "Active" &&
+              previousPlan?.state == "ChangingPaused"
+          val resumeAt = now()
+          val resumeCursor =
+            if (resumingPaused) {
+              val previousCursor = previousPlan?.materializedThrough?.let(LocalDateTime::parse)
+              val lower =
+                previousCursor?.let {
+                  scheduledAt(Recurrence.resolve(rule, it, zone()), private.mode) - 1
+                } ?: -367L * 86_400_000
+              Recurrence.future(rule, lower, zone(), private.mode)
+                .takeWhile { scheduledAt(it, private.mode) <= resumeAt }
+                .lastOrNull()
+                ?.nominal
+                ?.toString()
+            } else null
           alerts.plan(
             SeriesPlan(
               id,
@@ -774,7 +919,7 @@ internal class SeriesCoordinator(
               private.vibration,
               (dao.settings() ?: SettingsRecord()).snoozeMinutes,
               rule.zone(zone()).id,
-              alerts.plan(id)?.materializedThrough,
+              listOfNotNull(previousPlan?.materializedThrough, resumeCursor).maxOrNull(),
               if (private.routineId != null) RoutinePolicy.PROFILE else "Reminder",
             )
           )
@@ -783,8 +928,15 @@ internal class SeriesCoordinator(
             .filter { it.segmentId == id && it.state == "SeriesChanging" }
             .forEach { alert ->
               val nominal = LocalDateTime.parse(alert.nominalSlot)
+              val slot = Recurrence.resolve(rule, nominal, zone())
+              val wasPaused = alert.previousState == "Paused" && private.routineId == null
+              val expiredWhilePaused =
+                wasPaused &&
+                  series.state == "Active" &&
+                  (scheduledAt(alert, rule) <= resumeAt ||
+                    scheduledAt(slot, private.mode) <= resumeAt)
               val belongs =
-                Recurrence.future(rule, now(), zone(), private.mode)
+                Recurrence.future(rule, resumeAt, zone(), private.mode)
                   .takeWhile { it.nominal <= nominal }
                   .any { it.nominal == nominal }
               val replaced =
@@ -795,15 +947,32 @@ internal class SeriesCoordinator(
                 alert.copy(
                   state =
                     when {
+                      series.state == "Archived" -> "Replaced"
+                      rule.endExclusive != null && nominal >= rule.endExclusive -> "Replaced"
+                      expiredWhilePaused -> "PauseSkipped"
+                      series.state == "Paused" && wasPaused -> "Paused"
                       replaced -> "Replaced"
                       series.state == "Paused" -> "Paused"
                       else -> "Pending"
                     },
+                  targetMs =
+                    if (wasPaused && belongs && !expiredWhilePaused) slot.alarmAtMs
+                    else alert.targetMs,
+                  resolvedZone =
+                    if (wasPaused && belongs && !expiredWhilePaused) slot.zoneId
+                    else alert.resolvedZone,
                   previousState = null,
                 )
               )
             }
         }
+        if (private.routineId == null && series.state == "Active")
+          alerts
+            .all()
+            .filter {
+              it.segmentId == id && it.exception && it.state == "Pending"
+            }
+            .forEach { register(it) }
       }
       dao.pendingSeries().forEach { dao.acknowledgeSeries(it.operationId) }
     }
@@ -863,8 +1032,11 @@ internal class SeriesCoordinator(
           alerts.put(
             it.copy(
               state =
-                if (it.mode == "None") "NoAlert"
-                else if (it.profile == RoutinePolicy.PROFILE) "Available" else "Missed",
+                when {
+                  it.profile != RoutinePolicy.PROFILE -> "PauseSkipped"
+                  it.mode == "None" -> "NoAlert"
+                  else -> "Available"
+                },
               generation = it.generation + 1,
             )
           )
@@ -945,7 +1117,7 @@ internal class SeriesCoordinator(
         alerts.all().filter { it.segmentId == plan.id }.mapNotNull { it.nominalSlot }.maxOrNull()
       alerts.plan(
         (alerts.plan(plan.id) ?: plan).copy(
-          materializedThrough = latest ?: plan.materializedThrough
+          materializedThrough = listOfNotNull(latest, plan.materializedThrough).maxOrNull()
         )
       )
     }

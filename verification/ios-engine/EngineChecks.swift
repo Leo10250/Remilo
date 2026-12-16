@@ -97,6 +97,9 @@ struct EngineChecks {
         try await interruptedAcknowledgementReplaysSameRegistration()
         try await deniedRegistrationRecoversAndStaleDeliveryCannotComplete()
         try await recurringPauseAndSplitPreserveIndependentOccurrences()
+        try await pausedDatesStayOutOfCatchUp()
+        try floatingTravelUsesResolvedTimes()
+        try await editingSeriesMetadataKeepsDecisions()
         try await expiredAcceptedRegistrationIsNotReplayed()
         try await notificationDeliveryUsesCurrentRegistration()
         try await alarmDismissalLeavesReminderOpen()
@@ -223,7 +226,8 @@ struct EngineChecks {
         ])
         precondition(postponed["status"] as? String == "Scheduled")
         let moved = postponed["occurrence"] as! [String: Any]
-        precondition(moved["overdueAtMs"] as? Int64 == recovered?["overdueAtMs"] as? Int64)
+        precondition(moved["overdueAtMs"] as? Int64 == moved["nextAlertMs"] as? Int64)
+        precondition(moved["alarmAtMs"] as? Int64 == recovered?["alarmAtMs"] as? Int64)
         precondition(moved["nextAlertMs"] as? Int64 != recovered?["nextAlertMs"] as? Int64)
         precondition(RemiloIOSDelivery.registrations.count == 1)
         let replacement = try store.load().reminders[id]!.registration!
@@ -437,6 +441,132 @@ struct EngineChecks {
         let result = try store.load()
         precondition(result.reminders[second.id]?.skipped == true)
         precondition(result.reminders[first.id]?.nominalSlot == first.nominalSlot)
+        let hidden = try engine.occurrence(second.id)
+        precondition(hidden == nil)
+        let reopen = try await engine.apply([
+            "kind": "Reopen", "operationId": "retired-date", "occurrenceId": second.id,
+            "expectedRevision": result.reminders[second.id]!.revision,
+        ])
+        precondition(reopen["status"] as? String == "Rejected")
+    }
+
+    private static func pausedDatesStayOutOfCatchUp() async throws {
+        let store = FixtureStore()
+        defer { store.remove() }
+        let engine = store.engine()
+        let now = iosMillis(Date())
+        let start = now + 60_000
+        for mode in ["Alarm", "Notification", "None"] {
+            var state = IOSDatabase()
+            let input = IOSInput(values: [
+                "title": "Daily", "zoneId": "UTC", "eventStartMs": start, "alarmAtMs": start, "mode": mode,
+                "recurrence": ["frequency": "daily", "count": 8, "zoneMode": "pinned"],
+            ])
+            let segment = try engine.mutateSeries("CreateSeries", input: input, state: &state, now: now)
+            _ = try engine.replenishSeries(state: &state, now: now)
+            let first = state.reminders.values.min { $0.agendaAtMs < $1.agendaAtMs }!
+            let pause = IOSInput(values: ["segmentId": segment.id, "expectedRevision": 1])
+            _ = try engine.mutateSeries("PauseSeries", input: pause, state: &state, now: now)
+            var date = state.reminders[first.id]!
+            let edit = IOSInput(values: ["title": "Only this day", "expectedRevision": date.revision])
+            _ = try engine.mutate(&date, kind: "Edit", input: edit, state: &state, now: now)
+            state.reminders[first.id] = date
+            let families = try RemiloIOSSeries.families(state, now: now)
+            let upcoming = families.first!["upcoming"] as! [[String: Any]]
+            precondition(upcoming.first?["nominalSlot"] as? String == first.nominalSlot)
+            let resume = IOSInput(values: ["segmentId": segment.id, "expectedRevision": 2])
+            var early = state
+            _ = try engine.mutateSeries("ResumeSeries", input: resume, state: &early, now: now)
+            _ = try engine.replenishSeries(state: &early, now: now)
+            let edited = early.reminders[first.id]!
+            precondition(edited.title == "Only this day" && edited.deliveryState != "Paused")
+            precondition(mode == "None" ? edited.registration == nil : edited.registration?.targetMs == start)
+
+            let archive = try RemiloIOSPortableContent.decode(RemiloIOSPortableContent.encode(state, now: now))
+            let preview = try RemiloIOSPortableContent.preview(archive, against: IOSDatabase(), now: now)
+            precondition((preview["items"] as! [[String: Any]]).first?["futureAlert"] as? Bool == false)
+            let after = start + 3 * 86_400_000
+            var imported = IOSDatabase()
+            engine.mergeImport(archive, state: &imported, now: after)
+            for var paused in [state, imported] {
+                precondition(!paused.reminders.values.contains { $0.overdue(at: after) })
+                let revision = paused.series[segment.id]!.revision
+                let restart = IOSInput(values: ["segmentId": segment.id, "expectedRevision": revision])
+                _ = try engine.mutateSeries("ResumeSeries", input: restart, state: &paused, now: after)
+                _ = try engine.replenishSeries(state: &paused, now: after)
+                _ = try engine.replenishSeries(state: &paused, now: after + 1)
+                let visible = paused.reminders.values.filter { !$0.hiddenSeriesDate(at: after) }
+                precondition(visible.count == 2 && visible.allSatisfy { $0.agendaAtMs > after && $0.active })
+                precondition(visible.compactMap(\.registration).count == (mode == "None" ? 0 : 2))
+            }
+        }
+    }
+
+    private static func floatingTravelUsesResolvedTimes() throws {
+        let store = FixtureStore()
+        defer { store.remove() }
+        let engine = store.engine()
+        let rule = try RemiloIOSRecurrence.Rule(anchor: "2031-02-04T09:00", frequency: "daily", count: 1)
+        let local = try RemiloIOSRecurrence.resolve(rule, nominal: rule.anchor, deviceZone: .current)
+        // The former zone needs to be west of the current zone to move the deadline into the past.
+        let oldZone = TimeZone(secondsFromGMT: -12 * 3_600)!
+        let old = try RemiloIOSRecurrence.resolve(rule, nominal: rule.anchor, deviceZone: oldZone)
+        let template = IOSReminder(
+            id: "floating", title: "Follow my clock", notes: "", eventStartMs: old.eventStartMs,
+            eventEndMs: old.eventEndMs, dueAtMs: old.dueAtMs, alarmAtMs: old.alarmAtMs,
+            zoneID: old.zoneID, mode: "Alarm", allDay: false, dueLinked: true, alarmLinked: true
+        )
+        let segment = IOSSeriesSegment(id: "floating", familyID: "floating", template: template,
+                                       rule: rule, createdAtMs: local.alarmAtMs - 86_400_000)
+        var record = RemiloIOSSeries.makeOccurrence(segment, slot: old)
+        record.nextAlertMs = old.alarmAtMs
+        record.deliveryState = "Paused"
+        var state = IOSDatabase()
+        state.series[segment.id] = segment
+        state.reminders[record.id] = record
+        _ = try engine.replenishSeries(state: &state, now: local.alarmAtMs - 1)
+        let resumed = state.reminders[record.id]!
+        precondition(resumed.registration?.targetMs == local.alarmAtMs && resumed.zoneID == local.zoneID)
+        if old.alarmAtMs > local.alarmAtMs {
+            var active = IOSDatabase()
+            active.series[segment.id] = segment
+            record.deliveryState = "Scheduled"
+            active.reminders[record.id] = record
+            _ = try engine.replenishSeries(state: &active, now: local.alarmAtMs + 1)
+            let shifted = active.reminders[record.id]!
+            precondition(shifted.deliveryState == "Missed" && shifted.overdueAtMs == local.alarmAtMs)
+        }
+    }
+
+    private static func editingSeriesMetadataKeepsDecisions() async throws {
+        let store = FixtureStore()
+        defer {
+            store.remove()
+            RemiloIOSDelivery.registrations = [:]
+            RemiloIOSDelivery.attempts = []
+        }
+        let engine = store.engine()
+        let start = iosMillis(Date()) + 60_000
+        let rule: [String: Any] = ["frequency": "daily", "count": 5, "zoneMode": "pinned"]
+        let created = try await engine.apply([
+            "kind": "CreateSeries", "operationId": "create", "title": "Daily", "zoneId": "UTC",
+            "eventStartMs": start, "alarmAtMs": start, "recurrence": rule,
+        ])
+        let id = created["segmentId"] as! String
+        let initial = try store.load().reminders.values.sorted { $0.alarmAtMs < $1.alarmAtMs }
+        _ = try await engine.apply(["kind": "Postpone", "operationId": "postpone", "occurrenceId": initial[0].id,
+                                    "expectedGeneration": initial[0].generation, "alarmAtMs": start + 120_000])
+        _ = try await engine.apply(["kind": "Skip", "operationId": "skip", "occurrenceId": initial[1].id,
+                                    "expectedRevision": initial[1].revision])
+        let before = try store.load()
+        let result = try await engine.apply(["kind": "EditSeries", "operationId": "rename", "segmentId": id,
+                                             "expectedRevision": 1, "title": "New label", "recurrence": rule])
+        let after = try store.load()
+        precondition(result["segmentId"] as? String == id && after.reminders[initial[1].id]?.skipped == true)
+        precondition(after.reminders[initial[0].id]?.title == "New label")
+        precondition(before.reminders.mapValues { $0.registration?.systemID } == after.reminders.mapValues { $0.registration?.systemID })
+        let moved = after.reminders[initial[0].id]!
+        precondition(!moved.overdue(at: start + 120_000) && moved.overdue(at: start + 120_001))
     }
 
     private static func expiredAcceptedRegistrationIsNotReplayed() async throws {
@@ -547,6 +677,19 @@ struct EngineChecks {
         let replacement = try store.load().reminders[callback.id]!
         precondition(replacement.deliveryState == "Scheduled" && replacement.nextAlertMs == now + 120_000)
         precondition(replacement.generation > callback.generation)
+        precondition(!replacement.overdue(at: now) && replacement.agendaAtMs == now + 120_000)
+
+        _ = try await restarted.apply(["kind": "Done", "operationId": "notification-done",
+                                       "occurrenceId": center.id, "expectedRevision": center.revision])
+        _ = try await restarted.apply(["kind": "Reopen", "operationId": "notification-undo",
+                                       "occurrenceId": center.id, "expectedRevision": center.revision + 1])
+        let reopened = try store.load()
+        precondition(reopened.reminders[center.id]?.deliveryState == "Notified" && reopened.reminders[center.id]?.registration == nil)
+        let bundle = try RemiloIOSPortableContent.decode(RemiloIOSPortableContent.encode(reopened, now: now))
+        var restored = IOSDatabase()
+        restarted.mergeImport(bundle, state: &restored, now: now)
+        precondition(restored.reminders[center.id]?.deliveryState == "Notified" && restored.reminders[center.id]?.registration == nil)
+        precondition(restored.reminders[callback.id]?.adjustment == "Postponed")
     }
 
     private static func alarmDismissalLeavesReminderOpen() async throws {
@@ -561,11 +704,21 @@ struct EngineChecks {
         record.generation = 1
         record.calendarLifecycleRevision = record.revision
         record.deliveryState = "Alerting"
+        let engine = store.engine()
+        var ringing = record
+        ringing.nextAlertMs = past
+        ringing.registration = IOSReminderRegistration(occurrenceID: record.id, generation: record.generation,
+                                                       systemID: UUID(), targetMs: past, mode: "Alarm", language: "en")
+        var session = IOSDatabase()
+        let registration = ringing.registration!.systemID
+        let edit = IOSInput(values: ["expectedRevision": record.revision, "sound": "system"])
+        _ = try engine.mutate(&ringing, kind: "Edit", input: edit, state: &session, now: past + 1_000)
+        precondition(ringing.deliveryState == "Alerting" && ringing.registration?.systemID == registration)
+        precondition(ringing.sound == "system" && session.outbox.isEmpty)
         var database = IOSDatabase()
         database.reminders[record.id] = record
         try store.save(database)
 
-        let engine = store.engine()
         try await engine.performSystemAction(kind: "DismissDelivery", occurrenceID: record.id, generation: 1)
         try await engine.performSystemAction(kind: "DismissDelivery", occurrenceID: record.id, generation: 1)
         let state = try store.load()

@@ -201,7 +201,7 @@ describe('alert-first browsing', () => {
     expect(result).toBe('Alarm at ' + scheduleDateTime(start, deviceZone(), start));
     expect(agendaAlertPresentation({ ...normal, mode: 'None' }, start)).toBe('No alert');
   });
-  it('retains tomorrow on an overdue postponed alert and explains intended scheduling', () => {
+  it('shows tomorrow on a postponed alert and explains intended scheduling', () => {
     const tomorrow = new Date(start);
     tomorrow.setDate(tomorrow.getDate() + 1);
     expect(
@@ -281,13 +281,24 @@ describe('concise work-state browsing', () => {
     expect(overduePresentation({ ...overdue, overdueAtMs: start }, start)).toBeNull();
     expect(overduePresentation({ ...overdue, overdueAtMs: start + 1 }, start)).toBeNull();
   });
-  it('keeps snoozed and postponed next delivery separate from original overdue age', () => {
+  it('shows Snoozed and Postponed as upcoming until the selected target passes', () => {
     for (const alertAdjustment of ['Snoozed', 'Postponed'] as const) {
-      const result = reminderBrowsingPresentation({ ...overdue, alertAdjustment }, start);
-      expect(result.status?.label).toBe('Overdue · 3 min');
+      const item = {
+        ...overdue,
+        overdue: false,
+        overdueAtMs: overdue.nextAlertMs,
+        alertAdjustment,
+      };
+      const result = reminderBrowsingPresentation(item, start);
+      expect(result.status).toBeNull();
       expect(result.timing).toContain('Next alarm');
       expect(result.timing).toContain(alertAdjustment);
-      expect(result.spokenLabel).toContain('Overdue by 3 minutes');
+      expect(result.spokenLabel).not.toContain('Overdue');
+      const elapsed = reminderBrowsingPresentation(
+        { ...item, overdue: true, deliveryState: 'Missed' },
+        item.overdueAtMs + 3 * 60_000,
+      );
+      expect(elapsed.status?.label).toBe('Overdue · 3 min');
     }
     const result = reminderBrowsingPresentation({ ...overdue, mode: 'None' }, start);
     expect(result.timing).toBe(
@@ -492,6 +503,22 @@ describe('card and Details timing authority', () => {
         cardTimingPresentation({ ...adjusted, ...state, mode: 'Notification' }, start).timing,
       ).toContain('Original notification');
     }
+  });
+  it('keeps the chosen time after delivery and never calls an elapsed callback upcoming', () => {
+    const target = start + 600_000;
+    const pendingCallback = {
+      ...normal,
+      agendaAtMs: target,
+      nextAlertMs: target,
+      alertAdjustment: 'Postponed' as const,
+    };
+    expect(nextAlertTime(pendingCallback as Occurrence, target + 1)).toBeNull();
+    expect(cardTimingPresentation(pendingCallback, target + 1).timing).not.toContain('Next alarm');
+    expect(detailSchedulePresentation(pendingCallback, target + 1).label).not.toContain('Next');
+    expect(agendaAlertPresentation(pendingCallback, target + 1)).toContain('was set for');
+    const sent = { ...pendingCallback, nextAlertMs: null, deliveryState: 'Notified' };
+    expect(detailSchedulePresentation(sent, target + 1).target).toBe(target);
+    expect(detailSchedulePresentation(sent, target + 1).nextRegisteredAt).toBeNull();
   });
   it('omits dates only beneath matching civil date headings and retains full accessible dates', () => {
     const zone = vi.spyOn(time, 'deviceZone').mockReturnValue('UTC');

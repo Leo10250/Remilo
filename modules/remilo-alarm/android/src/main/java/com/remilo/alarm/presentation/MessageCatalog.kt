@@ -1094,7 +1094,7 @@ object MessageCatalog {
     "m_c4aba4adaad7" to Entry(R.string.l10n_m_c4aba4adaad7, false, listOf(), "No new dates remain", false),
     "m_99ebbd2e633d" to Entry(R.string.l10n_m_99ebbd2e633d, false, listOf("arg0"), "{arg0} unfinished occurrences", false),
     "m_9b569cd06235" to Entry(R.string.l10n_m_9b569cd06235, false, listOf(), "unfinished", false),
-    "m_6a458b78ef8b" to Entry(R.string.l10n_m_6a458b78ef8b, false, listOf(), "Repeat alerts are paused.", false),
+    "m_6a458b78ef8b" to Entry(R.string.l10n_m_6a458b78ef8b, false, listOf(), "Paused reminders won’t become overdue.", false),
     "m_16ec9a74e6b4" to Entry(R.string.l10n_m_16ec9a74e6b4, false, listOf(), "No new dates remain.", false),
     "m_211931fb9ac8" to Entry(R.string.l10n_m_211931fb9ac8, false, listOf(), "Unfinished reminders remain in Agenda. Alerts changed for individual dates may still ring.", false),
     "m_56a8e21ebc59" to Entry(R.string.l10n_m_56a8e21ebc59, false, listOf(), "Repeat resumed.", false),

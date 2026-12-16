@@ -1109,7 +1109,7 @@ A previously sent Google update may still finish.</string>
   <string name="l10n_m_c4aba4adaad7">No new dates remain</string>
   <string name="l10n_m_99ebbd2e633d">%1$s unfinished occurrences</string>
   <string name="l10n_m_9b569cd06235">unfinished</string>
-  <string name="l10n_m_6a458b78ef8b">Repeat alerts are paused.</string>
+  <string name="l10n_m_6a458b78ef8b">Paused reminders won’t become overdue.</string>
   <string name="l10n_m_16ec9a74e6b4">No new dates remain.</string>
   <string name="l10n_m_211931fb9ac8">Unfinished reminders remain in Agenda. Alerts changed for individual dates may still ring.</string>
   <string name="l10n_m_56a8e21ebc59">Repeat resumed.</string>
