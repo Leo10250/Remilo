@@ -288,7 +288,7 @@ class RemiloAlarmModule : Module() {
         sendEvent("onTimeDisplayPreferencesChanged", owner.presentationSnapshot())
       }
       previewObservation = owner.observeSoundPreview { sendEvent("onSoundPreviewState", it) }
-      owner.recover()
+      owner.recover(preserveDueCallbacks = true)
     }
     OnDestroy {
       photoRequest?.let { com.remilo.alarm.media.ExercisePhotoActivity.callbacks.remove(it) }
@@ -713,7 +713,7 @@ class RemiloAlarmModule : Module() {
       promise: Promise ->
       dispatch(promise) { it.importBackup(json, copyIds, operation) }
     }
-    AsyncFunction("reconcile") { engine().recover() }
+    AsyncFunction("reconcile") { engine().recover(preserveDueCallbacks = true) }
     AsyncFunction("openSettings") { kind: String ->
       val context = requireNotNull(appContext.reactContext)
       val intent =

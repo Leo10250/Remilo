@@ -147,7 +147,7 @@ enum RemiloIOSProjection {
         let issues: Set<String> = ["Missed", "TimedOut", "Interrupted", "Blocked", "Failed", "DeliveryUnconfirmed"]
         let trash = view == "deleted" ? state.routines.values.compactMap { trashedRoutine($0, now: now, zone: calendar.timeZone) } : []
         let matching = (Array(state.reminders.values) + trash).filter { record in
-            guard !record.isTest else { return false }
+            guard !record.isTest, !record.hiddenSeriesDate(at: now) else { return false }
             if let session = state.routineSessions[record.id] {
                 guard let plan = state.routines[session.routineID], plan.state != "Trashed" else { return false }
                 if record.active {

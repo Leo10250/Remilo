@@ -56,9 +56,14 @@ struct IOSReminder: Codable {
 
     var active: Bool { !completed && !deleted && skipped != true }
     var isCalendarOneTime: Bool { !isTest && segmentID == nil && routineID == nil }
-    var agendaAtMs: Int64 { mode == "None" ? eventStartMs : (nextAlertMs ?? alarmAtMs) }
+    // Delivery confirmation clears nextAlertMs. Keep the effective time for
+    // browsing, undo and backup without promising another registration.
+    var agendaAtMs: Int64 {
+        if mode == "None" { return eventStartMs }
+        return nextAlertMs ?? registration?.targetMs ?? retainedAlertMs ?? alarmAtMs
+    }
     var overdueAtMs: Int64 {
-        if mode != "None" { return alarmAtMs }
+        if mode != "None" { return agendaAtMs }
         return allDay ? eventEndMs : eventStartMs
     }
     var collectionAtMs: Int64 {
@@ -66,7 +71,31 @@ struct IOSReminder: Codable {
         return history.last { $0.kind == kind }?.atMs ?? eventStartMs
     }
 
-    func overdue(at now: Int64) -> Bool { routineID == nil && active && overdueAtMs < now }
+    func hiddenSeriesDate(at now: Int64) -> Bool {
+        segmentID != nil && routineID == nil && (deliveryState == "Replaced" ||
+            deliveryState == "PauseSkipped" || (deliveryState == "Paused" && agendaAtMs <= now))
+    }
+
+    func overdue(at now: Int64) -> Bool {
+        routineID == nil && active && deliveryState != "Paused" && !hiddenSeriesDate(at: now) && overdueAtMs < now
+    }
+
+    mutating func preserveNotificationOutcome(observedAt now: Int64) {
+        // Earlier installations kept confirmation on the registration alone.
+        guard routineID == nil, mode == "Notification", deliveryState == "Notified" else { return }
+        let target = agendaAtMs
+        if !history.contains(where: { $0.kind == "Notified" && $0.targetMs == target }) {
+            history.append(IOSHistory(kind: "Notified", atMs: now, targetMs: target))
+        }
+    }
+
+    func elapsedOutcome(at target: Int64) -> String {
+        if mode == "Notification", history.contains(where: { $0.kind == "Notified" && $0.targetMs == target }) {
+            return "Notified"
+        }
+        if history.contains(where: { $0.kind == "Missed" && $0.targetMs == target }) { return "Missed" }
+        return "Elapsed"
+    }
 
     mutating func deferSeriesOverride(target: Int64) {
         deferredSeriesOverride = true

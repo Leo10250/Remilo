@@ -404,7 +404,7 @@ const soundChanged = () => {
   if (soundPreview) soundListeners.forEach((fn) => fn(clone(soundPreview!)));
 };
 function overdueReference(item: Occurrence) {
-  if (item.mode !== 'None') return item.alarmAtMs;
+  if (item.mode !== 'None') return item.nextAlertMs ?? item.alarmAtMs;
   if (!item.allDay) return item.eventStartMs;
   const zone = item.zoneId || deviceZone(),
     localStart = civilAt(item.eventStartMs, zone).slice(0, 10) + 'T00:00:00';
@@ -421,6 +421,7 @@ const queryLists = () => {
           !item.completed &&
           !item.deleted &&
           !item.skipped &&
+          item.deliveryState !== 'Paused' &&
           overdueReference(item) < now,
       ).length,
     }))
@@ -783,6 +784,7 @@ function view(item: Occurrence, now = Date.now()): Occurrence {
     !value.completed &&
     !value.deleted &&
     !value.skipped &&
+    value.deliveryState !== 'Paused' &&
     value.overdueAtMs < now;
   value.agendaAtMs =
     value.mode === 'None' ? value.eventStartMs : (value.nextAlertMs ?? value.alarmAtMs);

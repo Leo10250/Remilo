@@ -13,7 +13,10 @@ enum WidgetProjectionChecks {
         let zone = TimeZone(identifier: "America/Los_Angeles")!
         let now = iosMillis(ISO8601DateFormatter().date(from: "2026-03-08T08:00:00Z")!)
         var state = IOSDatabase()
-        state.reminders["past"] = record("past", alert: now - 1, next: now + 180_000_000)
+        state.reminders["past"] = record("past", alert: now - 1)
+        state.reminders["postponed"] = record("postponed", alert: now - 1, next: now + 180_000_000)
+        state.reminders["paused"] = record("paused", alert: now + 2_000)
+        state.reminders["paused"]?.deliveryState = "Paused"
         state.reminders["today"] = record("today", alert: now + 3_600_000)
         state.reminders["future"] = record("future", alert: now + 86_400_000)
         state.reminders["second-future"] = record("second-future", alert: now + 2 * 86_400_000)
@@ -63,7 +66,8 @@ enum WidgetProjectionChecks {
         assert(timeline[1].dayStartsAtMs == snapshot.dayEndsAtMs)
         assert(timeline[1].dayEndsAtMs == timeline[2].dayStartsAtMs)
         assert(timeline[1].reminders.map(\.id) == ["past", "today", "future"])
-        assert(timeline[2].reminders.map(\.id) == ["past", "today", "future", "second-future"])
+        assert(timeline[2].reminders.map(\.id) == ["past", "today", "future", "second-future", "postponed"])
+        assert(timeline[2].reminders.last?.overdueAtMs == now + 180_000_000)
         assert(timeline[1].routines.first?.current?.name == "Interval")
         assert(timeline[1].routines.first?.occurrenceID == nil && timeline[1].routines.first?.revision == nil)
         assert(timeline[1].profiles?.first?.id == profile.id && timeline[1].profiles?.first?.done == nil)

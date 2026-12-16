@@ -46,12 +46,17 @@ extension RemiloIOSEngine {
 
         if let old, kind == "PauseSeries" || kind == "ResumeSeries" {
             let nextState = kind == "PauseSeries" ? "Paused" : "Active"
+            // Materialize any earlier unfinished work before starting the break.
+            if nextState == "Paused" { _ = try replenishSeries(state: &state, now: now) }
             for (id, var segment) in state.series where segment.familyID == old.familyID && segment.state != "Archived" {
                 if segment.state == nextState { continue }
+                // Resume starts a fresh future window. Never run outage recovery
+                // across the interval the user deliberately paused.
+                if nextState == "Active" { segment.materializedThrough = nil }
                 segment.state = nextState
                 segment.revision += 1
                 state.series[id] = segment
-                if nextState == "Paused" { fenceSeries(id, from: nil, paused: true, state: &state, now: now) }
+                if nextState == "Paused" { try fenceSeries(id, from: nil, paused: true, state: &state, now: now) }
             }
             return state.series[old.id] ?? old
         }
@@ -76,6 +81,38 @@ extension RemiloIOSEngine {
         template.segmentID = nil
         template.nominalSlot = nil
         let rule = try RemiloIOSSeries.rule(for: template, spec: spec, calendarBounds: calendarBounds)
+        if let old, kind == "EditSeries", calendarBounds == nil {
+            var comparable = rule
+            comparable.endExclusive = old.rule.endExclusive
+            if comparable.hasSameEventSchedule(as: old.rule),
+               comparable.dueOffsetMs == old.rule.dueOffsetMs, comparable.alarmOffsetMs == old.rule.alarmOffsetMs,
+               template.mode == old.template.mode, template.sound == old.template.sound,
+               template.dueLinked == old.template.dueLinked, template.alarmLinked == old.template.alarmLinked {
+                // Keep the nominal slot IDs, decisions and live registrations.
+                func update(_ record: inout IOSReminder) -> Bool {
+                    let before = (record.title, record.notes, record.listID)
+                    if template.title != old.template.title { record.title = template.title }
+                    if template.notes != old.template.notes { record.notes = template.notes }
+                    if template.listID != old.template.listID { record.listID = template.listID }
+                    return before != (record.title, record.notes, record.listID)
+                }
+                for (key, var segment) in state.series where segment.familyID == old.familyID && segment.state != "Archived" {
+                    if update(&segment.template) {
+                        segment.revision += 1
+                        state.series[key] = segment
+                    }
+                    for (date, var record) in state.reminders where record.segmentID == key && record.active {
+                        if record.independent == true && (record.adjustment == nil ||
+                            record.history.contains { $0.kind == "Edit" || $0.kind == "Create" }) { continue }
+                        if update(&record) {
+                            record.revision += 1
+                            state.reminders[date] = record
+                        }
+                    }
+                }
+                return state.series[old.id] ?? old
+            }
+        }
         if calendarBounds == nil,
            try RemiloIOSRecurrence.future(rule, afterMs: now, deviceZone: .current, mode: template.mode, limit: 1).isEmpty {
             throw input.invalid("recurrence")
@@ -95,7 +132,7 @@ extension RemiloIOSEngine {
                 }
                 segment.revision += 1
                 state.series[segmentID] = segment
-                fenceSeries(segmentID, from: segmentID == old.id ? splitAt : nil, paused: false, state: &state, now: now)
+                try fenceSeries(segmentID, from: segmentID == old.id ? splitAt : nil, paused: false, state: &state, now: now)
             }
         }
         let segment = IOSSeriesSegment(
@@ -163,15 +200,29 @@ extension RemiloIOSEngine {
                     record.deliveryState = "Missed"
                 }
                 record.history.append(IOSHistory(kind: "Create", atMs: now, targetMs: nil))
+                if record.deliveryState == "Missed" {
+                    record.history.append(IOSHistory(kind: "Missed", atMs: now, targetMs: record.alarmAtMs))
+                }
             }
             state.reminders[record.id] = record
         }
         return hasUpcomingOverride
     }
 
-    private func fenceSeries(_ segmentID: String, from boundary: String?, paused: Bool, state: inout IOSDatabase, now: Int64) {
+    private func fenceSeries(_ segmentID: String, from boundary: String?, paused: Bool, state: inout IOSDatabase, now: Int64) throws {
         for (id, var record) in state.reminders where record.segmentID == segmentID && record.active
-            && record.independent != true && record.agendaAtMs > now {
+            && (record.agendaAtMs > now || record.deliveryState == "Paused") {
+            if record.independent == true && record.deliveryState != "Paused" {
+                // An edited label alone doesn't give this reminder its own alert.
+                guard paused, record.adjustment == nil, record.deferredSeriesOverride != true,
+                      record.history.contains(where: { $0.kind == "Edit" }),
+                      !record.history.contains(where: { $0.kind == "Create" }),
+                      record.calendarInstanceID == nil, let nominal = record.nominalSlot,
+                      let segment = state.series[segmentID], segment.template.mode == record.mode,
+                      let zone = TimeZone(identifier: record.zoneID) else { continue }
+                let slot = try RemiloIOSRecurrence.resolve(segment.rule, nominal: nominal, deviceZone: zone)
+                guard record.agendaAtMs == RemiloIOSSeries.deliveryTime(slot, mode: record.mode) else { continue }
+            }
             if let boundary, let nominal = record.nominalSlot, nominal < boundary { continue }
             if !paused {
                 record.skipped = true
@@ -430,14 +481,30 @@ extension RemiloIOSEngine {
         let segments = state.series.values.filter { $0.state == "Active" }.sorted { $0.id < $1.id }
         for var segment in segments {
             let zone = segment.rule.zoneID.flatMap(TimeZone.init(identifier:)) ?? .current
-            let normalRows = state.reminders.values.filter { $0.segmentID == segment.id && $0.active && $0.independent != true }
-            for var record in normalRows where record.deliveryState == "Paused" && record.agendaAtMs <= now {
-                record.nextAlertMs = nil
-                record.deliveryState = record.mode == "None" ? "NoAlert" : "Missed"
+            let normalRows = state.reminders.values.filter {
+                $0.segmentID == segment.id && $0.active && ($0.independent != true || $0.deliveryState == "Paused")
+            }
+            for var record in normalRows where record.deliveryState == "Paused" {
+                guard let nominal = record.nominalSlot else { continue }
+                let slot = try RemiloIOSRecurrence.resolve(segment.rule, nominal: nominal, deviceZone: zone)
+                if record.agendaAtMs <= now || RemiloIOSSeries.deliveryTime(slot, mode: record.mode) <= now {
+                    record.nextAlertMs = nil
+                    record.deliveryState = "PauseSkipped"
+                    record.skipped = true
+                } else {
+                    record = RemiloIOSSeries.applying(slot, to: record)
+                    if record.independent == true {
+                        replaceRegistration(&record, target: slot.alarmAtMs, state: &state, now: now)
+                    } else {
+                        record.nextAlertMs = record.mode == "None" ? nil : slot.alarmAtMs
+                        record.deliveryState = record.mode == "None" ? "NoAlert" : "Pending"
+                    }
+                }
                 state.reminders[record.id] = record
                 changed = true
             }
-            for var record in normalRows where record.agendaAtMs > now && record.zoneID != zone.identifier {
+            for var record in normalRows where record.deliveryState != "Paused" &&
+                record.agendaAtMs > now && record.zoneID != zone.identifier {
                 guard let nominal = record.nominalSlot else { continue }
                 let slot = try RemiloIOSRecurrence.resolve(segment.rule, nominal: nominal, deviceZone: .current)
                 record = RemiloIOSSeries.applying(slot, to: record)

@@ -527,9 +527,10 @@ final class RemiloIOSEngine {
 
     func occurrence(_ id: String) throws -> [String: Any]? {
         let state = try read()
-        guard let record = state.reminders[id], !record.isTest else { return nil }
+        let now = iosMillis(Date())
+        guard let record = state.reminders[id], !record.isTest, !record.hiddenSeriesDate(at: now) else { return nil }
         return RemiloIOSProjection.occurrence(
-            record, state: state, now: iosMillis(Date()), calendar: RemiloIOSProjection.localCalendar, includeHistory: true
+            record, state: state, now: now, calendar: RemiloIOSProjection.localCalendar, includeHistory: true
         )
     }
 
@@ -810,16 +811,18 @@ final class RemiloIOSEngine {
     func mutate(
         _ record: inout IOSReminder, kind: String, input: IOSInput, state: inout IOSDatabase, now: Int64
     ) throws -> Bool {
+        guard !record.hiddenSeriesDate(at: now) else { throw IOSInputFailure("NOT_ELIGIBLE") }
         let deliveryAction = ["CompleteDelivery", "Stop", "DismissDelivery", "Snooze", "Postpone"].contains(kind)
         if deliveryAction {
             let expected = try input.integer("expectedGeneration", range: 0...Int64.max)
-            guard record.active, record.mode != "None", record.generation == expected else {
+            guard record.active, record.mode != "None", record.deliveryState != "Paused", record.generation == expected else {
                 throw IOSInputFailure("STALE_GENERATION")
             }
         } else {
             let expected = try input.integer("expectedRevision", range: 0...Int64.max)
             guard !record.isTest, record.revision == expected else { throw IOSInputFailure("STALE_REVISION") }
         }
+        record.preserveNotificationOutcome(observedAt: now)
         var target: Int64?
         var changeRegistration = true
         var historyKind = kind
@@ -831,7 +834,9 @@ final class RemiloIOSEngine {
             var updated = try RemiloIOSProjection.draft(input, id: record.id, previous: record, state: state, now: now)
             let timeChanged = updated.mode != record.mode || updated.alarmAtMs != record.alarmAtMs
             let soundChanged = (updated.sound ?? "remilo") != (record.sound ?? "remilo")
-            changeRegistration = timeChanged || (soundChanged && (record.deferredSeriesOverride != true || record.registration != nil))
+            let futureRegistration = record.registration != nil && (record.nextAlertMs ?? 0) > now &&
+                ["Scheduled", "Pending", "Blocked"].contains(record.deliveryState)
+            changeRegistration = timeChanged || (soundChanged && futureRegistration)
             if timeChanged, updated.active, updated.mode != "None", updated.alarmAtMs <= now {
                 throw input.invalid("alarmAtMs")
             }
@@ -851,12 +856,12 @@ final class RemiloIOSEngine {
             }
         case "Done", "CompleteDelivery", "Stop":
             guard record.active else { throw IOSInputFailure("STALE_REVISION") }
-            record.retainedAlertMs = record.nextAlertMs ?? record.retainedAlertMs
+            if record.mode != "None" { record.retainedAlertMs = record.agendaAtMs }
             record.completed = true
             historyKind = "Done"
         case "DismissDelivery":
             guard (record.nextAlertMs ?? record.alarmAtMs) <= now else { throw IOSInputFailure("NOT_ELIGIBLE") }
-            record.retainedAlertMs = record.nextAlertMs ?? record.retainedAlertMs
+            if record.mode != "None" { record.retainedAlertMs = record.agendaAtMs }
             historyKind = "Stop"
         case "Reopen":
             guard (record.completed || record.skipped == true), !record.deleted else { throw IOSInputFailure("STALE_REVISION") }
@@ -868,7 +873,7 @@ final class RemiloIOSEngine {
             record.deferredSeriesOverride = nil
         case "Delete":
             guard !record.deleted else { throw IOSInputFailure("STALE_REVISION") }
-            record.retainedAlertMs = record.nextAlertMs ?? record.retainedAlertMs
+            if record.mode != "None" { record.retainedAlertMs = record.agendaAtMs }
             record.deleted = true
         case "UndoDelete":
             guard record.deleted else { throw IOSInputFailure("STALE_REVISION") }
@@ -887,7 +892,7 @@ final class RemiloIOSEngine {
             }
         case "Skip":
             guard record.segmentID != nil, record.active else { throw IOSInputFailure("STALE_REVISION") }
-            record.retainedAlertMs = record.nextAlertMs ?? record.retainedAlertMs
+            if record.mode != "None" { record.retainedAlertMs = record.agendaAtMs }
             record.skipped = true
         case "Purge":
             guard record.deleted else { throw IOSInputFailure("STALE_REVISION") }
@@ -918,8 +923,15 @@ final class RemiloIOSEngine {
         }
         record.history.append(IOSHistory(kind: historyKind, atMs: now, targetMs: target))
         if changeRegistration {
-            replaceRegistration(&record, target: target, state: &state, now: now)
+            let restoring = ["Reopen", "UndoDelete"].contains(kind) && record.active &&
+                record.routineID == nil && record.mode != "None"
+            let outcome = restoring ? target.map { record.elapsedOutcome(at: $0) } : nil
+            replaceRegistration(&record, target: outcome == "Notified" ? nil : target, state: &state, now: now)
             record.adjustment = adjustment
+            if let outcome, let target, target <= now || outcome == "Notified" {
+                record.retainedAlertMs = target
+                record.deliveryState = outcome
+            }
             if kind == "DismissDelivery" { record.deliveryState = "Stopped" }
             if let restoredRoutineState { record.deliveryState = restoredRoutineState }
         }
@@ -1062,7 +1074,9 @@ final class RemiloIOSEngine {
             if systemState == "Notified" {
                 guard recordNotificationDelivery(&record, registration: registration, state: &state) else { continue }
             } else {
-                guard registration.targetMs <= now, ["Scheduled", "Alerting"].contains(record.deliveryState) else { continue }
+                guard registration.targetMs <= now,
+                      ["Scheduled", "Alerting"].contains(record.deliveryState) ||
+                      (record.deliveryState == "DeliveryUnconfirmed" && systemState == "Alerting") else { continue }
                 let outcome = systemState ?? (record.deliveryState == "Alerting" ? "Interrupted" : "DeliveryUnconfirmed")
                 guard outcome != record.deliveryState else { continue }
                 record.deliveryState = outcome
@@ -1081,6 +1095,9 @@ final class RemiloIOSEngine {
               registration.occurrenceID == record.id, registration.generation == record.generation,
               ["Scheduled", "Pending", "Blocked", "Missed", "DeliveryUnconfirmed"].contains(record.deliveryState) else { return false }
         record.deliveryState = "Notified"
+        if record.routineID == nil {
+            record.history.append(IOSHistory(kind: "Notified", atMs: iosMillis(Date()), targetMs: registration.targetMs))
+        }
         record.nextAlertMs = nil
         state.outbox.removeAll { $0.action == .register && $0.registration.systemID == registration.systemID }
         return true

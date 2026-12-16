@@ -113,6 +113,29 @@ enum RemiloIOSPortableContent {
             )
             bundle.reminders[reminderID]?.history.append(history)
         }
+        // Reconstruct paused delivery separately from the editable exception flag.
+        // An independently postponed alert keeps its own target during a family pause.
+        for (id, var record) in bundle.reminders where record.routineID == nil && record.active {
+            if let next = record.nextAlertMs,
+               let adjustment = record.history.last(where: { $0.kind == "Snooze" || $0.kind == "Postpone" }),
+               adjustment.targetMs == next {
+                record.adjustment = adjustment.kind == "Snooze" ? "Snoozed" : "Postponed"
+            }
+            if let segmentID = record.segmentID, let segment = bundle.series[segmentID], segment.state == "Paused",
+               let nominal = record.nominalSlot, record.nextAlertMs != nil, record.adjustment == nil {
+                let editedLabel = record.mode == segment.template.mode &&
+                    record.history.contains { $0.kind == "Edit" } && !record.history.contains { $0.kind == "Create" }
+                if record.independent != true {
+                    record.deliveryState = "Paused"
+                } else if editedLabel, let zone = TimeZone(identifier: record.zoneID) {
+                    let slot = try RemiloIOSRecurrence.resolve(segment.rule, nominal: nominal, deviceZone: zone)
+                    if record.agendaAtMs == RemiloIOSSeries.deliveryTime(slot, mode: record.mode) {
+                        record.deliveryState = "Paused"
+                    }
+                }
+            }
+            bundle.reminders[id] = record
+        }
         try decodeRoutines(root, availableImageIDs: imageIDs, in: &bundle)
         return bundle
     }
@@ -122,9 +145,15 @@ enum RemiloIOSPortableContent {
         guard images.count == imageIDs.count, imageIDs == state.referencedImages else {
             throw IOSInputFailure("INVALID_INPUT", field: "images")
         }
-        let ordinaryExclusions = state.portableExclusions ?? [:]
+        var ordinaryExclusions = state.portableExclusions ?? [:]
         guard Set(ordinaryExclusions.keys) == state.excludedOccurrences else {
             throw IOSInputFailure("UNSUPPORTED", field: "purgedOccurrences")
+        }
+        // Preserve exclusions across copies without turning them into user skips.
+        for record in state.reminders.values where record.hiddenSeriesDate(at: now) {
+            if let segmentID = record.segmentID, let nominal = record.nominalSlot {
+                ordinaryExclusions[record.id] = IOSPortableExclusion(segmentID: segmentID, nominalSlot: nominal)
+            }
         }
         let routine = try encodeRoutines(state)
         let exclusions = ordinaryExclusions.merging(routine.exclusions) { original, _ in original }
@@ -132,13 +161,15 @@ enum RemiloIOSPortableContent {
             throw IOSInputFailure("INVALID_INPUT", field: "purgedOccurrences")
         }
         let ordinary = state.reminders.values.filter {
-            !$0.isTest && $0.routineID == nil && (!$0.deleted || $0.segmentID != nil)
+            !$0.isTest && $0.routineID == nil && !$0.hiddenSeriesDate(at: now) && (!$0.deleted || $0.segmentID != nil)
         }
         let records = (ordinary + routine.records).sorted { $0.id < $1.id }
         let series = (Array(state.series.values) + routine.series).sorted { ($0.createdAtMs, $0.id) < ($1.createdAtMs, $1.id) }
         let lists = state.lists.values.sorted { $0.id < $1.id }
-        let history = records.flatMap { record in
-            record.history.enumerated().map { index, item -> [String: Any] in
+        let history = records.flatMap { source in
+            var record = source
+            record.preserveNotificationOutcome(observedAt: now)
+            return record.history.enumerated().map { index, item -> [String: Any] in
                 [
                     "id": item.portableID ?? RemiloIOSSeries.namedUUID("remilo:history:\(record.id):\(index)"),
                     "reminderId": record.id, "kind": item.kind, "atMs": item.atMs,
@@ -150,7 +181,8 @@ enum RemiloIOSPortableContent {
             "format": "Remilo", "version": 9, "exportedAtMs": now,
             "reminders": records.map { value in
                 recordFields(value, lists: state.lists).merging(
-                    ["nextAlertMs": iosBridgeValue(value.active ? value.nextAlertMs : nil)]
+                    ["nextAlertMs": iosBridgeValue(value.active ?
+                        (value.deliveryState == "Paused" && value.routineID == nil ? value.alarmAtMs : value.nextAlertMs) : nil)]
                 ) { _, replacement in replacement }
             },
             "lists": lists.map { ["id": $0.id, "name": $0.name, "createdAtMs": $0.createdAtMs ?? 0] as [String: Any] },
@@ -194,7 +226,7 @@ enum RemiloIOSPortableContent {
         let conflicts = conflicts(bundle, against: state)
         let families = Dictionary(grouping: bundle.series.values, by: \.familyID)
         let independentFutureFamilies = Set(bundle.reminders.values.compactMap { record -> String? in
-            guard record.routineID == nil, record.independent == true, record.active,
+            guard record.routineID == nil, record.independent == true, record.active, record.deliveryState != "Paused",
                   record.mode != "None", let target = record.nextAlertMs, target > now,
                   let segmentID = record.segmentID else { return nil }
             return bundle.series[segmentID]?.familyID
@@ -211,7 +243,13 @@ enum RemiloIOSPortableContent {
             guard let latest = segments.last(where: { $0.state != "Archived" }) ?? segments.last else { continue }
             let future = try segments.contains { segment in
                 guard segment.state == "Active", segment.template.mode != "None" else { return false }
-                return !(try RemiloIOSRecurrence.future(segment.rule, afterMs: now, deviceZone: .current, limit: 1)).isEmpty
+                let eligible = try RemiloIOSRecurrence.future(segment.rule, afterMs: now, deviceZone: .current, limit: 1) { slot in
+                    let key = RemiloIOSSeries.occurrenceID(segment.id, slot.nominalSlot)
+                    if bundle.exclusions[key] != nil { return false }
+                    guard let saved = bundle.reminders[key] else { return true }
+                    return saved.active && saved.independent != true && saved.agendaAtMs > now
+                }
+                return !eligible.isEmpty
             }
             rows.append(["id": id, "title": latest.template.title, "conflict": conflicts.contains(id),
                          "futureAlert": future || independentFutureFamilies.contains(id)])

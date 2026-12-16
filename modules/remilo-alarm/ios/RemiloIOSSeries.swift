@@ -94,7 +94,7 @@ enum RemiloIOSSeries {
             slots.sort { ($0.1.eventStartMs, $0.0.id, $0.1.nominalSlot) < ($1.1.eventStartMs, $1.0.id, $1.1.nominalSlot) }
             let memberIDs = Set(members.map(\.id))
             let unfinished = state.reminders.values.filter {
-                $0.active && $0.segmentID.map { memberIDs.contains($0) } == true
+                $0.active && !$0.hiddenSeriesDate(at: now) && $0.segmentID.map { memberIDs.contains($0) } == true
             }.count
             let upcoming = slots.prefix(3).map { segment, slot in
                 slotProjection(slot).merging(["segmentId": segment.id, "mode": segment.template.mode, "state": segment.state]) { _, value in value }
@@ -153,7 +153,8 @@ enum RemiloIOSSeries {
             if state.isPurgedOccurrence(id) { return false }
             guard let saved = state.reminders[id] else { return true }
             return saved.segmentID == segment.id && saved.nominalSlot == slot.nominalSlot && saved.active
-                && saved.independent != true && saved.agendaAtMs > now
+                && (saved.independent != true || (includePaused && saved.deliveryState == "Paused"))
+                && saved.agendaAtMs > now
         }
     }
 
