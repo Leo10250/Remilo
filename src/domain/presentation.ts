@@ -20,12 +20,14 @@ export function stateTone(
   if (['Missed', 'TimedOut', 'Interrupted'].includes(item.deliveryState)) return 'warning';
   return item.deliveryState === 'Alerting' ? 'accent' : 'muted';
 }
-export function nextAlertTime(item: Occurrence) {
+export function nextAlertTime(item: Occurrence, now = Date.now()) {
   return !item.completed &&
     !item.deleted &&
     !item.skipped &&
     item.mode !== 'None' &&
-    item.deliveryState === 'Scheduled'
+    item.deliveryState === 'Scheduled' &&
+    item.nextAlertMs != null &&
+    item.nextAlertMs > now
     ? item.nextAlertMs
     : null;
 }
@@ -87,6 +89,7 @@ export type ScheduleItem = Pick<
       | 'exception'
       | 'overdue'
       | 'overdueAtMs'
+      | 'agendaAtMs'
     >
   >;
 export function modeLabel(
@@ -207,7 +210,7 @@ export function alertPresentation(
     target,
     targetZone,
     changed,
-    confirmed: !inactive && state === 'Scheduled' && item.mode !== 'None',
+    confirmed: state === 'Scheduled' && target != null && target > now,
   };
 }
 /** Active browsing uses the phone zone so the time agrees with native date groups. */
@@ -229,7 +232,13 @@ export function agendaAlertPresentation(
     return t('m_f4debfd9e50b', { arg0: String(time) }, options.resolvedLanguage);
   if (['Changing', 'SeriesChanging'].includes(item.deliveryState ?? ''))
     return t('m_1d625ffc7eed', { arg0: String(time) }, options.resolvedLanguage);
-  if (item.deliveryState !== 'Scheduled' || item.completed || item.deleted || item.skipped)
+  if (
+    item.deliveryState !== 'Scheduled' ||
+    instant < now ||
+    item.completed ||
+    item.deleted ||
+    item.skipped
+  )
     return t(
       'm_ae294290d499',
       { arg0: String(mode), arg1: String(time) },
@@ -296,13 +305,15 @@ export function cardTimingPresentation(
     ? t('m_9feb5fc02300', undefined, options.resolvedLanguage) + mode.toLowerCase()
     : intendedState
       ? t('m_c2a30a838189', undefined, options.resolvedLanguage) + mode.toLowerCase()
-      : item.deliveryState === 'Scheduled'
+      : item.deliveryState === 'Scheduled' && instant >= now
         ? changed
           ? t('m_cd447acb4270', undefined, options.resolvedLanguage) + mode.toLowerCase()
           : mode
         : mode + t('m_4a8f540240f1');
   const adjustment =
-    !terminal && item.deliveryState === 'Scheduled' && changed ? item.alertAdjustment : null;
+    !terminal && item.deliveryState === 'Scheduled' && instant >= now && changed
+      ? item.alertAdjustment
+      : null;
   const support =
     (intendedState ?? adjustment)
       ? ownedMessage((intendedState ?? adjustment)!, options.resolvedLanguage)
@@ -326,7 +337,7 @@ export function detailSchedulePresentation(
   const terminal = !!(item.completed || item.deleted || item.skipped);
   const instant = terminal
     ? item.alarmAtMs
-    : (delivery.target ?? item.nextAlertMs ?? item.alarmAtMs);
+    : (delivery.target ?? item.agendaAtMs ?? item.nextAlertMs ?? item.alarmAtMs);
   const primaryZone = terminal
     ? zone
     : delivery.target == null && instant !== item.alarmAtMs
@@ -377,7 +388,7 @@ export function detailSchedulePresentation(
         : null,
   };
 }
-/** Relative age uses the native original scheduling reference, never the next delivery. */
+/** Relative age uses the effective schedule boundary reported by the engine. */
 export function overduePresentation(
   item: ScheduleItem,
   now = Date.now(),

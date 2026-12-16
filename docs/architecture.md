@@ -163,17 +163,19 @@ includes individually completed/skipped work; invalid dates do not consume it.
 Series changes fence future generations and journal their intended definition before
 CE commit. Recovery distinguishes committed changes from the prior rule. Following
 edits bound an old segment and add a new one; whole edits retain archived segments.
-Pause spans the active family while preserving exceptions, and editing preserves
-pause. Reopen/restore of an occurrence stays an independent exception and never
-widens the ordinary coverage window or replays an elapsed target. Source validation
+Pause spans the active family while preserving independent delivery changes.
+Resume advances the nominal cursor past paused dates and recalculates future floating
+targets. Retired dates and dates omitted during a pause are excluded from skip
+history. A reopened or restored occurrence stays an independent exception and
+never widens the ordinary coverage window or replays an elapsed target. Source validation
 bounds (years 1970–9999, intervals 1–999, counts 1–100,000 and bounded timing offsets)
 are parser/product limits, not Android registration limits.
 
 Native Agenda/collection queries capture clock and zone once. Filter, group, order
-and aggregate the full matching dataset before slicing a page. Overdue is a pure
-[authored-boundary policy](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/OverduePolicy.kt),
-independent of next delivery/Due. Collection timestamps derive from recorded relevant
-history with deterministic legacy fallback. Family queries aggregate retained
+and aggregate the full matching dataset before slicing a page. Overdue uses the
+current operational target for alerting modes. The [authored boundary](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/OverduePolicy.kt)
+covers No alert and records without a projected target. Collection timestamps
+derive from recorded history with deterministic legacy fallback. Family queries aggregate retained
 segments without creating another definition or scheduler. Foreground invalidation
 and minute refresh change presentation only; explicit pull owns its separate spinner.
 

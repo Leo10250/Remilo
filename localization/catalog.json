@@ -7055,8 +7055,8 @@
       "calendarStatus": false
     },
     "m_6a458b78ef8b": {
-      "en": "Repeat alerts are paused.",
-      "zh-Hans": "重复提醒已暂停。",
+      "en": "Paused reminders won’t become overdue.",
+      "zh-Hans": "暂停的提醒不会被标为逾期。",
       "args": {},
       "context": "src\\app\\series\\index.tsx, src\\app\\series\\[id].tsx",
       "calendarStatus": false

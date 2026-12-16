@@ -220,7 +220,12 @@ internal constructor(
       },
     )
   private val series =
-    SeriesCoordinator(context, ::content, operational, scheduler, now, ::register)
+    SeriesCoordinator(context, ::content, operational, scheduler, now, ::register) { id, title ->
+      val alert = alerts.find(id)
+      if (alert?.state == "Notified")
+        AlarmNotifications(context).renamePosted(alert, title, resolveAppearance())
+      alert?.sessionId?.let { RingingService.refresh(context, it) }
+    }
   private val routines =
     RoutineCoordinator(
       context,
@@ -696,6 +701,7 @@ internal constructor(
     val candidates = db.records().all().filter { !routines.trashed(it.routineId) } + familyRows.keys
     val records = candidates.filter { record ->
       val alert = alerts.find(record.id)
+      if (hiddenSeriesDate(record, alert, queryNow)) return@filter false
       val selected =
         when (filter["view"]) {
           "deleted" -> record.deleted
@@ -722,6 +728,7 @@ internal constructor(
                   ))
           "widget" ->
             record.routineId == null &&
+              alert?.state != "Paused" &&
               !record.deleted &&
               !record.completed &&
               !record.skipped &&
@@ -806,7 +813,7 @@ internal constructor(
     return db
       .records()
       .find(id)
-      ?.takeUnless { routines.trashed(it.routineId) }
+      ?.takeUnless { routines.trashed(it.routineId) || hiddenSeriesDate(it, alerts.find(it.id)) }
       ?.let { record ->
         val family = record.segmentId?.let { db.records().series(it)?.seriesId }
         val association =
@@ -843,7 +850,8 @@ internal constructor(
     val deliveries =
       alerts.all().filter {
         it.segmentId in segments &&
-          it.state !in setOf("Completed", "Deleted", "Skipped", "Replaced")
+          it.mode != "None" &&
+          it.state in setOf("Scheduled", "Pending", "Blocked")
       }
     val target = deliveries.filter { it.targetMs > now() }.minByOrNull { it.targetMs }
     return view(record) +
@@ -876,6 +884,15 @@ internal constructor(
     } ?: record.eventStartMs
   }
 
+  private fun hiddenSeriesDate(
+    record: ReminderRecord,
+    alert: AlertRecord?,
+    at: Long = now(),
+  ): Boolean =
+    record.routineId == null &&
+      (alert?.state in setOf("Replaced", "PauseSkipped") ||
+        (alert?.state == "Paused" && agendaAt(record, alert) <= at))
+
   private fun agendaAt(record: ReminderRecord, alert: AlertRecord? = alerts.find(record.id)): Long =
     if (record.routineId != null) routines.anchor(record)
     else if (record.mode == "None") record.eventStartMs
@@ -888,7 +905,7 @@ internal constructor(
     } else
       com.remilo.alarm.core.Agenda.group(
         agendaAt(record),
-        overdueAt(record),
+        if (alerts.find(record.id)?.state == "Paused") at else overdueAt(record),
         record.completed,
         record.skipped,
         at,
@@ -896,16 +913,19 @@ internal constructor(
       )
 
   private fun overdueAt(record: ReminderRecord): Long =
-    OverduePolicy.reference(
-      record.mode,
-      record.eventStartMs,
-      record.definedAlarmAtMs,
-      record.allDay,
-      ZoneId.of(record.zoneId.ifEmpty { ZoneId.systemDefault().id }),
-    )
+    if (record.mode != "None" && record.routineId == null) agendaAt(record)
+    else
+      OverduePolicy.reference(
+        record.mode,
+        record.eventStartMs,
+        record.definedAlarmAtMs,
+        record.allDay,
+        ZoneId.of(record.zoneId.ifEmpty { ZoneId.systemDefault().id }),
+      )
 
   private fun overdue(record: ReminderRecord, at: Long): Boolean =
     record.routineId == null &&
+      alerts.find(record.id)?.state !in setOf("Replaced", "Paused", "PauseSkipped") &&
       OverduePolicy.isOverdue(
         overdueAt(record),
         record.completed,
@@ -921,7 +941,10 @@ internal constructor(
   ): Map<String, Any?> {
     val alert = alerts.find(record.id)
     val adjustment =
-      if (alert?.state == "Scheduled")
+      if (
+        alert?.state == "Scheduled" &&
+          alert.targetMs != (record.definedAlarmAtMs ?: record.eventStartMs)
+      )
         content()
           .records()
           .history(record.id)
@@ -1215,6 +1238,8 @@ internal constructor(
     }
     val old =
       db.records().find(id) ?: return mapOf("status" to "Rejected", "errorCode" to "NOT_FOUND")
+    if (hiddenSeriesDate(old, alerts.find(id)))
+      return mapOf("status" to "Rejected", "errorCode" to "NOT_ELIGIBLE")
     if (routines.trashed(old.routineId))
       return mapOf("status" to "Rejected", "errorCode" to "IN_TRASH")
     if (old.routineId != null && kind !in setOf("Delete", "UndoDelete"))
@@ -1279,8 +1304,10 @@ internal constructor(
     val affectsDelivery =
       kind != "Edit" ||
         changedDefinition ||
-        record.sound != old.sound ||
-        record.vibration != old.vibration
+        (previous != null &&
+          previous.targetMs > now() &&
+          previous.state in setOf("Scheduled", "Pending", "Blocked", "Paused") &&
+          (record.sound != old.sound || record.vibration != old.vibration))
     if (!affectsDelivery) {
       db.runInTransaction {
         db.records().update(record)
@@ -1291,8 +1318,23 @@ internal constructor(
         checkpoint()
       }
       previous?.sessionId?.let { RingingService.refresh(context, it) }
+      if (previous?.state == "Notified" && old.title != record.title)
+        AlarmNotifications(context).renamePosted(previous, record.title, resolveAppearance())
+      previous?.let {
+        if (
+          it.sound != record.sound ||
+            it.vibration != record.vibration ||
+            it.exception != record.exception
+        )
+          alerts.put(
+            it.copy(
+              sound = record.sound,
+              vibration = record.vibration,
+              exception = record.exception,
+            )
+          )
+      }
       if (record.segmentId != null) {
-        previous?.let { alerts.put(it.copy(exception = record.exception)) }
         series.replenish()
         series.materialize()
       }
@@ -1315,7 +1357,9 @@ internal constructor(
         generation = generation,
         state = "Changing",
         sessionId = null,
-        previousState = previous?.state,
+        previousState =
+          if (previous?.state in setOf("Completed", "Deleted", "Skipped")) previous?.previousState
+          else previous?.state,
       )
     )
     previous?.let {
@@ -1706,7 +1750,20 @@ internal constructor(
 
   fun exportBackup(): String {
     val db = prepareContentActions()
-    val records = db.records().all().filter { !it.deleted || it.segmentId != null }
+    val excludedDates =
+      alerts
+        .all()
+        .filter {
+          it.profile != RoutinePolicy.PROFILE &&
+            it.segmentId != null &&
+            it.state in setOf("Replaced", "PauseSkipped")
+        }
+        .map { PurgedOccurrence(it.occurrenceId, it.segmentId, it.nominalSlot) }
+    val excludedIds = excludedDates.map { it.id }.toSet()
+    val records =
+      db.records().all().filter {
+        (!it.deleted || it.segmentId != null) && it.id !in excludedIds
+      }
     val targets = records.associate { record ->
       record.id to
         alerts.find(record.id)?.let { alert ->
@@ -1724,9 +1781,11 @@ internal constructor(
       now(),
       db.records().series(),
       db.records().lists(),
-      db.records().purged().filter {
-        it.segmentId != null && db.records().series(it.segmentId) != null
-      },
+      (db.records().purged() + excludedDates)
+        .distinctBy { it.id }
+        .filter {
+          it.segmentId != null && db.records().series(it.segmentId) != null
+        },
       db.routines().plans(),
       db.routines().versions(),
       db.routines().sessions().filter { s -> records.any { it.id == s.occurrenceId } },
@@ -1737,6 +1796,10 @@ internal constructor(
 
   fun previewImport(json: String): Map<String, Any> {
     val bundle = BackupCodec.decode(json)
+    val previewNow = now()
+    val recordsBySegment = bundle.records.groupBy { it.segmentId }
+    val historyById = bundle.history.groupBy { it.occurrenceId }
+    val exclusionsBySegment = bundle.purged.groupBy { it.segmentId }
     val dao = prepareContentActions().records()
     val families = bundle.series.groupBy { it.seriesId }
     val localFamilies = dao.series().map { it.seriesId }.toSet()
@@ -1763,8 +1826,10 @@ internal constructor(
             "currentOccurrenceIds" to calendarTargets,
             "futureAlert" to
               (!it.completed &&
+                !it.deleted &&
+                !it.skipped &&
                 it.mode != "None" &&
-                (bundle.nextAlerts[it.id] ?: it.definedAlarmAtMs!!) > now()),
+                (bundle.nextAlerts[it.id] ?: 0L) > previewNow),
           )
         } +
         families.map { (id, segments) ->
@@ -1787,15 +1852,40 @@ internal constructor(
             "futureAlert" to
               segments.any { current ->
                 val mode = series.template(current).mode
-                current.state == "Active" &&
-                  mode != "None" &&
-                  Recurrence.future(
-                      RuleCodec.decode(current.rule),
-                      now(),
-                      ZoneId.systemDefault(),
-                      mode,
-                    )
-                    .any()
+                val records = recordsBySegment[current.id].orEmpty()
+                val excludedSlots =
+                  (records
+                      .filter {
+                        it.completed || it.deleted || it.skipped || it.exception
+                      }
+                      .map { it.nominalSlot } +
+                      exclusionsBySegment[current.id].orEmpty().map { it.nominalSlot })
+                    .toSet()
+                records.any independent@{
+                  val target = bundle.nextAlerts[it.id] ?: return@independent false
+                  it.exception &&
+                    it.mode != "None" &&
+                    !it.completed &&
+                    !it.deleted &&
+                    !it.skipped &&
+                    target > previewNow &&
+                    !(current.state == "Paused" &&
+                      series.followsPausedSchedule(
+                        it,
+                        current,
+                        target,
+                        historyById[it.id].orEmpty(),
+                      ))
+                } ||
+                  (current.state == "Active" &&
+                    mode != "None" &&
+                    Recurrence.future(
+                        RuleCodec.decode(current.rule),
+                        previewNow,
+                        ZoneId.systemDefault(),
+                        mode,
+                      )
+                      .any { it.nominal.toString() !in excludedSlots })
               },
           )
         }
@@ -1897,6 +1987,7 @@ internal constructor(
           ExerciseImages(context).file(image.id).let { it.isFile && it.length() == image.bytes }
         )
       }
+      val historyById = bundle.history.groupBy { it.occurrenceId }
       val families = bundle.series.groupBy { it.seriesId }
       val localFamilies = db.records().series().map { it.seriesId }.toSet()
       val calendarCollisions =
@@ -2049,17 +2140,28 @@ internal constructor(
           db.records().insert(record)
           if (source.segmentId == null && source.id in recordConflicts)
             calendarStore().managed.localOnly(id)
+          val pending = bundle.nextAlerts[source.id]
+          // An elapsed adjustment is a display boundary, never a request to replay it.
+          val retained =
+            if (pending == null && record.mode != "None" && record.routineId == null)
+              historyById[source.id]
+                ?.lastOrNull {
+                  it.kind in setOf("Notified", "Postpone", "Snooze") && it.targetMs != null
+                }
+                ?.targetMs
+                ?.takeIf { it <= now() }
+            else null
           db
             .records()
             .pending(
               projection("$operation:$id", record, 1)
                 .copy(
-                  targetMs = bundle.nextAlerts[source.id] ?: record.definedAlarmAtMs!!,
+                  targetMs = pending ?: retained ?: record.definedAlarmAtMs!!,
                   eligible =
                     !record.completed &&
                       !record.deleted &&
                       !record.skipped &&
-                      (record.mode == "None" || bundle.nextAlerts[source.id] != null),
+                      (pending != null || (record.mode == "None" && record.routineId != null)),
                 )
             )
         }
@@ -3434,25 +3536,65 @@ internal constructor(
             ZoneId.systemDefault(),
           )
         else null
+      val target = resolved?.alarmAtMs ?: pending.targetMs
+      val restoredPause =
+        existing == null &&
+          pending.eligible &&
+          product != null &&
+          product.routineId == null &&
+          segment?.state == "Paused" &&
+          (!product.exception || series.followsPausedSchedule(product, segment, pending.targetMs))
+      val retainedOutcome =
+        if (target <= now() && product?.routineId == null) {
+          existing?.previousState?.takeIf {
+            existing.targetMs == target &&
+              existing.mode == pending.mode &&
+              it in setOf("Notified", "Missed", "Stopped", "TimedOut", "Interrupted", "Failed")
+          }
+            ?: if (
+              pending.mode == "Notification" &&
+                db.records().history(pending.occurrenceId).any {
+                  it.kind == "Notified" && it.targetMs == target
+                }
+            )
+              "Notified"
+            else null
+        } else null
       val desired =
         AlertRecord(
             pending.occurrenceId,
-            resolved?.alarmAtMs ?: pending.targetMs,
+            target,
             pending.generation,
             when {
               db.records().find(pending.occurrenceId)?.completed == true -> "Completed"
               db.records().find(pending.occurrenceId)?.deleted == true -> "Deleted"
               db.records().find(pending.occurrenceId)?.skipped == true -> "Skipped"
+              restoredPause -> "Paused"
               db.records().find(pending.occurrenceId)?.let {
                 it.segmentId != null &&
                   !it.exception &&
                   db.records().series(it.segmentId)?.state == "Paused" &&
                   (if (it.mode == "None") it.eventStartMs else pending.targetMs) > now()
-              } == true -> "Paused"
+              } == true ||
+                (existing?.previousState == "Paused" &&
+                  product?.segmentId != null &&
+                  product.routineId == null &&
+                  existing.mode == pending.mode &&
+                  pending.targetMs == existing.targetMs &&
+                  segment?.state == "Paused") -> "Paused"
+              retainedOutcome != null -> retainedOutcome
+              pending.eligible &&
+                target <= now() &&
+                pending.mode != "None" &&
+                product?.routineId == null &&
+                db.records().receipt(pending.operationId)?.kind in
+                  setOf("Edit", "Reopen", "UndoDelete") -> "Elapsed"
               pending.eligible -> "Pending"
               product?.routineId != null -> "Available"
-              else -> "Missed"
+              pending.mode == "None" -> "NoAlert"
+              else -> "Elapsed"
             },
+            previousState = if (pending.eligible) null else existing?.previousState,
             mode = pending.mode,
             sound = pending.sound,
             vibration = pending.vibration,
@@ -3478,8 +3620,10 @@ internal constructor(
             else it
           }
       alerts.put(desired)
-      if (desired.state != "Pending" || register(desired).state != "Blocked")
-        db.records().acknowledge(pending.operationId)
+      val outcome = if (desired.state == "Pending") register(desired) else desired
+      if (existing?.state == "Blocked" && outcome.state == "Scheduled")
+        AlarmNotifications(context).clearAttention(outcome.occurrenceId)
+      if (outcome.state != "Blocked") db.records().acknowledge(pending.operationId)
     }
   }
 
@@ -3617,6 +3761,7 @@ internal constructor(
           "SeriesChanging",
           "Skipped",
           "Replaced",
+          "PauseSkipped",
           "Paused",
         ) || old.mode == "None"
     )
@@ -4120,7 +4265,13 @@ internal constructor(
     val at = now()
     operational.runInTransaction {
       members.forEach { old ->
-        val next = old.copy(state = "Completed", generation = old.generation + 1, sessionId = null)
+        val next =
+          old.copy(
+            state = "Completed",
+            generation = old.generation + 1,
+            sessionId = null,
+            previousState = old.state,
+          )
         alerts.put(next)
         val operation =
           if (receipt.occurrenceId != null) receipt.operationId
@@ -4343,7 +4494,10 @@ internal constructor(
     series.replenish()
     series.materialize()
     if (alert.mode == "Notification") {
-      alerts.put(alert.copy(state = "Notified"))
+      operational.runInTransaction {
+        alerts.put(alert.copy(state = "Notified"))
+        alerts.action(actionRecord(id, "Notified", generation, targetMs = alert.targetMs))
+      }
       val title =
         memberContent(id)?.title
           ?: com.remilo.alarm.presentation.L10n.text(context, NativeMessages.m_31757bbfa17e())
@@ -4556,7 +4710,7 @@ internal constructor(
     }
   }
 
-  fun recover(finished: () -> Unit = {}) =
+  fun recover(preserveDueCallbacks: Boolean = false, finished: () -> Unit = {}) =
     submit(finished) {
       reconcileDeliveryPresentation()
       // Older catch-up rows labeled a reminder with no alert as Missed. Repair only
@@ -4606,7 +4760,23 @@ internal constructor(
       alerts
         .all()
         .filter { it.state in setOf("Scheduled", "Pending", "Blocked") }
-        .forEach { register(it) }
+        .forEach { alert ->
+          val overdueBy = now() - alert.targetMs
+          val callbackWindow =
+            if (alert.profile == RoutinePolicy.PROFILE && alert.mode == "Notification")
+              alert.expiresAtMs > now()
+            else overdueBy <= AlarmPolicy.MAX_LATENESS_MILLIS
+          if (
+            !(preserveDueCallbacks &&
+              alert.state == "Scheduled" &&
+              overdueBy >= 0 &&
+              callbackWindow)
+          ) {
+            val updated = register(alert)
+            if (alert.state == "Blocked" && updated.state == "Scheduled")
+              AlarmNotifications(context).clearAttention(alert.occurrenceId)
+          }
+        }
       series.recover()
       if (unlocked()) routines.reconcile()
       val caps = capabilities()

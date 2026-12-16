@@ -606,7 +606,7 @@ class AlarmEngineTest {
     assertNull(shadowOf(RuntimeEnvironment.getApplication()).nextStartedService)
     val after = request { engine.occurrence(id) } as Map<*, *>
     assertEquals(false, after["completed"])
-    assertEquals("Missed", after["deliveryState"])
+    assertEquals("Elapsed", after["deliveryState"])
   }
 
   @Test
@@ -1088,7 +1088,9 @@ class AlarmEngineTest {
     now += 2 * 86_400_000
     seriesMutation(segment, "ResumeSeries", 2)
     assertTrue(
-      protectedRows().filter { it.targetMs <= now }.all { it.state in setOf("Missed", "Skipped") }
+      protectedRows()
+        .filter { it.targetMs <= now }
+        .all { it.state in setOf("PauseSkipped", "Skipped") }
     )
     assertNull(shadowOf(RuntimeEnvironment.getApplication()).nextStartedService)
     val normal = protectedRows().filter { it.state == "Scheduled" }
@@ -1507,7 +1509,7 @@ class AlarmEngineTest {
   }
 
   @Test
-  fun postponementDoesNotRemoveAnUnfinishedOccurrenceFromOverdue() {
+  fun postponementMovesTheOverdueBoundaryToTheNewTarget() {
     val reminderId = id(create())
     now += 120_000
     request {
@@ -1521,12 +1523,16 @@ class AlarmEngineTest {
         )
       )
     }
-    val page = request { engine.query(mapOf("view" to "overdue"), null) } as Map<*, *>
-    val row = (page["items"] as List<*>).single() as Map<*, *>
-    assertEquals(reminderId, row["id"])
-    assertEquals("overdue", row["agendaGroup"])
-    assertEquals(now + 86_400_000, row["nextAlertMs"])
+    val target = now + 86_400_000
+    val row = request { engine.occurrence(reminderId) } as Map<*, *>
+    assertEquals(false, row["overdue"])
+    assertEquals(target, row["nextAlertMs"])
+    assertEquals(target, row["overdueAtMs"])
     assertEquals("Postponed", row["alertAdjustment"])
+    now = target
+    assertEquals(0, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
+    now++
+    assertEquals(1, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
   }
 
   @Test
@@ -1976,10 +1982,9 @@ class AlarmEngineTest {
         )
       }
         as Map<*, *>
-    val segment = created["segmentId"] as String
-    seriesMutation(segment, "PauseSeries")
+    assertNotNull(created["segmentId"])
     now += 7 * 86_400_000
-    seriesMutation(segment, "ResumeSeries", 2)
+    recoverNow()
     val rows = protectedRows()
     assertTrue(rows.size >= 9)
     assertTrue(rows.all { it.state == "NoAlert" })
@@ -3161,6 +3166,416 @@ class AlarmEngineTest {
     assertEquals("Reminder", snapshot(activeSession()).members.single().second)
     val notification = deliveryNotification().second
     assertFalse(notification.extras.toString().contains("Private title"))
+  }
+
+  private fun reviewCommand(vararg entries: Pair<String, Any?>): Map<*, *> =
+    request {
+      engine.apply(mapOf("operationId" to java.util.UUID.randomUUID().toString(), *entries))
+    }
+      as Map<*, *>
+
+  private fun readOccurrence(id: String) = request { engine.occurrence(id) } as Map<*, *>
+
+  private fun renameSeries(segment: String, changeSchedule: Boolean = false) =
+    reviewCommand(
+      "kind" to "EditSeries",
+      "segmentId" to segment,
+      "expectedRevision" to 1,
+      "title" to "Renamed series",
+      "recurrence" to
+        mapOf(
+          "frequency" to "daily",
+          "interval" to if (changeSchedule) 2 else 1,
+          "count" to 6,
+          "zoneMode" to "pinned",
+        ),
+    )
+
+  @Test
+  fun renamingSeriesPreservesPostponedSkippedAndCompletedDates() {
+    val segment = seriesCommand()["segmentId"] as String
+    val first = protectedRows().minBy { it.targetMs }
+    reviewCommand(
+      "kind" to "Postpone",
+      "occurrenceId" to first.occurrenceId,
+      "expectedGeneration" to 1,
+      "alarmAtMs" to now + 3_600_000,
+    )
+    val next = protectedRows().filter { !it.exception }.sortedBy { it.targetMs }
+    reviewCommand("kind" to "Skip", "occurrenceId" to next[0].occurrenceId, "expectedRevision" to 1)
+    reviewCommand("kind" to "Done", "occurrenceId" to next[1].occurrenceId, "expectedRevision" to 1)
+    val before = os.active.toMap()
+    assertEquals(segment, renameSeries(segment)["segmentId"])
+    assertEquals(before, os.active)
+    assertEquals("Postponed", readOccurrence(first.occurrenceId)["alertAdjustment"])
+    assertEquals("Renamed series", readOccurrence(first.occurrenceId)["title"])
+    assertEquals(true, readOccurrence(next[0].occurrenceId)["skipped"])
+    assertEquals(true, readOccurrence(next[1].occurrenceId)["completed"])
+    val unchangedDate = before.values.first { !it.exception }
+    assertEquals("Renamed series", readOccurrence(unchangedDate.occurrenceId)["title"])
+  }
+
+  @Test
+  fun retiredDatesNeverEnterSkippedHistoryOrReopen() {
+    val segment = seriesCommand()["segmentId"] as String
+    val first = protectedRows().minBy { it.targetMs }
+    assertNotEquals(segment, renameSeries(segment, changeSchedule = true)["segmentId"])
+    val completed =
+      request { engine.query(mapOf("view" to "completed", "includeSkipped" to true), null) }
+        as Map<*, *>
+    assertEquals(0, completed["total"])
+    assertEquals(
+      "Rejected",
+      reviewCommand(
+        "kind" to "Reopen",
+        "occurrenceId" to first.occurrenceId,
+        "expectedRevision" to 1,
+      )["status"],
+    )
+    assertEquals(1, os.active.values.count { it.targetMs == first.targetMs })
+  }
+
+  @Test
+  fun aTitleEditDuringPauseDoesNotPreventThatDateFromResuming() {
+    val segment = seriesCommand()["segmentId"] as String
+    val first = protectedRows().minBy { it.targetMs }
+    seriesMutation(segment, "PauseSeries")
+    reviewCommand(
+      "kind" to "Edit",
+      "occurrenceId" to first.occurrenceId,
+      "expectedRevision" to 1,
+      "title" to "Special title",
+    )
+    assertNull(os.active[first.occurrenceId])
+    seriesMutation(segment, "ResumeSeries", 2)
+    assertNotNull(os.active[first.occurrenceId])
+    assertEquals("Special title", readOccurrence(first.occurrenceId)["title"])
+    seriesMutation(segment, "PauseSeries", 3)
+    now += 3 * 86_400_000
+    assertEquals(0, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
+    seriesMutation(segment, "ResumeSeries", 4)
+    assertEquals(0, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
+    assertNull(os.active[first.occurrenceId])
+  }
+
+  @Test
+  fun editingTheLastPausedDateKeepsResumeAvailable() {
+    val segment = seriesCommand(count = 1)["segmentId"] as String
+    val first = protectedRows().single()
+    seriesMutation(segment, "PauseSeries")
+    reviewCommand(
+      "kind" to "Edit",
+      "occurrenceId" to first.occurrenceId,
+      "expectedRevision" to 1,
+      "title" to "One date",
+    )
+    val family = (request { engine.queryRepeatFamilies() } as List<*>).single() as Map<*, *>
+    assertEquals("Paused", family["state"])
+    assertEquals(1, (family["upcoming"] as List<*>).size)
+    seriesMutation(segment, "ResumeSeries", 2)
+    assertEquals(first.targetMs, os.active[first.occurrenceId]?.targetMs)
+  }
+
+  @Test
+  fun soundEditBetweenTargetAndCallbackCannotCancelTheAlarm() {
+    val id = id(create())
+    now += 61_000
+    reviewCommand(
+      "kind" to "Edit",
+      "occurrenceId" to id,
+      "expectedRevision" to 1,
+      "sound" to "system",
+    )
+    fire(id)
+    assertEquals("Alerting", readOccurrence(id)["deliveryState"])
+  }
+
+  @Test
+  fun foregroundRefreshKeepsARecentNotificationCallbackEligible() {
+    val id =
+      id(
+        reviewCommand(
+          "kind" to "Create",
+          "title" to "Notification",
+          "mode" to "Notification",
+          "alarmAtMs" to now + 60_000,
+        )
+          as Map<String, Any?>
+      )
+    now += 61_000
+    val done = CompletableFuture<Unit>()
+    engine.recover(preserveDueCallbacks = true) { done.complete(Unit) }
+    done.get(20, TimeUnit.SECONDS)
+    fire(id)
+    assertEquals("Notified", readOccurrence(id)["deliveryState"])
+  }
+
+  @Test
+  fun timeZoneChangeWhilePausedUpdatesRegistrationsOnResume() {
+    val original = java.util.TimeZone.getDefault()
+    try {
+      java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+      val start = now + 86_400_000
+      val segment =
+        reviewCommand(
+          "kind" to "CreateSeries",
+          "title" to "Floating series",
+          "zoneId" to "UTC",
+          "eventStartMs" to start,
+          "alarmAtMs" to start,
+          "recurrence" to mapOf("frequency" to "daily", "zoneMode" to "floating"),
+        )["segmentId"]
+          as String
+      seriesMutation(segment, "PauseSeries")
+      java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"))
+      recoverNow()
+      seriesMutation(segment, "ResumeSeries", 2)
+      assertEquals(start + 5 * 3_600_000, os.active.values.minOf { it.targetMs })
+      assertTrue(os.active.values.all { it.resolvedZone == "America/New_York" })
+    } finally {
+      java.util.TimeZone.setDefault(original)
+    }
+  }
+
+  @Test
+  fun movingAnAlertIntoThePastUpdatesItsOverdueBoundary() {
+    val original = java.util.TimeZone.getDefault()
+    try {
+      java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+      val start = now + 3_600_000
+      reviewCommand(
+        "kind" to "CreateSeries",
+        "title" to "Floating series",
+        "zoneId" to "UTC",
+        "eventStartMs" to start,
+        "alarmAtMs" to start,
+        "recurrence" to mapOf("frequency" to "daily", "zoneMode" to "floating"),
+      )
+      val first = protectedRows().minBy { it.targetMs }
+      java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Tokyo"))
+      recoverNow()
+      val after = readOccurrence(first.occurrenceId)
+      assertEquals(true, after["overdue"])
+      assertEquals("Missed", after["deliveryState"])
+      assertEquals(start - 9 * 3_600_000, after["alarmAtMs"])
+      assertEquals(after["alarmAtMs"], after["overdueAtMs"])
+    } finally {
+      java.util.TimeZone.setDefault(original)
+    }
+  }
+
+  @Test
+  fun soundEditKeepsAnAlreadyRingingDelivery() {
+    val id = id(create())
+    now += 61_000
+    fire(id)
+    val before = readOccurrence(id)
+    reviewCommand(
+      "kind" to "Edit",
+      "occurrenceId" to id,
+      "expectedRevision" to 1,
+      "sound" to "system",
+    )
+    val after = readOccurrence(id)
+    assertEquals("Alerting", after["deliveryState"])
+    assertEquals(before["generation"], after["generation"])
+    assertEquals("system", after["sound"])
+  }
+
+  @Test
+  fun aPostedNotificationKeepsItsOutcomeThroughUndoAndBackup() {
+    val id =
+      id(
+        reviewCommand(
+          "kind" to "Create",
+          "title" to "Notification",
+          "mode" to "Notification",
+          "alarmAtMs" to now + 60_000,
+        )
+          as Map<String, Any?>
+      )
+    now += 61_000
+    fire(id)
+    reviewCommand("kind" to "Done", "occurrenceId" to id, "expectedRevision" to 1)
+    reviewCommand("kind" to "Reopen", "occurrenceId" to id, "expectedRevision" to 2)
+    assertEquals("Notified", readOccurrence(id)["deliveryState"])
+    val backup = request { engine.exportBackup() } as String
+    request { engine.importBackup(backup, listOf(id), "notification-restore") }
+    val page = request { engine.query("agenda", null) } as Map<*, *>
+    assertEquals(
+      listOf("Notified", "Notified"),
+      (page["items"] as List<*>).map { (it as Map<*, *>)["deliveryState"] },
+    )
+  }
+
+  @Test
+  fun restorePreviewIncludesPostponedAlertsFromPausedSeries() {
+    val segment = seriesCommand()["segmentId"] as String
+    val first = protectedRows().minBy { it.targetMs }
+    reviewCommand(
+      "kind" to "Postpone",
+      "occurrenceId" to first.occurrenceId,
+      "expectedGeneration" to 1,
+      "alarmAtMs" to now + 3_600_000,
+    )
+    seriesMutation(segment, "PauseSeries")
+    val backup = request { engine.exportBackup() } as String
+    val preview = request { engine.previewImport(backup) } as Map<*, *>
+    val family = (preview["items"] as List<*>).single() as Map<*, *>
+    assertEquals(true, family["futureAlert"])
+  }
+
+  @Test
+  fun restoringAPausedSeriesAfterItsNextDatesPassKeepsTheBreak() {
+    val segment = seriesCommand()["segmentId"] as String
+    val first = protectedRows().minBy { it.targetMs }
+    seriesMutation(segment, "PauseSeries")
+    reviewCommand(
+      "kind" to "Edit",
+      "occurrenceId" to first.occurrenceId,
+      "expectedRevision" to 1,
+      "title" to "My date",
+    )
+    val backup = request { engine.exportBackup() } as String
+    val preview = request { engine.previewImport(backup) } as Map<*, *>
+    assertEquals(false, ((preview["items"] as List<*>).single() as Map<*, *>)["futureAlert"])
+    now += 3 * 86_400_000
+    assertNull(request { engine.occurrence(first.occurrenceId) })
+    val result =
+      request { engine.importBackup(backup, listOf(segment), "paused-copy") } as Map<*, *>
+    assertEquals(1, result["added"])
+    assertEquals(0, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
+    val copy = protectedRows().first { it.segmentId != segment }.segmentId!!
+    reviewCommand("kind" to "ResumeSeries", "segmentId" to copy, "expectedRevision" to 1)
+    recoverNow()
+    assertEquals(0, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
+    assertEquals(2, os.active.size)
+    val expired = protectedRows().first { it.segmentId == copy && it.state == "PauseSkipped" }
+    assertEquals(
+      "Rejected",
+      action(expired.occurrenceId, "Snooze", expired.generation, "expired")["status"],
+    )
+  }
+
+  @Test
+  fun restoringAPostponedNotificationKeepsTheDeliveredTargetAndOutcome() {
+    val original = now + 60_000
+    val id =
+      id(
+        reviewCommand(
+          "kind" to "Create",
+          "title" to "Notification",
+          "mode" to "Notification",
+          "alarmAtMs" to original,
+        )
+          as Map<String, Any?>
+      )
+    now = original
+    fire(id)
+    val postponed = now + 3_600_000
+    reviewCommand(
+      "kind" to "Postpone",
+      "occurrenceId" to id,
+      "expectedGeneration" to 1,
+      "alarmAtMs" to postponed,
+    )
+    now = postponed + 1
+    fire(id, 2)
+    val backup = request { engine.exportBackup() } as String
+    request { engine.importBackup(backup, listOf(id), "delivered-copy") }
+    val page = request { engine.query("overdue", null) } as Map<*, *>
+    assertEquals(2, page["total"])
+    (page["items"] as List<*>).forEach {
+      val row = it as Map<*, *>
+      assertEquals("Notified", row["deliveryState"])
+      assertEquals(original, row["alarmAtMs"])
+      assertEquals(postponed, row["overdueAtMs"])
+    }
+  }
+
+  @Test
+  fun seriesRenamesUpdateVisibleNotificationsWithoutRepostingDismissedOnes() {
+    shadowOf(context as Application)
+      .grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+    val manager = context.getSystemService(android.app.NotificationManager::class.java)
+    val rule = mapOf("frequency" to "daily", "count" to 6, "zoneMode" to "pinned")
+    val segment =
+      reviewCommand(
+        "kind" to "CreateSeries",
+        "title" to "Series",
+        "mode" to "Notification",
+        "alarmAtMs" to now + 60_000,
+        "zoneId" to "UTC",
+        "recurrence" to rule,
+      )["segmentId"]
+        as String
+    val first = protectedRows().minBy { it.targetMs }
+    now = first.targetMs
+    fire(first.occurrenceId)
+    renameSeries(segment)
+    val posted = manager.activeNotifications.single { it.tag == first.occurrenceId }
+    assertEquals(
+      "Renamed series",
+      posted.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+    )
+    manager.cancel(first.occurrenceId, 1)
+    reviewCommand(
+      "kind" to "EditSeries",
+      "segmentId" to segment,
+      "expectedRevision" to 2,
+      "title" to "New title",
+      "recurrence" to rule,
+    )
+    assertFalse(manager.activeNotifications.any { it.tag == first.occurrenceId })
+  }
+
+  @Test
+  fun notificationsRefreshTheirTitleOrClearAnObsoleteBlockedWarning() {
+    shadowOf(context as Application)
+      .grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+    val manager = context.getSystemService(android.app.NotificationManager::class.java)
+    val notification =
+      id(
+        reviewCommand(
+          "kind" to "Create",
+          "title" to "Original",
+          "mode" to "Notification",
+          "alarmAtMs" to now + 60_000,
+        )
+          as Map<String, Any?>
+      )
+    now += 61_000
+    fire(notification)
+    reviewCommand(
+      "kind" to "Edit",
+      "occurrenceId" to notification,
+      "expectedRevision" to 1,
+      "title" to "Renamed",
+    )
+    assertEquals(
+      "Renamed",
+      manager.activeNotifications
+        .single { it.tag == notification }
+        .notification
+        .extras
+        .getCharSequence(Notification.EXTRA_TITLE)
+        .toString(),
+    )
+    val alarm = id(create("blocked-alarm"))
+    now += 61_000
+    fire(alarm)
+    os.allowed = false
+    reviewCommand(
+      "kind" to "Postpone",
+      "occurrenceId" to alarm,
+      "expectedGeneration" to 1,
+      "alarmAtMs" to now + 3_600_000,
+    )
+    assertTrue(manager.activeNotifications.any { it.tag == alarm })
+    os.allowed = true
+    recoverNow()
+    assertEquals("Scheduled", readOccurrence(alarm)["deliveryState"])
+    assertFalse(manager.activeNotifications.any { it.tag == alarm })
   }
 
   private class FakeRegistrar : AlarmRegistrar {

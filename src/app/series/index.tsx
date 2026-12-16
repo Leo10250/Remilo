@@ -112,7 +112,10 @@ export default function Repeats() {
                 series = family.current;
               const nextLabel = next
                 ? (state === 'Paused' ? t('m_f04891cf0248') : t('m_cd447acb4270')) +
-                  shortDateTime(next.alarmAtMs, series.rule.zoneId ?? undefined)
+                  shortDateTime(
+                    next.mode === 'None' ? next.eventStartMs : next.alarmAtMs,
+                    next.zoneId ?? series.rule.zoneId ?? undefined,
+                  )
                 : state === 'Ended'
                   ? t('m_c4aba4adaad7')
                   : '';
@@ -153,7 +156,9 @@ export default function Repeats() {
         )}
         {state !== 'Active' && (
           <Copy muted size={14}>
-            {state === 'Paused' ? t('m_6a458b78ef8b') : t('m_16ec9a74e6b4')} {t('m_211931fb9ac8')}
+            {state === 'Paused'
+              ? t('m_6a458b78ef8b') + ' ' + t('m_521080947082')
+              : t('m_16ec9a74e6b4') + ' ' + t('m_211931fb9ac8')}
           </Copy>
         )}
       </SectionStack>

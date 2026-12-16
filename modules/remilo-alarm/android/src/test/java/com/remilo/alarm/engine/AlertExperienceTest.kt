@@ -175,7 +175,8 @@ class AlertExperienceTest {
       assertEquals(target, value["nextAlertMs"])
       assertEquals(2L, value["generation"])
       assertEquals(false, value["completed"])
-      assertEquals(true, value["overdue"])
+      assertEquals(false, value["overdue"])
+      assertEquals(target, value["overdueAtMs"])
       listOf(
           "title",
           "notes",
@@ -183,7 +184,6 @@ class AlertExperienceTest {
           "eventEndMs",
           "dueAtMs",
           "alarmAtMs",
-          "overdueAtMs",
           "listId",
           "revision",
         )
@@ -694,7 +694,7 @@ class AlertExperienceTest {
     assertEquals("Applied", complete(id)["status"])
     assertEquals(true, occurrence(id)["completed"])
     assertEquals(
-      listOf("Done"),
+      listOf("Notified", "Done"),
       (occurrence(id)["history"] as List<*>).map { (it as Map<*, *>)["kind"] },
     )
   }
