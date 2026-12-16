@@ -94,8 +94,6 @@ import { RoutineActions, type RoutineActionTarget } from '../ui/routine-actions'
 import { CreationMenu } from '../ui/creation-menu';
 import { TrashConfirmation } from '../ui/trash-confirmation';
 import { WindowGeometryRegion } from '../ui/form-viewport';
-import { calendarCancellation, calendarRowNotice } from '../domain/calendar-presentation';
-import { CalendarAttentionCard } from '../ui/calendar-sync';
 import {
   ScrollChromeProvider,
   ScrollReadingPlane,
@@ -303,20 +301,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     queryFn: () => engine().queryLists(),
     enabled: nativeAvailable,
   });
-  const calendarLinks = useQuery({
-    queryKey: ['calendar', 'links'],
-    queryFn: () => engine().getCalendarLinks(),
-    enabled: nativeAvailable,
-  });
-  const calendarSummary = useQuery({
-    queryKey: ['calendar', 'sync-summary'],
-    queryFn: () => engine().getCalendarSyncSummary(),
-    enabled: nativeAvailable,
-  });
-  const calendarByReminder = new Map(calendarLinks.data?.map((link) => [link.occurrenceId, link]));
-  const calendarFor = (item: Occurrence) =>
-    calendarByReminder.get(item.id) ??
-    calendarLinks.data?.find((link) => !!item.seriesId && link.seriesId === item.seriesId);
   const currentList = lists.data?.find((item) => item.id === listId);
   const listName = listId === null ? t('m_eacd31d849f9') : (currentList?.name ?? '');
   const missingList = scoped && listId !== null && !!lists.data && !currentList;
@@ -822,21 +806,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                           />
                         </Pressable>
                       )}
-                      {!scoped && !!calendarSummary.data?.reviewCount && (
-                        <View style={{ marginBottom: 12 }}>
-                          <CalendarAttentionCard
-                            count={calendarSummary.data.reviewCount}
-                            tone={calendarSummary.data.attention?.tone}
-                            disabled={guarded}
-                            onPress={() =>
-                              router.push({
-                                pathname: '/calendar-reviews',
-                                params: originParams(destination),
-                              })
-                            }
-                          />
-                        </View>
-                      )}
                       {!!ringingScope?.members.length && (
                         <View style={{ marginTop: space.md, marginBottom: space.lg }}>
                           <ConnectedGroup title={t('ui_ringing_now')}>
@@ -971,11 +940,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   renderItem={({ item, section }) => (
                     <ReminderRow
                       item={item}
-                      calendarNotice={
-                        calendarCancellation(item, calendarFor(item))?.row ||
-                        calendarRowNotice(calendarFor(item)) ||
-                        undefined
-                      }
                       context={{ groupKey: section.key }}
                       nowMs={caps?.observedAtMs}
                       onOpen={() => {

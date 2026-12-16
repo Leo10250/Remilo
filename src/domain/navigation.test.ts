@@ -17,10 +17,8 @@ import {
 describe('root navigation and creation context', () => {
   it('keeps global collections separate even though they share a route', () => {
     expect(rootKey({ kind: 'completed' })).not.toBe(rootKey({ kind: 'trash' }));
-    expect(rootRoute({ kind: 'trash' })).toEqual({
-      pathname: '/records',
-      params: { view: 'deleted' },
-    });
+    expect(rootRoute({ kind: 'trash' })).toEqual({ pathname: '/trash' });
+    expect(rootRoute({ kind: 'completed' })).toEqual({ pathname: '/completed' });
     writeRootSnapshot('test-completed', { search: 'bill' });
     expect(readRootSnapshot('test-trash', { search: '' })).toEqual({ search: '' });
   });

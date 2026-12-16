@@ -7,8 +7,6 @@ import android.content.res.Configuration
 import android.os.SystemClock
 import android.os.UserManager
 import android.util.Log
-import com.remilo.alarm.calendar.CalendarFailure
-import com.remilo.alarm.calendar.CalendarStore
 import com.remilo.alarm.core.AlarmPolicy
 import com.remilo.alarm.core.AppearancePolicy
 import com.remilo.alarm.core.CivilTime
@@ -45,8 +43,6 @@ internal constructor(
   private val completionCheckpoint: (String) -> Unit = {},
   private val bulkSnoozeCheckpoint: (String) -> Unit = {},
   private val purgeCheckpoint: (String) -> Unit = {},
-  private val calendarCheckpoint: (String) -> Unit = {},
-  private val calendarOpportunity: (() -> Unit)? = null,
   private val beforeLanguageProjection: () -> Unit = {},
   private val routineCheckpoint: (String) -> Unit = {},
   private val routineAlertCheckpoint: (String) -> Unit = {},
@@ -115,7 +111,6 @@ internal constructor(
     try {
       reconcileLanguage()
       val notifications = AlarmNotifications(context)
-      com.remilo.alarm.calendar.CalendarReviewNotifications(context).refreshPresentation()
       val active = context.getSystemService(NotificationManager::class.java).activeNotifications
       for (posted in active) {
         if (posted.id == AlarmNotifications.FOREGROUND_ID) continue
@@ -176,33 +171,6 @@ internal constructor(
   }
 
   private var content: ContentDatabase? = null
-  private var calendarStore: CalendarStore? = null
-
-  private fun calendarStore(): CalendarStore =
-    calendarStore ?: CalendarStore(content(), now).also { calendarStore = it }
-
-  internal fun <T> calendarRequest(
-    notify: Boolean = false,
-    block: (CalendarStore) -> T,
-    resolve: (T) -> Unit,
-    reject: (String) -> Unit,
-  ) {
-    submit {
-      try {
-        prepareContentActions()
-        val value = block(calendarStore())
-        if (notify) changed()
-        resolve(value)
-      } catch (error: CalendarFailure) {
-        reject(error.code)
-      } catch (_: IllegalArgumentException) {
-        reject("INVALID_INPUT")
-      } catch (_: Exception) {
-        reject("NOT_AVAILABLE")
-      }
-    }
-  }
-
   private val listeners = CopyOnWriteArrayList<() -> Unit>()
   private val previewListeners = CopyOnWriteArrayList<(Map<String, Any>) -> Unit>()
   private val preview =
@@ -273,7 +241,7 @@ internal constructor(
   /** Called on the existing worker before CE reads and revision validation. */
   private fun prepareContentActions(): ContentDatabase {
     val db = content()
-    // Reserve protected delivery operation IDs before any CE/Calendar command can reuse them.
+    // Reserve protected delivery operation IDs before any content command can reuse them.
     // Identity mirrors contain no authored content and never enter portable backups.
     alerts.routineAlertReceipts().forEach { receipt ->
       if (db.records().receipt(receipt.operationId) == null)
@@ -312,7 +280,6 @@ internal constructor(
               "Completion content not materialized"
             }
           db.records().update(record.copy(completed = true, revision = record.revision + 1))
-          calendarStore().links.terminal(record.id)
           db
             .records()
             .history(
@@ -357,7 +324,7 @@ internal constructor(
     }
   }
 
-  private fun changed(calendarOpportunity: Boolean = false) {
+  private fun changed() {
     com.remilo.alarm.widget.WidgetWork.request(context)
     listeners.forEach {
       try {
@@ -366,46 +333,7 @@ internal constructor(
         /* detached bridge */
       }
     }
-    if (unlocked())
-      calendarStore
-        ?.sync
-        ?.notifications(com.remilo.alarm.calendar.CalendarReviewNotifications(context))
-    if (calendarOpportunity)
-      calendarStore?.let { store ->
-        store.sync.wakeDeferred { id ->
-          alerts.find(id)?.sessionId != null ||
-            alerts.all().any {
-              it.segmentId in store.links.segments(id).map { segment -> segment.id } &&
-                it.sessionId != null
-            }
-        }
-      }
-    if (calendarOpportunity)
-      this.calendarOpportunity?.invoke()
-        ?: com.remilo.alarm.calendar.CalendarWork.reconcile(
-          context,
-          opportunity = true,
-          owner = this,
-        )
-    else if (this.calendarOpportunity == null && unlocked() && calendarStore != null)
-      com.remilo.alarm.calendar.CalendarWork.reconcile(context, owner = this)
   }
-
-  private fun calendarFieldsChanged(old: ReminderRecord, updated: ReminderRecord): Boolean =
-    runCatching {
-      !com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-        com.remilo.alarm.calendar.CalendarLinkMapper.fields(old),
-        com.remilo.alarm.calendar.CalendarLinkMapper.fields(updated),
-      )
-    }
-    .getOrElse {
-      old.title != updated.title ||
-        old.notes != updated.notes ||
-        old.eventStartMs != updated.eventStartMs ||
-        old.eventEndMs != updated.eventEndMs ||
-        old.allDay != updated.allDay ||
-        old.zoneId != updated.zoneId
-    }
 
   fun observe(listener: () -> Unit): AutoCloseable {
     listeners.add(listener)
@@ -421,8 +349,6 @@ internal constructor(
     submit {
       try {
         resolve(block())
-      } catch (error: CalendarFailure) {
-        reject(error.code)
       } catch (_: BackupLimitException) {
         reject("BACKUP_TOO_LARGE")
       } catch (_: IllegalArgumentException) {
@@ -815,54 +741,12 @@ internal constructor(
       .find(id)
       ?.takeUnless { routines.trashed(it.routineId) || hiddenSeriesDate(it, alerts.find(it.id)) }
       ?.let { record ->
-        val family = record.segmentId?.let { db.records().series(it)?.seriesId }
-        val association =
-          db
-            .links()
-            .links()
-            .firstOrNull {
-              it.occurrenceId == id ||
-                family != null &&
-                  calendarStore().links.currentSeries(it.occurrenceId)?.seriesId == family
-            }
-            ?.occurrenceId ?: id
         val history =
           db.records().history(id).map {
-            mapOf<String, Any?>(
-              "kind" to it.kind,
-              "atMs" to it.occurredAtMs,
-              "targetMs" to it.targetMs,
-            )
-          } + calendarStore().sync.activity(association)
-        view(record) + ("history" to history.sortedBy { (it["atMs"] as Number).toLong() })
+            mapOf("kind" to it.kind, "atMs" to it.occurredAtMs, "targetMs" to it.targetMs)
+          }
+        view(record) + ("history" to history)
       }
-  }
-
-  fun calendarContext(id: String): Map<String, Any?>? {
-    occurrence(id)?.let {
-      return it
-    }
-    val store = calendarStore().links
-    val segment = store.currentSeries(id) ?: return null
-    val record = store.record(id) ?: return null
-    val segments =
-      content().records().series().filter { it.seriesId == segment.seriesId }.map { it.id }.toSet()
-    val deliveries =
-      alerts.all().filter {
-        it.segmentId in segments &&
-          it.mode != "None" &&
-          it.state in setOf("Scheduled", "Pending", "Blocked")
-      }
-    val target = deliveries.filter { it.targetMs > now() }.minByOrNull { it.targetMs }
-    return view(record) +
-      mapOf(
-        "calendarSeriesId" to segment.seriesId,
-        "history" to calendarStore().sync.activity(id),
-        "nextAlertMs" to target?.targetMs,
-        "alarmAtMs" to (target?.targetMs ?: record.definedAlarmAtMs),
-        "deliveryState" to
-          (target?.state ?: if (segment.state == "Paused") "Paused" else "NoAlert"),
-      )
   }
 
   private fun collectionKind(record: ReminderRecord): String? =
@@ -1220,9 +1104,6 @@ internal constructor(
   private fun modify(
     operation: String,
     command: Map<String, Any?>,
-    preserveAdjustment: Boolean = false,
-    afterCommit: () -> Unit = {},
-    checkpoint: () -> Unit = {},
   ): Map<String, Any?> {
     val db = content()
     val kind = command["kind"] as String
@@ -1311,11 +1192,8 @@ internal constructor(
     if (!affectsDelivery) {
       db.runInTransaction {
         db.records().update(record)
-        if (kind == "Edit" && !preserveAdjustment && calendarFieldsChanged(old, record))
-          calendarStore().sync.authored(id)
         db.records().receipt(CreationReceipt(operation, id, kind))
         db.records().history(HistoryRecord(operation, id, kind, now(), previous?.generation ?: 0))
-        checkpoint()
       }
       previous?.sessionId?.let { RingingService.refresh(context, it) }
       if (previous?.state == "Notified" && old.title != record.title)
@@ -1338,11 +1216,7 @@ internal constructor(
         series.replenish()
         series.materialize()
       }
-      afterCommit()
-      changed(
-        calendarOpportunity =
-          !preserveAdjustment && kind == "Edit" && calendarFieldsChanged(old, record)
-      )
+      changed()
       return result(id)
     }
     val generation =
@@ -1372,25 +1246,13 @@ internal constructor(
     }
     db.runInTransaction {
       db.records().update(record)
-      if (kind == "Edit" && !preserveAdjustment && calendarFieldsChanged(old, record))
-        calendarStore().sync.authored(id)
-      if (kind == "Delete") calendarStore().removed(id, false)
-      if (kind in setOf("Done", "Skip")) calendarStore().links.terminal(id)
-      if (kind in setOf("UndoDelete", "Reopen")) calendarStore().links.restored(id)
       db
         .records()
         .pending(
           projection(operation, record, generation)
             .copy(
               targetMs =
-                if (
-                  preserveAdjustment &&
-                    previous != null &&
-                    previous.targetMs > now() &&
-                    previous.targetMs != (old.definedAlarmAtMs ?: old.eventStartMs)
-                )
-                  previous.targetMs
-                else if (changedDefinition) record.definedAlarmAtMs!!
+                if (changedDefinition) record.definedAlarmAtMs!!
                 else previous?.targetMs ?: record.definedAlarmAtMs!!
             )
         )
@@ -1398,17 +1260,12 @@ internal constructor(
       db
         .records()
         .history(HistoryRecord(operation, id, kind, now(), generation, record.definedAlarmAtMs))
-      checkpoint()
     }
-    afterCommit()
     AlarmNotifications(context).clearAttention(id)
     applyPending(db)
     series.replenish()
     series.materialize()
-    changed(
-      calendarOpportunity =
-        !preserveAdjustment && kind == "Edit" && calendarFieldsChanged(old, record)
-    )
+    changed()
     return result(id)
   }
 
@@ -1442,7 +1299,6 @@ internal constructor(
     // Moving to Trash already fenced and cancelled delivery. The CE transaction
     // removes content/history together with the exclusion and exact retry receipt.
     db.runInTransaction {
-      calendarStore().removed(id, true)
       dao.purge(PurgedOccurrence(id, record.segmentId, record.nominalSlot))
       dao.purgePending(id)
       dao.purgeHistory(id)
@@ -1803,27 +1659,14 @@ internal constructor(
     val dao = prepareContentActions().records()
     val families = bundle.series.groupBy { it.seriesId }
     val localFamilies = dao.series().map { it.seriesId }.toSet()
-    val calendarCollisions =
-      calendarStore()
-        .backupCollisions(
-          bundle.records.filter { it.segmentId == null }.map { it.id } +
-            families.keys +
-            bundle.series.map { it.id }
-        )
     val items =
       bundle.records
         .filter { it.segmentId == null }
         .map {
-          val calendarTargets = calendarCollisions[it.id].orEmpty()
           mapOf(
             "id" to it.id,
             "title" to it.title,
-            "conflict" to
-              (dao.find(it.id) != null ||
-                dao.purged(it.id) != null ||
-                calendarTargets.isNotEmpty()),
-            "calendarCollision" to calendarTargets.isNotEmpty(),
-            "currentOccurrenceIds" to calendarTargets,
+            "conflict" to (dao.find(it.id) != null || dao.purged(it.id) != null),
             "futureAlert" to
               (!it.completed &&
                 !it.deleted &&
@@ -1834,21 +1677,13 @@ internal constructor(
         } +
         families.map { (id, segments) ->
           val segment = segments.lastOrNull { it.state != "Archived" } ?: segments.last()
-          val calendarTargets =
-            (calendarCollisions[id].orEmpty() +
-                segments.flatMap { calendarCollisions[it.id].orEmpty() })
-              .distinct()
-              .sorted()
           mapOf(
             "id" to id,
             "title" to "${series.template(segment).title} (series)",
             "conflict" to
               (id in localFamilies ||
                 content().routines().purged(id) != null ||
-                segments.any { dao.series(it.id) != null } ||
-                calendarTargets.isNotEmpty()),
-            "calendarCollision" to calendarTargets.isNotEmpty(),
-            "currentOccurrenceIds" to calendarTargets,
+                segments.any { dao.series(it.id) != null }),
             "futureAlert" to
               segments.any { current ->
                 val mode = series.template(current).mode
@@ -1990,29 +1825,19 @@ internal constructor(
       val historyById = bundle.history.groupBy { it.occurrenceId }
       val families = bundle.series.groupBy { it.seriesId }
       val localFamilies = db.records().series().map { it.seriesId }.toSet()
-      val calendarCollisions =
-        calendarStore()
-          .backupCollisions(
-            bundle.records.filter { it.segmentId == null }.map { it.id } +
-              families.keys +
-              bundle.series.map { it.id }
-          )
       val conflicts =
         families
           .filter { (id, segments) ->
             id in localFamilies ||
               db.routines().purged(id) != null ||
-              id in calendarCollisions ||
-              segments.any { db.records().series(it.id) != null || it.id in calendarCollisions }
+              segments.any { db.records().series(it.id) != null }
           }
           .keys
       val recordConflicts =
         bundle.records
           .filter {
             it.segmentId == null &&
-              (db.records().find(it.id) != null ||
-                db.records().purged(it.id) != null ||
-                it.id in calendarCollisions)
+              (db.records().find(it.id) != null || db.records().purged(it.id) != null)
           }
           .map { it.id }
           .toSet()
@@ -2109,10 +1934,6 @@ internal constructor(
                     .toString(),
               )
             )
-          if (source.seriesId in conflicts) {
-            calendarStore().managed.localOnly(id)
-            calendarStore().managed.localOnly(family)
-          }
           db.records().pendingSeries(PendingSeries("$operation:series:$id", id))
         }
         bundle.purged
@@ -2138,8 +1959,6 @@ internal constructor(
                 else "${source.title.take(193)} (copy)",
             )
           db.records().insert(record)
-          if (source.segmentId == null && source.id in recordConflicts)
-            calendarStore().managed.localOnly(id)
           val pending = bundle.nextAlerts[source.id]
           // An elapsed adjustment is a display boundary, never a request to replay it.
           val retained =
@@ -2291,7 +2110,7 @@ internal constructor(
         )
     ) {
       prepareContentActions()
-      if (content().calendar().operation(operationId) != null)
+      if (content().records().receipt(operationId)?.kind == ContentDatabase.RETIRED_OPERATION)
         return mapOf("status" to "Rejected", "errorCode" to "OPERATION_REUSED")
       if (
         alerts.completionReceipt(operationId) != null ||
@@ -2374,32 +2193,14 @@ internal constructor(
             "Choose an original occurrence.",
           )
         try {
-          var calendarEdited = false
           val result =
             when (command["kind"]) {
-              "CreateSeries" -> {
-                validate(
-                  command["calendarDisposition"] == null ||
-                    command["calendarDisposition"] in setOf("Default", "Managed", "LocalOnly"),
-                  "calendarDisposition",
-                  "Choose a Calendar option.",
-                )
+              "CreateSeries" ->
                 series.create(
                   operationId,
                   draft(command, "template"),
                   command["recurrence"] as Map<String, Any?>,
-                  checkpoint = {
-                    val id = content().records().receipt(operationId)!!.occurrenceId
-                    calendarStore()
-                      .managed
-                      .authored(
-                        id,
-                        content().records().series(id)!!.revision,
-                        command["calendarDisposition"] as? String ?: "Default",
-                      )
-                  },
                 )
-              }
               "EditSeries",
               "EditFollowing" -> {
                 val old =
@@ -2408,23 +2209,11 @@ internal constructor(
                     if (command["kind"] == "EditFollowing") command["nominalSlot"] as String
                     else null,
                   )
-                val id = command["segmentId"] as String
-                val prior = runCatching { calendarStore().links.fields(id) }.getOrNull()
-                series.mutate(
-                  operationId,
-                  command,
-                  draft(command, "template", old),
-                  checkpoint = {
-                    val current = runCatching { calendarStore().links.fields(id) }.getOrNull()
-                    calendarEdited =
-                      !com.remilo.alarm.calendar.CalendarLinkMapper.equal(prior, current)
-                    if (calendarEdited) calendarStore().sync.authored(id)
-                  },
-                )
+                series.mutate(operationId, command, draft(command, "template", old))
               }
               else -> series.mutate(operationId, command)
             }
-          changed(calendarOpportunity = calendarEdited || command["kind"] == "CreateSeries")
+          changed()
           result
         } catch (error: InputError) {
           throw error
@@ -2525,911 +2314,12 @@ internal constructor(
         "title" to
           com.remilo.alarm.presentation.L10n.text(context, NativeMessages.m_414c66fb67ec()),
         "alarmAtMs" to now() + 15_000L,
-        "calendarDisposition" to "LocalOnly",
       )
     )
-
-  fun calendarRecoveredPreview(ids: List<String>): Map<String, Any?> {
-    prepareContentActions()
-    val store = calendarStore()
-    val rows = org.json.JSONArray()
-    val recovered =
-      store.managed.dao.candidates().filter { candidate ->
-        candidate.state == "Imported" &&
-          candidate.policySnapshot.takeIf(String::isNotBlank)?.let {
-            org.json.JSONObject(it).optBoolean("initialRecovery")
-          } == true &&
-          (ids.isEmpty() || candidate.localId in ids)
-      }
-    recovered.forEach { candidate ->
-      val id = candidate.localId
-      val record = store.links.record(id)
-      val row =
-        org.json
-          .JSONObject()
-          .put("itemId", "recovered:$id")
-          .put("kind", "RecoveredAlert")
-          .put("occurrenceId", id)
-          .put("title", record?.title.orEmpty())
-          .put("ready", false)
-          .put("alertMode", "Alarm")
-      if (
-        record != null &&
-          !record.completed &&
-          !record.deleted &&
-          !record.skipped &&
-          record.mode == "None"
-      ) {
-        val segments = store.links.segments(id)
-        val pending =
-          content().records().all().filter {
-            it.segmentId in segments.map { segment -> segment.id } &&
-              !it.completed &&
-              !it.deleted &&
-              !it.skipped
-          }
-        val ringing =
-          alerts.find(id)?.sessionId != null ||
-            pending.any { alerts.find(it.id)?.sessionId != null }
-        val future =
-          if (segments.isEmpty()) listOfNotNull(record.definedAlarmAtMs).filter { it > now() }
-          else
-            segments.flatMap { segment ->
-              Recurrence.future(
-                  RuleCodec.decode(segment.rule),
-                  now(),
-                  ZoneId.of(record.zoneId),
-                  "Alarm",
-                )
-                .filter { slot ->
-                  pending.none {
-                    it.segmentId == segment.id &&
-                      it.nominalSlot == slot.nominal.toString() &&
-                      it.exception
-                  }
-                }
-                .take(3)
-                .map { it.alarmAtMs }
-                .toList()
-            } +
-              pending
-                .filter { it.exception && it.definedAlarmAtMs!! > now() }
-                .map { it.definedAlarmAtMs!! }
-        val elapsedOngoing = pending.any { it.eventEndMs > now() && it.definedAlarmAtMs!! <= now() }
-        if (!ringing && !elapsedOngoing && future.isNotEmpty()) {
-          row
-            .put("ready", true)
-            .put("alertAtMs", future.min())
-            .put("revision", record.revision)
-            .put("generation", alerts.find(id)?.generation ?: 0)
-            .put(
-              "segmentRevisions",
-              org.json.JSONArray(
-                segments.map { org.json.JSONObject().put("id", it.id).put("revision", it.revision) }
-              ),
-            )
-            .put(
-              "recordRevisions",
-              org.json.JSONArray(
-                pending.map {
-                  org.json
-                    .JSONObject()
-                    .put("id", it.id)
-                    .put("revision", it.revision)
-                    .put("generation", alerts.find(it.id)?.generation ?: 0)
-                }
-              ),
-            )
-        } else row.put("reason", if (ringing) "Ringing" else "ElapsedAlert")
-      } else row.put("reason", "LocalTerminal")
-      rows.put(row)
-    }
-    return store.managed.preview(
-      "RecoveredAlerts",
-      org.json
-        .JSONObject()
-        .put("items", rows)
-        .put("warnings", org.json.JSONArray())
-        .put("policy", org.json.JSONObject(store.managed.policyView()))
-        .put("complete", true),
-    )
-  }
-
-  fun calendarRecoveredCapture(command: Map<String, Any?>): Map<String, Any?> {
-    val db = prepareContentActions()
-    val store = calendarStore()
-    val op = CalendarStore.string(command, "operationId")
-    val selected = command["selectedItemIds"] as? List<*> ?: throw CalendarFailure("INVALID_INPUT")
-    if (selected.size > 500 || selected.distinct().size != selected.size)
-      throw CalendarFailure("INVALID_INPUT")
-    val key =
-      org.json
-        .JSONArray(
-          listOf(
-            command["kind"],
-            command["previewId"],
-            org.json.JSONArray(selected.sortedBy { it as String }),
-          )
-        )
-        .toString()
-    store.managed.dao.receipt(op)?.let {
-      if (it.requestKey != key) throw CalendarFailure("OPERATION_REUSED")
-      applyPending(db)
-      series.recover()
-      return com.remilo.alarm.calendar.CalendarLinkMapper.map(org.json.JSONObject(it.result))
-    }
-    if (
-      db.records().receipt(op) != null ||
-        db.calendar().operation(op) != null ||
-        db.links().operation(op) != null
-    )
-      throw CalendarFailure("OPERATION_REUSED")
-    val preview =
-      store.managed.reviewed(CalendarStore.string(command, "previewId"), "RecoveredAlerts")
-    val items = org.json.JSONObject(preview.payload).getJSONArray("items")
-    val approved = selected.map { itemId ->
-      (0 until items.length()).map(items::getJSONObject).firstOrNull {
-        it.getString("itemId") == itemId && it.getBoolean("ready")
-      } ?: throw CalendarFailure("STALE_PREVIEW")
-    }
-    for (item in approved) {
-      val id = item.getString("occurrenceId")
-      val record = store.links.record(id) ?: throw CalendarFailure("NOT_FOUND")
-      if (
-        record.revision != item.getLong("revision") ||
-          record.mode != "None" ||
-          (alerts.find(id)?.generation ?: 0) != item.getLong("generation") ||
-          alerts.find(id)?.sessionId != null ||
-          record.completed ||
-          record.deleted ||
-          record.skipped
-      )
-        throw CalendarFailure("STALE_PREVIEW")
-      val segments = item.getJSONArray("segmentRevisions")
-      for (index in 0 until segments.length()) {
-        val row = segments.getJSONObject(index)
-        if (db.records().series(row.getString("id"))?.revision != row.getLong("revision"))
-          throw CalendarFailure("STALE_PREVIEW")
-      }
-      val records = item.getJSONArray("recordRevisions")
-      for (index in 0 until records.length()) {
-        val row = records.getJSONObject(index)
-        val local = db.records().find(row.getString("id")) ?: throw CalendarFailure("STALE_PREVIEW")
-        val alert = alerts.find(local.id)
-        if (
-          local.revision != row.getLong("revision") ||
-            (alert?.generation ?: 0) != row.getLong("generation") ||
-            alert?.sessionId != null
-        )
-          throw CalendarFailure("STALE_PREVIEW")
-      }
-    }
-    val result = mapOf("captured" to true, "operationId" to op, "count" to approved.size)
-    db.runInTransaction {
-      approved.forEach { item ->
-        val id = item.getString("occurrenceId")
-        val record = store.links.record(id)!!
-        val segments = store.links.segments(id)
-        if (segments.isEmpty()) {
-          val changed = record.copy(mode = "Alarm", revision = record.revision + 1)
-          if (changed.definedAlarmAtMs!! <= now()) throw CalendarFailure("ELAPSED_ALERT")
-          db.records().update(changed)
-          db
-            .records()
-            .pending(projection("$op:$id", changed, (alerts.find(id)?.generation ?: 0) + 1))
-        } else {
-          segments.forEach { segment ->
-            val template = series.template(segment).copy(mode = "Alarm")
-            db
-              .records()
-              .series(
-                segment.copy(
-                  template = org.json.JSONObject(BackupCodec.record(template)).toString(),
-                  revision = segment.revision + 1,
-                )
-              )
-            db.records().pendingSeries(PendingSeries("$op:${segment.id}", segment.id))
-          }
-          db
-            .records()
-            .all()
-            .filter {
-              it.segmentId in segments.map { segment -> segment.id } &&
-                !it.completed &&
-                !it.deleted &&
-                !it.skipped &&
-                (it.definedAlarmAtMs ?: 0) > now()
-            }
-            .forEach { local ->
-              val updated = local.copy(mode = "Alarm", revision = local.revision + 1)
-              db.records().update(updated)
-              db
-                .records()
-                .pending(
-                  projection(
-                    "$op:${local.id}",
-                    updated,
-                    (alerts.find(local.id)?.generation ?: 0) + 1,
-                  )
-                )
-            }
-        }
-        store.sync.activity("$op:recovery:$id", id, "RecoveredAlertsEnabled", "")
-      }
-      store.managed.dao.receipt(
-        com.remilo.alarm.calendar.CalendarManagedReceipt(
-          op,
-          "EnableRecoveredCalendarAlerts",
-          key,
-          org.json.JSONObject(result).toString(),
-        )
-      )
-    }
-    applyPending(db)
-    series.recover()
-    changed()
-    return result
-  }
-
-  fun calendarCapture(command: Map<String, Any?>): Map<String, Any?> {
-    prepareContentActions()
-    val store = calendarStore().links
-    val generation = { id: String -> alerts.find(id)?.generation ?: 0L }
-    val result =
-      if (command["kind"] == "ActivateCalendarLinks")
-        store.captureActivationBatch(command, generation, ::calendarPreflight)
-      else {
-        store.validateGeneration(command, generation)
-        store.capture(command)
-      }
-    changed()
-    return result
-  }
-
-  fun calendarPreflight(previewId: String, selections: Map<String, String?>): String? {
-    return try {
-      prepareContentActions()
-      val (preview, desired) = calendarStore().links.proposed(previewId, selections)
-      if (preview.occurrenceId.isEmpty()) return calendarIncomingPreflight(preview, desired)
-      val old =
-        calendarStore().links.record(preview.occurrenceId) ?: throw CalendarFailure("NOT_FOUND")
-      calendarStore().links.active(old)
-      val target =
-        draft(
-          com.remilo.alarm.calendar.CalendarLinkMapper.map(
-            com.remilo.alarm.calendar.CalendarLinkMapper.draft(desired)
-          ),
-          old.id,
-          old,
-        )
-      val timingChanged =
-        !com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-          desired.get("schedule"),
-          calendarStore().links.fields(old.id).get("schedule"),
-        )
-      if (timingChanged) {
-        val segment = calendarStore().links.currentSeries(old.id)
-        if (
-          alerts.find(old.id)?.sessionId != null ||
-            segment != null &&
-              alerts.all().any {
-                it.segmentId in calendarStore().links.segments(old.id).map { row -> row.id } &&
-                  it.sessionId != null
-              }
-        )
-          throw CalendarFailure("RINGING_DEFERRED")
-        val recurring = desired.getJSONObject("schedule").optJSONArray("recurrence")
-        if (recurring == null) {
-          if (target.mode != "None" && target.definedAlarmAtMs!! <= now())
-            throw CalendarFailure("ELAPSED_ALERT")
-        } else {
-          val rule =
-            com.remilo.alarm.calendar.CalendarRecurrence.decode(
-              recurring,
-              Instant.ofEpochMilli(target.eventStartMs)
-                .atZone(ZoneId.of(target.zoneId))
-                .toLocalDateTime(),
-              target.zoneId,
-              target.allDay,
-              if (target.allDay) 86_400_000 else target.eventEndMs - target.eventStartMs,
-            )
-          if (!Recurrence.future(rule, now(), ZoneId.of(target.zoneId), target.mode).any())
-            throw CalendarFailure("ELAPSED_ALERT")
-          val options = org.json.JSONObject(preview.choices)
-          val job =
-            com.remilo.alarm.calendar.CalendarLinkOperation(
-              "preview",
-              old.id,
-              "",
-              "ApplyCalendarResolution",
-              "",
-              preview.subject,
-              preview.calendar.id,
-              preview.eventId,
-              preview.calendar.name,
-              preview.origin,
-              old.revision,
-              preview.generation,
-              preview.linkRevision,
-              preview.connectionRevision,
-              preview.etag,
-              preview.remote,
-              desired.toString(),
-              org.json
-                .JSONObject()
-                .put("calendarInstances", options.optJSONArray("instances"))
-                .toString(),
-              "{}",
-              false,
-            )
-          calendarInstances(
-            job,
-            segment?.id ?: old.id,
-            target,
-            series
-              .rule(target, com.remilo.alarm.calendar.CalendarRecurrence.spec(rule))
-              .copy(endExclusive = rule.endExclusive),
-          )
-          val children = options.optJSONArray("resources") ?: org.json.JSONArray()
-          val targets =
-            desired.getJSONObject("schedule").optJSONArray("segments") ?: org.json.JSONArray()
-          for (index in 0 until children.length()) {
-            val source = children.getJSONObject(index)
-            val fields = source.getJSONObject("fields")
-            if (
-              !(0 until targets.length()).any {
-                com.remilo.alarm.calendar.CalendarLinkMapper.equal(targets.get(it), fields)
-              }
-            )
-              continue
-            val child =
-              content().records().series(source.getString("segmentId"))
-                ?: throw CalendarFailure("STALE_PREVIEW")
-            val childTarget =
-              draft(
-                com.remilo.alarm.calendar.CalendarLinkMapper.map(
-                  com.remilo.alarm.calendar.CalendarLinkMapper.draft(fields)
-                ),
-                child.id,
-                series.template(child),
-              )
-            val schedule = fields.getJSONObject("schedule")
-            val childRule =
-              com.remilo.alarm.calendar.CalendarRecurrence.decode(
-                schedule.getJSONArray("recurrence"),
-                Instant.ofEpochMilli(childTarget.eventStartMs)
-                  .atZone(ZoneId.of(childTarget.zoneId))
-                  .toLocalDateTime(),
-                childTarget.zoneId,
-                childTarget.allDay,
-                if (childTarget.allDay) 86_400_000
-                else childTarget.eventEndMs - childTarget.eventStartMs,
-              )
-            if (
-              !Recurrence.future(childRule, now(), ZoneId.of(childTarget.zoneId), childTarget.mode)
-                .any()
-            )
-              throw CalendarFailure("ELAPSED_ALERT")
-            calendarInstances(
-              job.copy(
-                desired = fields.toString(),
-                draft =
-                  org.json
-                    .JSONObject()
-                    .put("calendarInstances", source.optJSONArray("instances"))
-                    .toString(),
-              ),
-              child.id,
-              childTarget,
-              series
-                .rule(childTarget, com.remilo.alarm.calendar.CalendarRecurrence.spec(childRule))
-                .copy(endExclusive = childRule.endExclusive),
-            )
-          }
-        }
-      }
-      null
-    } catch (error: CalendarFailure) {
-      error.code
-    } catch (_: IllegalArgumentException) {
-      "INVALID_INPUT"
-    }
-  }
-
-  private fun calendarIncomingPreflight(
-    preview: com.remilo.alarm.calendar.CalendarLinkPreview,
-    desired: org.json.JSONObject,
-  ): String? {
-    val options = org.json.JSONObject(preview.choices)
-    val input = com.remilo.alarm.calendar.CalendarLinkMapper.draft(desired)
-    input.put("title", options.getString("title"))
-    for (field in
-      listOf(
-        "mode",
-        "alarmAtMs",
-        "dueAtMs",
-        "dueLinked",
-        "alarmLinked",
-        "sound",
-        "vibration",
-        "listId",
-      )) input.put(field, options.get(field))
-    val target =
-      draft(com.remilo.alarm.calendar.CalendarLinkMapper.map(input), "calendar-import-preview")
-    val recurrence = desired.getJSONObject("schedule").optJSONArray("recurrence")
-    if (recurrence == null) {
-      if (target.mode != "None" && target.definedAlarmAtMs!! <= now())
-        throw CalendarFailure("ELAPSED_ALERT")
-    } else {
-      val decoded =
-        com.remilo.alarm.calendar.CalendarRecurrence.decode(
-          recurrence,
-          Instant.ofEpochMilli(target.eventStartMs)
-            .atZone(ZoneId.of(target.zoneId))
-            .toLocalDateTime(),
-          target.zoneId,
-          target.allDay,
-          if (target.allDay) 86_400_000 else target.eventEndMs - target.eventStartMs,
-        )
-      val rule =
-        series
-          .rule(target, com.remilo.alarm.calendar.CalendarRecurrence.spec(decoded))
-          .copy(endExclusive = decoded.endExclusive)
-      val job =
-        com.remilo.alarm.calendar.CalendarLinkOperation(
-          "preview",
-          target.id,
-          "",
-          "ImportCalendarEvent",
-          "",
-          preview.subject,
-          preview.calendar.id,
-          preview.eventId,
-          preview.calendar.name,
-          preview.origin,
-          0,
-          0,
-          0,
-          preview.connectionRevision,
-          preview.etag,
-          preview.remote,
-          desired.toString(),
-          org.json
-            .JSONObject()
-            .put("calendarInstances", options.optJSONArray("instances"))
-            .toString(),
-          "{}",
-          false,
-        )
-      val exceptions = calendarInstances(job, target.id, target, rule)
-      if (
-        !Recurrence.future(rule, now(), ZoneId.of(target.zoneId), target.mode).any() &&
-          exceptions.none { !it.first.skipped && it.first.eventEndMs > now() }
-      )
-        throw CalendarFailure("NO_UPCOMING_WORK")
-    }
-    return null
-  }
-
-  /** Called only through request(), on the native mutation worker. */
-  fun calendarLocal(operationId: String, executionRevision: Long? = null): Map<String, Any?> {
-    prepareContentActions()
-    val store = calendarStore().links
-    val job = store.operation(operationId) ?: throw CalendarFailure("NOT_FOUND")
-    store.check(job, executionRevision)
-    if (job.localApplied) {
-      store.currentSeries(job.occurrenceId)?.let { segment ->
-        applyPending(content())
-        series.recover()
-        return series.calendarStatus(segment.id).also {
-          store.localStatus(operationId, it["status"] as String)
-        }
-      }
-      applyPending(content())
-      return result(job.occurrenceId).also {
-        store.localStatus(operationId, it["status"] as String)
-      }
-    }
-    if (job.kind != "ImportCalendarEvent") {
-      val alert = alerts.find(job.occurrenceId)
-      if ((alert?.generation ?: 0) != job.expectedGeneration) throw CalendarFailure("STALE_PREVIEW")
-      if (
-        alert?.sessionId != null &&
-          !com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            store.fields(job.occurrenceId).get("schedule"),
-            org.json.JSONObject(job.desired).get("schedule"),
-          )
-      )
-        throw CalendarFailure("RINGING_DEFERRED")
-    }
-    val preparedDraft =
-      com.remilo.alarm.calendar.CalendarLinkMapper.map(org.json.JSONObject(job.draft))
-    val record = store.record(job.occurrenceId)
-    val recurring =
-      org.json.JSONObject(job.desired).getJSONObject("schedule").optJSONArray("recurrence")
-    if (recurring != null) {
-      val segment = store.currentSeries(job.occurrenceId)
-      if (job.kind != "ImportCalendarEvent" && segment == null)
-        throw CalendarFailure("RECURRENCE_CHANGE_REQUIRES_REVIEW")
-      if (
-        segment != null &&
-          !com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            store.fields(job.occurrenceId).get("schedule"),
-            org.json.JSONObject(job.desired).get("schedule"),
-          ) &&
-          alerts.all().any {
-            it.segmentId in store.segments(job.occurrenceId).map { row -> row.id } &&
-              it.sessionId != null
-          }
-      )
-        throw CalendarFailure("RINGING_DEFERRED")
-      val start = (preparedDraft["eventStartMs"] as Number).toLong()
-      val zone = ZoneId.of(preparedDraft["zoneId"] as String)
-      val rule =
-        com.remilo.alarm.calendar.CalendarRecurrence.decode(
-          recurring,
-          java.time.Instant.ofEpochMilli(start).atZone(zone).toLocalDateTime(),
-          zone.id,
-          preparedDraft["allDay"] == true,
-          if (preparedDraft["allDay"] == true) 86_400_000
-          else (preparedDraft["eventEndMs"] as Number).toLong() - start,
-        )
-      val spec = com.remilo.alarm.calendar.CalendarRecurrence.spec(rule)
-      val target =
-        draft(preparedDraft, segment?.id ?: job.occurrenceId, segment?.let(series::template))
-      val effectiveRule = series.rule(target, spec).copy(endExclusive = rule.endExclusive)
-      val additions = mutableListOf<SeriesCoordinator.CalendarUpdate>()
-      val instances =
-        calendarInstances(job, segment?.id ?: job.occurrenceId, target, effectiveRule)
-          .toMutableList()
-      val childSources =
-        org.json.JSONObject(job.draft).optJSONArray("calendarResources") ?: org.json.JSONArray()
-      val childTargets =
-        org.json.JSONObject(job.desired).getJSONObject("schedule").optJSONArray("segments")
-          ?: org.json.JSONArray()
-      if (
-        segment != null &&
-          !com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            store.fields(job.occurrenceId).get("schedule"),
-            org.json.JSONObject(job.desired).get("schedule"),
-          )
-      ) {
-        for (index in 0 until childSources.length()) {
-          val source = childSources.getJSONObject(index)
-          val childFields = source.getJSONObject("fields")
-          // Only native-captured source identities can receive inbound changes.
-          if (
-            !(0 until childTargets.length()).any {
-              com.remilo.alarm.calendar.CalendarLinkMapper.equal(childTargets.get(it), childFields)
-            }
-          )
-            continue
-          val child =
-            content().records().series(source.getString("segmentId"))
-              ?: throw CalendarFailure("STALE_PREVIEW")
-          val childDraft =
-            com.remilo.alarm.calendar.CalendarLinkMapper.map(
-              com.remilo.alarm.calendar.CalendarLinkMapper.draft(childFields)
-            )
-          val childRecord = draft(childDraft, child.id, series.template(child))
-          val childSchedule = childFields.getJSONObject("schedule")
-          val childRule =
-            com.remilo.alarm.calendar.CalendarRecurrence.decode(
-              childSchedule.getJSONArray("recurrence"),
-              Instant.ofEpochMilli(childRecord.eventStartMs)
-                .atZone(ZoneId.of(childRecord.zoneId))
-                .toLocalDateTime(),
-              childRecord.zoneId,
-              childRecord.allDay,
-              if (childRecord.allDay) 86_400_000
-              else childRecord.eventEndMs - childRecord.eventStartMs,
-            )
-          val appliedRule =
-            series
-              .rule(childRecord, com.remilo.alarm.calendar.CalendarRecurrence.spec(childRule))
-              .copy(endExclusive = childRule.endExclusive)
-          additions.add(SeriesCoordinator.CalendarUpdate(child, childRecord, appliedRule))
-          instances.addAll(
-            calendarInstances(
-              job.copy(
-                desired = childFields.toString(),
-                draft =
-                  org.json
-                    .JSONObject()
-                    .put("calendarInstances", source.optJSONArray("instances"))
-                    .toString(),
-              ),
-              child.id,
-              childRecord,
-              appliedRule,
-            )
-          )
-        }
-      }
-      val checkpoint = {
-        instances.forEach { (row, generation) ->
-          val old = content().records().find(row.id)
-          val alert = alerts.find(row.id)
-          val postponed =
-            old != null &&
-              alert != null &&
-              alert.targetMs > now() &&
-              alert.targetMs != (old.definedAlarmAtMs ?: old.eventStartMs)
-          if (content().records().find(row.id) == null) content().records().insert(row)
-          else content().records().update(row)
-          if (generation > 0)
-            content()
-              .records()
-              .pending(
-                projection("$operationId:instance:${row.nominalSlot}", row, generation).let {
-                  if (postponed) it.copy(targetMs = alert!!.targetMs) else it
-                }
-              )
-        }
-        store.localCommitted(operationId)
-        calendarCheckpoint("beforeLocalCommit")
-      }
-      val after = {
-        calendarCheckpoint("afterLocalCommit")
-        applyPending(content())
-      }
-      val result =
-        if (segment == null)
-          series.create(
-            operationId,
-            target,
-            spec,
-            job.occurrenceId,
-            checkpoint,
-            after,
-            rule,
-            instances.any { (row, _) ->
-              !row.skipped &&
-                !row.completed &&
-                !row.deleted &&
-                (if (row.mode == "None") row.eventEndMs else row.definedAlarmAtMs!!) > now()
-            },
-          )
-        else if (
-          com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            store.fields(job.occurrenceId),
-            org.json.JSONObject(job.desired),
-          )
-        ) {
-          content().runInTransaction {
-            content()
-              .records()
-              .receipt(
-                CreationReceipt(operationId, job.occurrenceId, "CalendarResolution", job.requestKey)
-              )
-            checkpoint()
-          }
-          after()
-          mapOf("status" to "Applied")
-        } else if (
-          com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            store.fields(job.occurrenceId).get("schedule"),
-            org.json.JSONObject(job.desired).get("schedule"),
-          )
-        )
-          series.calendarMetadata(operationId, segment, target, checkpoint, after)
-        else
-          series.calendarSchedule(
-            operationId,
-            segment,
-            target,
-            effectiveRule,
-            checkpoint,
-            after,
-            additions,
-          )
-      if (result["status"] == "Rejected") throw CalendarFailure("STALE_PREVIEW")
-      store.localStatus(operationId, result["status"] as String)
-      changed()
-      return result
-    }
-    if (store.currentSeries(job.occurrenceId) != null)
-      throw CalendarFailure("RECURRENCE_CHANGE_REQUIRES_REVIEW")
-    val result =
-      if (
-        record != null &&
-          com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            com.remilo.alarm.calendar.CalendarLinkMapper.fields(record),
-            org.json.JSONObject(job.desired),
-          )
-      ) {
-        content().runInTransaction {
-          content()
-            .records()
-            .receipt(
-              CreationReceipt(operationId, job.occurrenceId, "CalendarResolution", job.requestKey)
-            )
-          store.localCommitted(operationId)
-          calendarCheckpoint("beforeLocalCommit")
-        }
-        calendarCheckpoint("afterLocalCommit")
-        result(job.occurrenceId)
-      } else if (job.kind == "ImportCalendarEvent")
-        create(
-          operationId,
-          preparedDraft,
-          job.occurrenceId,
-          { calendarCheckpoint("afterLocalCommit") },
-        ) {
-          store.localCommitted(operationId)
-          calendarCheckpoint("beforeLocalCommit")
-        }
-      else
-        modify(
-          operationId,
-          preparedDraft +
-            mapOf(
-              "kind" to "Edit",
-              "occurrenceId" to job.occurrenceId,
-              "expectedRevision" to job.expectedRevision,
-            ),
-          true,
-          { calendarCheckpoint("afterLocalCommit") },
-        ) {
-          store.localCommitted(operationId)
-          calendarCheckpoint("beforeLocalCommit")
-        }
-    if (result["status"] == "Rejected") throw CalendarFailure("STALE_PREVIEW")
-    store.localStatus(operationId, result["status"] as String)
-    return result
-  }
-
-  /**
-   * Preflight every instance before any CE write or alarm fencing. Delivery-only adjustments remain
-   * local.
-   */
-  private fun calendarInstances(
-    job: com.remilo.alarm.calendar.CalendarLinkOperation,
-    segmentId: String,
-    template: ReminderRecord,
-    rule: com.remilo.alarm.core.RecurrenceRule,
-  ): List<Pair<ReminderRecord, Long>> {
-    val schedule = org.json.JSONObject(job.desired).getJSONObject("schedule")
-    val desired = schedule.optJSONArray("exceptions") ?: org.json.JSONArray()
-    val source =
-      org.json.JSONObject(job.draft).optJSONArray("calendarInstances") ?: org.json.JSONArray()
-    val targets =
-      (0 until desired.length())
-        .map { desired.getJSONObject(it) }
-        .associateBy { it.getString("nominalSlot") }
-        .toMutableMap()
-    content()
-      .records()
-      .all()
-      .filter {
-        it.segmentId == segmentId &&
-          it.exception &&
-          !it.completed &&
-          !it.deleted &&
-          !it.skipped &&
-          (it.eventStartMs > now() || (it.definedAlarmAtMs ?: 0) > now())
-      }
-      .forEach { row ->
-        val nominal = row.nominalSlot ?: return@forEach
-        if (nominal !in targets) {
-          val slot =
-            Recurrence.resolve(
-              rule,
-              java.time.LocalDateTime.parse(nominal),
-              ZoneId.of(template.zoneId),
-            )
-          targets[nominal] =
-            org.json
-              .JSONObject()
-              .put("nominalSlot", nominal)
-              .put(
-                "fields",
-                com.remilo.alarm.calendar.CalendarLinkMapper.fields(
-                  template.copy(
-                    eventStartMs = slot.eventStartMs,
-                    eventEndMs = slot.eventEndMs,
-                    zoneId = slot.zoneId,
-                  )
-                ),
-              )
-        }
-      }
-    for (index in 0 until source.length()) {
-      val row = source.getJSONObject(index)
-      val nominal = row.getString("nominalSlot")
-      if (
-        row.optBoolean("cancelled") &&
-          job.kind != "ImportCalendarEvent" &&
-          content().records().all().any {
-            it.segmentId == segmentId &&
-              it.nominalSlot == nominal &&
-              !it.completed &&
-              !it.deleted &&
-              !it.skipped
-          }
-      )
-        throw CalendarFailure("REMOTE_DELETED")
-      if (row.optBoolean("cancelled") && job.kind == "ImportCalendarEvent") targets[nominal] = row
-      // Quiet recovery retains an ongoing ordinary occurrence even though lazy future
-      // materialization starts after now. Its original nominal identity stays ordinary.
-      if (
-        job.kind == "ImportCalendarEvent" &&
-          template.mode == "None" &&
-          !row.optBoolean("cancelled") &&
-          !row.optBoolean("exception", true)
-      ) {
-        val fields = row.optJSONObject("fields") ?: continue
-        val timing = fields.getJSONObject("schedule")
-        if (timing.getLong("eventStartMs") <= now() && timing.getLong("eventEndMs") > now())
-          targets.putIfAbsent(nominal, org.json.JSONObject(row.toString()).put("ordinary", true))
-      }
-    }
-    return targets.mapNotNull { (nominal, item) ->
-      val slot =
-        Recurrence.resolve(rule, java.time.LocalDateTime.parse(nominal), ZoneId.of(template.zoneId))
-      val id = UUID.nameUUIDFromBytes("remilo:$segmentId:$nominal".toByteArray()).toString()
-      if (content().records().purged(id) != null) return@mapNotNull null
-      val old = content().records().find(id)
-      if (old?.let { it.completed || it.deleted || it.skipped } == true) return@mapNotNull null
-      val normal =
-        template.copy(
-          id = id,
-          eventStartMs = slot.eventStartMs,
-          eventEndMs = slot.eventEndMs,
-          dueAtMs = slot.dueAtMs,
-          definedAlarmAtMs = slot.alarmAtMs,
-          segmentId = segmentId,
-          nominalSlot = nominal,
-          exception = !item.optBoolean("ordinary"),
-        )
-      val incoming =
-        if (item.optBoolean("cancelled")) normal.copy(skipped = true)
-        else
-          draft(
-              com.remilo.alarm.calendar.CalendarLinkMapper.map(
-                com.remilo.alarm.calendar.CalendarLinkMapper.draft(item.getJSONObject("fields"))
-              ),
-              id,
-              old ?: normal,
-            )
-            .copy(
-              segmentId = segmentId,
-              nominalSlot = nominal,
-              exception = !item.optBoolean("ordinary"),
-            )
-      if (
-        old != null &&
-          com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            com.remilo.alarm.calendar.CalendarLinkMapper.fields(old),
-            com.remilo.alarm.calendar.CalendarLinkMapper.fields(incoming),
-          )
-      )
-        return@mapNotNull null
-      val alert = alerts.find(id)
-      val timingChanged =
-        old == null ||
-          !com.remilo.alarm.calendar.CalendarLinkMapper.equal(
-            com.remilo.alarm.calendar.CalendarLinkMapper.fields(old).get("schedule"),
-            com.remilo.alarm.calendar.CalendarLinkMapper.fields(incoming).get("schedule"),
-          )
-      if (timingChanged && alert?.sessionId != null) throw CalendarFailure("RINGING_DEFERRED")
-      if (
-        timingChanged &&
-          !incoming.skipped &&
-          incoming.mode != "None" &&
-          incoming.definedAlarmAtMs!! <= now()
-      )
-        throw CalendarFailure("ELAPSED_ALERT")
-      incoming to if (timingChanged) (alert?.generation ?: 0) + 1 else 0L
-    }
-  }
 
   private fun create(
     operationId: String,
     command: Map<String, Any?>,
-    allocatedId: String? = null,
-    afterCommit: () -> Unit = {},
-    checkpoint: () -> Unit = {},
   ): Map<String, Any?> {
     val db = content()
     db.records().receipt(operationId)?.let {
@@ -3441,13 +2331,7 @@ internal constructor(
       applyPending(db)
       return result(it.occurrenceId)
     }
-    val id = allocatedId ?: UUID.randomUUID().toString()
-    validate(
-      command["calendarDisposition"] == null ||
-        command["calendarDisposition"] in setOf("Default", "Managed", "LocalOnly"),
-      "calendarDisposition",
-      "Choose a Calendar option.",
-    )
+    val id = UUID.randomUUID().toString()
     val record = draft(command, id)
     validate(
       record.mode == "None" || record.definedAlarmAtMs!! > now(),
@@ -3458,15 +2342,9 @@ internal constructor(
       db.records().insert(record)
       db.records().pending(projection(operationId, record, 1))
       db.records().receipt(CreationReceipt(operationId, id))
-      if (allocatedId == null)
-        calendarStore()
-          .managed
-          .authored(id, record.revision, command["calendarDisposition"] as? String ?: "Default")
-      checkpoint()
     }
-    afterCommit()
     applyPending(db)
-    changed(calendarOpportunity = allocatedId == null)
+    changed()
     return result(id)
   }
 
@@ -3895,11 +2773,7 @@ internal constructor(
         unlocked() &&
           (content().records().receipt(operationId) != null ||
             content().records().historyOperation(operationId) != null ||
-            content().routines().operation(operationId) != null ||
-            content().calendar().operation(operationId) != null ||
-            content().links().operation(operationId) != null ||
-            content().managedCalendar().receipt(operationId) != null ||
-            content().managedCalendar().operation(operationId) != null)
+            content().routines().operation(operationId) != null)
     )
       return mapOf("status" to "Rejected", "errorCode" to "OPERATION_REUSED")
     closeProtectedRoutineDays()
@@ -4605,7 +3479,7 @@ internal constructor(
       if (record.profile != RoutinePolicy.PROFILE) AlarmNotifications(context).unresolved(record)
       else AlarmNotifications(context).clearAttention(record.occurrenceId)
     }
-    changed(calendarOpportunity = true)
+    changed()
   }
 
   /** Service-owned deadline requests are guarded again by native civil-date state. */

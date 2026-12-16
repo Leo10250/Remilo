@@ -12,13 +12,39 @@ import PresentationPreview from '../ui/presentation-preview';
 import { TimeDisplayProvider } from '../ui/time-display';
 import { ConfirmationHost } from '../ui/confirmation-dialog';
 
-const client = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
+const client = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      // Native mutations and onChange invalidate affected keys explicitly;
+      // keeping cached tab data warm lets revisited tabs render on frame 0.
+      staleTime: 30_000,
+    },
+  },
+});
+
+const refreshScopes = [
+  ['reminders'],
+  ['lists'],
+  ['no-list-overdue'],
+  ['capabilities'],
+  ['settings'],
+  ['routines'],
+  ['routine-session'],
+  ['routine-history'],
+  ['repeat-families'],
+  ['series'],
+  ['occurrence'],
+  ['agenda-ringing-members'],
+] as const;
 
 export default function RootLayout() {
   'use no memo';
   useLocale();
   useEffect(() => {
-    const refresh = () => void client.invalidateQueries();
+    const refresh = () => {
+      for (const queryKey of refreshScopes) void client.invalidateQueries({ queryKey });
+    };
     const app = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         void RemiloAlarm?.reconcile();
@@ -28,7 +54,12 @@ export default function RootLayout() {
     const native = RemiloAlarm?.addListener('onChange', refresh);
     // Presentation refresh only: due status and date groups change while a screen stays open.
     const dateRefresh = setInterval(() => {
-      if (AppState.currentState === 'active') refresh();
+      if (AppState.currentState === 'active') {
+        void client.invalidateQueries({ queryKey: ['reminders'] });
+        void client.invalidateQueries({ queryKey: ['no-list-overdue'] });
+        void client.invalidateQueries({ queryKey: ['capabilities'] });
+        void client.invalidateQueries({ queryKey: ['routine-session'] });
+      }
     }, 60_000);
     return () => {
       app.remove();

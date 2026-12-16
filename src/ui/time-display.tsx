@@ -121,11 +121,8 @@ export function useTimeFormatting() {
         presentation.eventRange(item, now, omitDate, options),
       alertPresentation: (item: presentation.ScheduleItem, draft?: boolean, now?: number) =>
         presentation.alertPresentation(item, draft, now, options),
-      detailSchedulePresentation: (
-        item: presentation.ScheduleItem,
-        now?: number,
-        hasPublication?: boolean,
-      ) => presentation.detailSchedulePresentation(item, now, hasPublication, options),
+      detailSchedulePresentation: (item: presentation.ScheduleItem, now?: number) =>
+        presentation.detailSchedulePresentation(item, now, options),
       reminderBrowsingPresentation: (
         item: presentation.ScheduleItem & { agendaAtMs?: number },
         now?: number,

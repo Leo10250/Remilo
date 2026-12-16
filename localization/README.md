@@ -3,7 +3,7 @@
 Every new or changed app-owned feature includes English and natural Simplified
 Chinese presentation. Use [$remilo-localize](../.agents/skills/remilo-localize/SKILL.md)
 for changed copy and localization reviews. Language is presentation: it does not
-change reminder timing, completion, Calendar operations or stored identities.
+change reminder timing, completion or stored identities.
 
 ## Language behavior
 
@@ -28,10 +28,9 @@ All owned text uses the shared offline catalog, including native alarms,
 notifications, errors, actions and accessibility announcements before unlock.
 New test-alarm titles and bundled illustration labels/sample content are localized.
 Existing saved titles, notes, list names, exercise names, descriptions, imported
-content and Calendar names remain untouched. An authored English name is not a
+content remain untouched. An authored English name is not a
 missing translation. Remilo and external brand names retain their identities.
-Android-owned external interfaces choose their own language; Calendar protocol
-descriptions and immutable identifiers are not interface copy.
+Android-owned interfaces choose their own language.
 
 Dates, weekdays and quantities follow the interface language. Device-owned
 12/24-hour settings, time zones and Gregorian recurrence remain independent.
@@ -58,11 +57,8 @@ retains feedback descriptors, including notices and confirmations, so confirmed
 language changes update copy without remounting editors or navigation. The
 compatibility lookup applies only to app-owned feedback, never arbitrary text.
 
-Native presentation uses generated typed descriptors. `L10n.calendarDescriptor`
-recognizes only allowlisted historical Calendar status templates. Preserve their
-original prose and machine outcomes; unknown historical details use a neutral
-localized fallback. Translate messages, never commands, stored enums, captured
-action identities or placeholder values supplied by the user.
+Native presentation uses generated typed descriptors. Preserve stored enums and
+captured action identities when changing copy.
 
 ## Contextual Chinese terminology
 
@@ -72,16 +68,15 @@ guide new copy and prevent terms from leaking into unrelated scopes.
 
 | Meaning and scope | Chinese presentation | Distinction |
 |---|---|---|
-| Agenda / reminder list | 日程 / 清单 | Keep Calendar destinations distinct from reminder lists |
-| Routine, including generic setup/widget destinations | 日常计划 | A routine is not necessarily fitness training or a Calendar event |
+| Agenda / reminder list | 日程 / 清单 | Distinguish the Agenda view from a named reminder list |
+| Routine, including generic setup/widget destinations | 日常计划 | Includes exercise and general plans |
 | General routine item | 步骤 | For example, 4 个步骤 |
 | Weekday arrangement heading and counts, for both presets | 每周安排 / 步骤 | Use 步骤 even for Exercise here; lower timing section is 日期与时间 |
 | Exercise preset / preset picker | 锻炼 / 用途 | The whole activity can be 锻炼 or 训练 according to the sentence |
 | Individual fitness exercise in its own form/view | 动作 | For example, 动作名称 or 添加动作; avoid 练习 for a fitness movement |
 | Weekday scope | 星期 / 每周这一天 | 工作日 is only the explicit Monday–Friday preset |
 | Routine Focus widget mode | 计划进度 | Keep generic routine destinations independent of fitness terminology |
-| Calendar event / source or destination calendar | 日程 / 日历 | Remilo consistently uses 日程 for an event |
-| Create a Calendar copy / ongoing synchronization | 添加到日历 / 同步 | Creating a copy does not promise continuing synchronization |
+| Event start and end | 日程 | Use for the optional local event time, distinct from the alert |
 | Completed / complete work | 已完成 / 标记为完成 | Work completion is distinct from ending sound preview |
 | Reopen completed work | 标记为未完成 | Navigation uses 打开; Trash uses 恢复 |
 | Trash / Activity | 回收站 / 操作记录 | Keep these consistent across app, native controls and widgets |
@@ -94,8 +89,7 @@ guide new copy and prevent terms from leaking into unrelated scopes.
 Use a neutral, direct voice, with 你 where useful, Chinese punctuation and natural
 character spacing. Explain scope, outcomes and the next action. Avoid recovery
 jargon such as 原生验证, 终态, 钟面时间, 训练焦点 or “写入”. A retry refers to the
-captured 此次操作 rather than suggesting a new operation. Preserve historically
-recognized English Calendar templates and their typed argument bindings.
+captured 此次操作 rather than suggesting a new operation.
 
 ## Research and review
 
@@ -107,11 +101,9 @@ machine translations do not establish product usage. A competitor's vocabulary
 does not automatically override Remilo's accepted distinction.
 
 Useful starting references are [Huawei Health](https://consumer.huawei.com/cn/support/content/zh-cn01057377/)
-for whole training versus individual 动作, [Huawei Calendar](https://consumer.huawei.com/cn/support/content/zh-cn16093658/)
-for 日程, [Dida/TickTick](https://help.dida365.com/start/6194405595563425792) for tasks,
+for whole training versus individual 动作, [Dida/TickTick](https://help.dida365.com/start/6194405595563425792) for tasks,
 reminders and completion, and [Apple Reminders](https://support.apple.com/zh-cn/guide/iphone/iph88463e18/ios)
-for lists and reminder actions. [Google Calendar](https://support.google.com/calendar/answer/72143?hl=zh-Hans)
-uses 活动 for events; Remilo retains 日程 consistently. Android's
+for lists and reminder actions. Android's
 [localization guidance](https://developer.android.com/guide/topics/resources/localization)
 explains translator context and resource handling. Inspect the relevant source
 when using it for a new decision; these links are starting points, not permanent

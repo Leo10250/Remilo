@@ -1,7 +1,6 @@
 /** Synthetic, memory-only visual-review adapter. Never a scheduler or Android verification. */
 import type {
   AppSettings,
-  CalendarCreationDisposition,
   Command,
   CommandResult,
   ImportPreview,
@@ -24,7 +23,6 @@ import type {
 import { civilAt, deviceZone } from '../../src/domain/time';
 import { repeatLabel } from '../../src/domain/repeat';
 import { resolveLanguage } from '../../src/localization';
-import { previewCalendar } from './preview-calendar';
 import { routinePreview } from './preview-routines';
 
 const review = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
@@ -174,39 +172,39 @@ const items: Occurrence[] = [
     repeatSummary: 'Every day',
   }),
 ];
-const calendarLocal = review.get('reviewCalendarLocal');
-if (calendarLocal) {
+const localReminderState = review.get('reviewReminderState');
+if (localReminderState) {
   const item = items.find((item) => item.id === 'review')!;
-  if (calendarLocal === 'notification') item.mode = 'Notification';
-  if (calendarLocal === 'none') {
+  if (localReminderState === 'notification') item.mode = 'Notification';
+  if (localReminderState === 'none') {
     item.mode = 'None';
     item.deliveryState = 'NoAlert';
     item.nextAlertMs = null;
   }
-  if (calendarLocal === 'completed') {
+  if (localReminderState === 'completed') {
     item.completed = true;
     item.deliveryState = 'Completed';
     item.nextAlertMs = null;
   }
-  if (calendarLocal === 'trash') {
+  if (localReminderState === 'trash') {
     item.deleted = true;
     item.deliveryState = 'Deleted';
     item.nextAlertMs = null;
   }
-  if (calendarLocal === 'skipped') {
+  if (localReminderState === 'skipped') {
     item.skipped = true;
     item.deliveryState = 'Skipped';
     item.nextAlertMs = null;
   }
-  if (calendarLocal === 'blocked') item.deliveryState = 'Blocked';
-  if (calendarLocal === 'pending') item.deliveryState = 'Pending';
-  if (calendarLocal === 'ringing') item.deliveryState = 'Alerting';
-  if (calendarLocal === 'postponed') {
+  if (localReminderState === 'blocked') item.deliveryState = 'Blocked';
+  if (localReminderState === 'pending') item.deliveryState = 'Pending';
+  if (localReminderState === 'ringing') item.deliveryState = 'Alerting';
+  if (localReminderState === 'postponed') {
     item.nextAlertMs = today.getTime() + dayMs;
     item.agendaAtMs = item.nextAlertMs;
     item.alertAdjustment = 'Postponed';
   }
-  if (calendarLocal === 'snoozed') {
+  if (localReminderState === 'snoozed') {
     item.nextAlertMs = Date.now() + 600_000;
     item.agendaAtMs = item.nextAlertMs;
     item.alertAdjustment = 'Snoozed';
@@ -347,9 +345,6 @@ if (routines.progress)
       overdueAtMs: null,
     }),
   );
-let onCalendarCreation:
-    ((id: string, disposition?: CalendarCreationDisposition) => void) | undefined,
-  applyingCalendarImport = false;
 const lostReplies = new Set<string>();
 const soundListeners = new Set<(snapshot: SoundPreviewSnapshot) => void>();
 let soundPreview: SoundPreviewSnapshot | null = null;
@@ -1037,7 +1032,6 @@ function apply(command: Command): CommandResult {
           ? createSeries(nextId(), value, command.recurrence)
           : undefined;
     const item = addOccurrence(value, segment);
-    if (!applyingCalendarImport) onCalendarCreation?.(item.id, command.calendarDisposition);
     result = {
       status: value.mode === 'None' ? 'Applied' : 'Scheduled',
       occurrence: view(item),
@@ -1228,42 +1222,9 @@ function apply(command: Command): CommandResult {
   return clone(result);
 }
 if (review.get('reviewAgenda') === 'empty') items.splice(0, items.length);
-const calendarBridge = previewCalendar(
-  review,
-  (id) => items.find((item) => item.id === id),
-  changed,
-  (fields, choices, operationId, id) => {
-    const existing = id ? items.find((item) => item.id === id) : null;
-    const target = existing?.alertAdjustment ? existing.nextAlertMs : null;
-    let result: CommandResult;
-    applyingCalendarImport = true;
-    try {
-      result = apply({
-        ...fields.schedule,
-        title: fields.title,
-        notes: fields.notes,
-        ...(id
-          ? { kind: 'Edit', occurrenceId: id, expectedRevision: existing!.revision }
-          : { ...choices, kind: 'Create' }),
-        operationId,
-      });
-    } finally {
-      applyingCalendarImport = false;
-    }
-    const item = result.occurrence || (id ? items.find((item) => item.id === id) : items.at(-1));
-    if (!item) throw new Error('Synthetic creation unavailable');
-    if (target && existing) {
-      existing.nextAlertMs = target;
-      item.nextAlertMs = target;
-    }
-    return item;
-  },
-);
-onCalendarCreation = calendarBridge.captureCalendarCreation;
 const preparedBackups = new Map<string, ImportPreview>();
 const backupReceipts = new Set<string>();
 const preview = {
-  ...calendarBridge,
   getWidgetSupport: async () => ({ pinSupported: false, instanceCount: 0 }),
   openWidgetSetup: async () => {
     throw new Error('Widget placement requires the Android app.');
@@ -1389,10 +1350,6 @@ const preview = {
   resolvePostponeTime: async (input: PostponeTimeInput) => resolvePostponeTime(input),
   queryReminders: async (filter: ReminderFilter, cursor: string | null) => query(filter, cursor),
   getOccurrence: async (id: string) => {
-    const item = items.find((row) => row.id === id);
-    return item ? view(item) : null;
-  },
-  getCalendarContext: async (id: string) => {
     const item = items.find((row) => row.id === id);
     return item ? view(item) : null;
   },

@@ -92,10 +92,6 @@ class LanguageCoordinatorTest {
       "全部推迟（3）",
       L10n.text(context, com.remilo.alarm.presentation.NativeMessages.postpone_all_action(3)),
     )
-    for (count in listOf(1, 2)) assertEquals(
-      "$count 项未完成提醒需要查看。",
-      L10n.text(com.remilo.alarm.presentation.NativeMessages.calendar_review_notification(count)),
-    )
   }
 
   @Test
@@ -192,16 +188,6 @@ class LanguageCoordinatorTest {
           assertEquals(1, metadataReads)
         }
     }
-  }
-
-  @Test
-  fun unknownHistoricalProseCannotMatchAnUnrelatedPresentationTemplate() {
-    PresentationLanguage.update(context, "zh-Hans")
-    assertNull(L10n.calendarDescriptor("Legacy unknown status at lunchtime"))
-    assertEquals("此历史记录的详细说明暂不可用。", L10n.stored("", "{}", "Legacy unknown status at lunchtime"))
-    assertNotNull(
-      L10n.calendarDescriptor("Google account connected. Review Calendar setup to continue.")
-    )
   }
 
   @Test

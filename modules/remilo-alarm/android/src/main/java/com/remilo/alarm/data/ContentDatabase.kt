@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.remilo.alarm.calendar.*
 
 @Entity(tableName = "reminders")
 data class ReminderRecord(
@@ -199,33 +198,6 @@ interface ContentDao {
       PendingSeries::class,
       ListRecord::class,
       PurgedOccurrence::class,
-      CalendarConnection::class,
-      CalendarBinding::class,
-      CalendarOperation::class,
-      CalendarLink::class,
-      CalendarLinkOperation::class,
-      CalendarResource::class,
-      CalendarResourceJob::class,
-      CalendarSyncState::class,
-      CalendarSyncGuard::class,
-      CalendarSyncCursor::class,
-      CalendarSyncSnapshot::class,
-      CalendarReviewIssue::class,
-      CalendarReviewPreferences::class,
-      CalendarActivity::class,
-      CalendarSavedRun::class,
-      CalendarInstallationOrigin::class,
-      CalendarManagedBinding::class,
-      CalendarManagedPolicy::class,
-      CalendarManagedPreview::class,
-      CalendarManagedSetupOperation::class,
-      CalendarManagedCandidate::class,
-      CalendarManagedCache::class,
-      CalendarManagedExport::class,
-      CalendarManagedDisposition::class,
-      CalendarManagedSuppression::class,
-      CalendarManagedIssue::class,
-      CalendarManagedReceipt::class,
       RoutinePlan::class,
       RoutineVersion::class,
       RoutineSession::class,
@@ -241,18 +213,9 @@ abstract class ContentDatabase : RoomDatabase() {
 
   abstract fun routines(): RoutineDao
 
-  abstract fun calendar(): CalendarDao
-
-  abstract fun links(): CalendarLinkDao
-
-  abstract fun calendarResources(): CalendarResourceDao
-
-  abstract fun sync(): CalendarSyncDao
-
-  abstract fun managedCalendar(): CalendarManagedDao
-
   companion object {
-    const val VERSION = 17
+    const val VERSION = 18
+    internal const val RETIRED_OPERATION = "Retired"
 
     fun open(context: Context): ContentDatabase =
       Room.databaseBuilder(
@@ -260,32 +223,87 @@ abstract class ContentDatabase : RoomDatabase() {
           ContentDatabase::class.java,
           "remilo-content.db",
         )
-        .addMigrations(
-          MIGRATION_1_2,
-          MIGRATION_2_3,
-          MIGRATION_3_4,
-          MIGRATION_4_5,
-          MIGRATION_5_6,
-          MIGRATION_6_7,
-          MIGRATION_7_8,
-          MIGRATION_8_9,
-          MIGRATION_9_10,
-          MIGRATION_10_11,
-          MIGRATION_11_12,
-          MIGRATION_12_13,
-          MIGRATION_13_14,
-          MIGRATION_14_15,
-          MIGRATION_15_16,
-        )
-        .addMigrations(MIGRATION_16_17)
-        .addCallback(
-          object : RoomDatabase.Callback() {
-            override fun onCreate(db: SupportSQLiteDatabase) {
-              CalendarManagedSchema.origin(db, "FreshInstallation")
-            }
-          }
-        )
+        .addMigrations(*MIGRATIONS)
         .build()
+
+    private val MIGRATION_17_18 =
+      object : Migration(17, 18) {
+        override fun migrate(db: SupportSQLiteDatabase) = retireCalendar(db)
+      }
+
+    // Versions 6–12 share the same local schema. Skip the retired feature's intermediate
+    // migrations.
+    private fun migrateEarlyContentTo18(version: Int) =
+      object : Migration(version, 18) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL("ALTER TABLE settings ADD COLUMN language TEXT NOT NULL DEFAULT 'en'")
+          MIGRATION_13_14.migrate(db)
+          MIGRATION_14_15.migrate(db)
+          MIGRATION_15_16.migrate(db)
+          MIGRATION_16_17.migrate(db)
+          retireCalendar(db)
+        }
+      }
+
+    private fun retireCalendar(db: SupportSQLiteDatabase) {
+      // Preserve operation reservations with just their opaque ID, including interrupted jobs.
+      for (table in
+        listOf(
+          "calendar_operations",
+          "calendar_link_operations",
+          "calendar_managed_operations",
+          "calendar_managed_receipts",
+        )) {
+        if (
+          db
+            .query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf(table))
+            .use { it.moveToFirst() }
+        ) {
+          db.execSQL(
+            "INSERT OR IGNORE INTO creation_receipts (operationId, occurrenceId, kind, sourceId) " +
+              "SELECT operationId, '', '$RETIRED_OPERATION', NULL FROM $table"
+          )
+        }
+      }
+      db.execSQL(
+        "UPDATE creation_receipts SET occurrenceId = '', kind = '$RETIRED_OPERATION', sourceId = NULL " +
+          "WHERE kind IN ('CalendarSelect', 'CalendarDisconnect', 'CalendarUnlink', " +
+          "'CalendarActivationBatch', 'CalendarImportBatch', 'CalendarNotifications', " +
+          "'CalendarResolution', 'CalendarSeriesSchedule', 'CalendarSeriesMetadata')"
+      )
+      for (table in
+        listOf(
+          "calendar_connection",
+          "calendar_publications",
+          "calendar_operations",
+          "calendar_links",
+          "calendar_link_operations",
+          "calendar_resources",
+          "calendar_resource_jobs",
+          "calendar_sync_state",
+          "calendar_sync_guards",
+          "calendar_sync_cursors",
+          "calendar_sync_cache",
+          "calendar_review_issues",
+          "calendar_review_preferences",
+          "calendar_activity",
+          "calendar_sync_runs",
+          "calendar_installation_origin",
+          "calendar_managed_binding",
+          "calendar_managed_policy",
+          "calendar_managed_previews",
+          "calendar_managed_operations",
+          "calendar_managed_candidates",
+          "calendar_managed_cache",
+          "calendar_managed_exports",
+          "calendar_managed_dispositions",
+          "calendar_managed_suppressions",
+          "calendar_managed_issues",
+          "calendar_managed_receipts",
+        )) {
+        db.execSQL("DROP TABLE IF EXISTS $table")
+      }
+    }
 
     val MIGRATION_16_17 =
       object : Migration(16, 17) {
@@ -340,148 +358,6 @@ abstract class ContentDatabase : RoomDatabase() {
         override fun migrate(db: SupportSQLiteDatabase) {
           db.execSQL("ALTER TABLE reminders ADD COLUMN routineId TEXT DEFAULT NULL")
           RoutineSchema.create(db)
-        }
-      }
-    val MIGRATION_12_13 =
-      object : Migration(12, 13) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-          db.execSQL("ALTER TABLE settings ADD COLUMN language TEXT NOT NULL DEFAULT 'en'")
-          for (table in
-            listOf(
-              "calendar_connection",
-              "calendar_operations",
-              "calendar_links",
-              "calendar_link_operations",
-              "calendar_managed_binding",
-              "calendar_managed_operations",
-            )) {
-            db.execSQL("ALTER TABLE $table ADD COLUMN messageKey TEXT NOT NULL DEFAULT ''")
-            db.execSQL("ALTER TABLE $table ADD COLUMN messageArgs TEXT NOT NULL DEFAULT '{}'")
-            db.query("SELECT rowid, message FROM $table").use { cursor ->
-              while (cursor.moveToNext()) {
-                val message =
-                  com.remilo.alarm.presentation.L10n.calendarDescriptor(
-                    cursor.getString(1).orEmpty()
-                  )
-                if (message != null)
-                  db.execSQL(
-                    "UPDATE $table SET messageKey = ?, messageArgs = ? WHERE rowid = ?",
-                    arrayOf(
-                      message.key,
-                      com.remilo.alarm.presentation.L10n.argsJson(message),
-                      cursor.getLong(0),
-                    ),
-                  )
-              }
-            }
-          }
-        }
-      }
-    val MIGRATION_11_12 =
-      object : Migration(11, 12) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-          CalendarManagedSchema.create(db)
-        }
-      }
-    val MIGRATION_10_11 =
-      object : Migration(10, 11) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-          db.execSQL(
-            "ALTER TABLE calendar_link_operations ADD COLUMN mainConfirmed INTEGER NOT NULL DEFAULT 0"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_sync_state (associationId TEXT NOT NULL PRIMARY KEY, mode TEXT NOT NULL, activationRevision INTEGER NOT NULL, baselineVersion INTEGER NOT NULL, dirtyRevision INTEGER NOT NULL, authoredAtMs INTEGER, successfulAtMs INTEGER, attemptedAtMs INTEGER, remoteUpdated TEXT NOT NULL, status TEXT NOT NULL, pauseReason TEXT NOT NULL, operationId TEXT NOT NULL, retryAtMs INTEGER NOT NULL, failures INTEGER NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_sync_guards (operationId TEXT NOT NULL PRIMARY KEY, associationId TEXT NOT NULL, activationRevision INTEGER NOT NULL, baselineVersion INTEGER NOT NULL, connectionRevision INTEGER NOT NULL, localRevision INTEGER NOT NULL, localFingerprint TEXT NOT NULL, baseline TEXT NOT NULL, automatic INTEGER NOT NULL, previousMode TEXT NOT NULL, previousStatus TEXT NOT NULL, localFields TEXT NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_sync_cursors (`key` TEXT NOT NULL PRIMARY KEY, subject TEXT NOT NULL, calendarId TEXT NOT NULL, queryVersion INTEGER NOT NULL, generation INTEGER NOT NULL, syncToken TEXT NOT NULL, startingToken TEXT NOT NULL, pageToken TEXT NOT NULL, paging INTEGER NOT NULL, checkedAtMs INTEGER NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_sync_cache (associationId TEXT NOT NULL, eventId TEXT NOT NULL, calendarId TEXT NOT NULL, generation INTEGER NOT NULL, event TEXT NOT NULL, pending INTEGER NOT NULL, PRIMARY KEY(associationId,eventId))"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_review_issues (associationId TEXT NOT NULL PRIMARY KEY, reason TEXT NOT NULL, fingerprint TEXT NOT NULL, discoveredAtMs INTEGER NOT NULL, background INTEGER NOT NULL, notifiedFingerprint TEXT NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_review_preferences (id TEXT NOT NULL PRIMARY KEY, revision INTEGER NOT NULL, enabled INTEGER NOT NULL, operationId TEXT NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_activity (checkpoint TEXT NOT NULL PRIMARY KEY, associationId TEXT NOT NULL, kind TEXT NOT NULL, groups TEXT NOT NULL, occurredAtMs INTEGER NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_sync_runs (id TEXT NOT NULL PRIMARY KEY, pages INTEGER NOT NULL, attempted INTEGER NOT NULL, confirmed INTEGER NOT NULL, continuation INTEGER NOT NULL, atMs INTEGER NOT NULL)"
-          )
-        }
-      }
-    val MIGRATION_9_10 =
-      object : Migration(9, 10) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_resources (associationId TEXT NOT NULL, resourceId TEXT NOT NULL, calendarId TEXT NOT NULL, eventId TEXT NOT NULL, segmentId TEXT NOT NULL, nominalSlot TEXT NOT NULL, etag TEXT NOT NULL, fields TEXT NOT NULL, availability TEXT NOT NULL, PRIMARY KEY(associationId,resourceId))"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_resource_jobs (operationId TEXT NOT NULL, resourceId TEXT NOT NULL, associationId TEXT NOT NULL, calendarId TEXT NOT NULL, eventId TEXT NOT NULL, etag TEXT NOT NULL, desired TEXT NOT NULL, payload TEXT NOT NULL, `insert` INTEGER NOT NULL, attempted INTEGER NOT NULL, confirmed INTEGER NOT NULL, erased INTEGER NOT NULL, outcome TEXT NOT NULL, lookupMaster TEXT NOT NULL, originalStart TEXT NOT NULL, remote TEXT NOT NULL, PRIMARY KEY(operationId,resourceId))"
-          )
-        }
-      }
-    val MIGRATION_8_9 =
-      object : Migration(8, 9) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-          db.execSQL("ALTER TABLE calendar_links ADD COLUMN accountEmail TEXT NOT NULL DEFAULT ''")
-          db.execSQL(
-            "ALTER TABLE calendar_links ADD COLUMN availability TEXT NOT NULL DEFAULT 'Unknown'"
-          )
-          db.execSQL(
-            "ALTER TABLE calendar_links ADD COLUMN availabilityReason TEXT NOT NULL DEFAULT ''"
-          )
-          db.execSQL("ALTER TABLE calendar_links ADD COLUMN observedAtMs INTEGER")
-          db.execSQL("ALTER TABLE calendar_links ADD COLUMN lastCheckAttemptAtMs INTEGER")
-          db.execSQL(
-            "ALTER TABLE calendar_links ADD COLUMN lastCheckErrorCode TEXT NOT NULL DEFAULT ''"
-          )
-          db.execSQL("ALTER TABLE calendar_links ADD COLUMN remoteDiffers INTEGER")
-          db.execSQL(
-            "ALTER TABLE calendar_links ADD COLUMN requiresReview INTEGER NOT NULL DEFAULT 0"
-          )
-          db.execSQL(
-            "UPDATE calendar_links SET lastCheckAttemptAtMs = CASE WHEN erased = 1 THEN NULL ELSE checkedAtMs END, requiresReview = CASE WHEN state = 'Suspended' THEN 1 ELSE 0 END"
-          )
-          db.execSQL(
-            "UPDATE calendar_links SET accountEmail = COALESCE((SELECT email FROM calendar_operations WHERE subject = calendar_links.subject AND occurrenceId = calendar_links.occurrenceId AND email != '' LIMIT 1), (SELECT email FROM calendar_connection WHERE connected = 1 AND subject = calendar_links.subject), '') WHERE erased = 0"
-          )
-        }
-      }
-    val MIGRATION_7_8 =
-      object : Migration(7, 8) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_links (occurrenceId TEXT NOT NULL PRIMARY KEY, remoteKey TEXT NOT NULL, subject TEXT NOT NULL, calendarId TEXT NOT NULL, eventId TEXT NOT NULL, calendarName TEXT NOT NULL, origin TEXT NOT NULL, baseline TEXT NOT NULL, etag TEXT NOT NULL, state TEXT NOT NULL, message TEXT NOT NULL, htmlLink TEXT NOT NULL, revision INTEGER NOT NULL, erased INTEGER NOT NULL, checkedAtMs INTEGER)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_link_operations (operationId TEXT NOT NULL PRIMARY KEY, occurrenceId TEXT NOT NULL, remoteKey TEXT NOT NULL, kind TEXT NOT NULL, requestKey TEXT NOT NULL, subject TEXT NOT NULL, calendarId TEXT NOT NULL, eventId TEXT NOT NULL, calendarName TEXT NOT NULL, origin TEXT NOT NULL, etag TEXT NOT NULL, remote TEXT NOT NULL, desired TEXT NOT NULL, draft TEXT NOT NULL, patch TEXT NOT NULL, state TEXT NOT NULL, localStatus TEXT NOT NULL, message TEXT NOT NULL, expectedRevision INTEGER NOT NULL, expectedGeneration INTEGER NOT NULL, expectedLinkRevision INTEGER NOT NULL, expectedConnectionRevision INTEGER NOT NULL, disableReminders INTEGER NOT NULL, localApplied INTEGER NOT NULL, remoteAttempted INTEGER NOT NULL, erased INTEGER NOT NULL, htmlLink TEXT NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE UNIQUE INDEX IF NOT EXISTS index_calendar_links_remoteKey ON calendar_links (remoteKey)"
-          )
-          db.execSQL(
-            "CREATE INDEX IF NOT EXISTS index_calendar_link_operations_remoteKey ON calendar_link_operations (remoteKey)"
-          )
-        }
-      }
-    val MIGRATION_6_7 =
-      object : Migration(6, 7) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_connection (id TEXT NOT NULL PRIMARY KEY, revision INTEGER NOT NULL, connected INTEGER NOT NULL, subject TEXT NOT NULL, email TEXT NOT NULL, calendarId TEXT NOT NULL, calendarName TEXT NOT NULL, calendarZone TEXT NOT NULL, message TEXT NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_publications (occurrenceId TEXT NOT NULL PRIMARY KEY, operationId TEXT NOT NULL)"
-          )
-          db.execSQL(
-            "CREATE TABLE IF NOT EXISTS calendar_operations (operationId TEXT NOT NULL PRIMARY KEY, occurrenceId TEXT NOT NULL, requestKey TEXT NOT NULL, reminderRevision INTEGER NOT NULL, connectionRevision INTEGER NOT NULL, subject TEXT NOT NULL, email TEXT NOT NULL, calendarId TEXT NOT NULL, calendarName TEXT NOT NULL, zoneId TEXT NOT NULL, eventId TEXT NOT NULL, fingerprint TEXT NOT NULL, payload TEXT NOT NULL, state TEXT NOT NULL, attempted INTEGER NOT NULL, readOnly INTEGER NOT NULL, message TEXT NOT NULL, htmlLink TEXT NOT NULL, etag TEXT NOT NULL, publishedAtMs INTEGER)"
-          )
         }
       }
     val MIGRATION_5_6 =
@@ -610,5 +486,20 @@ abstract class ContentDatabase : RoomDatabase() {
           )
         }
       }
+
+    internal val MIGRATIONS: Array<Migration> =
+      arrayOf(
+        MIGRATION_1_2,
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        MIGRATION_4_5,
+        MIGRATION_5_6,
+        MIGRATION_13_14,
+        MIGRATION_14_15,
+        MIGRATION_15_16,
+        MIGRATION_16_17,
+        MIGRATION_17_18,
+        *(6..12).map(::migrateEarlyContentTo18).toTypedArray(),
+      )
   }
 }

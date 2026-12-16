@@ -1047,7 +1047,7 @@ internal class RoutineCoordinator(
         if (segment != null) {
           val rule = RuleCodec.decode(segment.rule)
           val nominal = today().atTime(rule.anchor.toLocalTime()).toString()
-          val record = series.calendarOccurrence(segment.id, nominal)
+          val record = series.resolveOccurrence(segment.id, nominal)
           if (db.records().purged(record.id) == null) {
             if (db.records().find(record.id) == null) db.records().insert(record)
             if (alerts.find(record.id) == null)

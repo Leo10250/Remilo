@@ -2027,7 +2027,7 @@ class RoutineEngineTest {
   }
 
   @Test
-  fun channelDenialExpiryTrashRestoreAndCalendarGuardsAreNative() {
+  fun channelDenialExpiryTrashAndRestoreAreNative() {
     val id = create("Notification")
     val session = read(id)
     val manager = context.getSystemService(NotificationManager::class.java)
@@ -2036,21 +2036,6 @@ class RoutineEngineTest {
     val record = rows("today").single()
     assertEquals("Blocked", record["deliveryState"])
     assertEquals(0, read(id)["completedCount"])
-    assertEquals(
-      "INELIGIBLE",
-      request {
-        ContentDatabase.open(context).let { db ->
-          try {
-            com.remilo.alarm.calendar.CalendarStore(db, { now }).preview(id)
-            "Unexpected publication"
-          } catch (error: com.remilo.alarm.calendar.CalendarFailure) {
-            error.code
-          } finally {
-            db.close()
-          }
-        }
-      },
-    )
     command(
       mapOf(
         "kind" to "Delete",
@@ -2667,7 +2652,7 @@ class RoutineEngineTest {
   }
 
   @Test
-  fun protectedRoutineDeliveryReservesItsOperationInCalendarNamespace() {
+  fun protectedRoutineDeliveryReservesItsOperationAgainstLocalCreate() {
     val id = create("Alarm")
     val session = read(id)
     var alert = protectedRows().single { it.occurrenceId == session["occurrenceId"] }
@@ -2679,23 +2664,8 @@ class RoutineEngineTest {
       "Applied",
       command(deliveryCommand(alert, "DismissRoutineAlarm", operation))["status"],
     )
-    val outcome = CompletableFuture<String>()
-    engine.calendarRequest(
-      block = { store ->
-        store.capture(
-          mapOf(
-            "operationId" to operation,
-            "occurrenceId" to alert.occurrenceId,
-            "expectedRevision" to 1,
-            "expectedConnectionRevision" to 1,
-            "fingerprint" to "captured",
-          )
-        )
-      },
-      resolve = { outcome.complete("unexpected") },
-      reject = { outcome.complete(it) },
-    )
-    assertEquals("OPERATION_REUSED", outcome.get(20, TimeUnit.SECONDS))
+    val outcome = command(mapOf("kind" to "Create", "operationId" to operation))
+    assertEquals("OPERATION_REUSED", outcome["errorCode"])
     assertEquals(0, read(id)["completedCount"])
   }
 

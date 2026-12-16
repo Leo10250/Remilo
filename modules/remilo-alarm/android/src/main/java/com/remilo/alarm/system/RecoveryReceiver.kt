@@ -13,11 +13,12 @@ class RecoveryReceiver : BroadcastReceiver() {
     Log.i("Remilo", "Recovery received: ${intent.action}")
     val pending = goAsync()
     try {
-      AlarmEngine.get(context).recover {
-        if (intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED)
-          com.remilo.alarm.calendar.CalendarWork.reconcile(context, opportunity = true)
-        pending.finish()
-      }
+      if (
+        intent.action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+          intent.action == Intent.ACTION_USER_UNLOCKED
+      )
+        RetiredIntegrationCleanup.remove(context)
+      AlarmEngine.get(context).recover { pending.finish() }
     } catch (_: Exception) {
       pending.finish()
     }

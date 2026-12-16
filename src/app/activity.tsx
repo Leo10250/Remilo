@@ -6,7 +6,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View, useWindowDimensions } from 'react-native';
 import type { Tone } from '../domain/actions';
 import { calendarDate } from '../domain/presentation';
-import { calendarActivityLabel } from '../domain/calendar-ux';
 import { deviceZone } from '../domain/time';
 import {
   retainedOriginParams,
@@ -29,14 +28,6 @@ import { useFontScaleOverride, useTheme } from '../ui/theme';
 import { typography } from '../ui/tokens';
 
 const events: Record<string, { label: string; icon: IconName; tone: Tone }> = live(() => ({
-  CalendarActivated: { label: t('m_bf4156d6b15c'), icon: 'event', tone: 'muted' },
-  CalendarRecoveredAlertsEnabled: { label: t('m_8089865e173e'), icon: 'alarm', tone: 'muted' },
-  CalendarUpdatedGoogle: { label: t('m_71ad1b9eb735'), icon: 'upload', tone: 'muted' },
-  CalendarUpdatedRemilo: { label: t('m_99ddfe321f9f'), icon: 'download', tone: 'muted' },
-  CalendarResolved: { label: t('m_86babbe85e1e'), icon: 'check', tone: 'muted' },
-  CalendarSuspended: { label: t('m_d4f4db50dfc3'), icon: 'pause', tone: 'muted' },
-  CalendarResumed: { label: t('m_925237e9b749'), icon: 'play_arrow', tone: 'muted' },
-  CalendarUnlinked: { label: t('m_9e09f61bb7c3'), icon: 'link_off', tone: 'muted' },
   Done: { label: t('m_22a970d2e5b1'), icon: 'check_circle', tone: 'success' },
   Reopen: { label: t('m_53a4ae1c597a'), icon: 'undo', tone: 'muted' },
   UndoDelete: { label: t('m_5d561a1e3f17'), icon: 'undo', tone: 'muted' },
@@ -61,12 +52,11 @@ export default function Activity() {
   'use no memo';
   const t = useTranslation();
   const { shortTime } = useTimeFormatting();
-  const params = useLocalSearchParams<OriginParams & { id: string; filter?: string }>(),
+  const params = useLocalSearchParams<OriginParams & { id: string }>(),
     { id } = params;
-  const calendarOnly = params.filter === 'calendar';
   const query = useQuery({
     queryKey: ['occurrence', id],
-    queryFn: () => engine().getCalendarContext(id),
+    queryFn: () => engine().getOccurrence(id),
     enabled: nativeAvailable,
   });
   const colors = useTheme(),
@@ -74,12 +64,10 @@ export default function Activity() {
     scale = useFontScaleOverride();
   const { fontScale } = useWindowDimensions();
   const labelHeight = Math.max(24, typography.body * scale * fontScale * 1.4);
-  const entries = [...(query.data?.history ?? [])]
-    .filter((entry) => !calendarOnly || entry.kind.startsWith('Calendar'))
-    .sort((a, b) => b.atMs - a.atMs);
+  const entries = [...(query.data?.history ?? [])].sort((a, b) => b.atMs - a.atMs);
   return (
     <Page
-      title={calendarOnly ? t('m_215ccf52f5f3') : t('m_38da1505ca83')}
+      title={t('m_38da1505ca83')}
       onBack={() =>
         router.canGoBack()
           ? router.back()
@@ -111,14 +99,12 @@ export default function Activity() {
             {query.data.title}
           </Copy>
           <Copy muted size={typography.supporting}>
-            {calendarOnly ? t('m_55428760b86c') : t('m_b4c4124aa85a')}
+            {t('m_b4c4124aa85a')}
           </Copy>
           {!!entries.length && (
             <ZoneSummary zoneId={zone} atMs={entries[0].atMs} prefix={t('m_8ddf33c9aaba')} />
           )}
-          {!entries.length && (
-            <Copy muted>{calendarOnly ? t('m_a575e54879c9') : t('m_aac7fb21009b')}</Copy>
-          )}
+          {!entries.length && <Copy muted>{t('m_aac7fb21009b')}</Copy>}
           {!!entries.length && (
             <Group>
               {entries.map((entry, index) => {
@@ -158,9 +144,7 @@ export default function Activity() {
                       </View>
                       <View style={{ flex: 1, gap: 4 }}>
                         <View style={{ minHeight: labelHeight, justifyContent: 'center' }}>
-                          <Copy>
-                            {calendarActivityLabel(entry.kind, entry.groups) || event.label}
-                          </Copy>
+                          <Copy>{event.label}</Copy>
                         </View>
                         <Copy muted size={typography.label}>
                           {shortTime(entry.atMs, zone)}

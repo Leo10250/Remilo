@@ -53,7 +53,6 @@ export function RepeatForm({
   startMs,
   zoneId,
   previewDraft,
-  hasPublication = false,
   disabled = false,
 }: {
   value?: RecurrenceDraft;
@@ -61,7 +60,6 @@ export function RepeatForm({
   startMs: number;
   zoneId?: string;
   previewDraft: ReminderDraft;
-  hasPublication?: boolean;
   disabled?: boolean;
 }) {
   'use no memo';
@@ -191,7 +189,7 @@ export function RepeatForm({
               ? t('m_13e7b3880c99')
               : null;
   const noAlert = previewDraft.mode === 'None';
-  const showCalendar = !noAlert && (hasPublication || hasSeparateEvent(editorDraft(previewDraft)));
+  const showEvent = !noAlert && hasSeparateEvent(editorDraft(previewDraft));
   const openCustom = () => {
     const next = cleanRepeat(value ?? base);
     setRule(next);
@@ -536,7 +534,7 @@ export function RepeatForm({
                           )}
                         </View>
                       ))}
-                      {showCalendar && (
+                      {showEvent && (
                         <Disclosure title={t('m_c45cf0e5f910')} icon="event">
                           <Copy size={14}>
                             {eventRange({

@@ -165,37 +165,32 @@ export function hasSeparateEvent(draft: EditorDraft) {
   );
 }
 /** The picker supplies a native-resolved instant. Ordinary schedules follow it. */
-export async function moveDraftAlert(
-  draft: EditorDraft,
-  alarmAtMs: number,
-  convert: ConvertTime,
-  preserveEvent = false,
-) {
+export async function moveDraftAlert(draft: EditorDraft, alarmAtMs: number, convert: ConvertTime) {
   if (alarmAtMs === draft.alarmAtMs) return { draft, warnings: [] as string[] };
-  if (preserveEvent || hasSeparateEvent(draft))
+  if (hasSeparateEvent(draft))
     return { draft: { ...draft, alarmAtMs, alarmLinked: false }, warnings: [] as string[] };
   return moveDraftEvent(draft, alarmAtMs, convert);
 }
-/** Calendar edits preserve the selected alert, including coincident and all-day times. */
-function independentCalendarDraft(draft: EditorDraft) {
+/** Explicit event edits preserve the selected alert, including coincident and all-day times. */
+function independentEventDraft(draft: EditorDraft) {
   return draft.mode === 'None' ? draft : { ...draft, alarmLinked: false };
 }
-export async function moveDraftCalendarEvent(
+export async function moveIndependentEvent(
   draft: EditorDraft,
   eventStartMs: number,
   convert: ConvertTime,
 ) {
   if (eventStartMs === draft.eventStartMs) return { draft, warnings: [] as string[] };
-  return moveDraftEvent(independentCalendarDraft(draft), eventStartMs, convert);
+  return moveDraftEvent(independentEventDraft(draft), eventStartMs, convert);
 }
-export async function changeCalendarAllDay(
+export async function changeIndependentEventAllDay(
   draft: EditorDraft,
   allDay: boolean,
   snapshot: TimedDraftSnapshot | null,
   convert: ConvertTime,
 ) {
   if (allDay === !!draft.allDay) return { draft, snapshot, warnings: [] as string[] };
-  return changeDraftAllDay(independentCalendarDraft(draft), allDay, snapshot, convert);
+  return changeDraftAllDay(independentEventDraft(draft), allDay, snapshot, convert);
 }
 function shiftedCivil(base: string, from: string, to: string) {
   return new Date(Date.parse(base + 'Z') + Date.parse(to + 'Z') - Date.parse(from + 'Z'))

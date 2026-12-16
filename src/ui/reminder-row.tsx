@@ -84,7 +84,6 @@ export function ReminderRow({
   showActionDate = false,
   selection,
   context,
-  calendarNotice,
   moreButtonRef,
 }: {
   moreButtonRef?: Ref<View>;
@@ -102,7 +101,6 @@ export function ReminderRow({
   presentation?: 'row' | 'tile';
   showActionDate?: boolean;
   context?: CardContext;
-  calendarNotice?: string;
   selection?: { selected: boolean; onToggle: () => void };
 }) {
   'use no memo';
@@ -228,7 +226,6 @@ export function ReminderRow({
         !ordinaryDue(item) ? t('m_2d52d03bbb9a') + spokenDateTime(item.dueAtMs, zone) : '',
         repeat,
         item.exception ? t('m_57a9b5958b87') : '',
-        calendarNotice,
       ]
         .filter(Boolean)
         .join('. ');
@@ -551,7 +548,6 @@ export function ReminderRow({
                     }
                     color={active && delivery.changed ? colors.accent : colors.muted}
                   />
-                  {!!calendarNotice && <MetadataLine icon="warning" label={calendarNotice} />}
                   {!item.routine && !!consequence && (
                     <MetadataLine icon="schedule" label={consequence} />
                   )}

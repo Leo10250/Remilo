@@ -4,12 +4,8 @@ export const catalogs = {
     "ui_your_routines": "Your routines",
     "ui_routine_days_opens_today": "{days} · Opens today",
     "ui_routine_day_range": "{first}–{last}",
-    "ui_calendar_ready_activate_count": "Ready to turn on ({count})",
-    "ui_calendar_needs_review": "Needs review",
-    "ui_calendar_pinned_zone": "This reminder keeps {zone} when you travel. Its current event, due, and alert instants stay the same.",
     "ui_app_preferences": "App preferences",
     "ui_settings_tools": "Tools",
-    "ui_calendar_settings_description": "Optional sync, manual import, or adding reminders to Calendar",
     "ui_widget_settings_description": "Add a reminder widget to your home screen",
     "ui_export_backup_description": "Create and share a backup",
     "ui_restore_backup_description": "Choose a file and review what will be restored",
@@ -49,15 +45,6 @@ export const catalogs = {
       "one": "{count} overdue occurrence",
       "other": "{count} overdue occurrences"
     },
-    "ui_calendar_last_confirmed": "Last confirmed",
-    "ui_calendar_retained_alert_time": "Keeps the alert time set by Snooze or Postpone: {time}",
-    "ui_calendar_last_successful_sync": "Last successful sync: {time}",
-    "ui_calendar_import_linked": "Remilo saves the reminder locally and syncs its title, notes, and event times with Google Calendar.",
-    "ui_calendar_import_local_only": "Remilo saves the reminder locally. Its title, notes, and event times won’t sync with Google Calendar.",
-    "ui_calendar_import_bulk_linked": "Imported reminders sync with Google Calendar by default. You can change this for individual events.",
-    "ui_calendar_import_bulk_local": "Imported reminders are local only by default. You can turn on sync for individual events.",
-    "ui_calendar_ready_count": "Ready to apply ({count})",
-    "ui_calendar_review_count": "Needs review ({count})",
     "ui_reminder_task_status": "Task status",
     "ui_reminder_unfinished": "Unfinished",
     "ui_reminder_completed_at": "Completed · {time}",
@@ -67,26 +54,6 @@ export const catalogs = {
     "ui_backup_review_count": {
       "one": "{count} reminder or routine to review",
       "other": "{count} reminders or routines to review"
-    },
-    "ui_calendar_review_items_count": {
-      "one": "{count} item needs review",
-      "other": "{count} items need review"
-    },
-    "ui_calendar_import_review_count": {
-      "one": "{count} event to import",
-      "other": "{count} events to import"
-    },
-    "ui_calendar_import_invalid_count": {
-      "one": "{count} event needs attention before import. Open it to review its title, recurrence, and alert.",
-      "other": "{count} events need attention before import. Open them to review their titles, recurrence, and alerts."
-    },
-    "ui_calendar_import_requests_count": {
-      "one": "{count} import request saved",
-      "other": "{count} import requests saved"
-    },
-    "ui_calendar_import_saved_count": {
-      "one": "{count} local reminder saved. Google and alert outcomes appear below.",
-      "other": "{count} local reminders saved. Google and alert outcomes appear below."
     },
     "exercise_sets": "Sets",
     "exercise_reps": "Reps per set",
@@ -175,7 +142,6 @@ export const catalogs = {
     "create_reminder_help": "Something to do once or repeatedly.",
     "create_routine_help": "A sequence of steps with fresh progress on scheduled days.",
     "routine_generic_hint": "Complete the steps on each scheduled day. Progress starts fresh the next day.",
-    "routine_preset": "Preset",
     "routine_general": "General",
     "routine_exercise_preset": "Exercise",
     "routine_general_help": "Everyday steps, instructions and optional images.",
@@ -237,14 +203,6 @@ export const catalogs = {
     "widget_undo_unavailable": "Undo unavailable",
     "widget_undid_named": "Undid completion of {name}",
     "widget_saving_progress": "Saving progress",
-    "m_bf4156d6b15c": "Automatic Calendar sync enabled",
-    "m_8089865e173e": "Recovered Calendar alerts enabled",
-    "m_71ad1b9eb735": "Updated Google Calendar",
-    "m_99ddfe321f9f": "Updated from Google Calendar",
-    "m_86babbe85e1e": "Calendar changes reviewed",
-    "m_d4f4db50dfc3": "Calendar sync paused",
-    "m_925237e9b749": "Calendar sync resumed",
-    "m_9e09f61bb7c3": "Unlinked from Google Calendar",
     "m_22a970d2e5b1": "Completed",
     "m_53a4ae1c597a": "Reopened",
     "m_5d561a1e3f17": "Restored",
@@ -264,16 +222,12 @@ export const catalogs = {
     "m_a48a8f6a3fa3": "Alarm interrupted",
     "m_510ed464f04a": "Alarm failed",
     "m_4bf68dddf882": "Alert blocked",
-    "m_d5d0a30b517e": "Calendar",
-    "m_215ccf52f5f3": "Recent Calendar changes",
     "m_38da1505ca83": "Activity",
     "m_7f00c5392527": "This reminder is unavailable.",
     "m_602e5e5f720f": "Could not refresh activity. Showing previously recorded entries.",
     "m_942087cc2d41": "Retry",
-    "m_55428760b86c": "Confirmed Calendar changes for this reminder or linked repeat. Routine checks and retries aren’t listed.",
-    "m_b4c4124aa85a": "Recorded actions for this occurrence, including confirmed linked Calendar changes.",
+    "m_b4c4124aa85a": "Recorded actions for this occurrence.",
     "m_8ddf33c9aaba": "Times shown in ",
-    "m_a575e54879c9": "No recorded Calendar changes.",
     "m_aac7fb21009b": "No recorded activity.",
     "m_51c8035f3e90": "Other recorded action",
     "m_52102940fe58": "Snooze",
@@ -373,10 +327,8 @@ export const catalogs = {
     "m_b13d60535b1f": "Reminders from the selected backup",
     "m_63a3c9c9cac7": "Whole backup · new entries are included automatically. Choices below only add copies of existing identities.",
     "m_dbcf624f9669": "Preview timing does not confirm delivery. Alerts are checked after restore.",
-    "m_6bc9b1c63bb2": "Exact Calendar copy already recovered · Keep current work by default",
     "m_1a3503399c91": "Already on this device",
     "m_9e8f821a26a5": "New entry · Included automatically",
-    "m_380f30e3f29a": "A separate restored copy stays Local only and keeps its own alerts. It is not linked to the recovered Calendar event.",
     "m_f2131f6ed0be": "Future time indicated",
     "m_ac8de684100b": "No future time indicated",
     "m_e9aae96f529b": "Add a separate copy",
@@ -387,397 +339,50 @@ export const catalogs = {
     "m_743811479f87": "A repeating reminder includes its changed occurrences and activity. Empty lists are included.",
     "m_89abfb77e41f": "One-off reminders in Trash are excluded. Repeating deletion exclusions are retained.",
     "m_4948269089d8": "Restore adds the whole backup. Existing reminders are kept unless you choose a separate copy.",
-    "m_fb77f71f37c4": "Request not confirmed",
-    "m_af68edd919f9": "Check or retry this same request before leaving.",
     "m_d461a493a375": "Automatic",
     "m_134385795b54": "Detached",
-    "m_41103efd431d": "Sync linked reminders",
-    "m_16003a1a9190": "Retry same request",
-    "m_f3a7e7a28691": "Turn on sync for {arg0} {arg1}",
-    "m_db7318c55879": "Back to Calendar",
-    "m_dc7c5a03424f": "Choose which linked reminders should stay up to date in both apps.",
-    "m_b9425bf65303": "Turning on sync…",
-    "m_627a29d1ff3c": "Checking linked reminders…",
-    "m_594bff388101": "Check reminders again",
-    "m_8ceca6d37b3b": "Ready to turn on ·",
-    "m_10208d7687ad": "Linked reminder",
-    "m_33071713d5e1": "Needs review ·",
-    "m_497da54032fc": "Check both copies before turning on sync.",
     "m_6a47708f4e14": "Review changes",
-    "m_f77790b654f9": "No linked reminders need activation.",
-    "m_1eeb770e9fd9": "Titles, notes and event times stay in sync. Local alerts and completion stay in Remilo.",
     "m_dc937b598926": "None",
     "m_f3b679573579": "Alarm",
-    "m_34364836709b": "Import request not confirmed",
-    "m_1322375fbf1c": "Wait or retry the same captured imports before leaving.",
-    "m_f3e3d554f662": "Access needed",
-    "m_37e878947c20": "Checking all dates… ",
-    "m_2840523b4caf": " eligible events found.",
-    "m_ffe7d4cb4b52": "Preparing review ",
-    "m_a4282e4b2298": " of ",
-    "m_ee6c6ad65095": "Account changed",
-    "m_ecb8f0a7dc25": "Import all Calendar events",
-    "m_1936752a4785": "Retry same imports",
-    "m_ae3ab8de0dcf": "Import all (",
     "m_19766ed6ccb2": "Cancel",
-    "m_6c2e4493af7d": "All eligible events in your selected dates are included, across every page. Imported, pending and unsupported events are skipped.",
-    "m_e65119545c4b": "Checking all selected dates…",
     "m_ba805b089799": "Retry review",
-    "m_5d113e0a9329": " events to import",
-    "m_7364e461ad6c": "No new eligible events in these dates.",
-    "m_b97900d1be7c": "Linked updates",
-    "m_23a71272299e": "Automatic sync",
-    "m_bb57a0ef8ae0": "Confirmation enables ordinary Title, Notes and Schedule transfers for selected automatic links. Conflicts and unsafe timing need review. Local alerts, completion, Trash and postponement stay independent.",
-    "m_a2b3a106795d": "Alerts for all reminders",
     "m_7d31b8331399": "Notification",
     "m_d1af410eb4d0": "No alert",
-    "m_5d55de2a9035": "List for all reminders",
     "m_eacd31d849f9": "No list",
-    "m_381bba430663": "Google reminders",
-    "m_da47e050c1f1": "Disable Google reminders for all imported events",
-    "m_514c71c7cda7": "Google reminders are kept by default.",
-    "m_0e928a7cd037": "Both apps may alert.",
-    "m_59a98c6d525c": "Remilo sends no alert for these reminders.",
-    "m_566d757c1ea8": "Any requested Google change waits for the local save and is reported separately.",
-    "m_b00778eb0515": " events need a title or future alert. Open those events to correct them, or explicitly choose No alert.",
-    "m_cde20fd4af8a": "Review events",
-    "m_c9a0236cbef6": "Title required",
     "m_b3d544d5d55c": " · All day",
-    "m_54d1fff3c636": " · Needs review",
-    "m_ae156a0a79f4": "Refresh all reviews",
-    "m_07d91a999423": "import requests saved",
-    "m_74a1cf35a88d": "local reminders saved. Each Google and scheduling outcome is shown below.",
-    "m_6f92c8203bdb": "Back to events",
-    "m_926bb62635ac": "Review event import",
-    "m_a79be2403a6c": "Untitled event",
-    "m_efe1cde67784": "No notes",
     "m_0efd92a33590": "Checked",
-    "m_92e1bce4f7e8": ". Confirming rechecks this event.",
     "m_7e8cd2056da7": "Title",
-    "m_33cc28980e08": "Import alert",
-    "m_990698f02502": "Repeating event. Its next dates and alerts follow the named event zone; edit individual alerts in Remilo after import.",
-    "m_99ee4355f56a": "Disable this event's Google reminders",
-    "m_7b0dcd0ed6e9": "Automatic sync for this event",
-    "m_655959e9775d": "Google reminders are currently enabled.",
-    "m_bd37e9edaee2": "No Google reminders are currently configured.",
-    "m_1654cde35f9c": "Done reviewing",
-    "m_357bcb0ce661": "Import from Google Calendar",
-    "m_0c6c8e7982cd": "Choose a personal event or import all eligible events in these dates. Imported and pending events are removed from this list.",
-    "m_e921a8b153e9": "Historical imports default to No alert. Past alerts never replay.",
-    "m_3b9b76bc9d82": "Open Calendar settings",
-    "m_3a7d9a6a0b83": "Source and dates",
-    "m_7da2bcb6bb6b": "Google account",
-    "m_0303e1824670": "Not connected",
-    "m_cd51d907caec": "Source calendar",
-    "m_28d7adf0d759": "Choose an owned calendar",
-    "m_8169693101a4": "Start date",
     "m_14303aa0c4a0": "End date",
-    "m_84b365775dfd": "Both dates are included. Choose up to 366 days. Browsing leaves your publishing destination unchanged.",
-    "m_58f5140118ac": "Choose a date range of up to 366 days.",
-    "m_8d71009f1092": "Browse events",
-    "m_3843add32c04": "Import all",
-    "m_5136714ef7f2": "Reading Google Calendar…",
-    "m_7474f431c818": "No new events on this page.",
-    "m_c0da945b464e": " Load more or use Import all to check the remaining dates.",
-    "m_df0e214cb7cf": " Imported events are already in Remilo.",
-    "m_8d14f6e72de8": "Events",
-    "m_0d1b5bcb4091": "Review this event before importing",
     "m_ac8991ef0101": "Load more",
-    "m_f2b326341a44": "Choose source calendar",
-    "m_8c7cc2cc4d98": "Only calendars you own. This does not change your publishing calendar.",
-    "m_bea5fb6b1e61": "Load more calendars",
-    "m_0e913a16bf22": "No owned calendars found.",
-    "m_c1d4342085d2": "Association",
-    "m_0c849c393ca3": "Calendar action not confirmed",
-    "m_278efb69358c": "Wait for this action or retry the same request before leaving.",
-    "m_593d897121c1": "Changes found. Review both copies before applying them.",
     "m_e674447337e8": "Available",
-    "m_22064353be47": "Check finished. No Calendar changes found.",
-    "m_85913f35260d": "Check finished. Review the Calendar status.",
-    "m_3229d16ca643": "Unconfirmed",
-    "m_b0b9fe24ffa9": "Manual",
-    "m_b7ec43768c62": "Unlinked. Both copies and your local alerts are kept.",
-    "m_b89208529acc": "Unlink from Google Calendar?",
-    "m_c3e673801a54": "Keep the local ",
-    "m_a5e8ce0db8d3": "repeating family and its alerts",
-    "m_2164a6299f0c": "reminder and its alert",
-    "m_bbfbe24aa468": ". Stop linked updates. Any Google copies and their reminder settings remain unchanged.",
-    "m_db8e36af3ba9": "\n\nA previously sent Google update may still finish.",
     "m_b90108da0bd2": "Unlink",
-    "m_748fafa64678": "Kept Local only. Local alerts continue.",
     "m_b764cdc0eab7": "Unknown",
-    "m_f2cef547cca3": "Calendar sync",
     "m_1a2303ede074": "Connect",
-    "m_b724411569e0": "Reconnect Google",
     "m_7013af4c42fe": "Setup",
-    "m_5a16e3d43a6a": "Review setup",
     "m_e0723a86a5b9": "Inspect",
-    "m_b4227f3ca91f": "Check update result",
     "m_aff0766a5290": "Review",
-    "m_24433c70eba5": "Activate",
-    "m_bde67edae89d": "Turn on automatic sync",
-    "m_e9f4095c2535": "Automatic sync on",
-    "m_52f55f8ae5c2": "Last synced",
-    "m_dd9b05869601": "Calendar preference",
-    "m_657efab6d3ac": "Review Calendar sync",
-    "m_c80abc897427": "Retry same Calendar preference",
-    "m_0b15f0956330": "Keep Local only",
-    "m_96bbe7ba6390": "Keep Local only?",
-    "m_c2c1be4e0af9": "Keep this ",
-    "m_2ddddbc2e778": "whole repeating family",
-    "m_5512b6ecd3f3": " and its local alerts. Stop its queued automatic publication. Any request already sent may still finish.",
-    "m_c905013aab29": "Local only",
-    "m_576c1f839bdc": "Original source calendar",
-    "m_3cc1d0811ece": "Original Google account",
-    "m_8cdec4f3126a": "Open in Google Calendar",
-    "m_459ac1963e28": "The Calendar link could not be opened.",
-    "m_9f7431534717": "Syncing compatible Calendar changes…",
-    "m_965b072ffff9": "Checking Google Calendar…",
-    "m_358299bb64a8": "Sync details",
     "m_c32bf24e99e7": "Device time zone",
-    "m_07330d3b86d7": "Last successful agreement",
-    "m_3ca2b1323cd4": "Last Google observation",
-    "m_9fa139adaa61": "Google event updated",
-    "m_57bbbcf15421": "Latest check",
-    "m_b4fdbc4ea17c": "Linked titles, notes and event times stay in sync. Local alerts, Done, Skip and Snooze remain in Remilo.",
-    "m_6643bf815c9e": "Read-only context. Checking doesn’t reopen or change this reminder.",
     "m_54324658e2eb": "Unsupported",
-    "m_885e8f48bd70": "Sync now",
-    "m_5da755d1690f": "Check for changes",
-    "m_1b01ea836cde": "Relink to Google Calendar",
-    "m_2a05562fa738": "Linked relationship",
-    "m_3a8c6f6adf3a": "Retry same unlink",
-    "m_d9203b69027f": "Unlink from Google Calendar",
     "m_b48ff39c2e0f": "Deleted",
-    "m_ca953e3b7639": "Move reminder to Trash",
-    "m_0f5bb15eea00": "Open repeat",
     "m_e2d0a54968ea": "Delete",
-    "m_098328078f2f": "Reminder moved to Trash.",
-    "m_b6741b4ccf6d": "Authorize",
-    "m_0ed3345cd8bb": "Adopt",
     "m_859390eb495b": "Publish",
-    "m_9357bdd53345": "These settings need another check before confirming.",
-    "m_5e506c8d2951": "Review and resume sync",
-    "m_e506da94ceb4": "Calendar sync preferences",
-    "m_111b11a90779": "Turn on recovered alerts",
-    "m_79d5acd6c240": "Set up Calendar sync",
-    "m_8c64c5f3e836": "Resume and apply reviewed work",
-    "m_089e57e38f93": "Save preferences",
-    "m_d65bb73f593c": "Turn on {arg0} alerts",
-    "m_6bbfee7bfcdf": "Create calendar and turn on sync",
-    "m_e62e9fadeb09": "Turn on sync",
-    "m_c8ee7ecafaed": "Checking settings…",
-    "m_329ba71a3adb": "Use the Android app to set up Calendar sync.",
-    "m_b3654a56ff8e": "Local alerts continue. Review what will sync when you resume.",
-    "m_46c4b1c0a26e": "These recovered reminders have No alert. Choose which future alerts to turn on.",
-    "m_0e641191fb8f": "Changes apply to future imports and new reminders.",
-    "m_173329670273": "Sync reminders with a dedicated Remilo calendar.",
-    "m_4daf4f599e5c": "Account and calendar",
-    "m_e3b0eada86d6": "Allow access to find your Remilo calendar.",
-    "m_d1f78591d052": "Remilo calendar",
-    "m_23c9159672e0": "Create a new Remilo calendar",
-    "m_453d0743c738": "Checking calendars…",
-    "m_c45aab93dad2": "Choose a Remilo calendar",
-    "m_88cd4e78a673": "Choose after connecting",
-    "m_f8b9614ab2a4": "Created only after you confirm below.",
-    "m_869ef35dc892": "Found in your Google account",
-    "m_180f8f916659": "Choose which Remilo calendar to use.",
-    "m_08fcf92a3a86": "Your automatic import and export source.",
-    "m_c04f9d6a937e": "Connect Google Calendar",
-    "m_afc14f4556c4": "Remilo needs access to find your dedicated calendar. Connecting alone doesn’t add reminders or turn on sync.",
-    "m_2035e3f9baed": "Connect Google",
-    "m_39d845bcc1d7": "Setup needs attention",
-    "m_b6d6badae487": "Check settings again",
-    "m_8f6d58101a14": "This replacement keeps existing Google calendars and links. An earlier creation request may still appear in Google.",
-    "m_3fc2499adb77": "Existing events will have No alert",
-    "m_93653909d982": "You can review and turn on their alerts afterward. Later new events use your alert preference below.",
-    "m_9843997116c5": "What syncs",
-    "m_ca0cf58f35be": "Linked titles, notes and event times stay in sync.",
-    "m_4dd42f73fe9a": "Add Google events to Remilo",
-    "m_d2437c145abd": "Ongoing and upcoming events become reminders. Some events need review.",
-    "m_2cf933c6fed9": "Add new Remilo reminders to Google",
-    "m_338b804f1e94": "Choose Local only when creating a reminder. Google alerts are off for events Remilo creates.",
-    "m_9727cce5dbc9": "Alerts for imported events",
-    "m_b3ccc50b119d": "Timed alerts use the event start. Past alert times need review; they never ring immediately.",
     "m_ab30d609b7e2": "Alert type",
-    "m_54eb2244b919": "All-day alert time",
-    "m_b76eb494eaa2": "time · for new all-day imports",
-    "m_2d7a7719bc44": "Google event reminders",
-    "m_372ce595191c": "Turn off after Remilo alerts are ready",
-    "m_2856380acc3a": "Keep Google reminders",
-    "m_a57bf69e8e1b": "No alert imports keep their Google reminders.",
-    "m_4a2622a4fb47": "How Calendar sync works",
-    "m_aff37c4e6bf2": "Supported events, repeating reminders and local alerts",
-    "m_f4f325445050": "Existing local reminders aren’t sent to Google unless you select them in a review. Repeating reminders use one Calendar choice for the family.",
-    "m_9ae6d0712049": "Repeats without a fixed zone use the calendar’s named time zone when published. Done, Skip, Snooze and local alert settings stay in Remilo. Each phone has its own alerts.",
-    "m_792c239fef79": "Meetings and unsupported schedules need individual review. Deleting a Google event keeps its local reminder and alert.",
-    "m_00be07b6af5f": "Preview existing events",
-    "m_edb8aa2ad379": "A sample, not the full import total",
-    "m_2f864cdf5f58": "calendar resources checked",
-    "m_ac95e19bb3d7": " · More pages remain",
-    "m_1dcbdf25a32f": ". Full processing begins after confirmation.",
-    "m_4229b0412297": "No upcoming events appear in this sample.",
-    "m_605389b55e6d": "Choose a Remilo calendar before continuing.",
-    "m_e495356194d3": "Publishing a past unfinished reminder doesn’t replay its alert. Unselected items stay held or available for review.",
-    "m_52b3ea7b7158": "Choose your Remilo calendar",
-    "m_383e35928dfb": "Use an existing dedicated Remilo calendar. Other calendars remain available in advanced manual tools.",
-    "m_3bc2cb91a7dc": " · Matching calendar name",
-    "m_3c4de8d775a1": "Alerts for new Google events",
-    "m_9f932430c760": "Existing reminders keep their alert settings. Android alert permissions remain separate.",
-    "m_91a8d427878c": "Applies to new imports with a ready Remilo alert. No alert imports keep Google reminders.",
     "m_d353a99eb455": "Cancelled",
-    "m_6f6b42de13f4": "Calendar publication",
-    "m_3a4c8285963f": "Publish to Google Calendar",
-    "m_f122e37c423b": "Retry same publication",
-    "m_17d37810740a": "Saved publication status could not be refreshed. Retry before publishing.",
-    "m_7ed9b82a767f": "Calendar copy",
-    "m_415306057afe": "{arg0} → {arg1} (exclusive end date)",
-    "m_7d93cadaf7ad": "All day · ",
-    "m_0158ffecbd50": "Repeating event. This publishes the reviewed series schedule.",
-    "m_d8811e01b3a3": "Title, notes and event times will be sent to this calendar. Google Calendar reminders are disabled. Due, completion and alert controls stay in Remilo. Later edits are not synchronized.",
-    "m_dd83acb79e4a": "This reminder will keep",
-    "m_e497b292f139": "when you travel. Its current event, due and alert instants stay the same.",
-    "m_558aba6db20a": "The request is not confirmed. Retry its captured operation; do not start a replacement publication. Saved jobs remain available after leaving this page.",
-    "m_688e2f9b65c7": "Capturing publication…",
-    "m_12dd26f54ada": "Calendar request not confirmed",
-    "m_b6cae41bec3a": "Wait for this request or retry the same request before leaving.",
-    "m_2f283f72b9c9": "This link needs a fresh individual review.",
-    "m_f7ea0cace525": "Event ignored.",
-    "m_d1cf051bb145": "Ignore this Calendar event?",
-    "m_610f37ddbd88": "Keep the Google event. Do not automatically import this event into Remilo. You can deliberately review it again later.",
-    "m_fce77c34d3fe": "Ignore",
-    "m_31893018064e": "No common value recorded",
     "m_4850b174b713": "Required",
-    "m_9e79a8b1aee5": " · Repeating schedule, exceptions and following segments",
-    "m_a30fc352c641": "Review existing Calendar copy",
-    "m_585d4bab7d3a": "Review Calendar import",
-    "m_020858872d16": "Sync this reminder",
-    "m_45f738fd2ff1": "Link this reminder",
-    "m_9e636d2d17ec": "Review Calendar changes",
-    "m_ceda88a9a0fd": "Check choices",
-    "m_91178678e720": "Import reminder",
-    "m_71e50031d9c2": "Apply chosen changes",
-    "m_62b005b2d47b": "Review which values to keep before linking this event to its existing Remilo copy.",
-    "m_b0fb1f750602": "Review this event and its alert before adding it to Remilo.",
-    "m_c672ed8175e2": "Choose which values to keep in both apps. Your local alert settings stay in Remilo.",
-    "m_b89457145742": "No Remilo alert yet",
-    "m_57571c98a715": "Saving your choices…",
-    "m_9673886fee4f": "Checking Calendar changes…",
-    "m_80c4a2d9d196": "Open current Calendar review",
-    "m_b839153e19bb": "Ignore this event",
-    "m_0e570ca6fabe": "Source",
-    "m_41a8bf8da139": "Automatic sync included",
-    "m_bf02ddb833cf": "Confirming this review keeps both copies up to date.",
-    "m_1e631f4fb0c8": "Titles, notes and event times stay in sync. Conflicts and unsafe alert times need review. Local alerts and completion stay in Remilo.",
-    "m_f74c0be05e82": "Calendar event",
-    "m_34ddba84ee3c": "Remilo alert",
-    "m_235d9592dab2": "Repeating event · Next dates",
-    "m_9b75e12ec2d4": "The repeat stays pinned to its event time zone. Individual alerts and completion stay in Remilo.",
-    "m_eb809c6cb1c2": "Choose a future alert time or No alert. This event's alert has elapsed.",
-    "m_32bf22f0aec3": "Use event's default alert",
     "m_6f202f54a7b2": "List",
-    "m_1cfe6b952cb6": "Google reminders are enabled unless you explicitly disable them. Remilo sends no alert.",
-    "m_08c3cea793a9": "Google reminders are enabled. Both apps may alert unless you explicitly disable Google reminders.",
-    "m_f798f7a243db": "No Google reminders are currently configured for this event.",
-    "m_e65ddfec7900": "Remilo saves first. Google reminder changes are separate and wait if the local alert is blocked or pending.",
-    "m_eba734df0aa9": "Refresh the review to capture these choices before importing.",
     "m_8a7525b1492f": "Notes",
     "m_f4830a1dae29": "Schedule",
-    "m_90550f10b09d": "Last confirmed:",
-    "m_ab4821c44cdf": "Use Remilo",
-    "m_c017c30b1471": "Use Google Calendar",
-    "m_52f9493747f8": "Both copies differ. Choose the value to keep.",
-    "m_3b8981de73a5": "Resolution to apply",
     "m_df5b477708b5": "Due:",
-    "m_32af1909c259": "Completion, list, sound, alert mode and independent times stay local. Linked Due and authored Alert follow the chosen schedule.",
-    "m_8d7bb691765b": "This schedule would move the authored alert into the past. Choose the Remilo schedule or adjust its alert in the editor, then refresh this review.",
-    "m_4c0b9ea1de89": "Current Snooze/Postpone target is retained:",
-    "m_b2ab1c6e45a0": "Local changes save first. Google uses the version you reviewed. A changed version requires a new review; partial changes are not rolled back.",
-    "m_962d33506a8f": "Refresh review",
-    "m_40ed00ddaacf": "Open reminder",
     "m_014659ab9d98": "Conflict",
     "m_031a8f0f659d": "Failed",
-    "m_d4ea61c79c9b": "Review again",
-    "m_83743f87492a": "Your request is saved. Checking its result…",
-    "m_4e680674ef4c": "Calendar review",
-    "m_30396d5d3520": "Choose an item to see what needs attention. Your current local alerts are kept.",
-    "m_941c12b896c0": {
-      "one": "{count} reminder",
-      "other": "{count} reminders"
-    },
-    "m_6f590bbcaf8e": {
-      "one": "{count} incoming event",
-      "other": "{count} incoming events"
-    },
-    "m_bfbb89b5c707": {
-      "one": "{count} setup issue",
-      "other": "{count} setup issues"
-    },
-    "m_fd77f4918b01": "No Calendar changes need review.",
-    "m_e25de1435bf8": "Use the Android app to review Calendar sync.",
     "m_b2452d1eba32": "Candidate",
     "m_ba3bbbe10d8b": "Loading…",
-    "m_eb79753ab339": "Remilo calendar setup",
-    "m_f6e8452bebf4": "Calendar item",
-    "m_e71fd74c140f": "Retry the same request before leaving.",
-    "m_5864aae7b8ca": "Sync paused. Local alerts continue.",
-    "m_1cc896b600c5": "Sync turned off. Both copies and local alerts are kept.",
-    "m_17a0e412897f": "Connection changed",
     "m_8d261a372fde": "Sync",
     "m_4664827f8e89": "Progress",
-    "m_3d2d5eb3e995": "Calendar items need review",
-    "m_638daed11ef3": "Review these items. Other authorized work can continue.",
-    "m_e6bc867f7622": "Review items",
     "m_d640c7421da0": "Resume",
-    "m_2132b07d8515": "Turn off Calendar sync?",
-    "m_0bab9b31dda7": "Both copies and your local alerts are kept. New reminders won’t be queued for Google.",
-    "m_72497f61493d": "Turn off sync",
-    "m_e51cd852cc99": "Disconnect Google Calendar?",
-    "m_a4c09550b715": "Google events and local reminders are kept. Future automatic work stops.",
-    "m_acfc5be785a9": "Disconnect",
-    "m_b074310e911f": "Google Calendar",
-    "m_59432f57b3c5": "Use the Android app to connect Google Calendar.",
-    "m_e351735905e7": "Google Play services is unavailable or needs updating before authorization can open.",
-    "m_7498e51581fd": "Choose during setup",
-    "m_b9508bbefe31": "Automatic import and export use this dedicated calendar.",
     "m_75081b593d15": "Disabled",
-    "m_fc7921108075": "Sync preferences",
-    "m_59909a83ae12": "Google events to Remilo",
-    "m_b4ec2d7e78ce": "Add ongoing and upcoming events",
-    "m_192bc55a3400": "Automatic import off",
-    "m_40a3bf59729e": "New Remilo reminders to Google",
-    "m_066eff43059c": "On · Local only is available",
-    "m_f1fc666eb56b": "Automatic export off",
-    "m_2b92a414df3c": "Review recovered alerts",
-    "m_e0fad4b7a1fb": "{arg0} with No alert",
-    "m_4e42724833a8": "Sync controls",
-    "m_a75b7528db02": "Pause or turn off automatic work",
     "m_92c1cdfdf4cb": "Enabled",
-    "m_430a5aaa1e87": "Pause sync",
-    "m_b87a00a6a35b": "Local reminders and alerts continue. Other calendars keep their own link permissions.",
-    "m_6b01b7236ce1": "Latest attempt",
-    "m_50f0f027b7fa": "Last failed attempt",
-    "m_6ed0e8d64c24": "Background checks are requested hourly. Android may delay them. Local alerts remain independent.",
-    "m_61a3a75ede58": "Review and linked reminders",
-    "m_86a0b9633d1a": "Reminders, incoming events and setup issues",
-    "m_d6d29aa39032": "{arg0} with manual updates",
-    "m_616bfa2638e3": "Choose existing links to keep up to date in both apps.",
-    "m_b93ff5508561": "Quiet review notifications",
-    "m_7f921a79b834": "Advanced manual tools",
-    "m_3cce7d103438": "Import history, publish to other calendars and account controls",
-    "m_7b1f363121ad": "These manual tools use separate reviews. The publishing destination below doesn’t change your automatic Remilo calendar.",
-    "m_3994b5141305": "Manual publishing calendar",
-    "m_df12aeba9bb9": "Not selected",
-    "m_2da87a0fec50": "Change Google account",
-    "m_1f4e6793ca99": "Disconnect Google",
-    "m_9da420eee6cc": "Review a replacement calendar",
-    "m_881ae0b38793": "Background checks are requested hourly. Android may delay them.",
     "m_2ef42ec21d93": "Published",
-    "m_da51f269c894": "Choose an owned calendar for individually reviewed publication. This doesn’t configure automatic import or change existing links.",
-    "m_9d7aad01f8b5": "Retry same calendar selection",
-    "m_1ab5366752db": "Check calendars again",
-    "m_2a21cff0fe9f": "{arg0} {arg1} waiting",
-    "m_e99987fe700c": "{arg0} held for review",
     "m_426a858eacbb": "Ringing",
     "m_b486522010d5": "Delivery failed",
     "m_379738c9c123": "Updating alert",
@@ -878,19 +483,7 @@ export const catalogs = {
     "m_f5c72a8860c3": "Could not check this time. Try again.",
     "m_aa0d9f285325": "Checking time…",
     "m_6239b93e96e9": "Notes (optional)",
-    "m_6191bfd04e38": "Calendar sync is paused. Selected reminders wait for a reviewed resume; local alerts work normally.",
-    "m_7c56eff50082": "Local alerts and saving remain independent. Repeating families use one Calendar preference.",
-    "m_3e44eada38e6": "Sync with Remilo calendar",
-    "m_8f2de600bf94": "Managed",
-    "m_09f21e33c391": "This floating repeat will be pinned to",
-    "m_0bdc93934138": "when published. Later phone time-zone changes do not move its Calendar schedule.",
-    "m_4171fe0e2802": "The all-day event uses",
-    "m_2307d01ab2a5": "; the Calendar uses",
-    "m_6e558a290d11": ". Publication needs timing review. Your local alert is preserved.",
-    "m_7ef8b1a640de": "Calendar preferences could not be displayed. Your saved native Calendar preference still applies; local saving does not wait for Google.",
-    "m_22609ce661b0": "Calendar event (optional)",
-    "m_dcfcd4d17b81": "These authored event details are used for Calendar sync. Local alert settings stay independent.",
-    "m_5da6242c60ee": "Manual publishing to Google Calendar is a separate action.",
+    "m_22609ce661b0": "Event details (optional)",
     "m_1d7fc661c9ce": "Event time",
     "m_4e1f49a9c8ae": "Event",
     "m_5770b00a6ef5": "All day event",
@@ -1040,7 +633,6 @@ export const catalogs = {
     "m_b920b015452f": "Wait for this change, or retry it before leaving.",
     "m_1740914a5c1b": "Saved; {arg0}. Next alert {arg1}. Check its next alert status.",
     "m_9b71e79182a6": "alert blocked",
-    "m_9b69a5f441b4": "scheduling pending",
     "m_e47c7ded09d7": "Could not confirm this change. Retry it.",
     "m_87124f754c23": "Reminder updated",
     "m_cae7d57bc067": "Stop",
@@ -1073,7 +665,6 @@ export const catalogs = {
     "m_ebd1b267b509": " · Independent alert blocked",
     "m_3724a633605f": " · Independent alert pending",
     "m_f25081ef1779": " · Individual change",
-    "m_e0c522d3c6d2": "Keep this reminder and the Google event. Stop linked updates between them. Google reminder settings will not be changed.",
     "m_fe00b67b6dd1": "Confirmed",
     "m_02cdaabfca80": "Duplicate",
     "m_fb6f0c89eb3c": "Skip this occurrence",
@@ -1130,9 +721,6 @@ export const catalogs = {
     "m_7c5238809996": "Pause repeat",
     "m_9916d68ae209": "Edit entire series",
     "m_9b4aef8693f9": "Planned dates",
-    "m_464c52392b11": "Manage this linked repeating event",
-    "m_f24802b28eb5": "Published once",
-    "m_645b7e55ef96": "Publish or link this repeating event",
     "m_de7aab2159df": "Fewer than three dates remain.",
     "m_8be36e9d25fb": "Unfinished occurrences",
     "m_01f414f4301a": "No unfinished occurrences.",
@@ -1171,7 +759,7 @@ export const catalogs = {
     "m_417b6c80d6e4": "What’s included in backups",
     "m_03588484b7c5": "Backups are not encrypted and contain reminders, routines, lists, history and included custom images.",
     "m_a9a1a38b9395": "One-off reminders in Trash are excluded. Repeating deletion exclusions are kept.",
-    "m_6d3b4ca3720b": "App settings, appearance and Google Calendar connection/publication data are excluded.",
+    "m_6d3b4ca3720b": "The backup excludes app settings and appearance preferences.",
     "m_c2e4d9d387bc": "move to Trash",
     "m_082b6b51d6d1": "permanent deletion",
     "m_563dc1862d65": "{arg0} not confirmed. Retry before leaving.",
@@ -1203,216 +791,10 @@ export const catalogs = {
     "m_e1537036b472": " {arg0} could not be changed. Select them again after reviewing the results.",
     "m_edc575259835": " {arg0} not yet confirmed.",
     "m_32cacee293c2": " {arg0} alert registrations need attention.",
-    "m_4ec31c58bd44": "Calendar request already running",
     "m_6e293a8c009e": "Waiting",
-    "m_e595f17fac1d": "Sending",
-    "m_519921d54110": "Review cancelled",
-    "m_5177d17292cf": "Narrow the dates to review these imports together.",
-    "m_8a9efb1c03d6": "Event listing changed",
-    "m_af1bbb9c8c3b": "This recurrence is not supported.",
-    "m_c10a19f77db8": "This repeat rule cannot be represented safely in Remilo.",
-    "m_a68455fa37bf": "Import the repeating event rather than a separate instance.",
-    "m_8a88e671f5be": "Meetings with attendees are not supported yet.",
-    "m_345751491c0e": "Only single-day all-day events are supported.",
-    "m_5a5e6bf8bf65": "Shorten the title to 200 characters and notes to 10,000 in Google Calendar.",
-    "m_2e62416bce80": "A supported named time zone is required.",
-    "m_e6d6e34ce558": "Start and end need the same named time zone.",
-    "m_bcaf61a5d77e": "This event is locked or a private copy.",
-    "m_5daa6399c5e1": "This Calendar event type is not supported.",
-    "m_c2b2584aed5e": "An explicit event end is required.",
-    "m_38ed5b242f0e": "This event was removed or cancelled.",
-    "m_c3ba25ec96bb": "The event dates or fields cannot be imported.",
-    "m_701dcf7d3a6b": "This event cannot be imported.",
-    "m_dd1841d29502": "Not configured",
-    "m_30416545a561": "Setup needs review",
-    "m_4e56c840938f": "Preparing Remilo calendar",
-    "m_77656cdbb15e": "Importing Calendar reminders",
-    "m_2bac957cacfe": "Google access needed",
-    "m_de37d8d70a8f": "Remilo calendar unavailable",
-    "m_f529881b469c": "Calendar ownership needs review",
-    "m_c007740d3853": "Calendar creation not confirmed",
-    "m_bf958954b105": "Automatic sync paused",
-    "m_1f7e4ac3283d": "Automatic sync disabled",
-    "m_4993ca20a7c1": "Remilo calendar · Automatic sync",
-    "m_ad247578e4d3": "Not linked · Waiting to publish · Sync paused",
-    "m_ec0bf2251136": "Not linked · Waiting to publish",
-    "m_6dc57b056357": "Google publication pending",
-    "m_5c30a92fdc1b": "Linked · Automatic sync",
-    "m_8ef0b712ea7e": "Calendar review needed",
-    "m_a23789f19a90": "Local only · Calendar not configured",
-    "m_b95ffe008981": "Check the existing Calendar copy",
-    "m_a342c7f38799": "Calendar setup",
-    "m_37460427b837": "Affected occurrences: ",
-    "m_abc43a19ee76": "Choose a future alert or No alert before importing.",
-    "m_100e567db39d": "This event is not supported for automatic import.",
-    "m_7432f17dcc34": "Review the source identity before importing or linking a copy.",
-    "m_3e32d1d5e9be": "Review this Google event before creating a Remilo reminder.",
-    "m_9475b4627062": "Calendar creation has not been confirmed. Inspect the original request before creating another calendar.",
-    "m_ed69948c4fc6": "Calendar ownership could not be verified. Refresh access before enabling sync.",
     "m_2cff9baabf56": "Import",
-    "m_85fe33518840": "No Remilo alert yet. Choose a future alert or No alert before importing.",
-    "m_686652a7555d": "This recovered reminder still has No alert. Review a future target before enabling an alarm.",
-    "m_8b7100b79478": "Remilo schedules any local alerts you choose. Deleting an event in Google Calendar won’t cancel those alerts. To stop a local alert, move its reminder to Trash in Remilo.",
-    "m_fb4bc7286463": "Google event deleted · Reminder kept",
-    "m_9a0806210e6d": "Google event deleted. This reminder is kept; no Remilo alert is set.",
-    "m_9b67178c7db3": "Google event deleted · Remilo notification unchanged",
-    "m_417edeaae22a": "Google event deleted. Your Remilo notification is unchanged.",
-    "m_ade14f29062f": "Google event deleted · Remilo alarm unchanged",
-    "m_92024f7cd084": "Google event deleted. Your Remilo alarm is unchanged.",
-    "m_31c103113db9": "Not linked · Updates stopped",
-    "m_151dc5ed7d18": "Google update not confirmed",
-    "m_6fb9cc7a0513": "Changes need review",
-    "m_a836895b6393": "Sync paused",
     "m_1fc4d2e60ca8": "Deferred",
-    "m_8e0a4b18ae75": "Update pending",
-    "m_af966399867d": "Linked · Manual updates",
-    "m_11d2cb6de7d5": "Not linked · Published once",
-    "m_2b0956211bc9": "Google publication not confirmed",
-    "m_26c81739396d": "Publishing",
-    "m_bc26ab4d4ba9": "Request pending",
-    "m_ef4953108c87": "Publication needs attention",
-    "m_1e31d9596d67": "Not linked",
-    "m_41743fe61505": "A schedule update is waiting for ringing to end.",
-    "m_1608b18fcf6e": "Both copies changed. Review the values to keep.",
-    "m_3b5d1ddaedac": "The sent Google update has not been confirmed.",
-    "m_fe7740b9bd3b": "The proposed alert has elapsed. Your current local target is kept.",
-    "m_8c73f9b49371": "Reconnect the original Google account.",
-    "m_6b173b689ab9": "Review access to the original Google account.",
-    "m_e8c4e555e782": "This source calendar is no longer owned by the connected account.",
-    "m_136210e056b8": "The Google event was deleted. Your local reminder and alert are kept.",
-    "m_9c2e96e2faec": "The Google event could not be accessed.",
-    "m_9fbeface7dc1": "This event is no longer supported for linked updates.",
-    "m_043dcffe8daf": "This local work is finished or removed.",
-    "m_43cbb51990f4": "This reminder was removed locally.",
-    "m_9683e5eabbb0": "Linked updates have stopped.",
-    "m_7495bbbd2502": "A fresh review is needed before transfers resume.",
-    "m_fd5d3cf60dd4": "The proposed schedule needs review.",
-    "m_f3882f30e216": "The proposed content needs review.",
-    "m_3c8d24c2c85c": "A fresh review is needed.",
-    "m_2b470b94b316": "A fresh review is needed before updates resume.",
-    "m_de41ed657181": "Calendar changes need review",
-    "m_62e78bb2b747": "Calendar update pending",
-    "m_e2237a9c0b3b": "Google authorization is needed.",
-    "m_4fc300ef2681": "Use the original Google account for this link.",
-    "m_fb4fce8aa869": "The latest check could not reach Google.",
-    "m_2ec7bb96ad63": "Google could not complete the latest check. Try again later.",
-    "m_53c7c025aa78": "The latest check could not finish.",
-    "m_a6bae56d5d21": "The latest check could not be saved.",
-    "m_4c4bc76bf722": "your Remilo calendar",
-    "m_b04d970bab94": "Allow Remilo to read and update a dedicated Remilo calendar. Your local reminders keep working.",
-    "m_08af4a655c74": "Google access needs attention",
-    "m_16d32f390f0e": "Remilo couldn’t confirm access to {arg0}. Continue with the original Google account.",
-    "m_2204c2c3f1b5": "Continue authorization",
-    "m_64af0e42ea9e": "Calendar creation isn’t confirmed",
-    "m_19d1b56ab64e": "Google may already have created the calendar. Check the original request before creating another.",
-    "m_2b9b02919ba1": "Check creation result",
-    "m_6ea25f950a4a": "Can’t access your Remilo calendar",
-    "m_fc291cb5eedd": "{arg0} couldn’t be reached. Check access before reviewing a replacement. Local alerts continue.",
-    "m_003b4d1c1e62": "Check calendar access",
-    "m_e07d10e9beba": "Calendar ownership isn’t verified",
-    "m_006e32c11540": "Remilo needs a secondary calendar owned by this Google account. Google hasn’t confirmed that ownership.",
-    "m_b34be071b23c": "Check ownership again",
-    "m_56f7bbcb9922": "Calendar sync is paused",
-    "m_115911c1e9e0": "Local alerts continue. Review queued changes before resuming.",
-    "m_4a5f846d4f91": "Review and resume",
-    "m_f25c17d74655": "Reviewing",
-    "m_3c20e9a51e0d": "Review before resuming sync",
-    "m_358335aa809c": "Google access is connected. Review current events and queued changes before sync resumes.",
-    "m_462ebc8a00e3": "Preparing your Remilo calendar",
-    "m_c8d6bb1f4ab6": "Adding reminders and updates",
-    "m_7cc52a097ee2": "Checking existing events",
-    "m_ca87573ada5f": "You can keep using Remilo while this work continues.",
-    "m_c2e39c2cee78": "View progress",
-    "m_9f2b41de05e9": "Calendar sync is off",
-    "m_e792ff59a770": "Finish Calendar setup",
-    "m_d85ea54a8fbe": "Both copies are kept. Review setup to turn sync on again.",
-    "m_792942c54206": "Choose your Remilo calendar and how events and reminders should sync.",
-    "m_c422fd93a0e6": "Choose calendar",
-    "m_c5702c19da53": "Continue setup",
-    "m_b12eefdbe4a8": "{arg0} {arg1} your review. Other ready work can continue.",
-    "m_48f2a1e019f4": "item needs",
-    "m_d47992d38fa8": "items need",
-    "m_f5e5f81fd256": "Waiting to start",
-    "m_5f74d505e85d": "Creating your Remilo calendar",
-    "m_1b154ed1f09c": "Checking calendar access",
-    "m_2ed037216210": "Calendar sync is on",
-    "m_bf651ba279a7": "Reviewed work finished",
-    "m_64ac2d321e0f": "Some items need review",
-    "m_9f944f7125d4": "This request is no longer active",
-    "m_8699e80bf418": "Finish connecting in Google",
-    "m_e26886f4af7d": "Google access confirmed",
-    "m_da6606d403da": "Google access wasn’t confirmed",
-    "m_eec29d380fca": "event time",
-    "m_8d604339a2bd": "Update {arg0} in Remilo",
-    "m_feef614e588e": "Update {arg0} in Google",
-    "m_c61f1223d688": "Already matches",
-    "m_2f1fa1a2b4c8": "Checking for changes…",
-    "m_21a0833ff950": "You can keep using Remilo.",
-    "m_a6ed6c024c72": "No changes found",
-    "m_d18512ebb8bb": "The requested Calendar check finished.",
-    "m_595667b91cc0": "Changes synced",
-    "m_bf4197e30724": "reminder updated",
-    "m_9a7aaeb97280": "reminders updated",
-    "m_233765b147e6": "The requested changes are confirmed.",
-    "m_adfc4b0bc60a": "Updates waiting",
-    "m_c0292fdc5a28": "Waiting for a connection. Local alerts continue.",
-    "m_d2a2c90969a2": "More work remains. Remilo will continue when it can.",
-    "m_4fa17727ec8e": "Choose how to handle these changes. Local alerts are kept.",
-    "m_d83d245c8fba": "Reconnect Google before Calendar work can continue.",
-    "m_52b7cfd980f7": "Check the existing update before trying another write.",
-    "m_b66baf418808": "Local alerts continue. Review queued work before resuming.",
-    "m_50448ab9cd63": "Calendar check couldn’t finish",
-    "m_6e2b4313f185": "Review the problem before trying again.",
-    "m_65fbca83060d": "This check is no longer active",
-    "m_1049ca39305f": "The account, link or permission changed.",
-    "m_87e095310472": "Check not finished",
-    "m_c10f13fed888": "No complete check is recorded for this request.",
-    "m_42ad44bebf0f": "Updates stopped",
-    "m_b4e8adc06607": "Both copies are kept.",
-    "m_d52322d111c3": "Reconnect the original Google account to continue.",
-    "m_655e73e16825": "Inspect the existing update before sending another.",
-    "m_7cde2d365da1": "Google event deleted",
-    "m_1e59857b1765": "Your Remilo reminder and local alert are kept.",
-    "m_c9799e986741": "Google event unavailable",
-    "m_3eb5b2a8a447": "Its access couldn’t be confirmed. The local reminder is kept.",
-    "m_7dceba352771": "Local alerts continue. Review queued work from Calendar settings to resume.",
-    "m_486f60ac539d": "Both copies and local alerts are kept.",
     "m_5fa7aac5375c": "Ready",
-    "m_302c69360bf5": "Calendar setup needs attention",
-    "m_efa173f54f34": "Review the current calendar before automatic updates resume.",
-    "m_db1b4e600f56": "Update waiting",
-    "m_8e21dce21c32": "A schedule change is waiting for ringing to end.",
-    "m_8d3e019d3824": "Updates available",
-    "m_7c2edede4883": "Review both copies before applying manual changes.",
-    "m_4ea875df7cbc": "Calendar update waiting",
-    "m_bafb7d838ca0": "Your saved update still has work remaining.",
-    "m_bf6947de0cbb": "Local alerts continue while changes are checked.",
-    "m_4eac6a88771f": "Manual updates",
-    "m_4b3ea0ade966": "{arg0} updated from Google",
-    "m_770a5f6517da": "{arg0} updated in Google",
-    "m_3d41a331cd10": "Calendar creation has not been confirmed. Check the original request result before reviewing a replacement.",
-    "m_f6b15efa47ca": "Calendar discovery hasn’t finished. Check again before choosing or creating a calendar.",
-    "m_554f1772bde5": "Choose the Remilo calendar to use before confirming setup.",
-    "m_eda8439b5f60": "Google hasn’t confirmed this calendar’s ownership. Check access with the account that owns it.",
-    "m_25751f99b6ab": "The source calendar must be owned by the connected Google account.",
-    "m_f436bbd0fd75": "This repeat cannot be imported safely. The Google event is kept.",
-    "m_7f5cfcf6b956": "Events with attendees are not supported for automatic import. The Google event is kept.",
-    "m_83247b835e54": "Review this Calendar relationship before granting automatic update permission.",
-    "m_f78f4fc6af87": "The account or date range changed. Browse events again before loading another page.",
-    "m_601dc414a533": "This reminder or Google Calendar version changed. Refresh the review before confirming.",
-    "m_0a8739d15b5a": "This event has an unresolved operation. Continue its saved request before reviewing another change.",
-    "m_d6e970618b8f": "This event is already in Remilo. Refresh the list or review to remove it.",
-    "m_acf167bd0281": "Enter a title before importing this event.",
-    "m_ba9f77b2ffd9": "An alert has elapsed. Review a future alert time or explicitly choose No alert.",
-    "m_b5f04921f0d2": "There are too many events to review together. Narrow the date range and try again.",
-    "m_d84a7bff4fba": "Choose an end date after the start, with a range of at most 366 days.",
-    "m_e7ff061cb4f9": "Choose Remilo or Google values for each field before confirming.",
-    "m_60bac12b7cf2": "Publishing needs both a connected Google account and a selected calendar. Open Calendar settings to finish setup.",
-    "m_326e71c82f32": "Google access couldn’t be confirmed. Reconnect the Google account used for this calendar.",
-    "m_f7e8af2c017b": "This item is not eligible for the requested Calendar action. Keep terminal reminders as local records and review current Calendar status.",
-    "m_b5946340deb0": "Choose a named time zone for this reminder and refresh its publication preview.",
-    "m_afa72b693f9d": "This reminder already has a captured publication. Open its Calendar status to continue.",
-    "m_e33334fb25a7": "Calendar could not confirm this request. Check its saved status before retrying the same action.",
     "m_827c3aed379e": "Choose a clock time from 00:00 to 23:59.",
     "m_19f0ccc05aad": "Could not read this clock time.",
     "m_46124e023603": "Sound",
@@ -1545,74 +927,6 @@ export const catalogs = {
     "m_0bf454f67353": "Review results",
     "m_61bfc95a906c": "Bulk action results",
     "m_a7f851a6a9e6": "This reminder changed or is unavailable. Refresh before selecting it again.",
-    "m_00fe18e6060b": " · Last successful sync ",
-    "m_1b35b915d7c0": "Reminder saved. Google update not confirmed.",
-    "m_53826bd0b89a": "Calendar details",
-    "m_b91efd0e05bc": "Changes confirmed",
-    "m_2f149e066aaa": "Reminder saved",
-    "m_42dc73b15d7e": "Original Calendar destination",
-    "m_7beace9022e7": "At last save:",
-    "m_b7ee2c99f338": ". Open the reminder for current readiness.",
-    "m_a971d34d12a7": "The update may already be in Google. Check its result before sending another.",
-    "m_547f8dce9dff": "Reconnect the original Google account to continue this update.",
-    "m_9268d2f929fe": "The reviewed changes are confirmed.",
-    "m_bb3718caff3c": "Your saved update will continue when its requirements are met.",
-    "m_7f1bab881534": "Try update again",
-    "m_8edf41c03d72": "Checking the saved update…",
-    "m_6e54c2b65b4e": "Waiting to publish",
-    "m_582e0f1abad4": "Publishing…",
-    "m_aefa0a239997": "Publication not confirmed",
-    "m_b196ff9b8f1f": "Calendar conflict",
-    "m_67f02b0ad769": "Publication cancelled",
-    "m_b8bc02aeb328": "The event may already exist in Google. Check the saved request before publishing another copy.",
-    "m_33112f933562": "Reconnect the original Google account to continue publishing.",
-    "m_4c84897d5791": "This publication is no longer active.",
-    "m_9476f8cd6b94": "Your local reminder and alert are kept while this publication is checked.",
-    "m_45b7352f8d39": "The published copy differs from this reminder. Later edits are not synchronized.",
-    "m_793d9e63467a": "Check publication result",
-    "m_c4ed88c3c345": "Try publishing again",
-    "m_3790860f3348": "Enable linked updates",
-    "m_5474eef8d0f1": "Working…",
-    "m_34e95ab8c5d6": "Saved progress couldn’t be read. Check again before retrying this request.",
-    "m_4b9341957087": "Checking saved request status…",
-    "m_c6152e6efac4": "{arg0} added to Remilo",
-    "m_24a02223a58b": "{arg0} published to Google",
-    "m_d8b8392e2c54": "Try again",
-    "m_049386386c32": "Check current Calendar status",
-    "m_df0230fa2a35": "This request can’t change the current Calendar setup.",
-    "m_dde954fdf0a2": "You can keep using Remilo. Progress is saved on this device.",
-    "m_7a646c44f31b": "The calendar may already exist. Inspect the original request before creating another.",
-    "m_61433b809357": "Google access must be confirmed before this request can continue.",
-    "m_fb04da7e6393": "Your local reminders and alerts remain independent of Google.",
-    "m_27514f607114": "Checking existing events…",
-    "m_a9ecc2367f2d": "Continuing saved work…",
-    "m_eccd1abc57de": "This older request has limited progress information. Review current Calendar items for their outcomes.",
-    "m_d7c0f9ea9230": "{arg0} reminders added",
-    "m_c71a97066294": "{arg0} updates waiting",
-    "m_d873a6787303": "Initial calendar check finished",
-    "m_b2746d389bf2": "Still checking existing events",
-    "m_e767fcfcbc61": " · {arg0} need review",
-    "m_b0294432a3ba": " · {arg0} held",
-    "m_0f87fb764739": "At last Calendar save:",
-    "m_9f613b0bba11": "{arg0} local alerts Blocked",
-    "m_022449d63367": "{arg0} Pending",
-    "m_ebd784235b7f": "{arg0} confirmed",
-    "m_d1f799b71877": "{arg0} waiting",
-    "m_1607e7f5bb80": "{arg0} need review",
-    "m_58871cae4446": "{arg0} held",
-    "m_5da22fe4f7ac": "Synced",
-    "m_0293347b225c": "Calendar items need review. Review {arg0} {arg1}.",
-    "m_7d87416abd53": "Check changes, incoming events or Calendar setup.",
-    "m_67f542ba6d8f": "Authorized",
-    "m_f8278bd3d08e": "Google access confirmed.",
-    "m_2cb105c80f63": "Google access needs another check.",
-    "m_35e1683f019c": "Check the saved Google connection before continuing.",
-    "m_22c3fbbc38db": "Finish connecting in Google.",
-    "m_639a34a4219e": "Google connection cancelled. Your settings are unchanged.",
-    "m_194e65aa33cb": "Google access wasn’t confirmed. You can try connecting again.",
-    "m_bbee1723dacc": "Ready to apply ·",
-    "m_f44f870665fc": "Local alert:",
-    "m_2d2f0c2ff330": "Choose an alert time",
     "m_67a437769493": "Could not choose this time. Try again.",
     "m_d242331f3d81": "Adjusted forward for the clock change.",
     "m_9365adde07dc": "Uses the earlier time during the clock change.",
@@ -1651,7 +965,6 @@ export const catalogs = {
     "m_85941fb9c992": "Delete ",
     "m_a0a562e6ea38": " reminders permanently?",
     "m_78136cc030b2": "This removes the reminder content and activity. It cannot be undone or restored from Trash.",
-    "m_3a10249164ca": "Google Calendar will not be changed.",
     "m_75f706a0f85d": "Only these occurrences are deleted. Repeating plans and other occurrences are kept.",
     "m_181e6c051fea": "Could not resolve the end date. Choose another date or try again.",
     "m_acb7fa5f7b05": "Could not apply this repeat rule. Try again.",
@@ -1690,7 +1003,7 @@ export const catalogs = {
     "m_c54c5811eb4f": "Could not preview this rule. Your draft is kept.",
     "m_ceba35272869": "Retry preview",
     "m_64cf134a367d": "Clock-change adjustment",
-    "m_c45cf0e5f910": "Calendar event details",
+    "m_c45cf0e5f910": "Event details",
     "m_172517e4f5de": "No future dates. Review the ending and rule.",
     "m_c794c2de4bf4": "Repeating reminder",
     "m_2d52d03bbb9a": "Due ",
@@ -1804,79 +1117,6 @@ export const catalogs = {
     "m_8b7412fa81c9": "week(s)",
     "m_0e9fcd07c19d": "month(s)",
     "m_4e74f3c718de": "year(s)",
-    "m_25bc463ceaaf": "Google access could not be opened.",
-    "m_1cee008f521f": "Ready to publish. Retry to continue.",
-    "m_be5ac06addf0": "Confirmed request saved. Continue this operation.",
-    "m_4fdf8d9beaa3": "Interrupted. Retry the same operation to check its saved outcome.",
-    "m_3bcf49eb73b6": "A Google occurrence was cancelled. Local delivery is kept; fresh review is required.",
-    "m_d14e14c10803": "Local changes saved. ",
-    "m_0e7f6355db85": "Local change not applied. ",
-    "m_e702180e58a0": "The Calendar request could not be completed. Review again.",
-    "m_247c89898f93": "A fresh confirmed review superseded this update. No further writes are permitted.",
-    "m_ddd8fa34ed03": "Local changes saved; checking Google outcome.",
-    "m_d769fb223c84": "Local change committed; scheduling outcome pending.",
-    "m_d01f44a91664": "Local changes confirmed. Google outcome confirmed.",
-    "m_31c469ebc9e7": "Confirmed. Check for changes when needed.",
-    "m_07c706c38cda": "Authorize the original Google account and retry this operation.",
-    "m_77af5616a9b6": "Google reminders remain. Resolve Remilo alert readiness, then retry explicitly.",
-    "m_062d46493be9": "The reminder or Google event changed. Review again; no replacement event is created.",
-    "m_42163e8f4d38": "Imported; Google reminder change unconfirmed. Retry the same operation.",
-    "m_5aac907fc75b": "Google outcome unconfirmed. Retry the same operation.",
-    "m_3e7f5f2cc7a0": "Request could not be completed. Correct the issue and review again.",
-    "m_65986632189e": "Calendar updates suspended. Your Remilo reminder is unchanged.",
-    "m_ec0d0718bd18": "Checked. Changes require review.",
-    "m_f80a85fd4bd4": "Calendar event unavailable. No further writes from this operation.",
-    "m_26aa8025acb1": "The latest check could not finish. Your Remilo reminder is unchanged.",
-    "m_59c382ddf636": "Unlinked. Your reminder is kept; Google Calendar was not changed.",
-    "m_3921803c5a16": "Unlinked. Retry only checks the previously sent outcome; no further writes.",
-    "m_399131e1bb6e": "Unsent changes cancelled by unlink.",
-    "m_a62d0938a0f2": "Local reminder removed. Google Calendar was not changed.",
-    "m_f48a2b7b6cc8": "Local reminder removed. No further Calendar writes.",
-    "m_6a621eb85edf": "Local work is terminal. Only a previously sent outcome may be checked; no further writes.",
-    "m_e4f60435904d": "Restored local work needs fresh Calendar review.",
-    "m_ea84549d4d0f": "Access changed before activation. Review the event again.",
-    "m_2895153ffb09": "Google access changed. Fresh review is required before writes resume.",
-    "m_3ca766e52828": "The saved calendar is unavailable. A replacement requires this new review; existing links keep their original source.",
-    "m_5305f412363d": "Complete calendar setup before reviewing this existing reminder.",
-    "m_f0483d0dd3d2": "Untitled Calendar event",
-    "m_b93622c36d1e": "Needs individual review",
-    "m_14ce687837a7": "Repeating event · native validation follows confirmation",
-    "m_dbd355bb5f8d": "Ongoing or upcoming event · alert timing is checked before import",
-    "m_755504bfa161": "Past date; publishing preserves local alerts and unfinished work.",
-    "m_c049e2b88039": "Calendar setup is captured.",
-    "m_243ec79638ac": "The managed Calendar source changed. Fresh review is required.",
-    "m_4631596494ec": "The managed source changed. Only a previously sent outcome may be checked.",
-    "m_0381e6ae9b14": "Importing ongoing and upcoming events.",
-    "m_1f62d40ba8ed": "Calendar setup needs review.",
-    "m_0bb276f562cb": "Automatic Calendar work is paused.",
-    "m_f1361ab2c1f4": "Managed Calendar sync is disabled.",
-    "m_57d5feec5c1f": "Calendar access needs review.",
-    "m_64ca0847a89f": "Review current Calendar work before resuming.",
-    "m_156ba358f110": "Open Remilo to review Calendar changes.",
-    "m_b941c00c7e84": "Google connection was not confirmed. Check setup and try Connect again.",
-    "m_2ffa8e91fc87": "Disconnected. Google access revoked; published events remain.",
-    "m_8a2bb7e48742": "Disconnected locally. Google access revocation was not confirmed. Reconnect then disconnect again, or remove access in your Google account.",
-    "m_1ab0648d88c7": "Unsent publication superseded by a newer local edit.",
-    "m_2b0de0215351": "Publication was interrupted. Retry the same publication to confirm it.",
-    "m_e0aad9f7cfca": "Ready to publish. Each task needs your confirmation.",
-    "m_ca4a609766e5": "Google account connected. Review Calendar setup to continue.",
-    "m_ed0015e5fb49": "Calendar selected. Nothing was published.",
-    "m_ebb6ed7ea4ac": "Disconnected locally. Previously published events remain. Revoking Google access…",
-    "m_af6b335214eb": "Confirming the captured Calendar publication…",
-    "m_791568a0d988": "The Calendar identity conflicts or was removed in Google. No event was overwritten.",
-    "m_84c7570147ed": "Published copy confirmed. Later edits are not synchronized.",
-    "m_3e9b5a79cb67": "Authorize the original Google account and retry this publication.",
-    "m_1c23f55b5a78": "This publication belongs to another Google account. Reconnect its original account.",
-    "m_fc2a8426e491": "You no longer own the selected calendar. No new event was sent.",
-    "m_f5d4bc3f6ba1": "Google denied access to this destination. Review its permissions before retrying.",
-    "m_52cd021178ce": "Google rejected the saved event details (HTTP 400). If retrying still fails, report this error.",
-    "m_150b44eeb9b5": "The saved event times could not be prepared for Google Calendar. Report this error before retrying.",
-    "m_6c066e19957d": "The previously sent Calendar identity is missing or cancelled. No replacement event was created.",
-    "m_315adbbb511d": "Publication is not confirmed. Retry the same publication; its content and destination are retained.",
-    "m_1f565f8d3078": "Calendar could not confirm this publication. Retry the same publication or review Google access.",
-    "m_60ea7e326a25": "Unsent publication cancelled. No Calendar event was created.",
-    "m_0fda46f71320": "Local reminder removed. A previously sent Calendar copy remains; recovery only checks its identity.",
-    "m_0dca0fe4bafe": "Calendar setup needs review",
     "m_e46d32ceeefa": " weeks · ",
     "m_f54f1b3c0345": " each month",
     "m_0b0915ac8bb6": " every ",
@@ -1950,7 +1190,6 @@ export const catalogs = {
     "m_74dfe94ef191": "Choose a series.",
     "m_f8d552fde0c9": "Choose a repeat rule.",
     "m_8a63dfa1229b": "Choose an original occurrence.",
-    "m_35348877ac0d": "Choose a Calendar option.",
     "m_daee8d8cf280": "Choose a valid repeat rule and future ending. Intervals support 1–999, counts 1–100,000, and timing offsets up to one year.",
     "m_d2d2c5827471": "Choose the current alarm session.",
     "m_d5683a0e768d": "Choose an existing reminder.",
@@ -1972,17 +1211,6 @@ export const catalogs = {
     "m_030d2322d0da": "No future occurrences.",
     "m_11276a0cc23e": "This series changed. Reload before saving.",
     "m_11d2f4074319": "This series segment was replaced. Open its current series.",
-    "m_0df1b95b7609": "Open Calendar after unlocking.",
-    "m_b1c1f1aa1487": "Google authorization could not open.",
-    "m_fe3b40025203": "Calendar preview unavailable: {arg0}",
-    "m_94b263371b9f": "Calendar list unavailable: {arg0}",
-    "m_3e9e4f1d006e": "Calendar action could not be confirmed: {arg0}",
-    "m_2d0a4d8db6c7": "Calendar events unavailable: {arg0}",
-    "m_5ec2944d6448": "Calendar import review unavailable: {arg0}",
-    "m_05b572b40fac": "Calendar link review unavailable: {arg0}",
-    "m_d856603e0640": "Calendar changes unavailable: {arg0}",
-    "m_b125c18e6084": "Calendar links unavailable: {arg0}",
-    "m_d7922e19d2fb": "Calendar operations unavailable: {arg0}",
     "m_d07390fbfd62": "Unknown settings destination",
     "m_44d237eab7b8": "Could not load alarm controls.",
     "m_aa20238ddce5": "Could not refresh alarm controls.",
@@ -2056,8 +1284,6 @@ export const catalogs = {
     "repeat_year": "Every {count} year(s) · {month}/{day}",
     "repeat_end_count": "{rule} · {count} occurrences",
     "repeat_end_date": "{rule} · until {date}",
-    "calendar_failed_local_saved": "Local changes saved. The Calendar request could not be completed. Review again.",
-    "calendar_failed_local_unapplied": "Local change not applied. The Calendar request could not be completed. Review again.",
     "m_815117e98a1c": ", required",
     "m_1903a435f2a5": "<1 min",
     "m_d75612450689": " (copy)",
@@ -2080,35 +1306,10 @@ export const catalogs = {
     "overdue_short_hours": "{count} hr",
     "save_alert_created": "{mode} set · {time}",
     "save_alert_updated": "{mode} updated · {time}",
-    "m_d1dea647eb34": "Calendar changes that need your review.",
     "m_9add6a759fe0": "Active ringing alarms and their controls.",
     "m_0c7e2c463f6b": "Unfinished reminders whose alerts ended or could not be delivered.",
     "m_3cf400513c5b": "Reminders delivered as notifications.",
     "remove_list_confirmation": "Reminders in “{name}” move to No list. Their schedules and completion stay the same.",
-    "unlink_reminder_confirmation": "Keep this reminder and the Google event. Stop linked updates between them. Google reminder settings will not be changed.",
-    "unlink_reminder_confirmation_pending": "Keep this reminder and the Google event. Stop linked updates between them. Google reminder settings will not be changed.\n\nA previously sent Google update may still finish.",
-    "unlink_local_reminder": "Keep the local reminder and its alert. Stop linked updates. Any Google copies and their reminder settings remain unchanged.",
-    "unlink_local_reminder_pending": "Keep the local reminder and its alert. Stop linked updates. Any Google copies and their reminder settings remain unchanged.\n\nA previously sent Google update may still finish.",
-    "unlink_local_family": "Keep the local repeating family and its alerts. Stop linked updates. Any Google copies and their reminder settings remain unchanged.",
-    "unlink_local_family_pending": "Keep the local repeating family and its alerts. Stop linked updates. Any Google copies and their reminder settings remain unchanged.\n\nA previously sent Google update may still finish.",
-    "keep_local_reminder": "Keep this reminder and its local alerts. Stop its queued automatic publication. Any request already sent may still finish.",
-    "keep_local_family": "Keep this whole repeating family and its local alerts. Stop its queued automatic publication. Any request already sent may still finish.",
-    "item_count": {
-      "one": "{count} item",
-      "other": "{count} items"
-    },
-    "calendar_review_count": {
-      "one": "Calendar items need review. Review {count} item.",
-      "other": "Calendar items need review. Review {count} items."
-    },
-    "pending_updates": {
-      "one": "{count} update waiting",
-      "other": "{count} updates waiting"
-    },
-    "calendar_review_notification": {
-      "one": "{count} unfinished reminder needs review.",
-      "other": "{count} unfinished reminders need review."
-    },
     "routine_title": "Routine",
     "routine_library": "Routines",
     "routine_library_hint": "Reusable step sequences with progress for each scheduled day.",
@@ -2391,16 +1592,6 @@ export const catalogs = {
     "widget_refresh": "Refresh",
     "widget_preview_compact": "Compact",
     "widget_preview_expanded": "Expanded",
-    "publication_checked_confirmed": "Publication checked. The original Google Calendar copy is confirmed.",
-    "publication_checked_cancelled": "Publication was cancelled before it was sent. No Google event was created.",
-    "publication_checked_inactive": "The original publication is still unconfirmed. This read-only check cannot restore a reminder or create or change a Google event.",
-    "publication_checked_unconfirmed": "Google has not confirmed the original publication. Check again later or review the event in Google Calendar.",
-    "publication_inactive_context": "This publication is read-only. Checking its result does not restore a reminder or change Google Calendar.",
-    "publication_checking": "Checking the original publication…",
-    "calendar_review_action_count": {
-      "one": "Review {count} item",
-      "other": "Review {count} items"
-    },
     "widget_example_label": "Example preview · Sample content only",
     "widget_preview_loading": "Loading preview…",
     "widget_preview_error": "Could not load the preview.",
@@ -2415,7 +1606,6 @@ export const catalogs = {
     "widget_example_reps": "3 × 10",
     "widget_example_side_target": "3 × 25 s / side",
     "widget_example_intervals_target": "8 intervals",
-    "calendar_sync_inactive": "Calendar sync inactive",
     "routine_title_error": "Enter a title.",
     "routine_widget_step": "Step {current} of {total}",
     "routine_preview_drink": "Drink water",
@@ -2439,7 +1629,6 @@ export const catalogs = {
     "routine_remove_step": "Remove step",
     "routine_day_steps": "{day} · Steps",
     "routine_preview_next": "Next: Plan the day",
-    "calendar_import_all_count": "Import all ({count})",
     "mark_all_done_count": "Mark all as done ({count})",
     "repeat_interval_label": "Repeat every ({unit})",
     "postpone_action": "Postpone",
@@ -2476,48 +1665,14 @@ export const catalogs = {
     "postpone_invalid_request": "This Postpone request is invalid. Close and choose the reminder again.",
     "postpone_request_waiting": "Finish the current postponement before opening another.",
     "postpone_load_failed": "Could not load these reminders. Try again.",
-    "postpone_return_home": "Return to Home",
-    "calendar_sync_up_to_date": "Up to date",
-    "calendar_sync_up_to_date_body": "No pending changes at the last completed check.",
-    "calendar_sync_checked_at": "Last completed check: {time}",
-    "calendar_sync_running": "Syncing changes…",
-    "calendar_sync_requesting": "Requesting sync…",
-    "calendar_sync_reading_status": "Reading sync status…",
-    "calendar_sync_reading_status_body": "Checking the saved request result before another sync can start.",
-    "calendar_sync_running_body": "Checking Google Calendar and updating Calendar items with automatic sync enabled.",
-    "calendar_sync_paused_body": "Automatic updates for this calendar are paused. Local reminders and alerts continue.",
-    "calendar_sync_blocked": "Sync blocked",
-    "calendar_sync_access_body": "Google access needs attention. Changes cannot sync until you reconnect.",
-    "calendar_sync_waiting": "Changes waiting to sync",
-    "calendar_sync_waiting_body": "Some updates are pending or held. A completed check is needed before these items can be shown as up to date.",
-    "calendar_sync_unchecked": "Sync status not yet confirmed",
-    "calendar_sync_unchecked_body": "Run Sync now to check for changes. Automatic sync being on does not confirm that every update has finished.",
-    "calendar_sync_status_unavailable": "Sync status unavailable",
-    "calendar_sync_status_unavailable_body": "Refresh to check the current status. Local reminders and alerts continue.",
-    "calendar_refresh_status": "Refresh status",
-    "calendar_sync_uncertain_body": "The sync request could not be confirmed. Check its result before starting another.",
-    "calendar_automatic_sync": "Automatic sync",
-    "calendar_global_scope": "All calendars with automatic sync",
-    "calendar_managed_scope": "Selected Remilo calendar",
-    "calendar_automatic_on": "On",
-    "calendar_automatic_paused": "Paused",
-    "calendar_automatic_off": "Off",
-    "calendar_automatic_on_body": "Automatic updates are enabled.",
-    "calendar_automatic_paused_body": "Automatic updates are paused.",
-    "calendar_automatic_off_body": "Automatic updates for this calendar are off.",
-    "calendar_turn_off_automatic": "Turn off automatic sync…",
-    "calendar_sync_scope_help": "Sync now checks all Calendar items with automatic sync enabled. Individual reminders can remain local only. Automatic sync controls apply to the selected Remilo calendar; other calendars keep their own link permissions."
+    "postpone_return_home": "Return to Home"
   },
   "zh-Hans": {
     "ui_your_routines": "你的日常计划",
     "ui_routine_days_opens_today": "{days} · 打开今日计划",
     "ui_routine_day_range": "{first}至{last}",
-    "ui_calendar_ready_activate_count": "可开启（{count} 项）",
-    "ui_calendar_needs_review": "需要检查",
-    "ui_calendar_pinned_zone": "更换时区后，此提醒仍使用 {zone}。当前日程、截止和提醒的实际时间点保持不变。",
     "ui_app_preferences": "应用偏好设置",
     "ui_settings_tools": "工具",
-    "ui_calendar_settings_description": "可选择同步，也可手动导入或将提醒添加到日历",
     "ui_widget_settings_description": "将提醒小组件添加到主屏幕",
     "ui_export_backup_description": "创建并分享备份",
     "ui_restore_backup_description": "选择文件并查看将要恢复的内容",
@@ -2554,15 +1709,6 @@ export const catalogs = {
     "ui_list_overdue_spoken_count": {
       "other": "{count} 项逾期提醒"
     },
-    "ui_calendar_last_confirmed": "上次确认",
-    "ui_calendar_retained_alert_time": "保留稍后提醒或推迟后设定的提醒时间：{time}",
-    "ui_calendar_last_successful_sync": "上次成功同步：{time}",
-    "ui_calendar_import_linked": "Remilo 会在本地保存此提醒，并与 Google 日历同步标题、备注和日程时间。",
-    "ui_calendar_import_local_only": "Remilo 会在本地保存此提醒。标题、备注和日程时间不会与 Google 日历同步。",
-    "ui_calendar_import_bulk_linked": "导入的提醒默认与 Google 日历同步，可单独更改每项日程的设置。",
-    "ui_calendar_import_bulk_local": "导入的提醒默认仅保存在本地，可单独为每项日程开启同步。",
-    "ui_calendar_ready_count": "可应用（{count} 项）",
-    "ui_calendar_review_count": "需要检查（{count} 项）",
     "ui_reminder_task_status": "任务状态",
     "ui_reminder_unfinished": "未完成",
     "ui_reminder_completed_at": "已完成 · {time}",
@@ -2571,21 +1717,6 @@ export const catalogs = {
     "ui_notification_time": "通知时间",
     "ui_backup_review_count": {
       "other": "{count} 项提醒或日常计划待检查"
-    },
-    "ui_calendar_review_items_count": {
-      "other": "{count} 项需要检查"
-    },
-    "ui_calendar_import_review_count": {
-      "other": "{count} 个待导入日程"
-    },
-    "ui_calendar_import_invalid_count": {
-      "other": "有 {count} 个日程需要处理后才能导入。请打开相应日程，检查标题、重复安排和提醒设置。"
-    },
-    "ui_calendar_import_requests_count": {
-      "other": "已保存 {count} 项导入请求"
-    },
-    "ui_calendar_import_saved_count": {
-      "other": "已保存 {count} 项本地提醒。下方显示 Google 操作和本地提醒安排的结果。"
     },
     "exercise_sets": "组数",
     "exercise_reps": "每组次数",
@@ -2672,7 +1803,6 @@ export const catalogs = {
     "create_reminder_help": "一次性事项或需要重复完成的事项。",
     "create_routine_help": "按设定日期完成一系列步骤，每天单独记录进度。",
     "routine_generic_hint": "在设定日期完成各个步骤，次日重新记录进度。",
-    "routine_preset": "用途",
     "routine_general": "通用",
     "routine_exercise_preset": "锻炼",
     "routine_general_help": "适用于日常事务，可添加步骤说明和图片。",
@@ -2733,14 +1863,6 @@ export const catalogs = {
     "widget_undo_unavailable": "当前无法撤销",
     "widget_undid_named": "已撤销完成：{name}",
     "widget_saving_progress": "正在保存进度",
-    "m_bf4156d6b15c": "已启用日历自动同步",
-    "m_8089865e173e": "已开启已恢复日程的提醒",
-    "m_71ad1b9eb735": "已更新 Google 日历",
-    "m_99ddfe321f9f": "已从 Google 日历更新",
-    "m_86babbe85e1e": "已检查日历更改",
-    "m_d4f4db50dfc3": "已暂停日历同步",
-    "m_925237e9b749": "已恢复日历同步",
-    "m_9e09f61bb7c3": "已取消与 Google 日历关联",
     "m_22a970d2e5b1": "已完成",
     "m_53a4ae1c597a": "已标记为未完成",
     "m_5d561a1e3f17": "已恢复",
@@ -2760,16 +1882,12 @@ export const catalogs = {
     "m_a48a8f6a3fa3": "闹钟已中断",
     "m_510ed464f04a": "闹钟失败",
     "m_4bf68dddf882": "提醒受阻",
-    "m_d5d0a30b517e": "日历",
-    "m_215ccf52f5f3": "最近日历更改",
     "m_38da1505ca83": "操作记录",
     "m_7f00c5392527": "此提醒不可用。",
     "m_602e5e5f720f": "无法刷新操作记录。正在显示先前记录。",
     "m_942087cc2d41": "重试",
-    "m_55428760b86c": "此提醒或关联重复提醒中已确认的日历更改，不包含例行检查和重试。",
-    "m_b4c4124aa85a": "本次提醒的操作记录，包括已确认的关联日历更改。",
+    "m_b4c4124aa85a": "此条提醒的操作记录。",
     "m_8ddf33c9aaba": "时间所用时区：",
-    "m_a575e54879c9": "暂无日历更改记录。",
     "m_aac7fb21009b": "暂无操作记录。",
     "m_51c8035f3e90": "其他操作记录",
     "m_52102940fe58": "稍后提醒",
@@ -2869,10 +1987,8 @@ export const catalogs = {
     "m_b13d60535b1f": "所选备份中的提醒",
     "m_63a3c9c9cac7": "将恢复完整备份，新内容自动加入。下方选项仅用于为已有内容添加副本。",
     "m_dbcf624f9669": "预览时间不代表提醒一定送达。恢复后将检查提醒。",
-    "m_6bc9b1c63bb2": "相同的日历副本已恢复 · 默认保留当前内容",
     "m_1a3503399c91": "此设备上已存在",
     "m_9e8f821a26a5": "新内容 · 自动加入",
-    "m_380f30e3f29a": "恢复的独立副本仅保存在本地，使用自己的提醒，不与已恢复的日程关联。",
     "m_f2131f6ed0be": "标有未来时间",
     "m_ac8de684100b": "未标注未来时间",
     "m_e9aae96f529b": "添加独立副本",
@@ -2883,394 +1999,50 @@ export const catalogs = {
     "m_743811479f87": "重复提醒包含已更改的各次提醒和操作记录，也包含空清单。",
     "m_89abfb77e41f": "不包含回收站中的单次提醒；重复提醒中已删除的内容会保留删除状态。",
     "m_4948269089d8": "恢复会添加完整备份。除非选择独立副本，否则保留现有提醒。",
-    "m_fb77f71f37c4": "请求尚未确认",
-    "m_af68edd919f9": "离开前请检查或重试此次请求。",
     "m_d461a493a375": "自动",
     "m_134385795b54": "已取消关联",
-    "m_41103efd431d": "同步关联提醒",
-    "m_16003a1a9190": "重试此次请求",
-    "m_f3a7e7a28691": "为 {arg0} {arg1} 开启同步",
-    "m_db7318c55879": "返回日历",
-    "m_dc7c5a03424f": "选择需要在两个应用中保持更新的关联提醒。",
-    "m_b9425bf65303": "正在开启同步…",
-    "m_627a29d1ff3c": "正在检查关联提醒…",
-    "m_594bff388101": "重新检查提醒",
-    "m_8ceca6d37b3b": "可以开启 ·",
-    "m_10208d7687ad": "关联提醒",
-    "m_33071713d5e1": "需要检查 ·",
-    "m_497da54032fc": "开启同步前请检查两份内容。",
     "m_6a47708f4e14": "检查更改",
-    "m_f77790b654f9": "没有需要启用的关联提醒。",
-    "m_1eeb770e9fd9": "标题、备注和日程时间保持同步。本地提醒和完成状态由 Remilo 管理。",
     "m_dc937b598926": "无",
     "m_f3b679573579": "闹钟",
-    "m_34364836709b": "导入请求尚未确认",
-    "m_1322375fbf1c": "离开前请等待导入完成，或重试这批已确认的导入。",
-    "m_f3e3d554f662": "需要权限",
-    "m_37e878947c20": "正在检查全部日期…",
-    "m_2840523b4caf": "个符合条件的日程。",
-    "m_ffe7d4cb4b52": "正在准备检查",
-    "m_a4282e4b2298": "/",
-    "m_ee6c6ad65095": "账号已更改",
-    "m_ecb8f0a7dc25": "导入所有日程",
-    "m_1936752a4785": "重试这批导入",
-    "m_ae3ab8de0dcf": "全部导入（",
     "m_19766ed6ccb2": "取消",
-    "m_6c2e4493af7d": "将检查所选日期内的全部符合条件的日程。已导入、待处理及不支持的日程会跳过。",
-    "m_e65119545c4b": "正在检查全部所选日期…",
     "m_ba805b089799": "重新检查",
-    "m_5d113e0a9329": "个待导入日程",
-    "m_7364e461ad6c": "这些日期内没有新的符合条件的日程。",
-    "m_b97900d1be7c": "关联更新",
-    "m_23a71272299e": "自动同步",
-    "m_bb57a0ef8ae0": "确认后，所选关联会自动同步标题、备注和日程时间。存在冲突或时间异常时需要检查。本地提醒、完成状态、回收站和推迟操作保持独立。",
-    "m_a2b3a106795d": "所有提醒的提醒方式",
     "m_7d31b8331399": "通知",
     "m_d1af410eb4d0": "无提醒",
-    "m_5d55de2a9035": "所有提醒的清单",
     "m_eacd31d849f9": "无清单",
-    "m_381bba430663": "Google 提醒",
-    "m_da47e050c1f1": "关闭所有导入日程的 Google 提醒",
-    "m_514c71c7cda7": "默认保留 Google 提醒。",
-    "m_0e928a7cd037": "两个应用都可能提醒。",
-    "m_59a98c6d525c": "Remilo 不会为这些内容发送提醒。",
-    "m_566d757c1ea8": "本地保存完成后，才会提交所选 Google 更改，结果将单独显示。",
-    "m_b00778eb0515": "个日程需要标题或未来提醒。请打开这些日程进行修正，或明确选择“无提醒”。",
-    "m_cde20fd4af8a": "检查日程",
-    "m_c9a0236cbef6": "需要标题",
     "m_b3d544d5d55c": "· 全天",
-    "m_54d1fff3c636": "· 需要检查",
-    "m_ae156a0a79f4": "刷新所有检查",
-    "m_07d91a999423": "项导入请求已保存",
-    "m_74a1cf35a88d": "项本地提醒已保存。各项 Google 操作和提醒安排的结果如下。",
-    "m_6f92c8203bdb": "返回日程",
-    "m_926bb62635ac": "检查日程导入",
-    "m_a79be2403a6c": "无标题日程",
-    "m_efe1cde67784": "无备注",
     "m_0efd92a33590": "已检查",
-    "m_92e1bce4f7e8": "。确认时将重新检查此日程。",
     "m_7e8cd2056da7": "标题",
-    "m_33cc28980e08": "导入后的提醒方式",
-    "m_990698f02502": "重复日程。后续日期和提醒遵循日程的指定时区；导入后可在 Remilo 中编辑单次提醒。",
-    "m_99ee4355f56a": "关闭此日程的 Google 提醒",
-    "m_7b0dcd0ed6e9": "为此日程开启自动同步",
-    "m_655959e9775d": "Google 提醒目前已开启。",
-    "m_bd37e9edaee2": "目前未配置 Google 提醒。",
-    "m_1654cde35f9c": "完成检查",
-    "m_357bcb0ce661": "从 Google 日历导入",
-    "m_0c6c8e7982cd": "选择个人日程，或导入这些日期内所有符合条件的日程。已导入和待处理日程不会显示在此列表中。",
-    "m_e921a8b153e9": "历史导入默认为“无提醒”。过去的提醒不会重新响起。",
-    "m_3b9b76bc9d82": "打开日历设置",
-    "m_3a7d9a6a0b83": "来源与日期",
-    "m_7da2bcb6bb6b": "Google 账号",
-    "m_0303e1824670": "未连接",
-    "m_cd51d907caec": "来源日历",
-    "m_28d7adf0d759": "选择你拥有的日历",
-    "m_8169693101a4": "开始日期",
     "m_14303aa0c4a0": "结束日期",
-    "m_84b365775dfd": "包含开始和结束日期，最多选择 366 天。浏览不会更改目标日历。",
-    "m_58f5140118ac": "请选择不超过 366 天的日期范围。",
-    "m_8d71009f1092": "浏览日程",
-    "m_3843add32c04": "全部导入",
-    "m_5136714ef7f2": "正在读取 Google 日历…",
-    "m_7474f431c818": "此页没有新日程。",
-    "m_c0da945b464e": "加载更多，或使用“全部导入”检查剩余日期。",
-    "m_df0e214cb7cf": "已导入的日程已在 Remilo 中。",
-    "m_8d14f6e72de8": "日程",
-    "m_0d1b5bcb4091": "导入前检查此日程",
     "m_ac8991ef0101": "加载更多",
-    "m_f2b326341a44": "选择来源日历",
-    "m_8c7cc2cc4d98": "仅显示你拥有的日历，不会更改目标日历。",
-    "m_bea5fb6b1e61": "加载更多日历",
-    "m_0e913a16bf22": "未找到你拥有的日历。",
-    "m_c1d4342085d2": "关联",
-    "m_0c849c393ca3": "日历操作尚未确认",
-    "m_278efb69358c": "离开前请等待此操作完成，或重试此次请求。",
-    "m_593d897121c1": "发现更改。应用前请检查两份内容。",
     "m_e674447337e8": "可用",
-    "m_22064353be47": "检查已完成。未发现日历更改。",
-    "m_85913f35260d": "检查已完成。请查看日历状态。",
-    "m_3229d16ca643": "尚未确认",
-    "m_b0b9fe24ffa9": "手动",
-    "m_b7ec43768c62": "已取消关联。两份内容和本地提醒均已保留。",
-    "m_b89208529acc": "取消与 Google 日历的关联？",
-    "m_c3e673801a54": "保留本地",
-    "m_a5e8ce0db8d3": "整组重复提醒及其提醒设置",
-    "m_2164a6299f0c": "提醒事项及其提醒设置",
-    "m_bbfbe24aa468": "。停止关联更新。Google 中的副本和提醒设置保持不变。",
-    "m_db8e36af3ba9": "先前已发送的 Google 更新仍可能完成。",
     "m_b90108da0bd2": "取消关联",
-    "m_748fafa64678": "已设为仅本地。本地提醒继续生效。",
     "m_b764cdc0eab7": "未知",
-    "m_f2cef547cca3": "日历同步",
     "m_1a2303ede074": "连接",
-    "m_b724411569e0": "重新连接 Google",
     "m_7013af4c42fe": "设置",
-    "m_5a16e3d43a6a": "检查设置",
     "m_e0723a86a5b9": "检查",
-    "m_b4227f3ca91f": "检查更新结果",
     "m_aff0766a5290": "检查",
-    "m_24433c70eba5": "启用",
-    "m_bde67edae89d": "开启自动同步",
-    "m_e9f4095c2535": "自动同步已开启",
-    "m_52f55f8ae5c2": "上次同步",
-    "m_dd9b05869601": "日历设置",
-    "m_657efab6d3ac": "检查日历同步",
-    "m_c80abc897427": "重试此次日历设置",
-    "m_0b15f0956330": "保持仅本地",
-    "m_96bbe7ba6390": "保持仅本地？",
-    "m_c2c1be4e0af9": "保留此",
-    "m_2ddddbc2e778": "整组重复提醒",
-    "m_5512b6ecd3f3": "及其本地提醒。取消尚未发送的自动添加请求，已发送的请求仍可能完成。",
-    "m_c905013aab29": "仅本地",
-    "m_576c1f839bdc": "原来源日历",
-    "m_3cc1d0811ece": "原 Google 账号",
-    "m_8cdec4f3126a": "在 Google 日历中打开",
-    "m_459ac1963e28": "无法打开日历链接。",
-    "m_9f7431534717": "正在同步受支持的日历更改…",
-    "m_965b072ffff9": "正在检查 Google 日历…",
-    "m_358299bb64a8": "同步详情",
     "m_c32bf24e99e7": "设备时区",
-    "m_07330d3b86d7": "上次确认一致",
-    "m_3ca2b1323cd4": "上次检查 Google 日历",
-    "m_9fa139adaa61": "Google 日程更新时间",
-    "m_57bbbcf15421": "最近检查",
-    "m_b4fdbc4ea17c": "关联的标题、备注和日程时间保持同步。本地提醒、完成、跳过和稍后提醒由 Remilo 管理。",
-    "m_6643bf815c9e": "仅供查看。检查不会将此事项标记为未完成，也不会修改其内容。",
     "m_54324658e2eb": "不支持",
-    "m_885e8f48bd70": "立即同步",
-    "m_5da755d1690f": "检查更改",
-    "m_1b01ea836cde": "重新关联 Google 日历",
-    "m_2a05562fa738": "关联关系",
-    "m_3a8c6f6adf3a": "重试此次取消关联",
-    "m_d9203b69027f": "取消与 Google 日历关联",
     "m_b48ff39c2e0f": "已删除",
-    "m_ca953e3b7639": "将提醒移至回收站",
-    "m_0f5bb15eea00": "打开重复提醒",
     "m_e2d0a54968ea": "删除",
-    "m_098328078f2f": "提醒已移至回收站。",
-    "m_b6741b4ccf6d": "授权",
-    "m_0ed3345cd8bb": "使用现有日历",
     "m_859390eb495b": "添加",
-    "m_9357bdd53345": "确认前需要重新检查这些设置。",
-    "m_5e506c8d2951": "检查并恢复同步",
-    "m_e506da94ceb4": "日历同步设置",
-    "m_111b11a90779": "开启已恢复内容的提醒",
-    "m_79d5acd6c240": "设置日历同步",
-    "m_8c64c5f3e836": "恢复同步并应用已确认的内容",
-    "m_089e57e38f93": "保存设置",
-    "m_d65bb73f593c": "开启 {arg0} 项提醒",
-    "m_6bbfee7bfcdf": "创建日历并开启同步",
-    "m_e62e9fadeb09": "开启同步",
-    "m_c8ee7ecafaed": "正在检查设置…",
-    "m_329ba71a3adb": "请在 Android 应用中设置日历同步。",
-    "m_b3654a56ff8e": "本地提醒继续生效。恢复时请检查将同步的内容。",
-    "m_46c4b1c0a26e": "这些已恢复内容目前设为“无提醒”。请选择要开启的未来提醒。",
-    "m_0e641191fb8f": "更改适用于未来导入和新建的提醒。",
-    "m_173329670273": "使用专用 Remilo 日历同步提醒。",
-    "m_4daf4f599e5c": "账号与日历",
-    "m_e3b0eada86d6": "请授予权限，以查找你的 Remilo 日历。",
-    "m_d1f78591d052": "Remilo 日历",
-    "m_23c9159672e0": "创建新的 Remilo 日历",
-    "m_453d0743c738": "正在检查日历…",
-    "m_c45aab93dad2": "选择 Remilo 日历",
-    "m_88cd4e78a673": "连接后选择",
-    "m_f8b9614ab2a4": "仅在下方确认后创建。",
-    "m_869ef35dc892": "已在你的 Google 账号中找到",
-    "m_180f8f916659": "选择要使用的 Remilo 日历。",
-    "m_08fcf92a3a86": "用于自动导入和添加到 Google 的日历。",
-    "m_c04f9d6a937e": "连接 Google 日历",
-    "m_afc14f4556c4": "Remilo 需要权限来查找专用日历。仅连接不会添加提醒或开启同步。",
-    "m_2035e3f9baed": "连接 Google",
-    "m_39d845bcc1d7": "设置需要检查",
-    "m_b6d6badae487": "重新检查设置",
-    "m_8f6d58101a14": "更换日历不会删除现有 Google 日历或解除已有的关联。先前的创建请求仍可能在 Google 中完成。",
-    "m_3fc2499adb77": "现有日程将设为“无提醒”",
-    "m_93653909d982": "之后可以检查并开启提醒。后续新日程使用下方的提醒设置。",
-    "m_9843997116c5": "同步内容",
-    "m_ca0cf58f35be": "关联的标题、备注和日程时间保持同步。",
-    "m_4dd42f73fe9a": "将 Google 日程添加到 Remilo",
-    "m_d2437c145abd": "进行中和即将开始的日程将成为提醒。部分日程需要检查。",
-    "m_2cf933c6fed9": "将新建 Remilo 提醒添加到 Google",
-    "m_338b804f1e94": "创建提醒时可选择“仅本地”。Remilo 创建的 Google 日程关闭 Google 提醒。",
-    "m_9727cce5dbc9": "导入日程的提醒",
-    "m_b3ccc50b119d": "有具体时间的日程使用开始时间提醒。提醒时间已过的日程需要检查，不会立即响起。",
     "m_ab30d609b7e2": "提醒方式",
-    "m_54eb2244b919": "全天日程提醒时间",
-    "m_b76eb494eaa2": "时间 · 用于新导入的全天日程",
-    "m_2d7a7719bc44": "Google 日程提醒",
-    "m_372ce595191c": "Remilo 提醒安排就绪后关闭",
-    "m_2856380acc3a": "保留 Google 提醒",
-    "m_a57bf69e8e1b": "“无提醒”导入会保留 Google 提醒。",
-    "m_4a2622a4fb47": "日历同步的工作方式",
-    "m_aff37c4e6bf2": "支持的日程、重复提醒与本地提醒",
-    "m_f4f325445050": "只有在检查中选中现有本地提醒，才会发送到 Google。整组重复提醒共用一个日历选项。",
-    "m_9ae6d0712049": "随设备时区变化的重复提醒，添加到日历后会固定使用日历的时区。完成、跳过、稍后提醒和本地提醒设置由 Remilo 管理。每部手机的提醒相互独立。",
-    "m_792c239fef79": "会议和不支持的日程需要单独检查。删除 Google 日程后，本地事项和提醒设置仍会保留。",
-    "m_00be07b6af5f": "预览现有日程",
-    "m_edb8aa2ad379": "仅显示部分日程，不代表全部待导入数量",
-    "m_2f864cdf5f58": "项日历记录已检查",
-    "m_ac95e19bb3d7": "· 还有更多内容",
-    "m_1dcbdf25a32f": "。确认后将处理全部内容。",
-    "m_4229b0412297": "此样本中没有即将开始的日程。",
-    "m_605389b55e6d": "继续前请选择 Remilo 日历。",
-    "m_e495356194d3": "添加过去未完成的提醒不会使其重新响起。未选中的内容会保留为暂停或待检查状态。",
-    "m_52b3ea7b7158": "选择你的 Remilo 日历",
-    "m_383e35928dfb": "使用现有专用 Remilo 日历。其他日历仍可通过高级手动工具使用。",
-    "m_3bc2cb91a7dc": "· 日历名称匹配",
-    "m_3c4de8d775a1": "新 Google 日程的提醒",
-    "m_9f932430c760": "现有提醒保留原提醒设置。Android 提醒权限单独管理。",
-    "m_91a8d427878c": "仅在 Remilo 已成功设置提醒后关闭新导入日程的 Google 提醒。“无提醒”导入会保留 Google 提醒。",
     "m_d353a99eb455": "已取消",
-    "m_6f6b42de13f4": "添加到日历",
-    "m_3a4c8285963f": "添加到 Google 日历",
-    "m_f122e37c423b": "重试此次添加",
-    "m_17d37810740a": "无法刷新已保存的添加状态，请先重试检查。",
-    "m_7ed9b82a767f": "日历副本",
-    "m_415306057afe": "{arg0} → {arg1}（不含结束日期）",
-    "m_7d93cadaf7ad": "全天 ·",
-    "m_0158ffecbd50": "重复日程。将向日历添加已确认的整组重复安排。",
-    "m_d8811e01b3a3": "标题、备注和日程时间将发送到此日历，Google 日历提醒会关闭。截止时间、完成状态和提醒控制由 Remilo 管理。后续编辑不会同步。",
-    "m_dd83acb79e4a": "更换时区后，此提醒仍使用",
-    "m_e497b292f139": "。当前日程、截止和提醒的实际时间点保持不变。",
-    "m_558aba6db20a": "请求尚未确认。请重试原操作，不要另建日历副本。离开此页后，已保存的任务仍会继续处理。",
-    "m_688e2f9b65c7": "正在保存添加请求…",
-    "m_12dd26f54ada": "日历请求尚未确认",
-    "m_b6cae41bec3a": "离开前请等待此请求完成，或重试此次请求。",
-    "m_2f283f72b9c9": "此关联需要重新单独检查。",
-    "m_f7ea0cace525": "已忽略日程。",
-    "m_d1cf051bb145": "忽略此日程？",
-    "m_610f37ddbd88": "保留 Google 日程，不再自动将其导入 Remilo。之后仍可主动重新检查。",
-    "m_fce77c34d3fe": "忽略",
-    "m_31893018064e": "暂无上次同步时的一致值",
     "m_4850b174b713": "必填",
-    "m_9e79a8b1aee5": "· 重复日程、单次更改和后续安排",
-    "m_a30fc352c641": "检查现有日历副本",
-    "m_585d4bab7d3a": "检查日历导入",
-    "m_020858872d16": "同步此提醒",
-    "m_45f738fd2ff1": "关联此提醒",
-    "m_9e636d2d17ec": "检查日历更改",
-    "m_ceda88a9a0fd": "确认选择",
-    "m_91178678e720": "导入提醒",
-    "m_71e50031d9c2": "应用所选更改",
-    "m_62b005b2d47b": "将此日程关联到现有 Remilo 副本前，请检查要保留的值。",
-    "m_b0fb1f750602": "添加到 Remilo 前，请检查此日程及其提醒。",
-    "m_c672ed8175e2": "选择两个应用中要保留的值。本地提醒设置由 Remilo 管理。",
-    "m_b89457145742": "尚无 Remilo 提醒",
-    "m_57571c98a715": "正在保存选择…",
-    "m_9673886fee4f": "正在检查日历更改…",
-    "m_80c4a2d9d196": "打开当前日历检查",
-    "m_b839153e19bb": "忽略此日程",
-    "m_0e570ca6fabe": "来源",
-    "m_41a8bf8da139": "包含自动同步",
-    "m_bf02ddb833cf": "确认此次检查后，两份内容会保持更新。",
-    "m_1e631f4fb0c8": "标题、备注和日程时间保持同步。存在冲突或提醒时间异常时需要检查。本地提醒和完成状态由 Remilo 管理。",
-    "m_f74c0be05e82": "日程",
-    "m_34ddba84ee3c": "Remilo 提醒",
-    "m_235d9592dab2": "重复日程 · 后续日期",
-    "m_9b75e12ec2d4": "重复日程固定使用日程时区。单次提醒和完成状态由 Remilo 管理。",
-    "m_eb809c6cb1c2": "日程提醒时间已过。请选择未来提醒时间或“无提醒”。",
-    "m_32bf22f0aec3": "使用日程默认提醒",
     "m_6f202f54a7b2": "清单",
-    "m_1cfe6b952cb6": "除非明确关闭，否则保留 Google 提醒。Remilo 不会发送提醒。",
-    "m_08c3cea793a9": "Google 提醒已开启。除非明确关闭 Google 提醒，否则两个应用都可能提醒。",
-    "m_f798f7a243db": "此日程目前未配置 Google 提醒。",
-    "m_e65ddfec7900": "Remilo 先保存。Google 提醒更改单独处理；本地提醒受阻或待处理时会等待。",
-    "m_eba734df0aa9": "导入前请刷新检查，以保存这些选择。",
     "m_8a7525b1492f": "备注",
     "m_f4830a1dae29": "日程",
-    "m_90550f10b09d": "上次确认：",
-    "m_ab4821c44cdf": "使用 Remilo",
-    "m_c017c30b1471": "使用 Google 日历",
-    "m_52f9493747f8": "两份内容不同。请选择要保留的值。",
-    "m_3b8981de73a5": "将应用的处理方案",
     "m_df5b477708b5": "截止：",
-    "m_32af1909c259": "完成状态、清单、声音、提醒方式和单独设置的时间由本地管理。关联的截止时间和原定提醒随所选日程调整。",
-    "m_8d7bb691765b": "此日程会让原定提醒时间早于当前时间。请选择 Remilo 中的日程，或编辑提醒时间后重新检查。",
-    "m_4c0b9ea1de89": "保留当前稍后提醒／推迟后的时间：",
-    "m_b2ab1c6e45a0": "先保存本地更改，再将确认的版本提交至 Google。如果内容再次更改，需要重新检查；已成功的部分不会撤销。",
-    "m_962d33506a8f": "刷新检查",
-    "m_40ed00ddaacf": "打开提醒",
     "m_014659ab9d98": "冲突",
     "m_031a8f0f659d": "失败",
-    "m_d4ea61c79c9b": "重新检查",
-    "m_83743f87492a": "请求已保存。正在检查结果…",
-    "m_4e680674ef4c": "日历检查",
-    "m_30396d5d3520": "选择项目查看需要处理的问题。当前本地提醒保持不变。",
-    "m_941c12b896c0": {
-      "other": "{count} 项提醒"
-    },
-    "m_6f590bbcaf8e": {
-      "other": "{count} 项待导入日程"
-    },
-    "m_bfbb89b5c707": {
-      "other": "{count} 项设置问题"
-    },
-    "m_fd77f4918b01": "没有需要检查的日历更改。",
-    "m_e25de1435bf8": "请在 Android 应用中检查日历同步。",
     "m_b2452d1eba32": "待导入",
     "m_ba3bbbe10d8b": "正在加载…",
-    "m_eb79753ab339": "Remilo 日历设置",
-    "m_f6e8452bebf4": "日历项目",
-    "m_e71fd74c140f": "离开前请重试此次请求。",
-    "m_5864aae7b8ca": "同步已暂停。本地提醒继续生效。",
-    "m_1cc896b600c5": "同步已关闭。两份内容和本地提醒均已保留。",
-    "m_17a0e412897f": "连接已更改",
     "m_8d261a372fde": "同步",
     "m_4664827f8e89": "进度",
-    "m_3d2d5eb3e995": "日历项目需要检查",
-    "m_638daed11ef3": "请检查这些项目。其他已授权内容可以继续处理。",
-    "m_e6bc867f7622": "检查项目",
     "m_d640c7421da0": "恢复",
-    "m_2132b07d8515": "关闭日历同步？",
-    "m_0bab9b31dda7": "两份内容和本地提醒均会保留。新提醒不再排队添加到 Google。",
-    "m_72497f61493d": "关闭同步",
-    "m_e51cd852cc99": "断开 Google 日历连接？",
-    "m_a4c09550b715": "Google 日程和本地提醒均会保留。未来自动处理将停止。",
-    "m_acfc5be785a9": "断开连接",
-    "m_b074310e911f": "Google 日历",
-    "m_59432f57b3c5": "请在 Android 应用中连接 Google 日历。",
-    "m_e351735905e7": "Google Play 服务不可用或需要更新，暂时无法打开授权。",
-    "m_7498e51581fd": "设置时选择",
-    "m_b9508bbefe31": "自动导入和导出使用此专用日历。",
     "m_75081b593d15": "已关闭",
-    "m_fc7921108075": "同步设置",
-    "m_59909a83ae12": "从 Google 日程到 Remilo",
-    "m_b4ec2d7e78ce": "添加进行中和即将开始的日程",
-    "m_192bc55a3400": "自动导入已关闭",
-    "m_40a3bf59729e": "从新建 Remilo 提醒到 Google",
-    "m_066eff43059c": "已开启 · 可选择仅本地",
-    "m_f1fc666eb56b": "自动导出已关闭",
-    "m_2b92a414df3c": "检查已恢复内容的提醒",
-    "m_e0fad4b7a1fb": "{arg0} 项无提醒",
-    "m_4e42724833a8": "同步控制",
-    "m_a75b7528db02": "暂停或关闭自动同步",
     "m_92c1cdfdf4cb": "已开启",
-    "m_430a5aaa1e87": "暂停同步",
-    "m_b87a00a6a35b": "本地事项及提醒设置继续生效，其他日历的关联权限保持不变。",
-    "m_6b01b7236ce1": "最近尝试",
-    "m_50f0f027b7fa": "上次失败尝试",
-    "m_6ed0e8d64c24": "每小时请求后台检查，Android 可能延迟执行。本地提醒保持独立。",
-    "m_61a3a75ede58": "检查与关联提醒",
-    "m_86a0b9633d1a": "提醒、待导入日程和设置问题",
-    "m_d6d29aa39032": "{arg0} 项手动更新",
-    "m_616bfa2638e3": "选择需要在两个应用中保持更新的现有关联。",
-    "m_b93ff5508561": "静默发送检查通知",
-    "m_7f921a79b834": "高级手动工具",
-    "m_3cce7d103438": "导入历史、添加到其他日历和账号控制",
-    "m_7b1f363121ad": "这些手动工具需要单独检查。下方的目标日历不会更改自动同步使用的 Remilo 日历。",
-    "m_3994b5141305": "手动添加的目标日历",
-    "m_df12aeba9bb9": "未选择",
-    "m_2da87a0fec50": "更换 Google 账号",
-    "m_1f4e6793ca99": "断开 Google 连接",
-    "m_9da420eee6cc": "检查其他日历",
-    "m_881ae0b38793": "每小时请求后台检查，Android 可能延迟执行。",
     "m_2ef42ec21d93": "已添加",
-    "m_da51f269c894": "选择你拥有的日历，用于逐项检查后添加。这不会配置自动导入或更改现有关联。",
-    "m_9d7aad01f8b5": "重试此次日历选择",
-    "m_1ab5366752db": "重新检查日历",
-    "m_2a21cff0fe9f": "{arg0} {arg1} 等待中",
-    "m_e99987fe700c": "{arg0} 项等待检查",
     "m_426a858eacbb": "正在响铃",
     "m_b486522010d5": "提醒失败",
     "m_379738c9c123": "正在更新提醒",
@@ -3371,19 +2143,7 @@ export const catalogs = {
     "m_f5c72a8860c3": "无法检查此时间。请重试。",
     "m_aa0d9f285325": "正在检查时间…",
     "m_6239b93e96e9": "备注（可选）",
-    "m_6191bfd04e38": "日历同步已暂停。所选提醒等待检查后恢复；本地提醒正常生效。",
-    "m_7c56eff50082": "本地保存和提醒不依赖 Google。整组重复提醒使用相同的日历设置。",
-    "m_3e44eada38e6": "与 Remilo 日历同步",
-    "m_8f2de600bf94": "自动管理",
-    "m_09f21e33c391": "此重复提醒原本随设备时区变化，添加到日历后将固定使用",
-    "m_0bdc93934138": "。之后手机时区变化不会移动其日程。",
-    "m_4171fe0e2802": "全天日程使用",
-    "m_2307d01ab2a5": "；日历使用",
-    "m_6e558a290d11": "。添加前需要检查时间，本地提醒保持不变。",
-    "m_7ef8b1a640de": "无法显示日历设置。已保存的设置仍然有效，本地保存不必等待 Google。",
-    "m_22609ce661b0": "日程（可选）",
-    "m_dcfcd4d17b81": "这些原定日程信息用于日历同步，本地提醒设置保持独立。",
-    "m_5da6242c60ee": "手动添加到 Google 日历是独立操作。",
+    "m_22609ce661b0": "日程详情（可选）",
     "m_1d7fc661c9ce": "日程时间",
     "m_4e1f49a9c8ae": "日程",
     "m_5770b00a6ef5": "全天日程",
@@ -3533,7 +2293,6 @@ export const catalogs = {
     "m_b920b015452f": "离开前请等待此更改完成或重试。",
     "m_1740914a5c1b": "已保存；{arg0}。下次提醒：{arg1}。请查看其下次提醒状态。",
     "m_9b71e79182a6": "提醒受阻",
-    "m_9b69a5f441b4": "等待设置提醒",
     "m_e47c7ded09d7": "无法确认此更改。请重试。",
     "m_87124f754c23": "提醒已更新",
     "m_cae7d57bc067": "停止",
@@ -3566,7 +2325,6 @@ export const catalogs = {
     "m_ebd1b267b509": "· 独立提醒受阻",
     "m_3724a633605f": "· 独立提醒待处理",
     "m_f25081ef1779": "· 单次更改",
-    "m_e0c522d3c6d2": "保留此提醒和 Google 日程，停止双方关联更新。Google 提醒设置保持不变。",
     "m_fe00b67b6dd1": "已确认",
     "m_02cdaabfca80": "重复项",
     "m_fb6f0c89eb3c": "跳过本次",
@@ -3623,9 +2381,6 @@ export const catalogs = {
     "m_7c5238809996": "暂停重复提醒",
     "m_9916d68ae209": "编辑整组",
     "m_9b4aef8693f9": "计划日期",
-    "m_464c52392b11": "管理此重复日程的关联",
-    "m_f24802b28eb5": "已手动添加",
-    "m_645b7e55ef96": "添加或关联此重复日程",
     "m_de7aab2159df": "剩余提醒不足三次。",
     "m_8be36e9d25fb": "未完成的各次提醒",
     "m_01f414f4301a": "没有未完成的提醒。",
@@ -3664,7 +2419,7 @@ export const catalogs = {
     "m_417b6c80d6e4": "备份包含的内容",
     "m_03588484b7c5": "备份文件未加密，包含提醒、日常计划、清单、记录和所用的自定义图片。",
     "m_a9a1a38b9395": "不包含回收站中的单次提醒；重复提醒中已删除的内容会保留删除状态。",
-    "m_6d3b4ca3720b": "不包含应用设置、外观及 Google 日历连接和同步配置。",
+    "m_6d3b4ca3720b": "备份不包含应用设置和外观偏好。",
     "m_c2e4d9d387bc": "移至回收站",
     "m_082b6b51d6d1": "永久删除",
     "m_563dc1862d65": "{arg0}尚未确认。离开前请重试。",
@@ -3696,216 +2451,10 @@ export const catalogs = {
     "m_e1537036b472": "{arg0} 项无法更改。检查结果后请重新选择。",
     "m_edc575259835": "{arg0} 项尚未确认。",
     "m_32cacee293c2": "{arg0} 项提醒安排需要处理。",
-    "m_4ec31c58bd44": "日历请求正在进行",
     "m_6e293a8c009e": "等待中",
-    "m_e595f17fac1d": "正在发送",
-    "m_519921d54110": "检查已取消",
-    "m_5177d17292cf": "请缩小日期范围后再批量检查。",
-    "m_8a9efb1c03d6": "日程列表已更改",
-    "m_af1bbb9c8c3b": "不支持此重复方式。",
-    "m_c10a19f77db8": "此重复规则无法转换为 Remilo 支持的提醒。",
-    "m_a68455fa37bf": "请导入重复日程，而非单独导入一次。",
-    "m_8a88e671f5be": "暂不支持包含参与者的会议。",
-    "m_345751491c0e": "仅支持单日全天日程。",
-    "m_5a5e6bf8bf65": "请在 Google 日历中将标题缩短至 200 个字符，备注缩短至 10,000 个字符。",
-    "m_2e62416bce80": "此日程需指定受支持的时区。",
-    "m_e6d6e34ce558": "开始与结束时间必须使用同一时区。",
-    "m_bcaf61a5d77e": "此日程已锁定，或被 Google 标记为私人副本。",
-    "m_5daa6399c5e1": "不支持此日程类型。",
-    "m_c2b2584aed5e": "需要明确的日程结束时间。",
-    "m_38ed5b242f0e": "此日程已移除或取消。",
-    "m_c3ba25ec96bb": "无法导入日程日期或字段。",
-    "m_701dcf7d3a6b": "无法导入此日程。",
-    "m_dd1841d29502": "未配置",
-    "m_30416545a561": "设置需要检查",
-    "m_4e56c840938f": "正在准备 Remilo 日历",
-    "m_77656cdbb15e": "正在导入日历提醒",
-    "m_2bac957cacfe": "需要 Google 权限",
-    "m_de37d8d70a8f": "Remilo 日历不可用",
-    "m_f529881b469c": "需确认日历所属账号",
-    "m_c007740d3853": "日历创建尚未确认",
-    "m_bf958954b105": "自动同步已暂停",
-    "m_1f7e4ac3283d": "自动同步已关闭",
-    "m_4993ca20a7c1": "Remilo 日历 · 自动同步",
-    "m_ad247578e4d3": "未关联 · 等待添加 · 同步已暂停",
-    "m_ec0bf2251136": "未关联 · 等待添加",
-    "m_6dc57b056357": "等待添加到 Google 日历",
-    "m_5c30a92fdc1b": "已关联 · 自动同步",
-    "m_8ef0b712ea7e": "日历需要检查",
-    "m_a23789f19a90": "仅本地 · 日历未配置",
-    "m_b95ffe008981": "检查现有日历副本",
-    "m_a342c7f38799": "日历设置",
-    "m_37460427b837": "受影响的各次提醒：",
-    "m_abc43a19ee76": "导入前请选择未来提醒或“无提醒”。",
-    "m_100e567db39d": "此日程不支持自动导入。",
-    "m_7432f17dcc34": "导入或关联副本前，请检查来源信息。",
-    "m_3e32d1d5e9be": "创建 Remilo 提醒前请检查此 Google 日程。",
-    "m_9475b4627062": "日历创建尚未确认。创建其他日历前，请检查原请求。",
-    "m_ed69948c4fc6": "无法验证日历所有权。启用同步前请刷新权限。",
     "m_2cff9baabf56": "导入",
-    "m_85fe33518840": "尚无 Remilo 提醒。导入前请选择未来提醒或“无提醒”。",
-    "m_686652a7555d": "此已恢复的提醒仍为“无提醒”。启用闹钟前请检查未来提醒时间。",
-    "m_8b7100b79478": "Remilo 会按你的设置安排本地提醒。删除 Google 日历中的日程不会取消这些提醒。如需停止本地提醒，请在 Remilo 中将对应提醒移至回收站。",
-    "m_fb4bc7286463": "Google 日程已删除 · 提醒事项已保留",
-    "m_9a0806210e6d": "Google 日程已删除。此提醒事项已保留，未设置 Remilo 提醒。",
-    "m_9b67178c7db3": "Google 日程已删除 · Remilo 通知不变",
-    "m_417edeaae22a": "Google 日程已删除，Remilo 通知保持不变。",
-    "m_ade14f29062f": "Google 日程已删除 · Remilo 闹钟不变",
-    "m_92024f7cd084": "Google 日程已删除，Remilo 闹钟保持不变。",
-    "m_31c103113db9": "未关联 · 更新已停止",
-    "m_151dc5ed7d18": "Google 更新尚未确认",
-    "m_6fb9cc7a0513": "更改需要检查",
-    "m_a836895b6393": "同步已暂停",
     "m_1fc4d2e60ca8": "已延后处理",
-    "m_8e0a4b18ae75": "更新待处理",
-    "m_af966399867d": "已关联 · 手动更新",
-    "m_11d2cb6de7d5": "未关联 · 已添加副本",
-    "m_2b0956211bc9": "添加到 Google 日历的结果尚未确认",
-    "m_26c81739396d": "正在添加",
-    "m_bc26ab4d4ba9": "请求待处理",
-    "m_ef4953108c87": "添加到日历需要检查",
-    "m_1e31d9596d67": "未关联",
-    "m_41743fe61505": "日程更新正在等待响铃结束。",
-    "m_1608b18fcf6e": "两份内容均已更改。请检查要保留的值。",
-    "m_3b5d1ddaedac": "已发送的 Google 更新尚未确认。",
-    "m_fe7740b9bd3b": "建议的提醒时间已过，当前本地提醒时间保持不变。",
-    "m_8c73f9b49371": "请重新连接原 Google 账号。",
-    "m_6b173b689ab9": "请检查原 Google 账号的权限。",
-    "m_e8c4e555e782": "连接的账号已不再拥有此来源日历。",
-    "m_136210e056b8": "Google 日程已删除，本地事项及提醒设置已保留。",
-    "m_9c2e96e2faec": "无法访问 Google 日程。",
-    "m_9fbeface7dc1": "此日程已不再支持关联更新。",
-    "m_043dcffe8daf": "此本地事项已完成或移除。",
-    "m_43cbb51990f4": "此提醒已在本地移除。",
-    "m_9683e5eabbb0": "关联更新已停止。",
-    "m_7495bbbd2502": "恢复同步前需要重新检查。",
-    "m_fd5d3cf60dd4": "建议的日程需要检查。",
-    "m_f3882f30e216": "建议的内容需要检查。",
-    "m_3c8d24c2c85c": "需要重新检查。",
-    "m_2b470b94b316": "恢复更新前需要重新检查。",
-    "m_de41ed657181": "日历更改需要检查",
-    "m_62e78bb2b747": "日历更新待处理",
-    "m_e2237a9c0b3b": "需要 Google 授权。",
-    "m_4fc300ef2681": "此关联需要使用原 Google 账号。",
-    "m_fb4fce8aa869": "最近检查无法连接 Google。",
-    "m_2ec7bb96ad63": "Google 无法完成最近检查，请稍后重试。",
-    "m_53c7c025aa78": "最近检查未能完成。",
-    "m_a6bae56d5d21": "无法保存最近检查结果。",
-    "m_4c4bc76bf722": "你的 Remilo 日历",
-    "m_b04d970bab94": "允许 Remilo 读取和更新专用 Remilo 日历。本地提醒继续生效。",
-    "m_08af4a655c74": "需检查 Google 权限",
-    "m_16d32f390f0e": "Remilo 无法确认对 {arg0} 的访问权限。请使用原 Google 账号继续。",
-    "m_2204c2c3f1b5": "继续授权",
-    "m_64af0e42ea9e": "日历创建尚未确认",
-    "m_19d1b56ab64e": "Google 可能已创建日历。创建其他日历前请检查原请求。",
-    "m_2b9b02919ba1": "检查创建结果",
-    "m_6ea25f950a4a": "无法访问 Remilo 日历",
-    "m_fc291cb5eedd": "无法连接 {arg0}。检查替代日历前请检查权限。本地提醒继续生效。",
-    "m_003b4d1c1e62": "检查日历权限",
-    "m_e07d10e9beba": "日历所有权尚未验证",
-    "m_006e32c11540": "Remilo 需要使用此 Google 账号下的独立日历（非主日历），目前尚未确认其所属账号。",
-    "m_b34be071b23c": "重新检查所有权",
-    "m_56f7bbcb9922": "日历同步已暂停",
-    "m_115911c1e9e0": "本地提醒继续生效。恢复前请检查排队中的更改。",
-    "m_4a5f846d4f91": "检查并恢复",
-    "m_f25c17d74655": "检查中",
-    "m_3c20e9a51e0d": "恢复同步前检查",
-    "m_358335aa809c": "Google 已连接。恢复同步前请检查当前日程和排队中的更改。",
-    "m_462ebc8a00e3": "正在准备你的 Remilo 日历",
-    "m_c8d6bb1f4ab6": "正在添加提醒和更新",
-    "m_7cc52a097ee2": "正在检查现有日程",
-    "m_ca87573ada5f": "处理期间可继续使用 Remilo。",
-    "m_c2e39c2cee78": "查看进度",
-    "m_9f2b41de05e9": "日历同步已关闭",
-    "m_e792ff59a770": "完成日历设置",
-    "m_d85ea54a8fbe": "两份内容均已保留。请检查设置以重新开启同步。",
-    "m_792942c54206": "请选择 Remilo 日历，以及日程和提醒的同步方式。",
-    "m_c422fd93a0e6": "选择日历",
-    "m_c5702c19da53": "继续设置",
-    "m_b12eefdbe4a8": "{arg0} {arg1}你检查。其他已就绪内容可以继续处理。",
-    "m_48f2a1e019f4": "项需要",
-    "m_d47992d38fa8": "项需要",
-    "m_f5e5f81fd256": "等待开始",
-    "m_5f74d505e85d": "正在创建你的 Remilo 日历",
-    "m_1b154ed1f09c": "正在检查日历权限",
-    "m_2ed037216210": "日历同步已开启",
-    "m_bf651ba279a7": "所选内容已处理完成",
-    "m_64ac2d321e0f": "部分项目需要检查",
-    "m_9f944f7125d4": "此请求已不再有效",
-    "m_8699e80bf418": "在 Google 中完成连接",
-    "m_e26886f4af7d": "Google 权限已确认",
-    "m_da6606d403da": "Google 权限尚未确认",
-    "m_eec29d380fca": "日程时间",
-    "m_8d604339a2bd": "在 Remilo 中更新{arg0}",
-    "m_feef614e588e": "在 Google 中更新{arg0}",
-    "m_c61f1223d688": "已一致",
-    "m_2f1fa1a2b4c8": "正在检查更改…",
-    "m_21a0833ff950": "可继续使用 Remilo。",
-    "m_a6ed6c024c72": "未发现更改",
-    "m_d18512ebb8bb": "所请求的日历检查已完成。",
-    "m_595667b91cc0": "更改已同步",
-    "m_bf4197e30724": "项提醒已更新",
-    "m_9a7aaeb97280": "项提醒已更新",
-    "m_233765b147e6": "所请求的更改已确认。",
-    "m_adfc4b0bc60a": "更新等待中",
-    "m_c0292fdc5a28": "正在等待网络连接。本地提醒继续生效。",
-    "m_d2a2c90969a2": "仍有未完成内容，Remilo 将在条件允许时继续。",
-    "m_4fa17727ec8e": "请选择如何处理这些更改。本地提醒已保留。",
-    "m_d83d245c8fba": "重新连接 Google 后，日历处理才能继续。",
-    "m_52b7cfd980f7": "再次发送更新前，请先检查上次更新的结果。",
-    "m_b66baf418808": "本地提醒继续生效。恢复前请检查排队中的内容。",
-    "m_50448ab9cd63": "日历检查未能完成",
-    "m_6e2b4313f185": "请检查问题后重试。",
-    "m_65fbca83060d": "此检查已不再有效",
-    "m_1049ca39305f": "账号、关联或权限已更改。",
-    "m_87e095310472": "检查未完成",
-    "m_c10f13fed888": "此请求没有完整检查记录。",
-    "m_42ad44bebf0f": "更新已停止",
-    "m_b4e8adc06607": "两份内容均已保留。",
-    "m_d52322d111c3": "请重新连接原 Google 账号以继续。",
-    "m_655e73e16825": "发送其他更新前请检查现有更新。",
-    "m_7cde2d365da1": "Google 日程已删除",
-    "m_1e59857b1765": "Remilo 提醒事项及提醒设置已保留。",
-    "m_c9799e986741": "Google 日程不可用",
-    "m_3eb5b2a8a447": "无法确认其访问权限。本地提醒已保留。",
-    "m_7dceba352771": "本地提醒继续生效。请在日历设置中检查排队内容以恢复同步。",
-    "m_486f60ac539d": "两份内容和本地提醒均已保留。",
     "m_5fa7aac5375c": "已就绪",
-    "m_302c69360bf5": "日历设置需要处理",
-    "m_efa173f54f34": "恢复自动更新前请检查当前日历。",
-    "m_db1b4e600f56": "更新等待中",
-    "m_8e21dce21c32": "日程更改正在等待响铃结束。",
-    "m_8d3e019d3824": "有可用更新",
-    "m_7c2edede4883": "应用手动更改前请检查两份内容。",
-    "m_4ea875df7cbc": "日历更新等待中",
-    "m_bafb7d838ca0": "已保存的更新仍有待处理内容。",
-    "m_bf6947de0cbb": "检查更改期间，本地提醒继续生效。",
-    "m_4eac6a88771f": "手动更新",
-    "m_4b3ea0ade966": "{arg0}已从 Google 更新",
-    "m_770a5f6517da": "{arg0}已在 Google 更新",
-    "m_3d41a331cd10": "日历创建尚未确认。检查替代日历前请检查原请求结果。",
-    "m_f6b15efa47ca": "尚未完成日历查找。选择或创建日历前请重新检查。",
-    "m_554f1772bde5": "确认设置前请选择要使用的 Remilo 日历。",
-    "m_eda8439b5f60": "Google 尚未确认此日历的所有权。请使用拥有此日历的账号检查权限。",
-    "m_25751f99b6ab": "来源日历必须由连接的 Google 账号拥有。",
-    "m_f436bbd0fd75": "无法按此重复规则导入，Google 中的日程保持不变。",
-    "m_7f5cfcf6b956": "包含参与者的日程不支持自动导入，Google 日程已保留。",
-    "m_83247b835e54": "允许自动更新前，请先检查此日历关联。",
-    "m_f78f4fc6af87": "账号或日期范围已更改。加载下一页前请重新浏览日程。",
-    "m_601dc414a533": "此提醒或 Google 日历版本已更改。确认前请刷新检查。",
-    "m_0a8739d15b5a": "此日程有尚未完成的操作。请先继续处理已保存的请求，再检查其他更改。",
-    "m_d6e970618b8f": "此日程已在 Remilo 中。刷新日程列表或检查页面后，将不再列为待导入日程。",
-    "m_acf167bd0281": "导入此日程前请输入标题。",
-    "m_ba9f77b2ffd9": "提醒时间已过。请检查未来提醒时间，或明确选择“无提醒”。",
-    "m_b5f04921f0d2": "待检查日程过多。请缩小日期范围后重试。",
-    "m_d84a7bff4fba": "结束日期不能早于开始日期，且范围不能超过 366 天。",
-    "m_e7ff061cb4f9": "确认前请为各字段选择 Remilo 或 Google 的值。",
-    "m_60bac12b7cf2": "添加到日历前，需要连接 Google 账号并选择日历。请打开日历设置完成配置。",
-    "m_326e71c82f32": "无法确认 Google 权限。请重新连接此日历使用的 Google 账号。",
-    "m_f7e8af2c017b": "此事项当前无法执行该日历操作。请保留本地记录，并检查当前日历状态。",
-    "m_b5946340deb0": "请为此提醒指定时区，并刷新添加预览。",
-    "m_afa72b693f9d": "此提醒已有保存的添加请求，请打开日历状态继续处理。",
-    "m_e33334fb25a7": "日历无法确认此请求。重试此次操作前请检查其已保存状态。",
     "m_827c3aed379e": "请选择 00:00 至 23:59 的时间。",
     "m_19f0ccc05aad": "无法读取此时间。",
     "m_46124e023603": "声音",
@@ -4038,74 +2587,6 @@ export const catalogs = {
     "m_0bf454f67353": "查看结果",
     "m_61bfc95a906c": "批量操作结果",
     "m_a7f851a6a9e6": "此提醒已更改或不可用。重新选择前请刷新。",
-    "m_00fe18e6060b": "· 上次成功同步",
-    "m_1b35b915d7c0": "提醒已保存，Google 更新尚未确认。",
-    "m_53826bd0b89a": "日历详情",
-    "m_b91efd0e05bc": "更改已确认",
-    "m_2f149e066aaa": "提醒已保存",
-    "m_42dc73b15d7e": "原目标日历",
-    "m_7beace9022e7": "上次保存时：",
-    "m_b7ee2c99f338": "。请打开提醒查看当前就绪状态。",
-    "m_a971d34d12a7": "更新可能已在 Google 中生效。再次发送前请检查结果。",
-    "m_547f8dce9dff": "请重新连接原 Google 账号以继续此更新。",
-    "m_9268d2f929fe": "已检查的更改已确认。",
-    "m_bb3718caff3c": "条件满足时，已保存的更新会继续处理。",
-    "m_7f1bab881534": "重试更新",
-    "m_8edf41c03d72": "正在检查已保存的更新…",
-    "m_6e54c2b65b4e": "等待添加",
-    "m_582e0f1abad4": "正在添加…",
-    "m_aefa0a239997": "添加尚未确认",
-    "m_b196ff9b8f1f": "日历冲突",
-    "m_67f02b0ad769": "添加已取消",
-    "m_b8bc02aeb328": "Google 中可能已有此日程。添加其他副本前，请检查已保存的请求。",
-    "m_33112f933562": "请重新连接原 Google 账号以继续添加。",
-    "m_4c84897d5791": "此次添加操作已失效。",
-    "m_9476f8cd6b94": "检查此次添加结果期间，本地事项及提醒设置会保留。",
-    "m_45b7352f8d39": "Google 中的副本与本地提醒不同，后续编辑不会自动同步。",
-    "m_793d9e63467a": "检查日历添加结果",
-    "m_c4ed88c3c345": "重试添加",
-    "m_3790860f3348": "启用关联更新",
-    "m_5474eef8d0f1": "正在处理…",
-    "m_34e95ab8c5d6": "无法读取已保存的进度。重试此请求前请重新检查。",
-    "m_4b9341957087": "正在检查已保存的请求状态…",
-    "m_c6152e6efac4": "{arg0} 项已添加到 Remilo",
-    "m_24a02223a58b": "{arg0} 项已添加到 Google",
-    "m_d8b8392e2c54": "重试",
-    "m_049386386c32": "检查当前日历状态",
-    "m_df0230fa2a35": "此请求无法更改当前日历设置。",
-    "m_dde954fdf0a2": "可继续使用 Remilo。进度已保存在此设备上。",
-    "m_7a646c44f31b": "日历可能已存在。创建其他日历前请检查原请求。",
-    "m_61433b809357": "此请求需要先确认 Google 权限才能继续。",
-    "m_fb04da7e6393": "本地事项和提醒设置独立于 Google 管理。",
-    "m_27514f607114": "正在检查现有日程…",
-    "m_a9ecc2367f2d": "正在继续处理已保存的请求…",
-    "m_eccd1abc57de": "此旧请求的进度信息有限。请检查当前日历项目以查看结果。",
-    "m_d7c0f9ea9230": "已添加 {arg0} 项提醒",
-    "m_c71a97066294": "{arg0} 项更新等待中",
-    "m_d873a6787303": "初次日历检查已完成",
-    "m_b2746d389bf2": "仍在检查现有日程",
-    "m_e767fcfcbc61": "· {arg0} 项需要检查",
-    "m_b0294432a3ba": "· {arg0} 项暂缓处理",
-    "m_0f87fb764739": "上次日历保存时：",
-    "m_9f613b0bba11": "{arg0} 项本地提醒受阻",
-    "m_022449d63367": "{arg0} 项待处理",
-    "m_ebd784235b7f": "{arg0} 项已确认",
-    "m_d1f799b71877": "{arg0} 项等待中",
-    "m_1607e7f5bb80": "{arg0} 项需要检查",
-    "m_58871cae4446": "{arg0} 项暂缓处理",
-    "m_5da22fe4f7ac": "已同步",
-    "m_0293347b225c": "日历项目需要检查。请检查 {arg0} {arg1}。",
-    "m_7d87416abd53": "检查更改、待导入日程或日历设置。",
-    "m_67f542ba6d8f": "已授权",
-    "m_f8278bd3d08e": "Google 权限已确认。",
-    "m_2cb105c80f63": "Google 权限需要再次检查。",
-    "m_35e1683f019c": "继续前请检查已保存的 Google 连接。",
-    "m_22c3fbbc38db": "请在 Google 中完成连接。",
-    "m_639a34a4219e": "Google 连接已取消，设置保持不变。",
-    "m_194e65aa33cb": "Google 权限尚未确认，可重新尝试连接。",
-    "m_bbee1723dacc": "可以应用 ·",
-    "m_f44f870665fc": "本地提醒：",
-    "m_2d2f0c2ff330": "选择提醒时间",
     "m_67a437769493": "无法选择此时间。请重试。",
     "m_d242331f3d81": "已因时钟调整顺延。",
     "m_9365adde07dc": "时钟回拨时，使用重复时刻中较早的一次。",
@@ -4144,7 +2625,6 @@ export const catalogs = {
     "m_85941fb9c992": "删除",
     "m_a0a562e6ea38": "项提醒且无法恢复？",
     "m_78136cc030b2": "将移除提醒内容和操作记录，无法撤销，也无法从回收站恢复。",
-    "m_3a10249164ca": "Google 日历不会更改。",
     "m_75f706a0f85d": "仅删除所选各次提醒，保留重复计划和其他各次提醒。",
     "m_181e6c051fea": "无法解析结束日期。请选择其他日期或重试。",
     "m_acb7fa5f7b05": "无法应用此重复规则。请重试。",
@@ -4296,79 +2776,6 @@ export const catalogs = {
     "m_8b7412fa81c9": "周",
     "m_0e9fcd07c19d": "个月",
     "m_4e74f3c718de": "年",
-    "m_25bc463ceaaf": "无法打开 Google 授权。",
-    "m_1cee008f521f": "已准备好添加，请重试以继续。",
-    "m_be5ac06addf0": "已保存确认请求，请继续此操作。",
-    "m_4fdf8d9beaa3": "操作已中断。请重试此次操作以检查已保存的结果。",
-    "m_3bcf49eb73b6": "Google 中的某次日程已取消。本地提醒保留，需要重新检查。",
-    "m_d14e14c10803": "本地更改已保存。",
-    "m_0e7f6355db85": "本地更改未应用。",
-    "m_e702180e58a0": "日历请求未能完成，请重新检查。",
-    "m_247c89898f93": "此更新已被新的确认结果替代，不会再提交。",
-    "m_ddd8fa34ed03": "本地更改已保存，正在检查 Google 结果。",
-    "m_d769fb223c84": "本地更改已提交，提醒安排结果待处理。",
-    "m_d01f44a91664": "本地更改已确认，Google 结果已确认。",
-    "m_31c469ebc9e7": "已确认，需要时可检查更改。",
-    "m_07c706c38cda": "请授权原 Google 账号并重试此操作。",
-    "m_77af5616a9b6": "已保留 Google 提醒。请先处理 Remilo 的提醒设置问题，再重试。",
-    "m_062d46493be9": "提醒或 Google 日程已更改，请重新检查。不会创建替代日程。",
-    "m_42163e8f4d38": "已导入，Google 提醒更改尚未确认。请重试此次操作。",
-    "m_5aac907fc75b": "Google 结果尚未确认，请重试此次操作。",
-    "m_3e7f5f2cc7a0": "请求未能完成。请修正问题后重新检查。",
-    "m_65986632189e": "日历更新已暂停，Remilo 提醒保持不变。",
-    "m_ec0d0718bd18": "已检查，更改需要确认。",
-    "m_f80a85fd4bd4": "日程不可用，不会再提交更改。",
-    "m_26aa8025acb1": "最近检查未能完成，Remilo 提醒保持不变。",
-    "m_59c382ddf636": "已取消关联。提醒已保留，Google 日历未更改。",
-    "m_3921803c5a16": "已取消关联。重试只会检查之前请求的结果，不会再次提交更改。",
-    "m_399131e1bb6e": "取消关联后，未发送的更改已取消。",
-    "m_a62d0938a0f2": "本地提醒已移除，Google 日历未更改。",
-    "m_f48a2b7b6cc8": "本地提醒已移除，不会再向日历提交更改。",
-    "m_6a621eb85edf": "此本地事项已结束。现在只能检查之前请求的结果，不会再修改日历。",
-    "m_e4f60435904d": "已恢复的本地事项需要重新检查日历。",
-    "m_ea84549d4d0f": "启用前权限已更改，请重新检查日程。",
-    "m_2895153ffb09": "Google 权限已更改，重新提交更改前需要检查。",
-    "m_3ca766e52828": "已保存的日历不可用。更换日历前请重新检查；现有关联仍使用原日历。",
-    "m_5305f412363d": "检查此现有提醒前，请完成日历设置。",
-    "m_f0483d0dd3d2": "无标题日程",
-    "m_b93622c36d1e": "需要单独检查",
-    "m_14ce687837a7": "重复日程 · 确认后会再次验证重复规则",
-    "m_dbd355bb5f8d": "进行中或即将开始的日程 · 导入前检查提醒时间",
-    "m_755504bfa161": "日期已过；添加会保留本地提醒和未完成事项。",
-    "m_c049e2b88039": "日历设置请求已保存。",
-    "m_243ec79638ac": "用于自动同步的日历已更改，需要重新检查。",
-    "m_4631596494ec": "自动同步的来源已更改，只能检查之前请求的结果。",
-    "m_0381e6ae9b14": "正在导入进行中和即将开始的日程。",
-    "m_1f62d40ba8ed": "日历设置需要检查。",
-    "m_0bb276f562cb": "日历自动同步已暂停。",
-    "m_f1361ab2c1f4": "日历自动同步已关闭。",
-    "m_57d5feec5c1f": "日历权限需要检查。",
-    "m_64ca0847a89f": "恢复前请检查当前日历内容。",
-    "m_156ba358f110": "打开 Remilo 检查日历更改。",
-    "m_b941c00c7e84": "Google 连接尚未确认。请检查设置后再次连接。",
-    "m_2ffa8e91fc87": "已断开连接，Google 权限已撤销；已添加日程保留。",
-    "m_8a2bb7e48742": "本地已断开连接，Google 权限撤销尚未确认。请重新连接后再断开，或在 Google 账号中移除权限。",
-    "m_1ab0648d88c7": "尚未发送的添加请求已被最新的本地编辑替代。",
-    "m_2b0de0215351": "添加已中断，请重试此次添加以确认结果。",
-    "m_e0aad9f7cfca": "已准备好添加，每项都需要你确认。",
-    "m_ca4a609766e5": "Google 账号已连接，请检查日历设置以继续。",
-    "m_ed0015e5fb49": "日历已选择，尚未添加任何内容。",
-    "m_ebb6ed7ea4ac": "本地已断开连接，先前添加的日程保留。正在撤销 Google 权限…",
-    "m_af6b335214eb": "正在确认已保存的日历添加请求…",
-    "m_791568a0d988": "日历标识存在冲突或已在 Google 中移除，未覆盖任何日程。",
-    "m_84c7570147ed": "已确认 Google 中的副本，后续编辑不会自动同步。",
-    "m_3e9b5a79cb67": "请授权原 Google 账号，并重试此次添加操作。",
-    "m_1c23f55b5a78": "此次添加操作属于另一个 Google 账号，请重新连接原账号。",
-    "m_fc2a8426e491": "你已不再拥有所选日历，未发送新日程。",
-    "m_f5d4bc3f6ba1": "Google 拒绝访问此日历，重试前请检查权限。",
-    "m_52cd021178ce": "Google 拒绝了已保存的日程详情（HTTP 400）。如果重试仍失败，请报告此错误。",
-    "m_150b44eeb9b5": "无法为 Google 日历准备已保存的日程时间，重试前请报告此错误。",
-    "m_6c066e19957d": "先前发送的日历标识已丢失或取消，未创建替代日程。",
-    "m_315adbbb511d": "添加结果尚未确认，请重试此次操作。内容和目标日历已保留。",
-    "m_1f565f8d3078": "无法确认此次添加结果，请重试原操作或检查 Google 权限。",
-    "m_60ea7e326a25": "尚未发送的添加请求已取消，没有创建日程。",
-    "m_0fda46f71320": "本地提醒已移除，之前添加的日历副本仍保留；恢复处理只会检查其关联信息。",
-    "m_0dca0fe4bafe": "日历设置需要检查",
     "m_e46d32ceeefa": "周 ·",
     "m_f54f1b3c0345": "每月",
     "m_0b0915ac8bb6": "每",
@@ -4442,7 +2849,6 @@ export const catalogs = {
     "m_74dfe94ef191": "请选择一组重复提醒。",
     "m_f8d552fde0c9": "请选择重复规则。",
     "m_8a63dfa1229b": "请选择原始的单次提醒。",
-    "m_35348877ac0d": "请选择日历选项。",
     "m_daee8d8cf280": "请选择有效重复规则和未来结束条件。间隔支持 1–999，次数支持 1–100,000，时间偏移最多一年。",
     "m_d2d2c5827471": "请刷新当前闹钟后重试。",
     "m_d5683a0e768d": "请选择现有提醒。",
@@ -4464,17 +2870,6 @@ export const catalogs = {
     "m_030d2322d0da": "没有未来提醒。",
     "m_11276a0cc23e": "此组重复提醒已更改，保存前请重新加载。",
     "m_11d2f4074319": "这部分重复安排已被替换，请打开当前的整组重复提醒。",
-    "m_0df1b95b7609": "请在解锁后打开日历。",
-    "m_b1c1f1aa1487": "无法打开 Google 授权。",
-    "m_fe3b40025203": "日历预览不可用：{arg0}",
-    "m_94b263371b9f": "日历列表不可用：{arg0}",
-    "m_3e9e4f1d006e": "日历操作尚未确认：{arg0}",
-    "m_2d0a4d8db6c7": "日程不可用：{arg0}",
-    "m_5ec2944d6448": "日历导入检查不可用：{arg0}",
-    "m_05b572b40fac": "日历关联检查不可用：{arg0}",
-    "m_d856603e0640": "日历更改不可用：{arg0}",
-    "m_b125c18e6084": "日历关联不可用：{arg0}",
-    "m_d7922e19d2fb": "日历操作不可用：{arg0}",
     "m_d07390fbfd62": "无法打开此设置项",
     "m_44d237eab7b8": "无法加载闹钟页面。",
     "m_aa20238ddce5": "无法刷新闹钟页面。",
@@ -4548,8 +2943,6 @@ export const catalogs = {
     "repeat_year": "每 {count} 年 {month} 月 {day} 日",
     "repeat_end_count": "{rule} · 共 {count} 次",
     "repeat_end_date": "{rule} · 截至{date}",
-    "calendar_failed_local_saved": "本地更改已保存。日历请求未能完成，请重新检查。",
-    "calendar_failed_local_unapplied": "本地更改未应用。日历请求未能完成，请重新检查。",
     "m_815117e98a1c": "，必填",
     "m_1903a435f2a5": "不足 1 分钟",
     "m_d75612450689": "（副本）",
@@ -4569,31 +2962,10 @@ export const catalogs = {
     "overdue_short_hours": "{count} 小时",
     "save_alert_created": "{mode}已设置 · {time}",
     "save_alert_updated": "{mode}已更新 · {time}",
-    "m_d1dea647eb34": "需要你查看的日历更改。",
     "m_9add6a759fe0": "正在响铃的闹钟及其操作按钮。",
     "m_0c7e2c463f6b": "提醒已结束或未能正常触发的未完成事项。",
     "m_3cf400513c5b": "通过通知显示的提醒。",
     "remove_list_confirmation": "清单“{name}”中的提醒将移至“无清单”，其日程和完成状态保持不变。",
-    "unlink_reminder_confirmation": "保留此提醒和 Google 日程，停止双方关联更新。Google 提醒设置保持不变。",
-    "unlink_reminder_confirmation_pending": "保留此提醒和 Google 日程，停止双方关联更新。Google 提醒设置保持不变。\n\n先前已发送的 Google 更新仍可能完成。",
-    "unlink_local_reminder": "保留本地事项及提醒设置。停止关联更新。Google 中的副本和提醒设置保持不变。",
-    "unlink_local_reminder_pending": "保留本地事项及提醒设置。停止关联更新。Google 中的副本和提醒设置保持不变。\n\n先前已发送的 Google 更新仍可能完成。",
-    "unlink_local_family": "保留本地整组重复事项及提醒设置。停止关联更新。Google 中的副本和提醒设置保持不变。",
-    "unlink_local_family_pending": "保留本地整组重复事项及提醒设置。停止关联更新。Google 中的副本和提醒设置保持不变。\n\n先前已发送的 Google 更新仍可能完成。",
-    "keep_local_reminder": "保留此提醒事项和本地提醒设置。取消尚未发送的自动添加请求，已发送的请求仍可能完成。",
-    "keep_local_family": "保留此整组重复提醒和本地提醒设置。取消尚未发送的自动添加请求，已发送的请求仍可能完成。",
-    "item_count": {
-      "other": "{count} 项"
-    },
-    "calendar_review_count": {
-      "other": "有日历内容需要检查，请查看 {count} 项。"
-    },
-    "pending_updates": {
-      "other": "{count} 项更新等待中"
-    },
-    "calendar_review_notification": {
-      "other": "{count} 项未完成提醒需要查看。"
-    },
     "routine_title": "日常计划",
     "routine_library": "日常计划",
     "routine_library_hint": "可重复使用的步骤序列，按安排的日期记录进度。",
@@ -4875,15 +3247,6 @@ export const catalogs = {
     "widget_refresh": "刷新",
     "widget_preview_compact": "紧凑",
     "widget_preview_expanded": "展开",
-    "publication_checked_confirmed": "已检查添加结果，确认原 Google 日历副本已创建。",
-    "publication_checked_cancelled": "添加请求在发送前已取消，没有创建 Google 日程。",
-    "publication_checked_inactive": "仍无法确认之前的添加结果。此检查只查看状态，不会恢复本地提醒，也不会创建或更改 Google 日程。",
-    "publication_checked_unconfirmed": "Google 尚未确认之前的添加结果。请稍后再次检查，或在 Google 日历中查看该日程。",
-    "publication_inactive_context": "此次添加操作只能查看结果。检查不会恢复本地提醒，也不会更改 Google 日历。",
-    "publication_checking": "正在检查之前的添加结果…",
-    "calendar_review_action_count": {
-      "other": "查看 {count} 项"
-    },
     "widget_example_label": "示例预览 · 仅含示例内容",
     "widget_preview_loading": "正在加载预览…",
     "widget_preview_error": "无法加载预览。",
@@ -4898,7 +3261,6 @@ export const catalogs = {
     "widget_example_reps": "3 组 × 10 次",
     "widget_example_side_target": "每侧 3 组 × 25 秒",
     "widget_example_intervals_target": "8 组间歇",
-    "calendar_sync_inactive": "日历同步未启用",
     "routine_title_error": "请输入标题。",
     "routine_widget_step": "第 {current} 个步骤，共 {total} 个",
     "routine_preview_drink": "喝水",
@@ -4922,7 +3284,6 @@ export const catalogs = {
     "routine_remove_step": "移除步骤",
     "routine_day_steps": "{day} · 步骤",
     "routine_preview_next": "下一项：规划今天",
-    "calendar_import_all_count": "全部导入（{count}）",
     "mark_all_done_count": "全部标记为完成（{count}）",
     "repeat_interval_label": "重复间隔（{unit}）",
     "postpone_action": "推迟",
@@ -4959,37 +3320,7 @@ export const catalogs = {
     "postpone_invalid_request": "此推迟请求无效。请关闭后重新选择提醒。",
     "postpone_request_waiting": "请先完成当前推迟操作，再打开其他提醒。",
     "postpone_load_failed": "无法加载这些提醒，请重试。",
-    "postpone_return_home": "返回首页",
-    "calendar_sync_up_to_date": "已是最新状态",
-    "calendar_sync_up_to_date_body": "上次完成检查时没有待同步的更改。",
-    "calendar_sync_checked_at": "上次完成检查：{time}",
-    "calendar_sync_running": "正在同步更改…",
-    "calendar_sync_requesting": "正在请求同步…",
-    "calendar_sync_reading_status": "正在读取同步状态…",
-    "calendar_sync_reading_status_body": "正在检查已保存请求的结果，完成后才能发起新的同步。",
-    "calendar_sync_running_body": "正在检查 Google 日历并更新已开启自动同步的事项。",
-    "calendar_sync_paused_body": "此日历的自动更新已暂停，本地事项和提醒继续生效。",
-    "calendar_sync_blocked": "无法同步",
-    "calendar_sync_access_body": "Google 授权需要处理，重新连接后才能同步更改。",
-    "calendar_sync_waiting": "更改等待同步",
-    "calendar_sync_waiting_body": "部分更新仍在等待处理或已暂缓，需要完成检查后才能确认这些事项已是最新状态。",
-    "calendar_sync_unchecked": "同步状态尚未确认",
-    "calendar_sync_unchecked_body": "点按“立即同步”检查更改。开启自动同步不代表所有更新都已完成。",
-    "calendar_sync_status_unavailable": "暂时无法获取同步状态",
-    "calendar_sync_status_unavailable_body": "请刷新以检查当前状态，本地事项和提醒继续生效。",
-    "calendar_refresh_status": "刷新状态",
-    "calendar_sync_uncertain_body": "同步请求尚未确认，请先检查其结果，再发起新的请求。",
-    "calendar_automatic_sync": "自动同步",
-    "calendar_global_scope": "所有已开启自动同步的日历",
-    "calendar_managed_scope": "所选 Remilo 日历",
-    "calendar_automatic_on": "已开启",
-    "calendar_automatic_paused": "已暂停",
-    "calendar_automatic_off": "已关闭",
-    "calendar_automatic_on_body": "自动更新已开启。",
-    "calendar_automatic_paused_body": "自动更新已暂停。",
-    "calendar_automatic_off_body": "此日历的自动更新已关闭。",
-    "calendar_turn_off_automatic": "关闭自动同步…",
-    "calendar_sync_scope_help": "“立即同步”会检查所有已开启自动同步的日历事项，单个事项仍可设为仅本地。自动同步控制仅适用于所选 Remilo 日历，其他日历保留各自的关联权限。"
+    "postpone_return_home": "返回首页"
   }
 } as const;
 export type MessageKey = keyof typeof catalogs.en;
@@ -4997,12 +3328,8 @@ export interface MessageArguments {
   ui_your_routines: Record<string, never>;
   ui_routine_days_opens_today: { days: string };
   ui_routine_day_range: { first: string; last: string };
-  ui_calendar_ready_activate_count: { count: number };
-  ui_calendar_needs_review: Record<string, never>;
-  ui_calendar_pinned_zone: { zone: string };
   ui_app_preferences: Record<string, never>;
   ui_settings_tools: Record<string, never>;
-  ui_calendar_settings_description: Record<string, never>;
   ui_widget_settings_description: Record<string, never>;
   ui_export_backup_description: Record<string, never>;
   ui_restore_backup_description: Record<string, never>;
@@ -5033,15 +3360,6 @@ export interface MessageArguments {
   ui_more_actions: { name: string };
   ui_list_overdue_count: { count: number };
   ui_list_overdue_spoken_count: { count: number };
-  ui_calendar_last_confirmed: Record<string, never>;
-  ui_calendar_retained_alert_time: { time: string };
-  ui_calendar_last_successful_sync: { time: string };
-  ui_calendar_import_linked: Record<string, never>;
-  ui_calendar_import_local_only: Record<string, never>;
-  ui_calendar_import_bulk_linked: Record<string, never>;
-  ui_calendar_import_bulk_local: Record<string, never>;
-  ui_calendar_ready_count: { count: number };
-  ui_calendar_review_count: { count: number };
   ui_reminder_task_status: Record<string, never>;
   ui_reminder_unfinished: Record<string, never>;
   ui_reminder_completed_at: { time: string };
@@ -5049,11 +3367,6 @@ export interface MessageArguments {
   ui_next_notification: Record<string, never>;
   ui_notification_time: Record<string, never>;
   ui_backup_review_count: { count: number };
-  ui_calendar_review_items_count: { count: number };
-  ui_calendar_import_review_count: { count: number };
-  ui_calendar_import_invalid_count: { count: number };
-  ui_calendar_import_requests_count: { count: number };
-  ui_calendar_import_saved_count: { count: number };
   exercise_sets: Record<string, never>;
   exercise_reps: Record<string, never>;
   exercise_time: Record<string, never>;
@@ -5135,7 +3448,6 @@ export interface MessageArguments {
   create_reminder_help: Record<string, never>;
   create_routine_help: Record<string, never>;
   routine_generic_hint: Record<string, never>;
-  routine_preset: Record<string, never>;
   routine_general: Record<string, never>;
   routine_exercise_preset: Record<string, never>;
   routine_general_help: Record<string, never>;
@@ -5194,14 +3506,6 @@ export interface MessageArguments {
   widget_undo_unavailable: Record<string, never>;
   widget_undid_named: { name: string };
   widget_saving_progress: Record<string, never>;
-  m_bf4156d6b15c: Record<string, never>;
-  m_8089865e173e: Record<string, never>;
-  m_71ad1b9eb735: Record<string, never>;
-  m_99ddfe321f9f: Record<string, never>;
-  m_86babbe85e1e: Record<string, never>;
-  m_d4f4db50dfc3: Record<string, never>;
-  m_925237e9b749: Record<string, never>;
-  m_9e09f61bb7c3: Record<string, never>;
   m_22a970d2e5b1: Record<string, never>;
   m_53a4ae1c597a: Record<string, never>;
   m_5d561a1e3f17: Record<string, never>;
@@ -5221,16 +3525,12 @@ export interface MessageArguments {
   m_a48a8f6a3fa3: Record<string, never>;
   m_510ed464f04a: Record<string, never>;
   m_4bf68dddf882: Record<string, never>;
-  m_d5d0a30b517e: Record<string, never>;
-  m_215ccf52f5f3: Record<string, never>;
   m_38da1505ca83: Record<string, never>;
   m_7f00c5392527: Record<string, never>;
   m_602e5e5f720f: Record<string, never>;
   m_942087cc2d41: Record<string, never>;
-  m_55428760b86c: Record<string, never>;
   m_b4c4124aa85a: Record<string, never>;
   m_8ddf33c9aaba: Record<string, never>;
-  m_a575e54879c9: Record<string, never>;
   m_aac7fb21009b: Record<string, never>;
   m_51c8035f3e90: Record<string, never>;
   m_52102940fe58: Record<string, never>;
@@ -5330,10 +3630,8 @@ export interface MessageArguments {
   m_b13d60535b1f: Record<string, never>;
   m_63a3c9c9cac7: Record<string, never>;
   m_dbcf624f9669: Record<string, never>;
-  m_6bc9b1c63bb2: Record<string, never>;
   m_1a3503399c91: Record<string, never>;
   m_9e8f821a26a5: Record<string, never>;
-  m_380f30e3f29a: Record<string, never>;
   m_f2131f6ed0be: Record<string, never>;
   m_ac8de684100b: Record<string, never>;
   m_e9aae96f529b: Record<string, never>;
@@ -5344,388 +3642,50 @@ export interface MessageArguments {
   m_743811479f87: Record<string, never>;
   m_89abfb77e41f: Record<string, never>;
   m_4948269089d8: Record<string, never>;
-  m_fb77f71f37c4: Record<string, never>;
-  m_af68edd919f9: Record<string, never>;
   m_d461a493a375: Record<string, never>;
   m_134385795b54: Record<string, never>;
-  m_41103efd431d: Record<string, never>;
-  m_16003a1a9190: Record<string, never>;
-  m_f3a7e7a28691: { arg0: string | number; arg1: string | number };
-  m_db7318c55879: Record<string, never>;
-  m_dc7c5a03424f: Record<string, never>;
-  m_b9425bf65303: Record<string, never>;
-  m_627a29d1ff3c: Record<string, never>;
-  m_594bff388101: Record<string, never>;
-  m_8ceca6d37b3b: Record<string, never>;
-  m_10208d7687ad: Record<string, never>;
-  m_33071713d5e1: Record<string, never>;
-  m_497da54032fc: Record<string, never>;
   m_6a47708f4e14: Record<string, never>;
-  m_f77790b654f9: Record<string, never>;
-  m_1eeb770e9fd9: Record<string, never>;
   m_dc937b598926: Record<string, never>;
   m_f3b679573579: Record<string, never>;
-  m_34364836709b: Record<string, never>;
-  m_1322375fbf1c: Record<string, never>;
-  m_f3e3d554f662: Record<string, never>;
-  m_37e878947c20: Record<string, never>;
-  m_2840523b4caf: Record<string, never>;
-  m_ffe7d4cb4b52: Record<string, never>;
-  m_a4282e4b2298: Record<string, never>;
-  m_ee6c6ad65095: Record<string, never>;
-  m_ecb8f0a7dc25: Record<string, never>;
-  m_1936752a4785: Record<string, never>;
-  m_ae3ab8de0dcf: Record<string, never>;
   m_19766ed6ccb2: Record<string, never>;
-  m_6c2e4493af7d: Record<string, never>;
-  m_e65119545c4b: Record<string, never>;
   m_ba805b089799: Record<string, never>;
-  m_5d113e0a9329: Record<string, never>;
-  m_7364e461ad6c: Record<string, never>;
-  m_b97900d1be7c: Record<string, never>;
-  m_23a71272299e: Record<string, never>;
-  m_bb57a0ef8ae0: Record<string, never>;
-  m_a2b3a106795d: Record<string, never>;
   m_7d31b8331399: Record<string, never>;
   m_d1af410eb4d0: Record<string, never>;
-  m_5d55de2a9035: Record<string, never>;
   m_eacd31d849f9: Record<string, never>;
-  m_381bba430663: Record<string, never>;
-  m_da47e050c1f1: Record<string, never>;
-  m_514c71c7cda7: Record<string, never>;
-  m_0e928a7cd037: Record<string, never>;
-  m_59a98c6d525c: Record<string, never>;
-  m_566d757c1ea8: Record<string, never>;
-  m_b00778eb0515: Record<string, never>;
-  m_cde20fd4af8a: Record<string, never>;
-  m_c9a0236cbef6: Record<string, never>;
   m_b3d544d5d55c: Record<string, never>;
-  m_54d1fff3c636: Record<string, never>;
-  m_ae156a0a79f4: Record<string, never>;
-  m_07d91a999423: Record<string, never>;
-  m_74a1cf35a88d: Record<string, never>;
-  m_6f92c8203bdb: Record<string, never>;
-  m_926bb62635ac: Record<string, never>;
-  m_a79be2403a6c: Record<string, never>;
-  m_efe1cde67784: Record<string, never>;
   m_0efd92a33590: Record<string, never>;
-  m_92e1bce4f7e8: Record<string, never>;
   m_7e8cd2056da7: Record<string, never>;
-  m_33cc28980e08: Record<string, never>;
-  m_990698f02502: Record<string, never>;
-  m_99ee4355f56a: Record<string, never>;
-  m_7b0dcd0ed6e9: Record<string, never>;
-  m_655959e9775d: Record<string, never>;
-  m_bd37e9edaee2: Record<string, never>;
-  m_1654cde35f9c: Record<string, never>;
-  m_357bcb0ce661: Record<string, never>;
-  m_0c6c8e7982cd: Record<string, never>;
-  m_e921a8b153e9: Record<string, never>;
-  m_3b9b76bc9d82: Record<string, never>;
-  m_3a7d9a6a0b83: Record<string, never>;
-  m_7da2bcb6bb6b: Record<string, never>;
-  m_0303e1824670: Record<string, never>;
-  m_cd51d907caec: Record<string, never>;
-  m_28d7adf0d759: Record<string, never>;
-  m_8169693101a4: Record<string, never>;
   m_14303aa0c4a0: Record<string, never>;
-  m_84b365775dfd: Record<string, never>;
-  m_58f5140118ac: Record<string, never>;
-  m_8d71009f1092: Record<string, never>;
-  m_3843add32c04: Record<string, never>;
-  m_5136714ef7f2: Record<string, never>;
-  m_7474f431c818: Record<string, never>;
-  m_c0da945b464e: Record<string, never>;
-  m_df0e214cb7cf: Record<string, never>;
-  m_8d14f6e72de8: Record<string, never>;
-  m_0d1b5bcb4091: Record<string, never>;
   m_ac8991ef0101: Record<string, never>;
-  m_f2b326341a44: Record<string, never>;
-  m_8c7cc2cc4d98: Record<string, never>;
-  m_bea5fb6b1e61: Record<string, never>;
-  m_0e913a16bf22: Record<string, never>;
-  m_c1d4342085d2: Record<string, never>;
-  m_0c849c393ca3: Record<string, never>;
-  m_278efb69358c: Record<string, never>;
-  m_593d897121c1: Record<string, never>;
   m_e674447337e8: Record<string, never>;
-  m_22064353be47: Record<string, never>;
-  m_85913f35260d: Record<string, never>;
-  m_3229d16ca643: Record<string, never>;
-  m_b0b9fe24ffa9: Record<string, never>;
-  m_b7ec43768c62: Record<string, never>;
-  m_b89208529acc: Record<string, never>;
-  m_c3e673801a54: Record<string, never>;
-  m_a5e8ce0db8d3: Record<string, never>;
-  m_2164a6299f0c: Record<string, never>;
-  m_bbfbe24aa468: Record<string, never>;
-  m_db8e36af3ba9: Record<string, never>;
   m_b90108da0bd2: Record<string, never>;
-  m_748fafa64678: Record<string, never>;
   m_b764cdc0eab7: Record<string, never>;
-  m_f2cef547cca3: Record<string, never>;
   m_1a2303ede074: Record<string, never>;
-  m_b724411569e0: Record<string, never>;
   m_7013af4c42fe: Record<string, never>;
-  m_5a16e3d43a6a: Record<string, never>;
   m_e0723a86a5b9: Record<string, never>;
-  m_b4227f3ca91f: Record<string, never>;
   m_aff0766a5290: Record<string, never>;
-  m_24433c70eba5: Record<string, never>;
-  m_bde67edae89d: Record<string, never>;
-  m_e9f4095c2535: Record<string, never>;
-  m_52f55f8ae5c2: Record<string, never>;
-  m_dd9b05869601: Record<string, never>;
-  m_657efab6d3ac: Record<string, never>;
-  m_c80abc897427: Record<string, never>;
-  m_0b15f0956330: Record<string, never>;
-  m_96bbe7ba6390: Record<string, never>;
-  m_c2c1be4e0af9: Record<string, never>;
-  m_2ddddbc2e778: Record<string, never>;
-  m_5512b6ecd3f3: Record<string, never>;
-  m_c905013aab29: Record<string, never>;
-  m_576c1f839bdc: Record<string, never>;
-  m_3cc1d0811ece: Record<string, never>;
-  m_8cdec4f3126a: Record<string, never>;
-  m_459ac1963e28: Record<string, never>;
-  m_9f7431534717: Record<string, never>;
-  m_965b072ffff9: Record<string, never>;
-  m_358299bb64a8: Record<string, never>;
   m_c32bf24e99e7: Record<string, never>;
-  m_07330d3b86d7: Record<string, never>;
-  m_3ca2b1323cd4: Record<string, never>;
-  m_9fa139adaa61: Record<string, never>;
-  m_57bbbcf15421: Record<string, never>;
-  m_b4fdbc4ea17c: Record<string, never>;
-  m_6643bf815c9e: Record<string, never>;
   m_54324658e2eb: Record<string, never>;
-  m_885e8f48bd70: Record<string, never>;
-  m_5da755d1690f: Record<string, never>;
-  m_1b01ea836cde: Record<string, never>;
-  m_2a05562fa738: Record<string, never>;
-  m_3a8c6f6adf3a: Record<string, never>;
-  m_d9203b69027f: Record<string, never>;
   m_b48ff39c2e0f: Record<string, never>;
-  m_ca953e3b7639: Record<string, never>;
-  m_0f5bb15eea00: Record<string, never>;
   m_e2d0a54968ea: Record<string, never>;
-  m_098328078f2f: Record<string, never>;
-  m_b6741b4ccf6d: Record<string, never>;
-  m_0ed3345cd8bb: Record<string, never>;
   m_859390eb495b: Record<string, never>;
-  m_9357bdd53345: Record<string, never>;
-  m_5e506c8d2951: Record<string, never>;
-  m_e506da94ceb4: Record<string, never>;
-  m_111b11a90779: Record<string, never>;
-  m_79d5acd6c240: Record<string, never>;
-  m_8c64c5f3e836: Record<string, never>;
-  m_089e57e38f93: Record<string, never>;
-  m_d65bb73f593c: { arg0: string | number };
-  m_6bbfee7bfcdf: Record<string, never>;
-  m_e62e9fadeb09: Record<string, never>;
-  m_c8ee7ecafaed: Record<string, never>;
-  m_329ba71a3adb: Record<string, never>;
-  m_b3654a56ff8e: Record<string, never>;
-  m_46c4b1c0a26e: Record<string, never>;
-  m_0e641191fb8f: Record<string, never>;
-  m_173329670273: Record<string, never>;
-  m_4daf4f599e5c: Record<string, never>;
-  m_e3b0eada86d6: Record<string, never>;
-  m_d1f78591d052: Record<string, never>;
-  m_23c9159672e0: Record<string, never>;
-  m_453d0743c738: Record<string, never>;
-  m_c45aab93dad2: Record<string, never>;
-  m_88cd4e78a673: Record<string, never>;
-  m_f8b9614ab2a4: Record<string, never>;
-  m_869ef35dc892: Record<string, never>;
-  m_180f8f916659: Record<string, never>;
-  m_08fcf92a3a86: Record<string, never>;
-  m_c04f9d6a937e: Record<string, never>;
-  m_afc14f4556c4: Record<string, never>;
-  m_2035e3f9baed: Record<string, never>;
-  m_39d845bcc1d7: Record<string, never>;
-  m_b6d6badae487: Record<string, never>;
-  m_8f6d58101a14: Record<string, never>;
-  m_3fc2499adb77: Record<string, never>;
-  m_93653909d982: Record<string, never>;
-  m_9843997116c5: Record<string, never>;
-  m_ca0cf58f35be: Record<string, never>;
-  m_4dd42f73fe9a: Record<string, never>;
-  m_d2437c145abd: Record<string, never>;
-  m_2cf933c6fed9: Record<string, never>;
-  m_338b804f1e94: Record<string, never>;
-  m_9727cce5dbc9: Record<string, never>;
-  m_b3ccc50b119d: Record<string, never>;
   m_ab30d609b7e2: Record<string, never>;
-  m_54eb2244b919: Record<string, never>;
-  m_b76eb494eaa2: Record<string, never>;
-  m_2d7a7719bc44: Record<string, never>;
-  m_372ce595191c: Record<string, never>;
-  m_2856380acc3a: Record<string, never>;
-  m_a57bf69e8e1b: Record<string, never>;
-  m_4a2622a4fb47: Record<string, never>;
-  m_aff37c4e6bf2: Record<string, never>;
-  m_f4f325445050: Record<string, never>;
-  m_9ae6d0712049: Record<string, never>;
-  m_792c239fef79: Record<string, never>;
-  m_00be07b6af5f: Record<string, never>;
-  m_edb8aa2ad379: Record<string, never>;
-  m_2f864cdf5f58: Record<string, never>;
-  m_ac95e19bb3d7: Record<string, never>;
-  m_1dcbdf25a32f: Record<string, never>;
-  m_4229b0412297: Record<string, never>;
-  m_605389b55e6d: Record<string, never>;
-  m_e495356194d3: Record<string, never>;
-  m_52b3ea7b7158: Record<string, never>;
-  m_383e35928dfb: Record<string, never>;
-  m_3bc2cb91a7dc: Record<string, never>;
-  m_3c4de8d775a1: Record<string, never>;
-  m_9f932430c760: Record<string, never>;
-  m_91a8d427878c: Record<string, never>;
   m_d353a99eb455: Record<string, never>;
-  m_6f6b42de13f4: Record<string, never>;
-  m_3a4c8285963f: Record<string, never>;
-  m_f122e37c423b: Record<string, never>;
-  m_17d37810740a: Record<string, never>;
-  m_7ed9b82a767f: Record<string, never>;
-  m_415306057afe: { arg0: string | number; arg1: string | number };
-  m_7d93cadaf7ad: Record<string, never>;
-  m_0158ffecbd50: Record<string, never>;
-  m_d8811e01b3a3: Record<string, never>;
-  m_dd83acb79e4a: Record<string, never>;
-  m_e497b292f139: Record<string, never>;
-  m_558aba6db20a: Record<string, never>;
-  m_688e2f9b65c7: Record<string, never>;
-  m_12dd26f54ada: Record<string, never>;
-  m_b6cae41bec3a: Record<string, never>;
-  m_2f283f72b9c9: Record<string, never>;
-  m_f7ea0cace525: Record<string, never>;
-  m_d1cf051bb145: Record<string, never>;
-  m_610f37ddbd88: Record<string, never>;
-  m_fce77c34d3fe: Record<string, never>;
-  m_31893018064e: Record<string, never>;
   m_4850b174b713: Record<string, never>;
-  m_9e79a8b1aee5: Record<string, never>;
-  m_a30fc352c641: Record<string, never>;
-  m_585d4bab7d3a: Record<string, never>;
-  m_020858872d16: Record<string, never>;
-  m_45f738fd2ff1: Record<string, never>;
-  m_9e636d2d17ec: Record<string, never>;
-  m_ceda88a9a0fd: Record<string, never>;
-  m_91178678e720: Record<string, never>;
-  m_71e50031d9c2: Record<string, never>;
-  m_62b005b2d47b: Record<string, never>;
-  m_b0fb1f750602: Record<string, never>;
-  m_c672ed8175e2: Record<string, never>;
-  m_b89457145742: Record<string, never>;
-  m_57571c98a715: Record<string, never>;
-  m_9673886fee4f: Record<string, never>;
-  m_80c4a2d9d196: Record<string, never>;
-  m_b839153e19bb: Record<string, never>;
-  m_0e570ca6fabe: Record<string, never>;
-  m_41a8bf8da139: Record<string, never>;
-  m_bf02ddb833cf: Record<string, never>;
-  m_1e631f4fb0c8: Record<string, never>;
-  m_f74c0be05e82: Record<string, never>;
-  m_34ddba84ee3c: Record<string, never>;
-  m_235d9592dab2: Record<string, never>;
-  m_9b75e12ec2d4: Record<string, never>;
-  m_eb809c6cb1c2: Record<string, never>;
-  m_32bf22f0aec3: Record<string, never>;
   m_6f202f54a7b2: Record<string, never>;
-  m_1cfe6b952cb6: Record<string, never>;
-  m_08c3cea793a9: Record<string, never>;
-  m_f798f7a243db: Record<string, never>;
-  m_e65ddfec7900: Record<string, never>;
-  m_eba734df0aa9: Record<string, never>;
   m_8a7525b1492f: Record<string, never>;
   m_f4830a1dae29: Record<string, never>;
-  m_90550f10b09d: Record<string, never>;
-  m_ab4821c44cdf: Record<string, never>;
-  m_c017c30b1471: Record<string, never>;
-  m_52f9493747f8: Record<string, never>;
-  m_3b8981de73a5: Record<string, never>;
   m_df5b477708b5: Record<string, never>;
-  m_32af1909c259: Record<string, never>;
-  m_8d7bb691765b: Record<string, never>;
-  m_4c0b9ea1de89: Record<string, never>;
-  m_b2ab1c6e45a0: Record<string, never>;
-  m_962d33506a8f: Record<string, never>;
-  m_40ed00ddaacf: Record<string, never>;
   m_014659ab9d98: Record<string, never>;
   m_031a8f0f659d: Record<string, never>;
-  m_d4ea61c79c9b: Record<string, never>;
-  m_83743f87492a: Record<string, never>;
-  m_4e680674ef4c: Record<string, never>;
-  m_30396d5d3520: Record<string, never>;
-  m_941c12b896c0: { count: number };
-  m_6f590bbcaf8e: { count: number };
-  m_bfbb89b5c707: { count: number };
-  m_fd77f4918b01: Record<string, never>;
-  m_e25de1435bf8: Record<string, never>;
   m_b2452d1eba32: Record<string, never>;
   m_ba3bbbe10d8b: Record<string, never>;
-  m_eb79753ab339: Record<string, never>;
-  m_f6e8452bebf4: Record<string, never>;
-  m_e71fd74c140f: Record<string, never>;
-  m_5864aae7b8ca: Record<string, never>;
-  m_1cc896b600c5: Record<string, never>;
-  m_17a0e412897f: Record<string, never>;
   m_8d261a372fde: Record<string, never>;
   m_4664827f8e89: Record<string, never>;
-  m_3d2d5eb3e995: Record<string, never>;
-  m_638daed11ef3: Record<string, never>;
-  m_e6bc867f7622: Record<string, never>;
   m_d640c7421da0: Record<string, never>;
-  m_2132b07d8515: Record<string, never>;
-  m_0bab9b31dda7: Record<string, never>;
-  m_72497f61493d: Record<string, never>;
-  m_e51cd852cc99: Record<string, never>;
-  m_a4c09550b715: Record<string, never>;
-  m_acfc5be785a9: Record<string, never>;
-  m_b074310e911f: Record<string, never>;
-  m_59432f57b3c5: Record<string, never>;
-  m_e351735905e7: Record<string, never>;
-  m_7498e51581fd: Record<string, never>;
-  m_b9508bbefe31: Record<string, never>;
   m_75081b593d15: Record<string, never>;
-  m_fc7921108075: Record<string, never>;
-  m_59909a83ae12: Record<string, never>;
-  m_b4ec2d7e78ce: Record<string, never>;
-  m_192bc55a3400: Record<string, never>;
-  m_40a3bf59729e: Record<string, never>;
-  m_066eff43059c: Record<string, never>;
-  m_f1fc666eb56b: Record<string, never>;
-  m_2b92a414df3c: Record<string, never>;
-  m_e0fad4b7a1fb: { arg0: string | number };
-  m_4e42724833a8: Record<string, never>;
-  m_a75b7528db02: Record<string, never>;
   m_92c1cdfdf4cb: Record<string, never>;
-  m_430a5aaa1e87: Record<string, never>;
-  m_b87a00a6a35b: Record<string, never>;
-  m_6b01b7236ce1: Record<string, never>;
-  m_50f0f027b7fa: Record<string, never>;
-  m_6ed0e8d64c24: Record<string, never>;
-  m_61a3a75ede58: Record<string, never>;
-  m_86a0b9633d1a: Record<string, never>;
-  m_d6d29aa39032: { arg0: string | number };
-  m_616bfa2638e3: Record<string, never>;
-  m_b93ff5508561: Record<string, never>;
-  m_7f921a79b834: Record<string, never>;
-  m_3cce7d103438: Record<string, never>;
-  m_7b1f363121ad: Record<string, never>;
-  m_3994b5141305: Record<string, never>;
-  m_df12aeba9bb9: Record<string, never>;
-  m_2da87a0fec50: Record<string, never>;
-  m_1f4e6793ca99: Record<string, never>;
-  m_9da420eee6cc: Record<string, never>;
-  m_881ae0b38793: Record<string, never>;
   m_2ef42ec21d93: Record<string, never>;
-  m_da51f269c894: Record<string, never>;
-  m_9d7aad01f8b5: Record<string, never>;
-  m_1ab5366752db: Record<string, never>;
-  m_2a21cff0fe9f: { arg0: string | number; arg1: string | number };
-  m_e99987fe700c: { arg0: string | number };
   m_426a858eacbb: Record<string, never>;
   m_b486522010d5: Record<string, never>;
   m_379738c9c123: Record<string, never>;
@@ -5826,19 +3786,7 @@ export interface MessageArguments {
   m_f5c72a8860c3: Record<string, never>;
   m_aa0d9f285325: Record<string, never>;
   m_6239b93e96e9: Record<string, never>;
-  m_6191bfd04e38: Record<string, never>;
-  m_7c56eff50082: Record<string, never>;
-  m_3e44eada38e6: Record<string, never>;
-  m_8f2de600bf94: Record<string, never>;
-  m_09f21e33c391: Record<string, never>;
-  m_0bdc93934138: Record<string, never>;
-  m_4171fe0e2802: Record<string, never>;
-  m_2307d01ab2a5: Record<string, never>;
-  m_6e558a290d11: Record<string, never>;
-  m_7ef8b1a640de: Record<string, never>;
   m_22609ce661b0: Record<string, never>;
-  m_dcfcd4d17b81: Record<string, never>;
-  m_5da6242c60ee: Record<string, never>;
   m_1d7fc661c9ce: Record<string, never>;
   m_4e1f49a9c8ae: Record<string, never>;
   m_5770b00a6ef5: Record<string, never>;
@@ -5988,7 +3936,6 @@ export interface MessageArguments {
   m_b920b015452f: Record<string, never>;
   m_1740914a5c1b: { arg0: string | number; arg1: string | number };
   m_9b71e79182a6: Record<string, never>;
-  m_9b69a5f441b4: Record<string, never>;
   m_e47c7ded09d7: Record<string, never>;
   m_87124f754c23: Record<string, never>;
   m_cae7d57bc067: Record<string, never>;
@@ -6021,7 +3968,6 @@ export interface MessageArguments {
   m_ebd1b267b509: Record<string, never>;
   m_3724a633605f: Record<string, never>;
   m_f25081ef1779: Record<string, never>;
-  m_e0c522d3c6d2: Record<string, never>;
   m_fe00b67b6dd1: Record<string, never>;
   m_02cdaabfca80: Record<string, never>;
   m_fb6f0c89eb3c: Record<string, never>;
@@ -6078,9 +4024,6 @@ export interface MessageArguments {
   m_7c5238809996: Record<string, never>;
   m_9916d68ae209: Record<string, never>;
   m_9b4aef8693f9: Record<string, never>;
-  m_464c52392b11: Record<string, never>;
-  m_f24802b28eb5: Record<string, never>;
-  m_645b7e55ef96: Record<string, never>;
   m_de7aab2159df: Record<string, never>;
   m_8be36e9d25fb: Record<string, never>;
   m_01f414f4301a: Record<string, never>;
@@ -6151,216 +4094,10 @@ export interface MessageArguments {
   m_e1537036b472: { arg0: string | number };
   m_edc575259835: { arg0: string | number };
   m_32cacee293c2: { arg0: string | number };
-  m_4ec31c58bd44: Record<string, never>;
   m_6e293a8c009e: Record<string, never>;
-  m_e595f17fac1d: Record<string, never>;
-  m_519921d54110: Record<string, never>;
-  m_5177d17292cf: Record<string, never>;
-  m_8a9efb1c03d6: Record<string, never>;
-  m_af1bbb9c8c3b: Record<string, never>;
-  m_c10a19f77db8: Record<string, never>;
-  m_a68455fa37bf: Record<string, never>;
-  m_8a88e671f5be: Record<string, never>;
-  m_345751491c0e: Record<string, never>;
-  m_5a5e6bf8bf65: Record<string, never>;
-  m_2e62416bce80: Record<string, never>;
-  m_e6d6e34ce558: Record<string, never>;
-  m_bcaf61a5d77e: Record<string, never>;
-  m_5daa6399c5e1: Record<string, never>;
-  m_c2b2584aed5e: Record<string, never>;
-  m_38ed5b242f0e: Record<string, never>;
-  m_c3ba25ec96bb: Record<string, never>;
-  m_701dcf7d3a6b: Record<string, never>;
-  m_dd1841d29502: Record<string, never>;
-  m_30416545a561: Record<string, never>;
-  m_4e56c840938f: Record<string, never>;
-  m_77656cdbb15e: Record<string, never>;
-  m_2bac957cacfe: Record<string, never>;
-  m_de37d8d70a8f: Record<string, never>;
-  m_f529881b469c: Record<string, never>;
-  m_c007740d3853: Record<string, never>;
-  m_bf958954b105: Record<string, never>;
-  m_1f7e4ac3283d: Record<string, never>;
-  m_4993ca20a7c1: Record<string, never>;
-  m_ad247578e4d3: Record<string, never>;
-  m_ec0bf2251136: Record<string, never>;
-  m_6dc57b056357: Record<string, never>;
-  m_5c30a92fdc1b: Record<string, never>;
-  m_8ef0b712ea7e: Record<string, never>;
-  m_a23789f19a90: Record<string, never>;
-  m_b95ffe008981: Record<string, never>;
-  m_a342c7f38799: Record<string, never>;
-  m_37460427b837: Record<string, never>;
-  m_abc43a19ee76: Record<string, never>;
-  m_100e567db39d: Record<string, never>;
-  m_7432f17dcc34: Record<string, never>;
-  m_3e32d1d5e9be: Record<string, never>;
-  m_9475b4627062: Record<string, never>;
-  m_ed69948c4fc6: Record<string, never>;
   m_2cff9baabf56: Record<string, never>;
-  m_85fe33518840: Record<string, never>;
-  m_686652a7555d: Record<string, never>;
-  m_8b7100b79478: Record<string, never>;
-  m_fb4bc7286463: Record<string, never>;
-  m_9a0806210e6d: Record<string, never>;
-  m_9b67178c7db3: Record<string, never>;
-  m_417edeaae22a: Record<string, never>;
-  m_ade14f29062f: Record<string, never>;
-  m_92024f7cd084: Record<string, never>;
-  m_31c103113db9: Record<string, never>;
-  m_151dc5ed7d18: Record<string, never>;
-  m_6fb9cc7a0513: Record<string, never>;
-  m_a836895b6393: Record<string, never>;
   m_1fc4d2e60ca8: Record<string, never>;
-  m_8e0a4b18ae75: Record<string, never>;
-  m_af966399867d: Record<string, never>;
-  m_11d2cb6de7d5: Record<string, never>;
-  m_2b0956211bc9: Record<string, never>;
-  m_26c81739396d: Record<string, never>;
-  m_bc26ab4d4ba9: Record<string, never>;
-  m_ef4953108c87: Record<string, never>;
-  m_1e31d9596d67: Record<string, never>;
-  m_41743fe61505: Record<string, never>;
-  m_1608b18fcf6e: Record<string, never>;
-  m_3b5d1ddaedac: Record<string, never>;
-  m_fe7740b9bd3b: Record<string, never>;
-  m_8c73f9b49371: Record<string, never>;
-  m_6b173b689ab9: Record<string, never>;
-  m_e8c4e555e782: Record<string, never>;
-  m_136210e056b8: Record<string, never>;
-  m_9c2e96e2faec: Record<string, never>;
-  m_9fbeface7dc1: Record<string, never>;
-  m_043dcffe8daf: Record<string, never>;
-  m_43cbb51990f4: Record<string, never>;
-  m_9683e5eabbb0: Record<string, never>;
-  m_7495bbbd2502: Record<string, never>;
-  m_fd5d3cf60dd4: Record<string, never>;
-  m_f3882f30e216: Record<string, never>;
-  m_3c8d24c2c85c: Record<string, never>;
-  m_2b470b94b316: Record<string, never>;
-  m_de41ed657181: Record<string, never>;
-  m_62e78bb2b747: Record<string, never>;
-  m_e2237a9c0b3b: Record<string, never>;
-  m_4fc300ef2681: Record<string, never>;
-  m_fb4fce8aa869: Record<string, never>;
-  m_2ec7bb96ad63: Record<string, never>;
-  m_53c7c025aa78: Record<string, never>;
-  m_a6bae56d5d21: Record<string, never>;
-  m_4c4bc76bf722: Record<string, never>;
-  m_b04d970bab94: Record<string, never>;
-  m_08af4a655c74: Record<string, never>;
-  m_16d32f390f0e: { arg0: string | number };
-  m_2204c2c3f1b5: Record<string, never>;
-  m_64af0e42ea9e: Record<string, never>;
-  m_19d1b56ab64e: Record<string, never>;
-  m_2b9b02919ba1: Record<string, never>;
-  m_6ea25f950a4a: Record<string, never>;
-  m_fc291cb5eedd: { arg0: string | number };
-  m_003b4d1c1e62: Record<string, never>;
-  m_e07d10e9beba: Record<string, never>;
-  m_006e32c11540: Record<string, never>;
-  m_b34be071b23c: Record<string, never>;
-  m_56f7bbcb9922: Record<string, never>;
-  m_115911c1e9e0: Record<string, never>;
-  m_4a5f846d4f91: Record<string, never>;
-  m_f25c17d74655: Record<string, never>;
-  m_3c20e9a51e0d: Record<string, never>;
-  m_358335aa809c: Record<string, never>;
-  m_462ebc8a00e3: Record<string, never>;
-  m_c8d6bb1f4ab6: Record<string, never>;
-  m_7cc52a097ee2: Record<string, never>;
-  m_ca87573ada5f: Record<string, never>;
-  m_c2e39c2cee78: Record<string, never>;
-  m_9f2b41de05e9: Record<string, never>;
-  m_e792ff59a770: Record<string, never>;
-  m_d85ea54a8fbe: Record<string, never>;
-  m_792942c54206: Record<string, never>;
-  m_c422fd93a0e6: Record<string, never>;
-  m_c5702c19da53: Record<string, never>;
-  m_b12eefdbe4a8: { arg0: string | number; arg1: string | number };
-  m_48f2a1e019f4: Record<string, never>;
-  m_d47992d38fa8: Record<string, never>;
-  m_f5e5f81fd256: Record<string, never>;
-  m_5f74d505e85d: Record<string, never>;
-  m_1b154ed1f09c: Record<string, never>;
-  m_2ed037216210: Record<string, never>;
-  m_bf651ba279a7: Record<string, never>;
-  m_64ac2d321e0f: Record<string, never>;
-  m_9f944f7125d4: Record<string, never>;
-  m_8699e80bf418: Record<string, never>;
-  m_e26886f4af7d: Record<string, never>;
-  m_da6606d403da: Record<string, never>;
-  m_eec29d380fca: Record<string, never>;
-  m_8d604339a2bd: { arg0: string | number };
-  m_feef614e588e: { arg0: string | number };
-  m_c61f1223d688: Record<string, never>;
-  m_2f1fa1a2b4c8: Record<string, never>;
-  m_21a0833ff950: Record<string, never>;
-  m_a6ed6c024c72: Record<string, never>;
-  m_d18512ebb8bb: Record<string, never>;
-  m_595667b91cc0: Record<string, never>;
-  m_bf4197e30724: Record<string, never>;
-  m_9a7aaeb97280: Record<string, never>;
-  m_233765b147e6: Record<string, never>;
-  m_adfc4b0bc60a: Record<string, never>;
-  m_c0292fdc5a28: Record<string, never>;
-  m_d2a2c90969a2: Record<string, never>;
-  m_4fa17727ec8e: Record<string, never>;
-  m_d83d245c8fba: Record<string, never>;
-  m_52b7cfd980f7: Record<string, never>;
-  m_b66baf418808: Record<string, never>;
-  m_50448ab9cd63: Record<string, never>;
-  m_6e2b4313f185: Record<string, never>;
-  m_65fbca83060d: Record<string, never>;
-  m_1049ca39305f: Record<string, never>;
-  m_87e095310472: Record<string, never>;
-  m_c10f13fed888: Record<string, never>;
-  m_42ad44bebf0f: Record<string, never>;
-  m_b4e8adc06607: Record<string, never>;
-  m_d52322d111c3: Record<string, never>;
-  m_655e73e16825: Record<string, never>;
-  m_7cde2d365da1: Record<string, never>;
-  m_1e59857b1765: Record<string, never>;
-  m_c9799e986741: Record<string, never>;
-  m_3eb5b2a8a447: Record<string, never>;
-  m_7dceba352771: Record<string, never>;
-  m_486f60ac539d: Record<string, never>;
   m_5fa7aac5375c: Record<string, never>;
-  m_302c69360bf5: Record<string, never>;
-  m_efa173f54f34: Record<string, never>;
-  m_db1b4e600f56: Record<string, never>;
-  m_8e21dce21c32: Record<string, never>;
-  m_8d3e019d3824: Record<string, never>;
-  m_7c2edede4883: Record<string, never>;
-  m_4ea875df7cbc: Record<string, never>;
-  m_bafb7d838ca0: Record<string, never>;
-  m_bf6947de0cbb: Record<string, never>;
-  m_4eac6a88771f: Record<string, never>;
-  m_4b3ea0ade966: { arg0: string | number };
-  m_770a5f6517da: { arg0: string | number };
-  m_3d41a331cd10: Record<string, never>;
-  m_f6b15efa47ca: Record<string, never>;
-  m_554f1772bde5: Record<string, never>;
-  m_eda8439b5f60: Record<string, never>;
-  m_25751f99b6ab: Record<string, never>;
-  m_f436bbd0fd75: Record<string, never>;
-  m_7f5cfcf6b956: Record<string, never>;
-  m_83247b835e54: Record<string, never>;
-  m_f78f4fc6af87: Record<string, never>;
-  m_601dc414a533: Record<string, never>;
-  m_0a8739d15b5a: Record<string, never>;
-  m_d6e970618b8f: Record<string, never>;
-  m_acf167bd0281: Record<string, never>;
-  m_ba9f77b2ffd9: Record<string, never>;
-  m_b5f04921f0d2: Record<string, never>;
-  m_d84a7bff4fba: Record<string, never>;
-  m_e7ff061cb4f9: Record<string, never>;
-  m_60bac12b7cf2: Record<string, never>;
-  m_326e71c82f32: Record<string, never>;
-  m_f7e8af2c017b: Record<string, never>;
-  m_b5946340deb0: Record<string, never>;
-  m_afa72b693f9d: Record<string, never>;
-  m_e33334fb25a7: Record<string, never>;
   m_827c3aed379e: Record<string, never>;
   m_19f0ccc05aad: Record<string, never>;
   m_46124e023603: Record<string, never>;
@@ -6493,74 +4230,6 @@ export interface MessageArguments {
   m_0bf454f67353: Record<string, never>;
   m_61bfc95a906c: Record<string, never>;
   m_a7f851a6a9e6: Record<string, never>;
-  m_00fe18e6060b: Record<string, never>;
-  m_1b35b915d7c0: Record<string, never>;
-  m_53826bd0b89a: Record<string, never>;
-  m_b91efd0e05bc: Record<string, never>;
-  m_2f149e066aaa: Record<string, never>;
-  m_42dc73b15d7e: Record<string, never>;
-  m_7beace9022e7: Record<string, never>;
-  m_b7ee2c99f338: Record<string, never>;
-  m_a971d34d12a7: Record<string, never>;
-  m_547f8dce9dff: Record<string, never>;
-  m_9268d2f929fe: Record<string, never>;
-  m_bb3718caff3c: Record<string, never>;
-  m_7f1bab881534: Record<string, never>;
-  m_8edf41c03d72: Record<string, never>;
-  m_6e54c2b65b4e: Record<string, never>;
-  m_582e0f1abad4: Record<string, never>;
-  m_aefa0a239997: Record<string, never>;
-  m_b196ff9b8f1f: Record<string, never>;
-  m_67f02b0ad769: Record<string, never>;
-  m_b8bc02aeb328: Record<string, never>;
-  m_33112f933562: Record<string, never>;
-  m_4c84897d5791: Record<string, never>;
-  m_9476f8cd6b94: Record<string, never>;
-  m_45b7352f8d39: Record<string, never>;
-  m_793d9e63467a: Record<string, never>;
-  m_c4ed88c3c345: Record<string, never>;
-  m_3790860f3348: Record<string, never>;
-  m_5474eef8d0f1: Record<string, never>;
-  m_34e95ab8c5d6: Record<string, never>;
-  m_4b9341957087: Record<string, never>;
-  m_c6152e6efac4: { arg0: string | number };
-  m_24a02223a58b: { arg0: string | number };
-  m_d8b8392e2c54: Record<string, never>;
-  m_049386386c32: Record<string, never>;
-  m_df0230fa2a35: Record<string, never>;
-  m_dde954fdf0a2: Record<string, never>;
-  m_7a646c44f31b: Record<string, never>;
-  m_61433b809357: Record<string, never>;
-  m_fb04da7e6393: Record<string, never>;
-  m_27514f607114: Record<string, never>;
-  m_a9ecc2367f2d: Record<string, never>;
-  m_eccd1abc57de: Record<string, never>;
-  m_d7c0f9ea9230: { arg0: string | number };
-  m_c71a97066294: { arg0: string | number };
-  m_d873a6787303: Record<string, never>;
-  m_b2746d389bf2: Record<string, never>;
-  m_e767fcfcbc61: { arg0: string | number };
-  m_b0294432a3ba: { arg0: string | number };
-  m_0f87fb764739: Record<string, never>;
-  m_9f613b0bba11: { arg0: string | number };
-  m_022449d63367: { arg0: string | number };
-  m_ebd784235b7f: { arg0: string | number };
-  m_d1f799b71877: { arg0: string | number };
-  m_1607e7f5bb80: { arg0: string | number };
-  m_58871cae4446: { arg0: string | number };
-  m_5da22fe4f7ac: Record<string, never>;
-  m_0293347b225c: { arg0: string | number; arg1: string | number };
-  m_7d87416abd53: Record<string, never>;
-  m_67f542ba6d8f: Record<string, never>;
-  m_f8278bd3d08e: Record<string, never>;
-  m_2cb105c80f63: Record<string, never>;
-  m_35e1683f019c: Record<string, never>;
-  m_22c3fbbc38db: Record<string, never>;
-  m_639a34a4219e: Record<string, never>;
-  m_194e65aa33cb: Record<string, never>;
-  m_bbee1723dacc: Record<string, never>;
-  m_f44f870665fc: Record<string, never>;
-  m_2d2f0c2ff330: Record<string, never>;
   m_67a437769493: Record<string, never>;
   m_d242331f3d81: Record<string, never>;
   m_9365adde07dc: Record<string, never>;
@@ -6599,7 +4268,6 @@ export interface MessageArguments {
   m_85941fb9c992: Record<string, never>;
   m_a0a562e6ea38: Record<string, never>;
   m_78136cc030b2: Record<string, never>;
-  m_3a10249164ca: Record<string, never>;
   m_75f706a0f85d: Record<string, never>;
   m_181e6c051fea: Record<string, never>;
   m_acb7fa5f7b05: Record<string, never>;
@@ -6749,79 +4417,6 @@ export interface MessageArguments {
   m_8b7412fa81c9: Record<string, never>;
   m_0e9fcd07c19d: Record<string, never>;
   m_4e74f3c718de: Record<string, never>;
-  m_25bc463ceaaf: Record<string, never>;
-  m_1cee008f521f: Record<string, never>;
-  m_be5ac06addf0: Record<string, never>;
-  m_4fdf8d9beaa3: Record<string, never>;
-  m_3bcf49eb73b6: Record<string, never>;
-  m_d14e14c10803: Record<string, never>;
-  m_0e7f6355db85: Record<string, never>;
-  m_e702180e58a0: Record<string, never>;
-  m_247c89898f93: Record<string, never>;
-  m_ddd8fa34ed03: Record<string, never>;
-  m_d769fb223c84: Record<string, never>;
-  m_d01f44a91664: Record<string, never>;
-  m_31c469ebc9e7: Record<string, never>;
-  m_07c706c38cda: Record<string, never>;
-  m_77af5616a9b6: Record<string, never>;
-  m_062d46493be9: Record<string, never>;
-  m_42163e8f4d38: Record<string, never>;
-  m_5aac907fc75b: Record<string, never>;
-  m_3e7f5f2cc7a0: Record<string, never>;
-  m_65986632189e: Record<string, never>;
-  m_ec0d0718bd18: Record<string, never>;
-  m_f80a85fd4bd4: Record<string, never>;
-  m_26aa8025acb1: Record<string, never>;
-  m_59c382ddf636: Record<string, never>;
-  m_3921803c5a16: Record<string, never>;
-  m_399131e1bb6e: Record<string, never>;
-  m_a62d0938a0f2: Record<string, never>;
-  m_f48a2b7b6cc8: Record<string, never>;
-  m_6a621eb85edf: Record<string, never>;
-  m_e4f60435904d: Record<string, never>;
-  m_ea84549d4d0f: Record<string, never>;
-  m_2895153ffb09: Record<string, never>;
-  m_3ca766e52828: Record<string, never>;
-  m_5305f412363d: Record<string, never>;
-  m_f0483d0dd3d2: Record<string, never>;
-  m_b93622c36d1e: Record<string, never>;
-  m_14ce687837a7: Record<string, never>;
-  m_dbd355bb5f8d: Record<string, never>;
-  m_755504bfa161: Record<string, never>;
-  m_c049e2b88039: Record<string, never>;
-  m_243ec79638ac: Record<string, never>;
-  m_4631596494ec: Record<string, never>;
-  m_0381e6ae9b14: Record<string, never>;
-  m_1f62d40ba8ed: Record<string, never>;
-  m_0bb276f562cb: Record<string, never>;
-  m_f1361ab2c1f4: Record<string, never>;
-  m_57d5feec5c1f: Record<string, never>;
-  m_64ca0847a89f: Record<string, never>;
-  m_156ba358f110: Record<string, never>;
-  m_b941c00c7e84: Record<string, never>;
-  m_2ffa8e91fc87: Record<string, never>;
-  m_8a2bb7e48742: Record<string, never>;
-  m_1ab0648d88c7: Record<string, never>;
-  m_2b0de0215351: Record<string, never>;
-  m_e0aad9f7cfca: Record<string, never>;
-  m_ca4a609766e5: Record<string, never>;
-  m_ed0015e5fb49: Record<string, never>;
-  m_ebb6ed7ea4ac: Record<string, never>;
-  m_af6b335214eb: Record<string, never>;
-  m_791568a0d988: Record<string, never>;
-  m_84c7570147ed: Record<string, never>;
-  m_3e9b5a79cb67: Record<string, never>;
-  m_1c23f55b5a78: Record<string, never>;
-  m_fc2a8426e491: Record<string, never>;
-  m_f5d4bc3f6ba1: Record<string, never>;
-  m_52cd021178ce: Record<string, never>;
-  m_150b44eeb9b5: Record<string, never>;
-  m_6c066e19957d: Record<string, never>;
-  m_315adbbb511d: Record<string, never>;
-  m_1f565f8d3078: Record<string, never>;
-  m_60ea7e326a25: Record<string, never>;
-  m_0fda46f71320: Record<string, never>;
-  m_0dca0fe4bafe: Record<string, never>;
   m_e46d32ceeefa: Record<string, never>;
   m_f54f1b3c0345: Record<string, never>;
   m_0b0915ac8bb6: Record<string, never>;
@@ -6895,7 +4490,6 @@ export interface MessageArguments {
   m_74dfe94ef191: Record<string, never>;
   m_f8d552fde0c9: Record<string, never>;
   m_8a63dfa1229b: Record<string, never>;
-  m_35348877ac0d: Record<string, never>;
   m_daee8d8cf280: Record<string, never>;
   m_d2d2c5827471: Record<string, never>;
   m_d5683a0e768d: Record<string, never>;
@@ -6917,17 +4511,6 @@ export interface MessageArguments {
   m_030d2322d0da: Record<string, never>;
   m_11276a0cc23e: Record<string, never>;
   m_11d2f4074319: Record<string, never>;
-  m_0df1b95b7609: Record<string, never>;
-  m_b1c1f1aa1487: Record<string, never>;
-  m_fe3b40025203: { arg0: string | number };
-  m_94b263371b9f: { arg0: string | number };
-  m_3e9e4f1d006e: { arg0: string | number };
-  m_2d0a4d8db6c7: { arg0: string | number };
-  m_5ec2944d6448: { arg0: string | number };
-  m_05b572b40fac: { arg0: string | number };
-  m_d856603e0640: { arg0: string | number };
-  m_b125c18e6084: { arg0: string | number };
-  m_d7922e19d2fb: { arg0: string | number };
   m_d07390fbfd62: Record<string, never>;
   m_44d237eab7b8: Record<string, never>;
   m_aa20238ddce5: Record<string, never>;
@@ -7001,8 +4584,6 @@ export interface MessageArguments {
   repeat_year: { count: string | number; month: string | number; day: string | number };
   repeat_end_count: { rule: string | number; count: string | number };
   repeat_end_date: { rule: string | number; date: string | number };
-  calendar_failed_local_saved: Record<string, never>;
-  calendar_failed_local_unapplied: Record<string, never>;
   m_815117e98a1c: Record<string, never>;
   m_1903a435f2a5: Record<string, never>;
   m_d75612450689: Record<string, never>;
@@ -7016,23 +4597,10 @@ export interface MessageArguments {
   overdue_short_hours: { count: number };
   save_alert_created: { mode: string; time: string };
   save_alert_updated: { mode: string; time: string };
-  m_d1dea647eb34: Record<string, never>;
   m_9add6a759fe0: Record<string, never>;
   m_0c7e2c463f6b: Record<string, never>;
   m_3cf400513c5b: Record<string, never>;
   remove_list_confirmation: { name: string };
-  unlink_reminder_confirmation: Record<string, never>;
-  unlink_reminder_confirmation_pending: Record<string, never>;
-  unlink_local_reminder: Record<string, never>;
-  unlink_local_reminder_pending: Record<string, never>;
-  unlink_local_family: Record<string, never>;
-  unlink_local_family_pending: Record<string, never>;
-  keep_local_reminder: Record<string, never>;
-  keep_local_family: Record<string, never>;
-  item_count: { count: number };
-  calendar_review_count: { count: number };
-  pending_updates: { count: number };
-  calendar_review_notification: { count: number };
   routine_title: Record<string, never>;
   routine_library: Record<string, never>;
   routine_library_hint: Record<string, never>;
@@ -7312,13 +4880,6 @@ export interface MessageArguments {
   widget_refresh: Record<string, never>;
   widget_preview_compact: Record<string, never>;
   widget_preview_expanded: Record<string, never>;
-  publication_checked_confirmed: Record<string, never>;
-  publication_checked_cancelled: Record<string, never>;
-  publication_checked_inactive: Record<string, never>;
-  publication_checked_unconfirmed: Record<string, never>;
-  publication_inactive_context: Record<string, never>;
-  publication_checking: Record<string, never>;
-  calendar_review_action_count: { count: number };
   widget_example_label: Record<string, never>;
   widget_preview_loading: Record<string, never>;
   widget_preview_error: Record<string, never>;
@@ -7333,7 +4894,6 @@ export interface MessageArguments {
   widget_example_reps: Record<string, never>;
   widget_example_side_target: Record<string, never>;
   widget_example_intervals_target: Record<string, never>;
-  calendar_sync_inactive: Record<string, never>;
   routine_title_error: Record<string, never>;
   routine_widget_step: { current: number; total: number };
   routine_preview_drink: Record<string, never>;
@@ -7357,7 +4917,6 @@ export interface MessageArguments {
   routine_remove_step: Record<string, never>;
   routine_day_steps: { day: string };
   routine_preview_next: Record<string, never>;
-  calendar_import_all_count: { count: number };
   mark_all_done_count: { count: number };
   repeat_interval_label: { unit: string };
   postpone_action: Record<string, never>;
@@ -7395,34 +4954,4 @@ export interface MessageArguments {
   postpone_request_waiting: Record<string, never>;
   postpone_load_failed: Record<string, never>;
   postpone_return_home: Record<string, never>;
-  calendar_sync_up_to_date: Record<string, never>;
-  calendar_sync_up_to_date_body: Record<string, never>;
-  calendar_sync_checked_at: { time: string };
-  calendar_sync_running: Record<string, never>;
-  calendar_sync_requesting: Record<string, never>;
-  calendar_sync_reading_status: Record<string, never>;
-  calendar_sync_reading_status_body: Record<string, never>;
-  calendar_sync_running_body: Record<string, never>;
-  calendar_sync_paused_body: Record<string, never>;
-  calendar_sync_blocked: Record<string, never>;
-  calendar_sync_access_body: Record<string, never>;
-  calendar_sync_waiting: Record<string, never>;
-  calendar_sync_waiting_body: Record<string, never>;
-  calendar_sync_unchecked: Record<string, never>;
-  calendar_sync_unchecked_body: Record<string, never>;
-  calendar_sync_status_unavailable: Record<string, never>;
-  calendar_sync_status_unavailable_body: Record<string, never>;
-  calendar_refresh_status: Record<string, never>;
-  calendar_sync_uncertain_body: Record<string, never>;
-  calendar_automatic_sync: Record<string, never>;
-  calendar_global_scope: Record<string, never>;
-  calendar_managed_scope: Record<string, never>;
-  calendar_automatic_on: Record<string, never>;
-  calendar_automatic_paused: Record<string, never>;
-  calendar_automatic_off: Record<string, never>;
-  calendar_automatic_on_body: Record<string, never>;
-  calendar_automatic_paused_body: Record<string, never>;
-  calendar_automatic_off_body: Record<string, never>;
-  calendar_turn_off_automatic: Record<string, never>;
-  calendar_sync_scope_help: Record<string, never>;
 }
