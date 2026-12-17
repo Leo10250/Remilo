@@ -1,6 +1,6 @@
 import { useLocale } from '../../localization/react';
 import { useLocalSearchParams } from 'expo-router';
-import { AgendaScreen } from '../index';
+import { AgendaScreen } from '../../screens/agenda';
 export default function ListDestination() {
   'use no memo';
   useLocale();

@@ -1,3 +1,4 @@
+import { useRouteFocus } from '../ui/route-focus';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
@@ -47,9 +48,10 @@ export default function RoutineEditor() {
     [epoch, setEpoch] = useState(0);
   const id = params.routineId ?? params.copyRoutine;
   const editing = params.routineId !== undefined || params.copyRoutine !== undefined;
+  const { focused } = useRouteFocus();
   const query = useQuery({
     queryKey: ['routine-editor-source', id],
-    enabled: nativeAvailable && editing,
+    enabled: focused && nativeAvailable && editing,
     queryFn: async () => {
       const plan = (await engine().queryRoutines()).find((value) => value.id === id);
       if (!plan) throw new Error(t('routine_load_error'));
@@ -143,7 +145,12 @@ function RoutineEditorForm({
   const titleRef = useRef<TextInput>(null),
     notesRef = useRef<TextInput>(null);
   const existing = loadedPlan && !duplicate ? loadedPlan : undefined;
-  const lists = useQuery({ queryKey: ['lists'], queryFn: () => engine().getLists() });
+  const { focused } = useRouteFocus();
+  const lists = useQuery({
+    queryKey: ['lists'],
+    queryFn: () => engine().getLists(),
+    enabled: focused && nativeAvailable,
+  });
   const payload = {
     title: draft.title,
     notes: draft.notes,
@@ -208,7 +215,7 @@ function RoutineEditorForm({
   useExerciseImageLeases([...builder.sharedSteps, ...builder.days.flatMap((day) => day.exercises)]);
   const session = useQuery({
     queryKey: ['routine-edit-progress', existing?.id],
-    enabled: !!existing,
+    enabled: focused && !!existing,
     queryFn: () => engine().getRoutineSession(existing!.id, null),
   });
   const today = session.data?.date ?? openedDate,
@@ -220,7 +227,7 @@ function RoutineEditorForm({
       : 0;
   const preview = useQuery({
     queryKey: ['routine-preview', payload, startsOn, existing?.id],
-    enabled: valid && !frozen,
+    enabled: focused && valid && !frozen,
     queryFn: () =>
       engine().previewRoutine({
         ...payload,

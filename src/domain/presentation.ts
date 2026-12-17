@@ -4,6 +4,7 @@ import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.type
 import type { Tone } from './actions';
 import { repeatLabel } from './repeat';
 import { civilAt, deviceZone } from './time';
+export { nextAlertTime } from './alert-eligibility';
 export function repeatSummary(item: Pick<Occurrence, 'repeatRule' | 'repeatSummary'>) {
   return item.repeatRule
     ? repeatLabel(item.repeatRule)
@@ -19,17 +20,6 @@ export function stateTone(
   if (['Blocked', 'Failed'].includes(item.deliveryState)) return 'danger';
   if (['Missed', 'TimedOut', 'Interrupted'].includes(item.deliveryState)) return 'warning';
   return item.deliveryState === 'Alerting' ? 'accent' : 'muted';
-}
-export function nextAlertTime(item: Occurrence, now = Date.now()) {
-  return !item.completed &&
-    !item.deleted &&
-    !item.skipped &&
-    item.mode !== 'None' &&
-    item.deliveryState === 'Scheduled' &&
-    item.nextAlertMs != null &&
-    item.nextAlertMs > now
-    ? item.nextAlertMs
-    : null;
 }
 export function stateLabel(
   item: Pick<

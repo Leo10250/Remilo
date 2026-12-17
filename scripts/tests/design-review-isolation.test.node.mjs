@@ -201,10 +201,28 @@ function loadPreview(search) {
       ),
       '../../src/domain/time': time,
       '../../src/domain/repeat': compile('src/domain/repeat.ts'),
+      '../../src/domain/alert-eligibility': compile('src/domain/alert-eligibility.ts'),
     },
     { URLSearchParams, ...(search == null ? {} : { window: { location: { search } } }) },
   ).default;
 }
+
+test('Next fixture retains the earliest eligible instant across pages and filters', async () => {
+  const engine = loadPreview('?reviewNext=paged');
+  const first = await engine.queryReminders({ view: 'agenda' }, null);
+  const second = await engine.queryReminders({ view: 'agenda' }, first.nextCursor);
+  assert.equal(first.earliestScheduledAlertMs, second.earliestScheduledAlertMs);
+  assert.equal(first.items.filter((item) => item.isNext).length, 1);
+  assert.equal(second.items.filter((item) => item.isNext).length, 1);
+  for (const scope of [{ search: 'Later' }, { listId: 'work' }, { view: 'today' }]) {
+    const filtered = await engine.queryReminders({ view: 'agenda', ...scope }, null);
+    assert.equal(filtered.earliestScheduledAlertMs, first.earliestScheduledAlertMs);
+    assert.equal(
+      filtered.items.some((item) => item.isNext),
+      false,
+    );
+  }
+});
 
 test('fixture scene/brightness controls recognize all eight pairs and ignore unknown or missing values', async () => {
   for (const scene of ['sunrise', 'sky', 'evening', 'night'])
@@ -495,6 +513,9 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             '../domain/time': {},
             './native': {},
             './motion': { useReducedMotion: () => theme.useReducedMotionOverride() },
+            './route-focus': {
+              useRouteFocus: () => ({ focused: true, isFocused: () => true }),
+            },
             './form-viewport': {
               FormViewport: (props) =>
                 jsx('Viewport', { children: [props.children, props.footer] }),
@@ -677,7 +698,11 @@ test('ordinary reminder rows expose leading completion independently from openin
     completionSlot && opening && completionSlot.getStart(rowSource) < opening.getStart(rowSource),
     'The independent completion control precedes opening the reminder.',
   );
-  for (const file of ['src/app/index.tsx', 'src/app/records.tsx', 'src/app/series/[id].tsx']) {
+  for (const file of [
+    'src/screens/agenda.tsx',
+    'src/screens/records.tsx',
+    'src/app/series/[id].tsx',
+  ]) {
     const source = ts.createSourceFile(
       file,
       read(file),

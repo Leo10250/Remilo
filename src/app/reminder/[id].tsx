@@ -82,6 +82,7 @@ const activity: Record<string, string> = live(() => ({
 type Feedback = { message: string; tone: Tone };
 export default function ReminderDetails() {
   'use no memo';
+  const focused = useIsFocused();
   const t = useTranslation();
   const { formatDate, formatTime, scheduleDateTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams & { id: string; action?: string }>(),
@@ -90,10 +91,11 @@ export default function ReminderDetails() {
     () =>
       creationOrigin({
         originRoot: params.originRoot,
+        originView: params.originView,
         originListId: params.originListId,
         originNoList: params.originNoList,
       }),
-    [params.originRoot, params.originListId, params.originNoList],
+    [params.originRoot, params.originView, params.originListId, params.originNoList],
   );
   const routeParams = useMemo(
     () => ({
@@ -114,16 +116,16 @@ export default function ReminderDetails() {
   const query = useQuery({
     queryKey: ['occurrence', id],
     queryFn: () => engine().getOccurrence(id),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   useEffect(() => {
     const routine = query.data?.routine;
-    if (routine && !query.data?.deleted)
+    if (focused && routine && !query.data?.deleted)
       router.replace({
         pathname: '/routine-session',
         params: { id: routine.routineId, date: routine.date },
       });
-  }, [query.data]);
+  }, [focused, query.data]);
   const item = query.data,
     settings = useSettings(),
     command = useCommand(),
@@ -136,18 +138,17 @@ export default function ReminderDetails() {
   const series = useQuery({
     queryKey: ['series', item?.segmentId],
     queryFn: () => engine().getSeries(item!.segmentId!),
-    enabled: nativeAvailable && !!item?.segmentId,
+    enabled: focused && nativeAvailable && !!item?.segmentId,
   });
   const families = useQuery({
     queryKey: ['repeat-families'],
     queryFn: () => engine().queryRepeatFamilies(),
-    enabled: nativeAvailable && !!item?.segmentId,
+    enabled: focused && nativeAvailable && !!item?.segmentId,
   });
   const family = families.data?.find((candidate) => candidate.seriesId === series.data?.seriesId);
   const scopeTrigger = useRef<View>(null),
     postponeTrigger = useRef<View>(null),
-    menuTrigger = useRef<View>(null),
-    focused = useIsFocused();
+    menuTrigger = useRef<View>(null);
   const postponeAction = usePostponeController();
   const [scope, setScope] = useState(action === 'edit'),
     [menu, setMenu] = useState(false);

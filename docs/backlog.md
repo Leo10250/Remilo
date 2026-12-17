@@ -6,7 +6,9 @@ retain history. Missing historical test paperwork is not an open defect.
 
 ## Actionable
 
-No actionable items are currently listed.
+| ID | State | Work |
+|---|---|---|
+| QA-BROWSE-FRAMES | Ready | Investigate missed frame deadlines and late first readable rows on dense Agenda and Records visits. Hold peer motion fixed, measure scheduler work separately from presented content, and repeat dense switching alongside the frame measurements. |
 
 ## Later
 

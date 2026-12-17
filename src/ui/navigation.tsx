@@ -1,10 +1,11 @@
+import { queryRefresh } from '../domain/query-refresh';
 import { chineseTextMetrics, lineHeightFor, typography } from './tokens';
 import { errorText, t, live, describeMessage, renderMessage } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Keyboard, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import {
   destinationRoute,
@@ -46,14 +47,13 @@ import { rootLabelsFit } from '../domain/navigation-fit';
 import { useTimeDisplay } from './time-display';
 import { useAppearanceConfirmation } from './confirmation';
 
-export function switchRoot(destination: RootDestination) {
-  Keyboard.dismiss();
-  if (router.canDismiss()) router.dismissAll();
-  router.replace(rootRoute(destination));
-}
 export function returnToOrigin(destination: DestinationOrigin) {
   Keyboard.dismiss();
-  router.dismissTo(destinationRoute(destination));
+  router.dismissTo(
+    destination.kind === 'list' || destination.kind === 'repeats'
+      ? destinationRoute(destination)
+      : rootRoute(destination),
+  );
 }
 export function goBack(
   origin: DestinationOrigin,
@@ -72,7 +72,9 @@ export function useDestinationNavigation(
   secondaryOrigin?: DestinationOrigin,
   secondaryFallback?: ReturnType<typeof secondaryOriginRoute>,
 ) {
+  const navigation = useNavigation();
   const back = useCallback(() => {
+    if (!navigation.isFocused()) return false;
     if (guarded) return true;
     if (Keyboard.isVisible()) {
       Keyboard.dismiss();
@@ -84,16 +86,22 @@ export function useDestinationNavigation(
       return true;
     }
     if (destination.kind !== 'agenda') {
-      switchRoot({ kind: 'agenda' });
+      router.navigate('/');
       return true;
     }
     return false;
-  }, [destination, beforeBack, guarded, secondaryOrigin, secondaryFallback]);
+  }, [navigation, destination, beforeBack, guarded, secondaryOrigin, secondaryFallback]);
+  const backHandler = useRef(back);
+  useLayoutEffect(() => {
+    backHandler.current = back;
+  }, [back]);
   useFocusEffect(
     useCallback(() => {
-      const subscription = BackHandler.addEventListener('hardwareBackPress', back);
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () =>
+        backHandler.current(),
+      );
       return () => subscription.remove();
-    }, [back]),
+    }, []),
   );
   return back;
 }
@@ -112,11 +120,13 @@ export function RootNavigation({
   disabled = false,
   atRoot = true,
   isGuarded,
+  onChoose,
 }: {
   destination: RootDestination['kind'];
   disabled?: boolean;
   atRoot?: boolean;
   isGuarded?: () => boolean;
+  onChoose?: (kind: RootDestination['kind']) => void;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -125,6 +135,7 @@ export function RootNavigation({
     { width, fontScale } = useWindowDimensions(),
     locale = useTimeDisplay().localeTag;
   const focused = useIsFocused();
+  const navigation = useNavigation();
   const [available, setAvailable] = useState(width),
     [open, setOpen] = useState(false);
   const key = [available, fontScale, scale, locale].join('|');
@@ -153,13 +164,17 @@ export function RootNavigation({
     });
   const compact = open || !fits,
     trigger = useRef<View>(null);
-  const blocked = () => disabled || !!isGuarded?.();
+  const blocked = () => !navigation.isFocused() || disabled || !!isGuarded?.();
   const current = rootEntries.find((entry) => entry.kind === destination)!;
   const choose = (entry: (typeof rootEntries)[number]) => {
     if (blocked()) return;
     setOpen(false);
-    if (entry.kind !== destination || !atRoot) switchRoot({ kind: entry.kind });
+    if (entry.kind === destination && atRoot) return;
+    Keyboard.dismiss();
+    if (onChoose) onChoose(entry.kind);
+    else router.dismissTo(rootRoute({ kind: entry.kind }));
   };
+  useFocusEffect(useCallback(() => () => setOpen(false), []));
   return (
     <View
       onLayout={(event) => setAvailable(event.nativeEvent.layout.width)}
@@ -329,6 +344,7 @@ export function useCapturedCommand(
   onApplied?: (job: CapturedJob, result: CommandResult) => string | false | void,
 ) {
   const confirm = useAppearanceConfirmation();
+  const focused = useIsFocused();
   const client = useQueryClient(),
     applied = useRef(onApplied);
   useEffect(() => {
@@ -344,7 +360,7 @@ export function useCapturedCommand(
   const running = useRef(false),
     [busy, setBusy] = useState(false),
     [guarded, setGuarded] = useState(false);
-  useAppearanceHold(busy || guarded);
+  useAppearanceHold(focused && (busy || guarded));
   const [feedback, setFeedback] = useLocalizedState<{ message: string; tone: Tone }>();
   usePreventRemove(busy || guarded, () => confirm(t('m_62b815b59b7a'), t('m_c4f0744f25b1')));
   const execute = async (job: CapturedJob) => {
@@ -378,7 +394,7 @@ export function useCapturedCommand(
       running.current = false;
       setBusy(false);
       setGuarded(operation.pending);
-      void client.invalidateQueries();
+      queryRefresh(client).request();
     }
   };
   return {
@@ -417,9 +433,9 @@ export function CommandRecovery({ action }: { action: ReturnType<typeof useCaptu
   );
 }
 
-export function notifyTrash(item: Occurrence, result: CommandResult) {
+function trashNotice(item: Occurrence, result: CommandResult): Omit<Notice, 'id'> {
   const deleted = result.occurrence;
-  notify({
+  return {
     message: t('m_2d65f262cc64'),
     ...(deleted?.id === item.id && deleted.deleted
       ? {
@@ -433,7 +449,33 @@ export function notifyTrash(item: Occurrence, result: CommandResult) {
           },
         }
       : {}),
-  });
+  };
+}
+
+export function notifyTrash(item: Occurrence, result: CommandResult) {
+  notify(trashNotice(item, result));
+}
+
+/** Late replies keep their feedback and exact Undo identity with the invoking destination. */
+export function useOwnedNotice() {
+  const navigation = useNavigation();
+  const pending = useRef<Omit<Notice, 'id'> | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!pending.current) return;
+      notify(pending.current);
+      pending.current = null;
+    }, []),
+  );
+  return (notice: Omit<Notice, 'id'>) => {
+    if (navigation.isFocused()) notify(notice);
+    else pending.current = notice;
+  };
+}
+
+export function useOwnedTrashNotice() {
+  const offer = useOwnedNotice();
+  return (item: Occurrence, result: CommandResult) => offer(trashNotice(item, result));
 }
 export async function activateNotice(notice: Notice) {
   const routine = notice.action?.undoRoutineTrash;
@@ -497,7 +539,7 @@ export function RootNotice({ disabled = false }: { disabled?: boolean } = {}) {
   'use no memo';
   useLocale();
   const focused = useIsFocused();
-  const notice = useNotice(),
+  const notice = useNotice(focused),
     client = useQueryClient();
   if (!notice || !focused) return null;
   return (
@@ -510,7 +552,7 @@ export function RootNotice({ disabled = false }: { disabled?: boolean } = {}) {
       onAction={() => {
         if (!disabled)
           void activateNotice(notice).finally(() => {
-            void client.invalidateQueries();
+            queryRefresh(client).request();
           });
       }}
       onClose={() => dismissNotice(notice.id)}
@@ -631,9 +673,25 @@ export function ListNameSheet({
 }) {
   'use no memo';
   const t = useTranslation();
+  const navigation = useNavigation();
   const [name, setName] = useState(list?.name ?? '');
+  const pendingSave = useRef<string | null>(null);
+  const saveCallback = useRef(onSaved);
+  useLayoutEffect(() => {
+    saveCallback.current = onSaved;
+  }, [onSaved]);
+  useFocusEffect(
+    useCallback(() => {
+      const id = pendingSave.current;
+      if (id === null) return;
+      pendingSave.current = null;
+      saveCallback.current(id);
+    }, []),
+  );
   const action = useCapturedCommand((_job, result) => {
-    if (result.list) onSaved(result.list.id);
+    if (!result.list) return;
+    if (navigation.isFocused()) saveCallback.current(result.list.id);
+    else pendingSave.current = result.list.id;
   });
   useEffect(() => {
     onGuardChange?.(action.guarded);
@@ -712,10 +770,11 @@ export function ListPicker({
 }) {
   'use no memo';
   const t = useTranslation();
+  const focused = useIsFocused();
   const query = useQuery({
     queryKey: ['lists'],
     queryFn: () => engine().queryLists(),
-    enabled: nativeAvailable,
+    enabled: nativeAvailable && focused,
   });
   const [open, setOpen] = useState(false),
     [create, setCreate] = useState(false);

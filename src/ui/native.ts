@@ -1,9 +1,11 @@
+import { queryRefresh } from '../domain/query-refresh';
 import { t, ownedMessage, errorText, type MessageKey } from '../localization';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Alarm from '../../modules/remilo-alarm/src/RemiloAlarmModule';
 import type { Command, CommandResult } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Preferences } from '../domain/preferences';
+import { useRouteFocus } from './route-focus';
 
 export function engine() {
   if (!Alarm) throw new Error(t('m_c9da6a4a8999'));
@@ -32,13 +34,14 @@ export async function apply(command: Command) {
 }
 export function useCommand() {
   const client = useQueryClient();
-  return useMutation({ mutationFn: apply, onSettled: () => void client.invalidateQueries() });
+  return useMutation({ mutationFn: apply, onSettled: () => queryRefresh(client).request() });
 }
 export function useSettings() {
+  const { focused } = useRouteFocus();
   const query = useQuery({
     queryKey: ['settings'],
     queryFn: () => engine().getSettings(),
-    enabled: !!Alarm,
+    enabled: !!Alarm && focused,
   });
   const state = useSyncExternalStore(
     preferences.subscribe,
@@ -68,11 +71,12 @@ export const preferences = new Preferences({
     });
   },
 });
-export function useCapabilities() {
+export function useCapabilities(enabled = true) {
+  const { focused } = useRouteFocus();
   return useQuery({
     queryKey: ['capabilities'],
     queryFn: () => engine().getCapabilities(),
-    enabled: !!Alarm,
+    enabled: !!Alarm && enabled && focused,
   });
 }
 export const nativeAvailable = !!Alarm;

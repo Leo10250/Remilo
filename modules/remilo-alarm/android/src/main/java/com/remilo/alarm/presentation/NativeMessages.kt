@@ -1631,5 +1631,6 @@ object NativeMessages {
   fun postpone_invalid_request(): L10n.Message = L10n.Message("postpone_invalid_request")
   fun postpone_request_waiting(): L10n.Message = L10n.Message("postpone_request_waiting")
   fun postpone_load_failed(): L10n.Message = L10n.Message("postpone_load_failed")
+  fun ui_agenda_next(): L10n.Message = L10n.Message("ui_agenda_next")
   fun postpone_return_home(): L10n.Message = L10n.Message("postpone_return_home")
 }

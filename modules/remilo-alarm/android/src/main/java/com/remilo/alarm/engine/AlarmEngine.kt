@@ -364,14 +364,38 @@ internal constructor(
   }
 
   fun capabilities(): Map<String, Any?> {
+    val active = alerts.activeSession()
+    val members = active?.let { alerts.members(it.id) }.orEmpty()
+    return deliveryCapabilities() +
+      mapOf(
+        "unlocked" to unlocked(),
+        "activeSessionId" to (active?.id ?: ""),
+        "activeSessionActions" to
+          if (
+            active != null &&
+              members.isNotEmpty() &&
+              members.none { it.profile == RoutinePolicy.PROFILE }
+          )
+            mapOf(
+              "sessionId" to active.id,
+              "members" to
+                DeliverySnapshot.maps(
+                  members.map { DeliverySnapshot.Member(it.occurrenceId, it.generation) }
+                ),
+              "snoozeMinutes" to members.first().snoozeMinutes,
+            )
+          else null,
+        "observedAtMs" to now(),
+      )
+  }
+
+  private fun deliveryCapabilities(): Map<String, Boolean> {
     AlarmNotifications(context) // Create channels before presenting their actual system settings.
     val manager = context.getSystemService(NotificationManager::class.java)
     val channel = manager.getNotificationChannel(AlarmNotifications.RINGING_CHANNEL)
     val notificationChannel =
       manager.getNotificationChannel(AlarmNotifications.NOTIFICATION_CHANNEL)
     val routineChannel = manager.getNotificationChannel(AlarmNotifications.ROUTINE_CHANNEL)
-    val active = alerts.activeSession()
-    val members = active?.let { alerts.members(it.id) }.orEmpty()
     return mapOf(
       "exactAlarms" to scheduler.canSchedule(),
       "notifications" to manager.areNotificationsEnabled(),
@@ -389,38 +413,24 @@ internal constructor(
             routineChannel.sound == null &&
             !routineChannel.shouldVibrate()),
       "fullScreen" to manager.canUseFullScreenIntent(),
-      "unlocked" to unlocked(),
-      "activeSessionId" to (active?.id ?: ""),
-      "activeSessionActions" to
-        if (
-          active != null &&
-            members.isNotEmpty() &&
-            members.none { it.profile == RoutinePolicy.PROFILE }
-        )
-          mapOf(
-            "sessionId" to active.id,
-            "members" to
-              DeliverySnapshot.maps(
-                members.map { DeliverySnapshot.Member(it.occurrenceId, it.generation) }
-              ),
-            "snoozeMinutes" to members.first().snoozeMinutes,
-          )
-        else null,
-      "observedAtMs" to now(),
     )
   }
 
-  private fun ready(mode: String = "Alarm"): Boolean {
-    val capabilities = capabilities()
-    return (mode != "Alarm" || capabilities["exactAlarms"] == true) &&
+  private fun ready(
+    mode: String = "Alarm",
+    routine: Boolean = false,
+    capabilities: Map<String, Boolean> = deliveryCapabilities(),
+  ): Boolean =
+    (mode != "Alarm" || capabilities["exactAlarms"] == true) &&
       capabilities["notifications"] == true &&
       capabilities[
-        if (mode == "Notification") "notificationChannelEnabled" else "channelEnabled"] == true
-  }
+        when {
+          mode != "Notification" -> "channelEnabled"
+          routine -> "routineChannelEnabled"
+          else -> "notificationChannelEnabled"
+        }] == true
 
-  private fun routineReady(mode: String = "Notification"): Boolean =
-    if (mode == "Alarm") ready("Alarm")
-    else capabilities().let { it["notifications"] == true && it["routineChannelEnabled"] == true }
+  private fun routineReady(mode: String = "Notification"): Boolean = ready(mode, routine = true)
 
   fun queryRoutines(): List<Map<String, Any?>> {
     prepareContentActions()
@@ -606,7 +616,8 @@ internal constructor(
         ?.let { family ->
           db.records().series().filter { it.seriesId == family }.map { it.id }.toSet()
         }
-    fun matches(record: ReminderRecord) =
+    val projectedAlerts = alerts.all().associateBy { it.occurrenceId }
+    fun matches(record: ReminderRecord, alert: AlertRecord?) =
       (search.isEmpty() ||
         record.title.contains(search, true) ||
         record.notes.contains(search, true)) &&
@@ -620,62 +631,97 @@ internal constructor(
               filter["listName"]) &&
         (filter["deliveryIssuesOnly"] != true ||
           (record.mode != "None" &&
-            alerts.find(record.id)?.state in
-              setOf("Missed", "TimedOut", "Interrupted", "Blocked", "Failed"))) &&
-        (filter["overdueOnly"] != true || overdue(record, queryNow))
-    val familyRows = if (filter["view"] == "deleted") routines.trashRows().toMap() else emptyMap()
-    val candidates = db.records().all().filter { !routines.trashed(it.routineId) } + familyRows.keys
-    val records = candidates.filter { record ->
-      val alert = alerts.find(record.id)
-      if (hiddenSeriesDate(record, alert, queryNow)) return@filter false
-      val selected =
-        when (filter["view"]) {
-          "deleted" -> record.deleted
-          "history" -> !record.deleted && (record.completed || record.skipped)
-          "completed" ->
-            !record.deleted &&
-              (record.completed || (filter["includeSkipped"] == true && record.skipped))
-          "overdue" -> overdue(record, queryNow)
-          "attention" ->
-            !record.deleted &&
-              !record.completed &&
-              !record.skipped &&
-              (overdue(record, queryNow) ||
-                alert?.state in
-                  setOf(
-                    "Missed",
-                    "Stopped",
-                    "TimedOut",
-                    "Interrupted",
-                    "Blocked",
-                    "Failed",
-                    "Notified",
-                    "Changing",
-                  ))
-          "widget" ->
-            record.routineId == null &&
-              alert?.state != "Paused" &&
-              !record.deleted &&
-              !record.completed &&
-              !record.skipped &&
-              (overdue(record, queryNow) || agendaAt(record, alert) in start until end)
-          "today" ->
-            !record.deleted &&
-              !record.completed &&
-              !record.skipped &&
-              agendaAt(record, alert) in start until end
-          "upcoming" ->
-            !record.deleted &&
-              !record.completed &&
-              !record.skipped &&
-              agendaAt(record, alert) >= end
-          else -> !record.deleted && !record.completed && !record.skipped
-        }
-      selected &&
-        matches(record) &&
-        (filter["view"] in setOf("completed", "history", "deleted") || routines.visible(record))
-    }
+            alert?.state in setOf("Missed", "TimedOut", "Interrupted", "Blocked", "Failed"))) &&
+        (filter["overdueOnly"] != true || overdue(record, queryNow, alert))
     val historical = filter["view"] in setOf("completed", "history", "deleted")
+    val familyRows = if (filter["view"] == "deleted") routines.trashRows().toMap() else emptyMap()
+    val candidates = db.records().all().filter { !routines.trashed(it.routineId) }
+    val delivery by lazy { deliveryCapabilities() }
+    fun confirmedFuture(record: ReminderRecord, alert: AlertRecord): Boolean =
+      !record.deleted &&
+        !record.completed &&
+        !record.skipped &&
+        record.mode != "None" &&
+        alert.state == "Scheduled" &&
+        alert.targetMs > queryNow &&
+        (alert.profile != RoutinePolicy.PROFILE || routinePromptEligible(alert, zone)) &&
+        ready(alert.mode, routine = alert.profile == RoutinePolicy.PROFILE, capabilities = delivery)
+
+    var earliestScheduledAlertMs: Long? = null
+    var nextProjectionChangeAtMs = end
+    val records =
+      (candidates + familyRows.keys).filter { record ->
+        val alert = projectedAlerts[record.id]
+        if (hiddenSeriesDate(record, alert, queryNow)) return@filter false
+        val visible by lazy { routines.visible(record) }
+        if (
+          !historical &&
+            record.routineId == null &&
+            !record.deleted &&
+            !record.completed &&
+            !record.skipped
+        ) {
+          val boundary =
+            if (alert?.state == "Paused") agendaAt(record, alert) else overdueAt(record, alert) + 1
+          if (boundary > queryNow)
+            nextProjectionChangeAtMs = minOf(nextProjectionChangeAtMs, boundary)
+        }
+        if (
+          !historical &&
+            alert != null &&
+            alert.targetMs < (earliestScheduledAlertMs ?: Long.MAX_VALUE) &&
+            confirmedFuture(record, alert) &&
+            visible
+        )
+          earliestScheduledAlertMs = alert.targetMs
+        val selected =
+          when (filter["view"]) {
+            "deleted" -> record.deleted
+            "history" -> !record.deleted && (record.completed || record.skipped)
+            "completed" ->
+              !record.deleted &&
+                (record.completed || (filter["includeSkipped"] == true && record.skipped))
+            "overdue" -> overdue(record, queryNow, alert)
+            "attention" ->
+              !record.deleted &&
+                !record.completed &&
+                !record.skipped &&
+                (overdue(record, queryNow, alert) ||
+                  alert?.state in
+                    setOf(
+                      "Missed",
+                      "Stopped",
+                      "TimedOut",
+                      "Interrupted",
+                      "Blocked",
+                      "Failed",
+                      "Notified",
+                      "Changing",
+                    ))
+            "widget" ->
+              record.routineId == null &&
+                alert?.state != "Paused" &&
+                !record.deleted &&
+                !record.completed &&
+                !record.skipped &&
+                (overdue(record, queryNow, alert) || agendaAt(record, alert) in start until end)
+            "today" ->
+              !record.deleted &&
+                !record.completed &&
+                !record.skipped &&
+                agendaAt(record, alert) in start until end
+            "upcoming" ->
+              !record.deleted &&
+                !record.completed &&
+                !record.skipped &&
+                agendaAt(record, alert) >= end
+            else -> !record.deleted && !record.completed && !record.skipped
+          }
+        selected && matches(record, alert) && (historical || visible)
+      }
+    val groupsById = records.associate {
+      it.id to agendaGroup(it, queryNow, zone, projectedAlerts[it.id])
+    }
     val collectionTimes =
       if (historical) {
         val activity =
@@ -695,9 +741,12 @@ internal constructor(
       if (filter["view"] in setOf("agenda", "overdue", "today", "upcoming", "attention", "widget"))
         records.sortedWith(
           compareBy<ReminderRecord> {
-              com.remilo.alarm.core.Agenda.rank(agendaGroup(it, queryNow, zone))
+              com.remilo.alarm.core.Agenda.rank(groupsById.getValue(it.id))
             }
-            .thenBy { if (overdue(it, queryNow)) overdueAt(it) else agendaAt(it) }
+            .thenBy {
+              val alert = projectedAlerts[it.id]
+              if (overdue(it, queryNow, alert)) overdueAt(it, alert) else agendaAt(it, alert)
+            }
             .thenBy { it.id }
         )
       else if (historical)
@@ -709,15 +758,19 @@ internal constructor(
       else records.sortedWith(compareBy<ReminderRecord> { it.eventStartMs }.thenBy { it.id })
     val offset = cursor?.toIntOrNull()?.coerceAtLeast(0) ?: 0
     val page = ordered.drop(offset).take(50)
-    val groups = ordered.groupingBy { agendaGroup(it, queryNow, zone) }.eachCount()
-    val completedCount =
-      db.records().all().count {
-        !routines.trashed(it.routineId) && !it.deleted && it.completed && matches(it)
-      }
+    val groups = ordered.groupingBy { groupsById.getValue(it.id) }.eachCount()
+    val completedCount = candidates.count {
+      !it.deleted && it.completed && matches(it, projectedAlerts[it.id])
+    }
     return mapOf(
       "items" to
         page.map { record ->
-          view(record, queryNow, zone) +
+          val alert = projectedAlerts[record.id]
+          view(record, queryNow, zone, alert) +
+            ("isNext" to
+              (alert != null &&
+                alert.targetMs == earliestScheduledAlertMs &&
+                confirmedFuture(record, alert))) +
             (familyRows[record]?.let {
               mapOf<String, Any?>(
                 "kind" to "RoutineFamily",
@@ -731,6 +784,10 @@ internal constructor(
       "total" to ordered.size,
       "groups" to groups,
       "completedCount" to completedCount,
+      "earliestScheduledAlertMs" to earliestScheduledAlertMs,
+      "observedAtMs" to queryNow,
+      "nextProjectionChangeAtMs" to
+        minOf(nextProjectionChangeAtMs, earliestScheduledAlertMs ?: end),
     )
   }
 
@@ -782,22 +839,30 @@ internal constructor(
     else if (record.mode == "None") record.eventStartMs
     else alert?.targetMs ?: record.definedAlarmAtMs ?: record.eventStartMs
 
-  private fun agendaGroup(record: ReminderRecord, at: Long, zone: ZoneId): String =
+  private fun agendaGroup(
+    record: ReminderRecord,
+    at: Long,
+    zone: ZoneId,
+    alert: AlertRecord?,
+  ): String =
     if (record.routineId != null) {
       if (record.completed || record.skipped) "completed"
       else record.nominalSlot!!.substringBefore('T')
     } else
       com.remilo.alarm.core.Agenda.group(
-        agendaAt(record),
-        if (alerts.find(record.id)?.state == "Paused") at else overdueAt(record),
+        agendaAt(record, alert),
+        if (alert?.state == "Paused") at else overdueAt(record, alert),
         record.completed,
         record.skipped,
         at,
         zone,
       )
 
-  private fun overdueAt(record: ReminderRecord): Long =
-    if (record.mode != "None" && record.routineId == null) agendaAt(record)
+  private fun overdueAt(
+    record: ReminderRecord,
+    alert: AlertRecord? = alerts.find(record.id),
+  ): Long =
+    if (record.mode != "None" && record.routineId == null) agendaAt(record, alert)
     else
       OverduePolicy.reference(
         record.mode,
@@ -807,11 +872,15 @@ internal constructor(
         ZoneId.of(record.zoneId.ifEmpty { ZoneId.systemDefault().id }),
       )
 
-  private fun overdue(record: ReminderRecord, at: Long): Boolean =
+  private fun overdue(
+    record: ReminderRecord,
+    at: Long,
+    alert: AlertRecord? = alerts.find(record.id),
+  ): Boolean =
     record.routineId == null &&
-      alerts.find(record.id)?.state !in setOf("Replaced", "Paused", "PauseSkipped") &&
+      alert?.state !in setOf("Replaced", "Paused", "PauseSkipped") &&
       OverduePolicy.isOverdue(
-        overdueAt(record),
+        overdueAt(record, alert),
         record.completed,
         record.skipped,
         record.deleted,
@@ -822,8 +891,8 @@ internal constructor(
     record: ReminderRecord,
     queryNow: Long = now(),
     zone: ZoneId = ZoneId.systemDefault(),
+    alert: AlertRecord? = alerts.find(record.id),
   ): Map<String, Any?> {
-    val alert = alerts.find(record.id)
     val adjustment =
       if (
         alert?.state == "Scheduled" &&
@@ -880,8 +949,8 @@ internal constructor(
       "deleted" to record.deleted,
       "sound" to record.sound,
       "vibration" to record.vibration,
-      "overdue" to overdue(record, queryNow),
-      "overdueAtMs" to if (record.routineId == null) overdueAt(record) else null,
+      "overdue" to overdue(record, queryNow, alert),
+      "overdueAtMs" to if (record.routineId == null) overdueAt(record, alert) else null,
       "routine" to routines.projection(record),
       "quickSnoozeMinutes" to
         (alert?.snoozeMinutes
@@ -901,7 +970,7 @@ internal constructor(
           "Postpone" -> "Postponed"
           else -> null
         },
-      "agendaGroup" to agendaGroup(record, queryNow, zone),
+      "agendaGroup" to agendaGroup(record, queryNow, zone, alert),
     ) +
       if (record.completed || record.deleted || record.skipped)
         mapOf("collectionAtMs" to collectionTime(record))
@@ -1328,23 +1397,36 @@ internal constructor(
     )
   }
 
-  private fun listView(list: ListRecord): Map<String, Any> = listView(list, now())
+  private fun listView(list: ListRecord): Map<String, Any> {
+    val queryNow = now()
+    return listView(
+      list,
+      content().records().all().count { it.listId == list.id && overdue(it, queryNow) },
+    )
+  }
 
-  private fun listView(list: ListRecord, queryNow: Long): Map<String, Any> =
+  private fun listView(list: ListRecord, overdueCount: Int): Map<String, Any> =
     mapOf(
       "id" to list.id,
       "name" to list.name,
       "revision" to list.revision,
-      "overdueCount" to
-        content().records().all().count {
-          it.listId == list.id && overdue(it, queryNow)
-        },
+      "overdueCount" to overdueCount,
     )
 
   fun lists(): List<Map<String, Any>> {
-    val records = prepareContentActions().records().lists()
+    val dao = prepareContentActions().records()
+    val records = dao.lists()
+    if (records.isEmpty()) return emptyList()
     val queryNow = now()
-    return records.map { listView(it, queryNow) }
+    val projectedAlerts = alerts.all().associateBy { it.occurrenceId }
+    val counts =
+      dao
+        .all()
+        .asSequence()
+        .filter { it.listId != null && overdue(it, queryNow, projectedAlerts[it.id]) }
+        .groupingBy { it.listId }
+        .eachCount()
+    return records.map { listView(it, counts[it.id] ?: 0) }
   }
 
   private fun mutateList(operation: String, command: Map<String, Any?>): Map<String, Any?> {
@@ -3276,6 +3358,21 @@ internal constructor(
           )
       }
     }
+
+  private fun routinePromptEligible(alert: AlertRecord, zone: ZoneId): Boolean {
+    // An edited, already-open day can retain its registration on an archived segment.
+    val segmentState = alert.segmentId?.let { alerts.plan(it)?.state }
+    return !alert.prompted &&
+      alert.targetMs < alert.expiresAtMs &&
+      RoutinePolicy.open(
+        alert.nominalSlot?.substringBefore('T') ?: return false,
+        alert.dayEnded,
+        alert.targetMs,
+        zone,
+      ) &&
+      (segmentState == "Active" ||
+        (alert.exception && alert.dayStarted && segmentState == "Archived"))
+  }
 
   private fun deliver(id: String, generation: Long) {
     var alert = alerts.find(id) ?: return

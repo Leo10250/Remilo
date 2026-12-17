@@ -28,8 +28,11 @@ export function destinationRoute(destination: Destination) {
     };
   if (destination.kind === 'repeats') return { pathname: '/series' as const };
   if (destination.kind === 'lists') return { pathname: '/lists' as const };
-  if (destination.kind === 'completed') return { pathname: '/completed' as const };
-  if (destination.kind === 'trash') return { pathname: '/trash' as const };
+  if (destination.kind === 'completed' || destination.kind === 'trash')
+    return {
+      pathname: '/records' as const,
+      params: { view: destination.kind === 'trash' ? 'deleted' : 'completed' },
+    };
   return { pathname: '/' as const };
 }
 export function listOriginParams(listId: string | null) {
@@ -59,7 +62,10 @@ export function creationOrigin(params: OriginParams): DestinationOrigin {
   };
 }
 export function rootRoute(destination: RootDestination) {
-  return destinationRoute(destination);
+  const { kind } = destination;
+  if (kind === 'agenda') return '/' as const;
+  if (kind === 'lists') return '/lists' as const;
+  return kind === 'trash' ? ('/trash' as const) : ('/completed' as const);
 }
 export function originParams(origin: DestinationOrigin): OriginParams {
   return origin.kind === 'list'

@@ -1,3 +1,4 @@
+import { useRouteFocus } from '../ui/route-focus';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from '../localization/react';
@@ -23,10 +24,11 @@ export default function Routines() {
   const [menu, setMenu] = useState<string | null>(null);
   const menuTrigger = useRef<View>(null);
   const menuButtons = useRef(new Map<string, View>());
+  const { focused } = useRouteFocus();
   const query = useQuery({
     queryKey: ['routines'],
     queryFn: () => engine().queryRoutines(),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   return (
     <Page

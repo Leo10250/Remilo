@@ -15,17 +15,31 @@ import {
   writeRootSnapshot,
 } from './navigation';
 describe('root navigation and creation context', () => {
-  it('keeps global collections separate even though they share a route', () => {
+  it('has one shell address and the prior link format for each Records collection', () => {
+    expect(rootRoute({ kind: 'agenda' })).toBe('/');
+    expect(rootRoute({ kind: 'lists' })).toBe('/lists');
+    expect(rootRoute({ kind: 'completed' })).toBe('/completed');
+    expect(rootRoute({ kind: 'trash' })).toBe('/trash');
     expect(rootKey({ kind: 'completed' })).not.toBe(rootKey({ kind: 'trash' }));
-    expect(rootRoute({ kind: 'trash' })).toEqual({ pathname: '/trash' });
-    expect(rootRoute({ kind: 'completed' })).toEqual({ pathname: '/completed' });
-    writeRootSnapshot('test-completed', { search: 'bill' });
-    expect(readRootSnapshot('test-trash', { search: '' })).toEqual({ search: '' });
+    expect(destinationRoute({ kind: 'trash' })).toEqual({
+      pathname: '/records',
+      params: { view: 'deleted' },
+    });
+    expect(destinationRoute({ kind: 'completed' })).toEqual({
+      pathname: '/records',
+      params: { view: 'completed' },
+    });
+    const completed = collectionKey('completed') + ':search';
+    const trash = collectionKey('deleted') + ':search';
+    writeRootSnapshot(completed, 'bill');
+    expect(readRootSnapshot(trash, '')).toBe('');
+    writeRootSnapshot(trash, 'old');
+    expect(readRootSnapshot(completed, '')).toBe('bill');
   });
   it('retains every root and fixed-list secondary origin', () => {
     for (const kind of ['agenda', 'lists', 'completed', 'trash', 'repeats'] as const)
       expect(creationOrigin(originParams({ kind }))).toEqual({ kind });
-    expect(rootRoute({ kind: 'lists' })).toEqual({ pathname: '/lists' });
+    expect(destinationRoute({ kind: 'lists' })).toEqual({ pathname: '/lists' });
     expect(creationOrigin(originParams({ kind: 'list', listId: 'work' }))).toEqual({
       kind: 'list',
       listId: 'work',

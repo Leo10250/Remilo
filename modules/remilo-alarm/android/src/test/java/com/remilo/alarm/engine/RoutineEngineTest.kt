@@ -2177,6 +2177,8 @@ class RoutineEngineTest {
       result.get(20, TimeUnit.SECONDS)
     }
     val original = protectedRows().single { it.occurrenceId == monday["occurrenceId"] }
+    assertEquals(original.targetMs, page()["earliestScheduledAlertMs"])
+    assertEquals(original.occurrenceId, rows().single { it["isNext"] == true }["id"])
     now = original.targetMs
     fire(original)
     assertTrue(protectedRows().single { it.occurrenceId == original.occurrenceId }.prompted)
@@ -2201,6 +2203,8 @@ class RoutineEngineTest {
     val resumed = protectedRows().single { it.occurrenceId == original.occurrenceId }
     assertTrue(resumed.prompted)
     assertEquals("Available", resumed.state)
+    assertTrue(rows().none { it["id"] == original.occurrenceId && it["isNext"] == true })
+    assertNotEquals(original.targetMs, page()["earliestScheduledAlertMs"])
     now = original.targetMs
     fire(resumed)
     assertTrue(

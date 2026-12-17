@@ -13,6 +13,7 @@ import { useTimeFormatting, useTimeDisplay } from './time-display';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { SymbolView, unstable_getMaterialSymbolSourceAsync } from 'expo-symbols';
 import { router } from 'expo-router';
+import { useRouteFocus } from './route-focus';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Children,
@@ -59,7 +60,7 @@ import { civilAt, deviceZone, mergeCivil, pickerCivil } from '../domain/time';
 import { engine } from './native';
 import type { Tone } from '../domain/actions';
 import { useReducedMotion } from './motion';
-import { FormViewport, useRevealInput } from './form-viewport';
+import { FormViewport, useRevealInput, type ViewportListProps } from './form-viewport';
 import { presentation } from './atmosphere.generated';
 import { ScrollChromeProvider, usePageChrome, useScrollChrome } from './scroll-chrome';
 import { headerScrimGeometry, headerTransition } from './header-transition';
@@ -1654,7 +1655,7 @@ export function AtmosphericHeader({
     </View>
   );
 }
-export function Page({
+export function Page<Item>({
   title,
   subtitle,
   children,
@@ -1669,6 +1670,8 @@ export function Page({
   header,
   compact = false,
   sectionSpacing = false,
+  virtualList,
+  docked,
 }: PropsWithChildren<{
   title: string;
   subtitle?: string;
@@ -1683,6 +1686,8 @@ export function Page({
   header?: ReactNode;
   compact?: boolean;
   sectionSpacing?: boolean;
+  virtualList?: ViewportListProps<Item>;
+  docked?: boolean;
 }>) {
   'use no memo';
   useLocale();
@@ -1716,15 +1721,18 @@ export function Page({
               scrollReady={scrollReady}
               scrollResetToken={scrollResetToken}
               contentStyle={sectionSpacing ? [styles.page, { gap: space.lg }] : styles.page}
+              virtualList={virtualList}
+              docked={docked}
             >
               {subtitle && (
                 <Copy muted size={14}>
                   {subtitle}
                 </Copy>
               )}
-              {children}
+              {!virtualList && children}
             </FormViewport>
           </View>
+          {virtualList && children}
         </View>
       </ScrollChromeProvider>
     </SafeAreaView>
@@ -1732,7 +1740,7 @@ export function Page({
 }
 export function Sheet({
   title,
-  visible,
+  visible: requested,
   onClose,
   onBack,
   children,
@@ -1753,6 +1761,8 @@ export function Sheet({
   actions?: ReactNode;
 }>) {
   'use no memo';
+  const { focused, isFocused } = useRouteFocus();
+  const visible = requested && focused;
   const t = useTranslation();
   const inheritedColors = useTheme(),
     foundation = useFoundationStyle(),
@@ -1775,6 +1785,7 @@ export function Sheet({
         const target = returnFocusRef.current;
         if (
           target &&
+          isFocused() &&
           (target as View & { isConnected?: boolean }).isConnected !== false &&
           (focusGuard.current?.() ?? true)
         ) {
@@ -1792,7 +1803,7 @@ export function Sheet({
       reduced ? 0 : 350,
     );
     return () => clearTimeout(timer);
-  }, [visible, returnFocusRef, reduced]);
+  }, [visible, returnFocusRef, reduced, isFocused]);
   useAppearanceHold(visible);
   return (
     <PresentationProvider colors={colors}>
@@ -1803,9 +1814,11 @@ export function Sheet({
               visible={visible}
               transparent
               animationType={reduced ? 'none' : 'slide'}
-              onRequestClose={onBack ?? onClose}
+              onRequestClose={() => {
+                if (isFocused()) (onBack ?? onClose)();
+              }}
               onShow={() => {
-                if (Platform.OS === 'android' && heading.current)
+                if (Platform.OS === 'android' && heading.current && isFocused())
                   AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
               }}
             >

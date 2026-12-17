@@ -1,3 +1,4 @@
+import { useRouteFocus } from '../../ui/route-focus';
 import { chineseTextMetrics, space, typography } from '../../ui/tokens';
 import { useTranslation } from '../../localization/react';
 import { ownedMessage } from '../../localization';
@@ -31,10 +32,11 @@ export default function Repeats() {
     scale = useFontScaleOverride();
   const [state, setState] = useRootState<RepeatFamily['state']>('repeats:state', 'Active');
   const back = useDestinationNavigation({ kind: 'repeats' });
+  const { focused } = useRouteFocus();
   const query = useQuery({
     queryKey: ['repeat-families'],
     queryFn: () => engine().queryRepeatFamilies(),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   const items = query.data?.filter((family) => family.state === state) ?? [];
   return (

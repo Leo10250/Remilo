@@ -80,6 +80,7 @@ export function ReminderRow({
   compact = false,
   glyph = 'event',
   nowMs,
+  next = false,
   presentation = 'row',
   showActionDate = false,
   selection,
@@ -98,6 +99,7 @@ export function ReminderRow({
   editorial?: boolean;
   glyph?: IconName;
   nowMs?: number;
+  next?: boolean;
   presentation?: 'row' | 'tile';
   showActionDate?: boolean;
   context?: CardContext;
@@ -212,6 +214,7 @@ export function ReminderRow({
       ].join('. ')
     : [
         item.title,
+        next ? t('m_ac9a908af109') : '',
         browsing.spokenLabel,
         showActionDate && !active && recordedAt != null
           ? browsing.status?.label + ' ' + spokenDateTime(recordedAt, zone)
@@ -538,7 +541,9 @@ export function ReminderRow({
                     <MetadataLine icon="alarm" label={t('m_426a858eacbb')} color={colors.accent} />
                   )}
                   <MetadataLine
-                    label={browsing.timing + (item.listName ? ' · ' + item.listName : '')}
+                    label={[next && t('ui_agenda_next'), browsing.timing, item.listName]
+                      .filter(Boolean)
+                      .join(' · ')}
                     icon={
                       item.mode === 'None'
                         ? 'alarm_off'
@@ -546,7 +551,7 @@ export function ReminderRow({
                           ? 'notifications'
                           : 'alarm'
                     }
-                    color={active && delivery.changed ? colors.accent : colors.muted}
+                    color={next || (active && delivery.changed) ? colors.accent : colors.muted}
                   />
                   {!item.routine && !!consequence && (
                     <MetadataLine icon="schedule" label={consequence} />

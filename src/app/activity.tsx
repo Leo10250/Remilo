@@ -1,3 +1,4 @@
+import { useRouteFocus } from '../ui/route-focus';
 import { useTranslation } from '../localization/react';
 import { t, live } from '../localization';
 import { useTimeFormatting } from '../ui/time-display';
@@ -54,10 +55,11 @@ export default function Activity() {
   const { shortTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams & { id: string }>(),
     { id } = params;
+  const { focused } = useRouteFocus();
   const query = useQuery({
     queryKey: ['occurrence', id],
     queryFn: () => engine().getOccurrence(id),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   const colors = useTheme(),
     zone = deviceZone(),

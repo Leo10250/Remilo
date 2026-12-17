@@ -7,64 +7,93 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import RemiloAlarm from '../../modules/remilo-alarm/src/RemiloAlarmModule';
+import type { Capabilities } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import { queryRefresh, timeDependentQuery } from '../domain/query-refresh';
 import { ThemeProvider, useTheme } from '../ui/theme';
 import PresentationPreview from '../ui/presentation-preview';
 import { TimeDisplayProvider } from '../ui/time-display';
 import { ConfirmationHost } from '../ui/confirmation-dialog';
+import { PostponeLifecycle, refreshPostpone } from '../ui/postpone-host';
+import { creationOrigin, type OriginParams } from '../domain/navigation';
 
 const client = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
-      // Native mutations and onChange invalidate affected keys explicitly;
-      // keeping cached tab data warm lets revisited tabs render on frame 0.
       staleTime: 30_000,
+      refetchOnWindowFocus: false,
     },
   },
 });
-
-const refreshScopes = [
-  ['reminders'],
-  ['lists'],
-  ['no-list-overdue'],
-  ['capabilities'],
-  ['settings'],
-  ['routines'],
-  ['routine-session'],
-  ['routine-history'],
-  ['repeat-families'],
-  ['series'],
-  ['occurrence'],
-  ['agenda-ringing-members'],
-] as const;
 
 export default function RootLayout() {
   'use no memo';
   useLocale();
   useEffect(() => {
+    const refreshes = queryRefresh(client);
+    let active = AppState.currentState == null || AppState.currentState === 'active';
+    let activation = 0;
+    let permissions: (boolean | undefined)[] | undefined;
+    let reconcile: Promise<void> | undefined;
+    refreshes.setForeground(active);
     const refresh = () => {
-      for (const queryKey of refreshScopes) void client.invalidateQueries({ queryKey });
+      if (active) refreshPostpone();
+      refreshes.request();
+    };
+    const recover = () => {
+      reconcile ??= Promise.resolve(RemiloAlarm?.reconcile())
+        .catch(() => undefined)
+        .finally(() => {
+          reconcile = undefined;
+        });
+      return reconcile;
     };
     const app = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void RemiloAlarm?.reconcile();
-        refresh();
-      }
+      const nextActive = state === 'active';
+      if (nextActive === active) return;
+      active = nextActive;
+      const current = ++activation;
+      refreshes.setForeground(false);
+      if (active)
+        void recover().then(() => {
+          if (current !== activation) return;
+          refresh();
+          refreshes.setForeground(true);
+        });
     });
     const native = RemiloAlarm?.addListener('onChange', refresh);
-    // Presentation refresh only: due status and date groups change while a screen stays open.
-    const dateRefresh = setInterval(() => {
-      if (AppState.currentState === 'active') {
-        void client.invalidateQueries({ queryKey: ['reminders'] });
-        void client.invalidateQueries({ queryKey: ['no-list-overdue'] });
-        void client.invalidateQueries({ queryKey: ['capabilities'] });
-        void client.invalidateQueries({ queryKey: ['routine-session'] });
-      }
-    }, 60_000);
+    const stopCapabilities = client.getQueryCache().subscribe((event) => {
+      if (event.type !== 'updated' || event.action.type !== 'success') return;
+      if (event.query.queryKey[0] !== 'capabilities') return;
+      const caps = event.query.state.data as Capabilities;
+      const next = [
+        caps.unlocked,
+        caps.exactAlarms,
+        caps.notifications,
+        caps.channelEnabled,
+        caps.notificationChannelEnabled,
+        caps.routineChannelEnabled,
+        caps.fullScreen,
+      ];
+      const changed = permissions?.some((value, index) => value !== next[index]);
+      permissions = next;
+      if (active && changed) void recover().then(refresh);
+    });
+    let dateRefresh: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const now = Date.now();
+      if (active) refreshes.request(timeDependentQuery(now, client));
+      dateRefresh = setTimeout(tick, 60_000 - (now % 60_000));
+    };
+    dateRefresh = setTimeout(tick, 60_000 - (Date.now() % 60_000));
     return () => {
+      active = false;
+      activation++;
+      refreshes.setForeground(false);
       app.remove();
       native?.remove();
-      clearInterval(dateRefresh);
+      stopCapabilities();
+      clearTimeout(dateRefresh);
     };
   }, []);
   return (
@@ -76,6 +105,7 @@ export default function RootLayout() {
               <PresentationPreview>
                 <Navigation />
                 <ConfirmationHost />
+                <PostponeLifecycle />
               </PresentationPreview>
             </ThemeProvider>
           </TimeDisplayProvider>
@@ -93,7 +123,17 @@ function Navigation() {
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-      />
+      >
+        <Stack.Screen
+          name="records"
+          options={({ route }) => ({
+            animation:
+              creationOrigin((route.params ?? {}) as OriginParams).kind === 'list'
+                ? undefined
+                : 'none',
+          })}
+        />
+      </Stack>
     </>
   );
 }

@@ -1,12 +1,11 @@
-import { useLocale, useTranslation } from '../../localization/react';
+import { useLocale, useTranslation } from '../localization/react';
 
 import { useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ListRecord } from '../../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { creationOrigin, originParams, type OriginParams } from '../../domain/navigation';
+import type { ListRecord } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import { creationOrigin, originParams, type OriginParams } from '../domain/navigation';
 import {
   ActionFeedback,
   AtmosphericHeader,
@@ -21,20 +20,20 @@ import {
   Sheet,
   SplitDestinationRow,
   Status,
-} from '../../ui/components';
+} from '../ui/components';
 import {
   CommandRecovery,
   ListNameSheet,
   RootMore,
-  RootNavigation,
   RootNotice,
   useCapturedCommand,
   useDestinationNavigation,
-} from '../../ui/navigation';
-import { engine, nativeAvailable } from '../../ui/native';
-import { useTheme } from '../../ui/theme';
-import { useAppearanceConfirmation } from '../../ui/confirmation';
-import { space } from '../../ui/tokens';
+} from '../ui/navigation';
+import { engine, nativeAvailable } from '../ui/native';
+import { useTheme } from '../ui/theme';
+import { useAppearanceConfirmation } from '../ui/confirmation';
+import { useTabControls } from '../ui/tab-chrome';
+import { space } from '../ui/tokens';
 
 export default function Lists() {
   'use no memo';
@@ -48,6 +47,7 @@ export function ManageLists() {
 }
 function ListLibrary({ management = false }: { management?: boolean }) {
   'use no memo';
+  const focused = useIsFocused();
   const t = useTranslation();
   const confirm = useAppearanceConfirmation();
   const params = useLocalSearchParams<OriginParams>(),
@@ -55,12 +55,12 @@ function ListLibrary({ management = false }: { management?: boolean }) {
   const query = useQuery({
     queryKey: ['lists'],
     queryFn: () => engine().queryLists(),
-    enabled: nativeAvailable,
+    enabled: nativeAvailable && focused,
   });
   const noList = useQuery({
     queryKey: ['no-list-overdue'],
     queryFn: () => engine().queryReminders({ view: 'overdue', listId: null }, null),
-    enabled: nativeAvailable && !management,
+    enabled: nativeAvailable && focused && !management,
   });
   const [editing, setEditing] = useState<ListRecord | 'create' | null>(null),
     [selected, setSelected] = useState<ListRecord | null>(null),
@@ -68,11 +68,15 @@ function ListLibrary({ management = false }: { management?: boolean }) {
   const menuTrigger = useRef<View>(null);
   const menuButtons = useRef(new Map<string, View>());
   const createTrigger = useRef<View>(null);
-  const [footerHeight, setFooterHeight] = useState(64),
-    insets = useSafeAreaInsets(),
+  const [footerHeight, setFooterHeight] = useState(0),
     colors = useTheme();
   const action = useCapturedCommand();
   const guarded = action.guarded || formGuarded;
+  useTabControls(
+    management ? undefined : 'lists',
+    guarded,
+    () => action.isGuarded() || formGuarded,
+  );
   const groupFeedback =
     (!!query.error && !!query.data) || (!management && !!noList.error) ? (
       <>
@@ -178,6 +182,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
         onBack={back}
         scrollKey={management ? 'manage-lists' : 'lists'}
         scrollReady={!query.isLoading}
+        docked={!management}
         header={
           <AtmosphericHeader
             title={management ? t('m_ab81e9366bfe') : t('m_308d5a0903f2')}
@@ -192,13 +197,6 @@ function ListLibrary({ management = false }: { management?: boolean }) {
           <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}>
             <CommandRecovery action={action} />
             <RootNotice />
-            {!management && (
-              <RootNavigation
-                destination="lists"
-                disabled={guarded}
-                isGuarded={() => action.isGuarded() || formGuarded}
-              />
-            )}
           </View>
         }
       >
@@ -280,7 +278,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
           style={({ pressed }) => ({
             position: 'absolute',
             right: 16,
-            bottom: footerHeight + insets.bottom + 16,
+            bottom: footerHeight + 16,
             width: 56,
             height: 56,
             borderRadius: 16,

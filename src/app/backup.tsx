@@ -1,3 +1,4 @@
+import { queryRefresh } from '../domain/query-refresh';
 import { errorText } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
 
@@ -124,7 +125,7 @@ export default function Backup() {
       setPreview(null);
       setJson('');
       setCopies([]);
-      void client.invalidateQueries();
+      queryRefresh(client).request();
     } catch (error) {
       const pending = operation.pending;
       setUncertain(pending);

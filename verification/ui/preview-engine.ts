@@ -23,6 +23,7 @@ import type {
 import { civilAt, deviceZone } from '../../src/domain/time';
 import { repeatLabel } from '../../src/domain/repeat';
 import { resolveLanguage } from '../../src/localization';
+import { nextAlertTime } from '../../src/domain/alert-eligibility';
 import { routinePreview } from './preview-routines';
 
 const review = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
@@ -771,6 +772,32 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
   start.setHours(0, 0, 0, 0);
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
+  const historical = ['completed', 'history', 'deleted'].includes(filter.view);
+  const permission = review.get('reviewPermissions');
+  const scheduledTarget = (item: Occurrence) => {
+    if (
+      historical ||
+      permission === 'blocked' ||
+      permission === 'app' ||
+      (item.mode === 'Alarm' && ['exact', 'alarm-channel', 'mixed'].includes(permission ?? '')) ||
+      (item.mode === 'Notification' &&
+        !item.routine &&
+        ['reminder-channel', 'mixed'].includes(permission ?? ''))
+    )
+      return null;
+    return nextAlertTime(item, now);
+  };
+  let earliestScheduledAlertMs: number | null = null;
+  let nextProjectionChangeAtMs = end.getTime();
+  for (const item of items) {
+    const target = scheduledTarget(item);
+    if (target != null && (earliestScheduledAlertMs == null || target < earliestScheduledAlertMs))
+      earliestScheduledAlertMs = target;
+    if (!historical && !item.deleted && !item.completed && !item.skipped && !item.routine) {
+      const boundary = (overdueReference(item) ?? 0) + 1;
+      if (boundary > now) nextProjectionChangeAtMs = Math.min(nextProjectionChangeAtMs, boundary);
+    }
+  }
   const matches = (item: Occurrence) =>
     (!filter.search ||
       (item.title + ' ' + item.notes).toLowerCase().includes(filter.search.trim().toLowerCase())) &&
@@ -819,11 +846,21 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
   });
   const offset = Number(cursor ?? 0);
   return {
-    items: rows.slice(offset, offset + 50),
+    items: rows.slice(offset, offset + 50).map((item) => ({
+      ...item,
+      isNext:
+        earliestScheduledAlertMs != null && scheduledTarget(item) === earliestScheduledAlertMs,
+    })),
     total: rows.length,
     nextCursor: offset + 50 < rows.length ? String(offset + 50) : null,
     groups,
     completedCount: items.filter((item) => !item.deleted && item.completed && matches(item)).length,
+    earliestScheduledAlertMs,
+    observedAtMs: now,
+    nextProjectionChangeAtMs: Math.min(
+      nextProjectionChangeAtMs,
+      earliestScheduledAlertMs ?? end.getTime(),
+    ),
   };
 }
 function addOccurrence(value: ResolvedReminderDraft, segment?: StoredSeries): Occurrence {
@@ -1220,6 +1257,36 @@ function apply(command: Command): CommandResult {
   receipts.set(command.operationId, clone(result));
   changed();
   return clone(result);
+}
+const nextFixture = review.get('reviewNext');
+if (nextFixture) {
+  series.clear();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const following = new Date(tomorrow);
+  following.setDate(following.getDate() + 1);
+  const target = tomorrow.getTime() - today.getTime();
+  items.splice(
+    0,
+    items.length,
+    ...Array.from({ length: nextFixture === 'paged' ? 48 : 0 }, (_, index) =>
+      make(`p4-old-${index}`, `Earlier quiet item ${index + 1}`, -dayMs, {
+        mode: 'None',
+        deliveryState: 'NoAlert',
+        nextAlertMs: null,
+      }),
+    ),
+    make('p4-blocked', 'Blocked earlier alert', target - 3_600_000, {
+      deliveryState: 'Blocked',
+      nextAlertMs: null,
+    }),
+    make('p4-winner-a', 'First tied alert', target),
+    make('p4-winner-b', 'Second tied alert', target),
+    make('p4-later', 'Later alert', following.getTime() - today.getTime(), {
+      listId: 'work',
+      listName: 'Work',
+    }),
+  );
 }
 if (review.get('reviewAgenda') === 'empty') items.splice(0, items.length);
 const preparedBackups = new Map<string, ImportPreview>();

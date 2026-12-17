@@ -1,3 +1,4 @@
+import { useRouteFocus } from '../ui/route-focus';
 import { useLocalizedState, useTranslation } from '../localization/react';
 import { t, live } from '../localization';
 import { useTimeFormatting } from '../ui/time-display';
@@ -50,10 +51,11 @@ export default function Diagnostics() {
   const t = useTranslation();
   const { shortDateTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams>();
+  const { focused } = useRouteFocus();
   const report = useQuery({
     queryKey: ['diagnostics'],
     queryFn: () => engine().getDiagnostics(),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   const [sharing, setSharing] = useState(false),
     [shareFeedback, setShareFeedback] = useLocalizedState<Feedback>(),

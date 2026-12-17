@@ -1665,6 +1665,7 @@ export const catalogs = {
     "postpone_invalid_request": "This Postpone request is invalid. Close and choose the reminder again.",
     "postpone_request_waiting": "Finish the current postponement before opening another.",
     "postpone_load_failed": "Could not load these reminders. Try again.",
+    "ui_agenda_next": "Next",
     "postpone_return_home": "Return to Home"
   },
   "zh-Hans": {
@@ -3320,6 +3321,7 @@ export const catalogs = {
     "postpone_invalid_request": "此推迟请求无效。请关闭后重新选择提醒。",
     "postpone_request_waiting": "请先完成当前推迟操作，再打开其他提醒。",
     "postpone_load_failed": "无法加载这些提醒，请重试。",
+    "ui_agenda_next": "下次提醒",
     "postpone_return_home": "返回首页"
   }
 } as const;
@@ -4953,5 +4955,6 @@ export interface MessageArguments {
   postpone_invalid_request: Record<string, never>;
   postpone_request_waiting: Record<string, never>;
   postpone_load_failed: Record<string, never>;
+  ui_agenda_next: Record<string, never>;
   postpone_return_home: Record<string, never>;
 }

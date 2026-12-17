@@ -39,15 +39,17 @@ export function dismissNotice(id: number) {
     listeners.forEach((listener) => listener());
   }
 }
-export function useNotice() {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => notice,
-    () => notice,
-  );
+function subscribeNotice(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+const subscribeInactive = () => () => {};
+const readNotice = () => notice;
+const readInactive = () => null;
+
+export function useNotice(focused: boolean) {
+  const read = focused ? readNotice : readInactive;
+  return useSyncExternalStore(focused ? subscribeNotice : subscribeInactive, read, read);
 }

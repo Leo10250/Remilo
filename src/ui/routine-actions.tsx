@@ -3,8 +3,7 @@ import { router, useIsFocused } from 'expo-router';
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
 import { useTranslation } from '../localization/react';
-import { CommandRecovery, useCapturedCommand } from './navigation';
-import { notify } from './feedback';
+import { CommandRecovery, useCapturedCommand, useOwnedNotice } from './navigation';
 import { engine, nativeAvailable } from './native';
 import { QueryState, SettingRow, Sheet } from './components';
 import { WidgetSetupRow } from './widget-setup';
@@ -31,18 +30,19 @@ export function RoutineActions({
   const plans = useQuery({
     queryKey: ['routines'],
     queryFn: () => engine().queryRoutines(),
-    enabled: nativeAvailable && !!target,
+    enabled: nativeAvailable && focused && !!target,
   });
   const session = useQuery({
     queryKey: ['routine-menu-session', target?.id, target?.date],
     queryFn: () => engine().getRoutineSession(target!.id, target?.date ?? null),
-    enabled: nativeAvailable && !!target,
+    enabled: nativeAvailable && focused && !!target,
   });
   const plan = plans.data?.find((p) => p.id === target?.id),
     day = session.data;
+  const offerNotice = useOwnedNotice();
   const action = useCapturedCommand((job, result) => {
     if (job.command.kind === 'TrashRoutine' && result.routine) {
-      notify({
+      offerNotice({
         message: t('routine_trashed'),
         action: {
           label: t('routine_undo'),

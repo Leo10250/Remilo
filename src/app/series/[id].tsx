@@ -1,3 +1,4 @@
+import { useRouteFocus } from '../../ui/route-focus';
 import { useTranslation } from '../../localization/react';
 import { ownedMessage } from '../../localization';
 
@@ -46,15 +47,16 @@ export default function SeriesDetails() {
   const params = useLocalSearchParams<OriginParams & { id: string; seriesId?: string }>();
   const { id, seriesId: requestedFamily } = params,
     origin = creationOrigin(params);
+  const { focused } = useRouteFocus();
   const query = useQuery({
     queryKey: ['series', id],
     queryFn: () => engine().getSeries(id),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   const families = useQuery({
     queryKey: ['repeat-families'],
     queryFn: () => engine().queryRepeatFamilies(),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   const familyId = requestedFamily ?? query.data?.seriesId;
   const family = families.data?.find(
@@ -63,12 +65,12 @@ export default function SeriesDetails() {
   const series = family?.current ?? query.data;
   const routineId = (series?.template as { routineId?: string } | undefined)?.routineId;
   useEffect(() => {
-    if (routineId) router.replace({ pathname: '/routine-edit', params: { routineId } });
-  }, [routineId]);
+    if (focused && routineId) router.replace({ pathname: '/routine-edit', params: { routineId } });
+  }, [focused, routineId]);
   const seriesId = family?.seriesId ?? series?.seriesId;
   const occurrences = useInfiniteQuery({
     queryKey: ['series-occurrences', seriesId],
-    enabled: nativeAvailable && !!seriesId,
+    enabled: focused && nativeAvailable && !!seriesId,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => engine().queryReminders({ view: 'all', seriesId }, pageParam),
     getNextPageParam: (page) => page.nextCursor,
@@ -336,7 +338,7 @@ export default function SeriesDetails() {
                 }
                 disabled={occurrences.isFetchingNextPage}
                 variant="secondary"
-                onPress={() => void occurrences.fetchNextPage()}
+                onPress={() => void occurrences.fetchNextPage({ cancelRefetch: false })}
               />
             )}
           </Disclosure>

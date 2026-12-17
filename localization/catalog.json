@@ -10057,6 +10057,12 @@
       "args": {},
       "context": "Notification Postpone chooser"
     },
+    "ui_agenda_next": {
+      "en": "Next",
+      "zh-Hans": "下次提醒",
+      "args": {},
+      "context": "Agenda row marker for each reminder tied for the earliest confirmed future alert across all dates and lists"
+    },
     "postpone_return_home": {
       "en": "Return to Home",
       "zh-Hans": "返回首页",

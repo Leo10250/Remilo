@@ -1,7 +1,9 @@
+import { queryRefresh } from '../domain/query-refresh';
 import { errorText, t } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePreventRemove } from 'expo-router/react-navigation';
+import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
@@ -13,6 +15,7 @@ import { engine } from './native';
 import { useAppearanceHold } from './theme';
 
 export function useBulkActions() {
+  const focused = useIsFocused();
   const client = useQueryClient(),
     confirm = useAppearanceConfirmation();
   const [, render] = useState(0);
@@ -28,7 +31,7 @@ export function useBulkActions() {
     [guarded, setGuarded] = useState(false);
   const [feedback, setFeedback] = useLocalizedState<{ message: string; tone: Tone }>();
   const isGuarded = () => running.current || operation.pending;
-  useAppearanceHold(busy || guarded);
+  useAppearanceHold(focused && (busy || guarded));
   usePreventRemove(busy || guarded, () => confirm(t('m_23086d3325ff'), t('m_1bd8d6b3194a')));
   const perform = async (kind?: BulkKind, items?: readonly Occurrence[]) => {
     if (running.current || (kind && operation.pending)) return;
@@ -60,7 +63,7 @@ export function useBulkActions() {
       setBusy(false);
       setGuarded(operation.pending);
       render((value) => value + 1);
-      void client.invalidateQueries();
+      queryRefresh(client).request();
     }
   };
   return {

@@ -122,7 +122,8 @@ or stop playback; the original sound deadline continues. The native chooser stay
 inside the lock-capable alarm Activity; private Home remains behind keyguard.
 
 Notification Postpone and Agenda More > Postpone open the same chooser over Home
-after any required unlock. Repeated/cold/warm requests preserve captured scope;
+after any required unlock. Postpone from a list-scoped Agenda opens that chooser
+over the invoking list. Repeated/cold/warm requests preserve captured scope;
 a second request waits while a draft or uncertain command owns the chooser.
 Loading or opening a request performs no mutation. Stale members reject an
 uncommitted action. An unknown submitted result freezes the exact operation,
@@ -146,6 +147,11 @@ and Alert problems filters are local dataset controls. Alert problems includes
 Missed, Timed out, Interrupted, Blocked and Failed, excluding No alert, Stopped,
 Notification sent and Updating. Draft filters require Apply; Cancel preserves the
 applied query. A quiet automatic refresh is distinct from deliberate pull-to-refresh.
+
+Next marks every visible reminder tied at the earliest confirmed future alert
+across dates and lists. Search, filters, collapsed sections, and pagination can
+hide those reminders without promoting later alerts. Postponement and snooze use
+the new scheduled instant once registration is confirmed.
 
 Cards lead with local alert time or No alert, then meaningful timing/repeat context.
 Do not add ordinary completion controls to routine or terminal collection rows.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
+import { queryRefresh } from '../domain/query-refresh';
 import type {
   RoutineExercise,
   RoutinePlan,
@@ -55,7 +56,7 @@ export function RoutineExerciseEditSheet({
     loading = !!target && (!data || reloading);
   const action = useCapturedCommand((_job, result) => {
     if (result.status === 'Applied' || result.status === 'Blocked') {
-      void client.invalidateQueries({ queryKey: ['routine-session'] });
+      queryRefresh(client).request(({ queryKey }) => queryKey[0] === 'routine-session');
       onClose();
       return false;
     }

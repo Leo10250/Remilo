@@ -3,9 +3,9 @@ import { errorText, currentLanguage } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 
 import { canCreateFromEmptyAgenda } from '../domain/empty-agenda';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { hashKey, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Keyboard,
@@ -26,6 +26,12 @@ import type {
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { commandFeedback, editDestination, reopenCompleted } from '../domain/actions';
 import { groupTitle } from '../domain/presentation';
+import {
+  agendaNextProjection,
+  agendaSections,
+  groupAgendaPages,
+} from '../domain/browse-projection';
+import { queryRefresh } from '../domain/query-refresh';
 import { canPostponeReminder } from '../domain/postpone';
 import { parsePostponeRequest, type PostponeRequest } from '../domain/postpone-request';
 import { PostponeHost, usePostponeController } from '../ui/postpone-host';
@@ -48,6 +54,7 @@ import {
 import {
   browseFilterChips,
   browseReminderFilter,
+  browseScrollKey,
   commitBrowseFilters,
   removeBrowseFilter,
   resetBrowseFilters,
@@ -82,18 +89,25 @@ import {
   activateNotice,
   CommandRecovery,
   ListNameSheet,
-  notifyTrash,
   RootMore,
-  RootNavigation,
   useCapturedCommand,
   useDestinationNavigation,
+  useOwnedTrashNotice,
 } from '../ui/navigation';
+import { useTabControls } from '../ui/tab-chrome';
 import { useRootState } from '../ui/root-state';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { RoutineActions, type RoutineActionTarget } from '../ui/routine-actions';
 import { CreationMenu } from '../ui/creation-menu';
 import { TrashConfirmation } from '../ui/trash-confirmation';
 import { WindowGeometryRegion } from '../ui/form-viewport';
+import {
+  AgendaCell,
+  AgendaViewport,
+  agendaAnchor,
+  type AgendaAnchor,
+  type AgendaFrame,
+} from '../ui/agenda-viewport';
 import {
   ScrollChromeProvider,
   ScrollReadingPlane,
@@ -106,7 +120,70 @@ type Toast = {
   persistent?: boolean;
   undo?: { id: string; revision: number; operationId: string };
 };
-type AgendaSection = { key: string; title: string; count: number };
+type AgendaSection = { key: string; count: number; expanded: boolean };
+type AgendaRowActions = {
+  open: (item: Occurrence) => void;
+  complete: (item: Occurrence) => void;
+  more: (item: Occurrence) => void;
+  registerMore: (id: string, node: View | null) => void;
+};
+
+function AgendaSeparator() {
+  return <View style={{ height: space.md }} />;
+}
+
+const AgendaRow = memo(function AgendaRow({
+  item,
+  groupKey,
+  nowMs,
+  next,
+  busy,
+  actions,
+}: {
+  item: Occurrence;
+  groupKey: string;
+  nowMs?: number;
+  next: boolean;
+  busy: boolean;
+  actions: { readonly current: AgendaRowActions };
+}) {
+  return (
+    <ReminderRow
+      item={item}
+      context={{ groupKey }}
+      nowMs={nowMs}
+      next={next}
+      onOpen={() => actions.current.open(item)}
+      onDone={item.routine ? undefined : () => actions.current.complete(item)}
+      moreButtonRef={(node) => actions.current.registerMore(item.id, node)}
+      onMore={() => actions.current.more(item)}
+      busy={busy}
+    />
+  );
+});
+
+const AgendaHeading = memo(function AgendaHeading({
+  section,
+  nowMs,
+  onToggle,
+}: {
+  section: AgendaSection;
+  nowMs: number;
+  onToggle: (group: string) => void;
+}) {
+  useLocale();
+  return (
+    <SectionHeader
+      title={groupTitle(section.key, new Date(nowMs))}
+      count={section.count}
+      expanded={section.expanded}
+      overdue={section.key === 'overdue'}
+      onPress={() => onToggle(section.key)}
+    />
+  );
+});
+
+const agendaItemKey = (item: Occurrence) => item.id;
 export default function HomeScreen() {
   'use no memo';
   useLocale();
@@ -127,24 +204,29 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
         : creationOrigin(params);
   const key = rootKey(destination),
     scoped = destination.kind === 'list';
+  const focused = useIsFocused();
   const colors = useTheme(),
     scale = useFontScaleOverride(),
     client = useQueryClient(),
-    capabilities = useCapabilities();
+    capabilities = useCapabilities(focused);
   const confirm = useAppearanceConfirmation();
-  const notice = useNotice(),
+  const notice = useNotice(focused),
     reducedMotion = useReducedMotion();
   const [searching, setSearching] = useRootState(key + ':searching', false),
     [search, setSearch] = useRootState(key + ':search', '');
-  const chrome = usePageChrome(key, searching);
-  const restoreChrome = chrome.restoreOffset;
-  const [listHeight, setListHeight] = useState(0);
   const [view, setView] = useRootState<'agenda' | 'today' | 'upcoming'>(key + ':view', 'agenda');
   const fixedListId = destination.kind === 'list' ? destination.listId : undefined;
   const [appliedFilters, setAppliedFilters] = useRootState(
     key + ':filters',
     resetBrowseFilters('agenda', fixedListId),
   );
+  const scrollKey = useMemo(
+    () => browseScrollKey(key, view, appliedFilters),
+    [key, view, appliedFilters],
+  );
+  const chrome = usePageChrome(scrollKey, searching);
+  const restoreChrome = chrome.restoreOffset;
+  const [listHeight, setListHeight] = useState(0);
   const listId = scoped ? fixedListId : appliedFilters.listId;
   const [filterDraft, setFilterDraft] = useState<BrowseFilters | null>(null),
     [collapsed, setCollapsed] = useRootState<string[]>(key + ':collapsed', []);
@@ -161,18 +243,43 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const [editingList, setEditingList] = useState<ListRecord | null>(null),
     [listGuarded, setListGuarded] = useState(false),
     [initialNow] = useState(Date.now);
-  const [savedScroll] = useState(() => readRootSnapshot(key + ':scroll', 0));
+  const [savedScroll] = useState(() => readRootSnapshot(scrollKey + ':scroll', 0));
   const [contentOffset] = useState(() => ({ x: 0, y: savedScroll }));
   const active = useRef(false);
   const list = useRef<SectionList<Occurrence, AgendaSection>>(null),
     scrollY = useRef(savedScroll),
     priorScroll = useRef(savedScroll),
-    restoreScroll = useRef(true);
+    restoreScroll = useRef(true),
+    pendingAnchor = useRef<AgendaAnchor | null>(null),
+    cellFrames = useRef(new Map<string, AgendaFrame>());
+  const scrollToOffset = useCallback(
+    (y: number) => {
+      restoreChrome(y);
+      list.current?.getScrollResponder()?.scrollTo({ y, animated: false });
+    },
+    [restoreChrome],
+  );
+  const recordCell = useCallback(
+    (id: string, frame: AgendaFrame | null) => {
+      if (!frame) {
+        cellFrames.current.delete(id);
+        return;
+      }
+      cellFrames.current.set(id, frame);
+      const target = pendingAnchor.current;
+      if (target?.id === id && active.current) {
+        pendingAnchor.current = null;
+        scrollToOffset(frame.y + Math.min(target.within, Math.max(0, frame.height - 1)));
+      }
+    },
+    [scrollToOffset],
+  );
   useFocusEffect(
     useCallback(() => {
       active.current = true;
       return () => {
         active.current = false;
+        pendingAnchor.current = null;
         searchFocusRequested.current = false;
         searchInput.current?.blur();
       };
@@ -181,18 +288,19 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   useFocusEffect(
     useCallback(() => {
       if (!searching) {
-        priorScroll.current = readRootSnapshot(key + ':scroll', 0);
+        priorScroll.current = readRootSnapshot(scrollKey + ':scroll', 0);
         restoreScroll.current = true;
         restoreChrome(priorScroll.current);
       }
-    }, [key, searching, restoreChrome]),
+    }, [scrollKey, searching, restoreChrome]),
   );
   const animate = useCallback(() => {
     if (!reducedMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
   }, [reducedMotion]);
+  const offerTrashUndo = useOwnedTrashNotice();
   const action = useCapturedCommand((job, result) => {
     if (job.command.kind === 'Delete' && job.item) {
-      notifyTrash(job.item, result);
+      offerTrashUndo(job.item, result);
       return false;
     } else if (job.command.kind === 'Done') {
       const done = result.occurrence,
@@ -222,13 +330,16 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const handledPostponeLink = useRef<string | null>(null);
   const guarded = action.guarded || listGuarded || postpone.guarded;
   const isGuarded = () => action.isGuarded() || listGuarded || postpone.controller.isGuarded();
+  useTabControls(scoped ? undefined : 'agenda', guarded, isGuarded);
   const refreshAgenda = async () => {
     if (refreshRunning.current || isGuarded() || !nativeAvailable) return;
     refreshRunning.current = true;
     setRefreshing(true);
     try {
       await engine().reconcile();
-      await client.invalidateQueries();
+      const refresh = queryRefresh(client);
+      refresh.request();
+      await refresh.flush();
     } catch (error) {
       setToast({ message: errorText(error, t('m_1573dcd227e5')), persistent: true });
     } finally {
@@ -236,7 +347,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       setRefreshing(false);
     }
   };
-  useAppearanceHold(searching || guarded);
+  useAppearanceHold(focused && (searching || guarded));
   useEffect(() => {
     if (!searching || !searchFocusRequested.current || guarded) return;
     const frame = requestAnimationFrame(() => {
@@ -299,7 +410,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const lists = useQuery({
     queryKey: ['lists'],
     queryFn: () => engine().queryLists(),
-    enabled: nativeAvailable,
+    enabled: nativeAvailable && focused,
   });
   const currentList = lists.data?.find((item) => item.id === listId);
   const listName = listId === null ? t('m_eacd31d849f9') : (currentList?.name ?? '');
@@ -311,35 +422,48 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     : 'Remilo';
   const chips = browseFilterChips('agenda', appliedFilters, lists.data, fixedListId);
   const filter = browseReminderFilter('agenda', appliedFilters, { view, search, fixedListId });
+  const browseKey = ['reminders', filter] as const;
+  const browseQueryHash = hashKey(browseKey);
   const reminders = useInfiniteQuery({
-    queryKey: ['reminders', filter],
-    enabled: nativeAvailable,
+    queryKey: browseKey,
+    enabled: nativeAvailable && focused,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => engine().queryReminders(filter, pageParam),
     getNextPageParam: (page) => page.nextCursor,
   });
-  const items = reminders.data?.pages.flatMap((page) => page.items) ?? [];
+  const pages = reminders.data?.pages;
+  const { target: nextTarget, consistent: nextConsistent } = agendaNextProjection(pages);
+  const observedAt = pages?.[0]?.observedAtMs;
+  const [expiredNext, setExpiredNext] = useState<{ target: number; observedAt: number }>();
+  const activeNext =
+    (nextTarget !== expiredNext?.target || observedAt !== expiredNext?.observedAt) &&
+    !reminders.isRefetchError
+      ? nextTarget
+      : null;
   useEffect(() => {
-    if (searching || !restoreScroll.current || !reminders.data) return;
-    const frame = requestAnimationFrame(() => {
-      restoreChrome(priorScroll.current);
-      list.current?.getScrollResponder()?.scrollTo({ y: priorScroll.current, animated: false });
-      restoreScroll.current = false;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [searching, reminders.data, restoreChrome]);
-  const groups = new Map<string, Occurrence[]>();
-  items.forEach((item) =>
-    groups.set(item.agendaGroup, [...(groups.get(item.agendaGroup) ?? []), item]),
-  );
-  const totals = reminders.data?.pages[0];
+    if (!focused || !pages || nextConsistent) return;
+    queryRefresh(client).request(({ queryHash }) => queryHash === browseQueryHash);
+  }, [browseQueryHash, client, focused, nextConsistent, pages]);
+  useEffect(() => {
+    if (nextTarget == null || observedAt == null) return;
+    const expire = () => {
+      setExpiredNext({ target: nextTarget, observedAt });
+      queryRefresh(client).request(({ queryHash }) => queryHash === browseQueryHash);
+    };
+    const delay = nextTarget - Date.now();
+    if (delay > 2_147_483_647) return; // Minute refresh still covers distant dates.
+    const timer = setTimeout(expire, Math.max(0, delay));
+    return () => clearTimeout(timer);
+  }, [browseQueryHash, client, nextTarget, observedAt]);
+  const { loaded, groups } = useMemo(() => groupAgendaPages(pages), [pages]);
+  const totals = pages?.[0];
   const emptyCreate = canCreateFromEmptyAgenda({
     native: nativeAvailable,
     scoped,
     view,
     searching: searching || !!search,
     optionalFilters: chips.length,
-    items: items.length,
+    items: loaded,
     total: totals?.total,
     success: reminders.isSuccess,
     fetching: reminders.isFetching,
@@ -354,12 +478,43 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       setCreationMenu(true);
     }
   };
-  const sections = [...groups].map(([group, data]) => ({
-    key: group,
-    title: groupTitle(group, new Date(capabilities.data?.observedAtMs ?? initialNow)),
-    count: totals?.groups[group] ?? data.length,
-    data: collapsed.includes(group) ? [] : data,
-  }));
+  const sections = useMemo(
+    () => agendaSections(groups, totals?.groups, collapsed),
+    [groups, totals?.groups, collapsed],
+  );
+  useEffect(() => {
+    if (!focused || searching || !restoreScroll.current || !pages) return;
+    const frame = requestAnimationFrame(() => {
+      restoreScroll.current = false;
+      const anchor = readRootSnapshot<AgendaAnchor | null>(scrollKey + ':anchor', null);
+      const sectionIndex = anchor
+        ? sections.findIndex((section) => section.data.some((item) => item.id === anchor.id))
+        : -1;
+      if (!anchor || sectionIndex < 0) {
+        scrollToOffset(priorScroll.current);
+        return;
+      }
+      const measured = cellFrames.current.get(anchor.id);
+      if (measured) {
+        scrollToOffset(measured.y + Math.min(anchor.within, Math.max(0, measured.height - 1)));
+      } else {
+        pendingAnchor.current = anchor;
+        const index = sections[sectionIndex].data.findIndex((item) => item.id === anchor.id);
+        // SectionList's flattened index includes the section header at itemIndex 0.
+        list.current?.scrollToLocation({ sectionIndex, itemIndex: index + 1, animated: false });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focused, scrollKey, pages, scrollToOffset, searching, sections]);
+  const toggleGroup = useCallback(
+    (group: string) => {
+      animate();
+      setCollapsed((current) =>
+        current.includes(group) ? current.filter((key) => key !== group) : [...current, group],
+      );
+    },
+    [animate, setCollapsed],
+  );
   const open = (item: Occurrence) => {
     Keyboard.dismiss();
     if (item.routine)
@@ -389,6 +544,27 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       success: t('m_1ecfa283c074'),
     });
   };
+  const rowActions: AgendaRowActions = {
+    open: (item) => {
+      if (!isGuarded()) open(item);
+    },
+    complete,
+    more: (item) => {
+      if (isGuarded()) return;
+      postponeFocus.current = moreButtons.current.get(item.id) ?? null;
+      if (item.routine) setRoutineMenu({ id: item.routine.routineId, date: item.routine.date });
+      else setSelected(item);
+    },
+    registerMore: (id, node) => {
+      if (node) moreButtons.current.set(id, node);
+      else moreButtons.current.delete(id);
+    },
+  };
+  // Additional renders of the screen shouldn't recreate a visible card's gesture or controls.
+  const currentRowActions = useRef(rowActions);
+  useLayoutEffect(() => {
+    currentRowActions.current = rowActions;
+  });
   const undo = async (captured: NonNullable<Toast['undo']>) => {
     if (isGuarded()) return;
     try {
@@ -455,6 +631,19 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       },
     ]);
   };
+  const prepareBrowseScope = (nextView: typeof view, next: BrowseFilters) => {
+    const nextKey = browseScrollKey(key, nextView, next);
+    const fallback = Math.min(
+      Math.max(0, searching ? priorScroll.current : scrollY.current),
+      chrome.decoration,
+    );
+    const offset = readRootSnapshot(nextKey + ':scroll', fallback);
+    priorScroll.current = offset;
+    restoreScroll.current = true;
+    pendingAnchor.current = null;
+    writeRootSnapshot(nextKey + ':scroll', offset);
+    if (!searching) scrollToOffset(offset);
+  };
   const commitFilters = (draft: BrowseFilters) => {
     const next = commitBrowseFilters('agenda', appliedFilters, draft, {
       fixedListId,
@@ -462,16 +651,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     });
     if (!next) return false;
     if (next !== appliedFilters) {
-      const offset = Math.min(
-        Math.max(0, searching ? priorScroll.current : scrollY.current),
-        chrome.decoration,
-      );
-      priorScroll.current = offset;
-      scrollY.current = offset;
-      restoreScroll.current = true;
-      writeRootSnapshot(key + ':scroll', offset);
-      restoreChrome(offset);
-      list.current?.getScrollResponder()?.scrollTo({ y: offset, animated: false });
+      prepareBrowseScope(view, next);
       setAppliedFilters(next);
     }
     return true;
@@ -498,7 +678,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               ? t('m_aaeb8e7dbd8f')
               : ''
       : '';
-  const focused = useIsFocused();
   useEffect(() => {
     if (scoped || !focused || params.postponeRequest === undefined) return;
     const token = JSON.stringify([params.postponeRequestKey, params.postponeRequest]);
@@ -537,15 +716,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     Keyboard.dismiss();
     setSelected(null);
     setToast(null);
-    if (scoped)
-      router.navigate({
-        pathname: '/',
-        params: {
-          postponeRequest: JSON.stringify(request),
-          postponeRequestKey: engine().createOperationId(),
-        },
-      });
-    else postpone.controller.open(request);
+    postpone.controller.open(request, scoped ? 'details' : 'home');
   };
   const activeToast = !focused
     ? null
@@ -554,16 +725,23 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const rememberScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollY.current = event.nativeEvent.contentOffset.y;
-      if (active.current && !searching && !restoreScroll.current)
-        writeRootSnapshot(key + ':scroll', scrollY.current);
+      if (active.current && !searching && !restoreScroll.current && !pendingAnchor.current) {
+        writeRootSnapshot(scrollKey + ':scroll', scrollY.current);
+        writeRootSnapshot(
+          scrollKey + ':anchor',
+          scrollY.current > chrome.decoration
+            ? agendaAnchor(scrollY.current, cellFrames.current)
+            : null,
+        );
+      }
     },
-    [key, searching],
+    [chrome.decoration, scrollKey, searching],
   );
   const onScroll = useChromeScroll(chrome, rememberScroll);
   const ringingScope = scoped ? null : caps?.activeSessionActions;
   const ringing = useQuery({
     queryKey: ['agenda-ringing-members', ringingScope?.sessionId, ringingScope?.members],
-    enabled: nativeAvailable && !!caps?.unlocked && !!ringingScope?.members.length,
+    enabled: nativeAvailable && focused && !!caps?.unlocked && !!ringingScope?.members.length,
     queryFn: async () => {
       const scope = ringingScope!;
       const rows = await Promise.all(
@@ -628,6 +806,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                       disabled={guarded}
                       onPress={() => {
                         if (isGuarded()) return;
+                        pendingAnchor.current = null;
                         priorScroll.current = scrollY.current;
                         searchFocusRequested.current = true;
                         animate();
@@ -649,14 +828,18 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
             />
           </View>
           <View pointerEvents="box-none" style={{ flex: 1, paddingTop: chrome.toolbar }}>
-            <WindowGeometryRegion>
-              <View style={{ flex: 1, overflow: 'hidden' }}>
+            <WindowGeometryRegion docked={!scoped}>
+              <AgendaViewport record={recordCell}>
                 <ScrollReadingPlane />
                 <Animated.SectionList<Occurrence, AgendaSection>
                   ref={list}
                   sections={sections}
-                  keyExtractor={(item) => item.id}
-                  ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+                  keyExtractor={agendaItemKey}
+                  ItemSeparatorComponent={AgendaSeparator}
+                  CellRendererComponent={AgendaCell}
+                  initialNumToRender={8}
+                  maxToRenderPerBatch={8}
+                  windowSize={5}
                   stickySectionHeadersEnabled
                   contentContainerStyle={{
                     paddingHorizontal: 16,
@@ -666,6 +849,13 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   keyboardShouldPersistTaps="handled"
                   contentOffset={contentOffset}
                   onScroll={onScroll}
+                  onScrollBeginDrag={() => {
+                    pendingAnchor.current = null;
+                  }}
+                  onScrollToIndexFailed={({ averageItemLength, index }) => {
+                    if (pendingAnchor.current)
+                      scrollToOffset(Math.max(priorScroll.current, averageItemLength * index));
+                  }}
                   scrollEventThrottle={16}
                   onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
                   ListHeaderComponent={
@@ -720,7 +910,9 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                                 }}
                                 disabled={guarded}
                                 onPress={() => {
-                                  if (!isGuarded()) setView(tab.value);
+                                  if (tab.value === view || isGuarded()) return;
+                                  prepareBrowseScope(tab.value, appliedFilters);
+                                  setView(tab.value);
                                 }}
                                 style={{
                                   flexGrow: 1,
@@ -899,7 +1091,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                           {t('ui_search_results')}
                         </Copy>
                       )}
-                      {!!reminders.error && !!items.length && (
+                      {!!reminders.error && !!loaded && (
                         <View>
                           <ActionFeedback message={t('m_3d982a3fc277')} tone="danger" />
                           <Button
@@ -915,49 +1107,27 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   onRefresh={() => void refreshAgenda()}
                   onEndReached={() => {
                     if (
+                      active.current &&
                       reminders.hasNextPage &&
-                      !reminders.isFetchingNextPage &&
+                      !reminders.isFetching &&
                       !reminders.isFetchNextPageError
                     )
-                      void reminders.fetchNextPage();
+                      void reminders.fetchNextPage({ cancelRefetch: false });
                   }}
                   renderSectionHeader={({ section }) => (
-                    <SectionHeader
-                      title={section.title}
-                      count={section.count}
-                      expanded={!collapsed.includes(section.key)}
-                      overdue={section.key === 'overdue'}
-                      onPress={() => {
-                        animate();
-                        setCollapsed((current) =>
-                          current.includes(section.key)
-                            ? current.filter((group) => group !== section.key)
-                            : [...current, section.key],
-                        );
-                      }}
+                    <AgendaHeading
+                      section={section}
+                      nowMs={observedAt ?? initialNow}
+                      onToggle={toggleGroup}
                     />
                   )}
                   renderItem={({ item, section }) => (
-                    <ReminderRow
+                    <AgendaRow
                       item={item}
-                      context={{ groupKey: section.key }}
-                      nowMs={caps?.observedAtMs}
-                      onOpen={() => {
-                        if (!isGuarded()) open(item);
-                      }}
-                      onDone={item.routine ? undefined : () => complete(item)}
-                      moreButtonRef={(node) => {
-                        if (node) moreButtons.current.set(item.id, node);
-                        else moreButtons.current.delete(item.id);
-                      }}
-                      onMore={() => {
-                        if (!isGuarded()) {
-                          postponeFocus.current = moreButtons.current.get(item.id) ?? null;
-                          if (item.routine)
-                            setRoutineMenu({ id: item.routine.routineId, date: item.routine.date });
-                          else setSelected(item);
-                        }
-                      }}
+                      groupKey={section.key}
+                      nowMs={(item.overdue ? caps?.observedAtMs : observedAt) ?? initialNow}
+                      next={!!item.isNext && activeNext != null && item.nextAlertMs === activeNext}
+                      actions={currentRowActions}
                       busy={guarded}
                     />
                   )}
@@ -1001,7 +1171,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                       <Button
                         label={t('m_6c13d1198cd5')}
                         variant="secondary"
-                        onPress={() => void reminders.fetchNextPage()}
+                        onPress={() => void reminders.fetchNextPage({ cancelRefetch: false })}
                       />
                     ) : null
                   }
@@ -1031,7 +1201,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                     <Icon name="add" color={colors.accentInk} size={28} />
                   </Pressable>
                 )}
-              </View>
+              </AgendaViewport>
               {(action.guarded || action.feedback?.tone === 'danger') && (
                 <CommandRecovery action={action} />
               )}
@@ -1047,7 +1217,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                     if (toast?.undo) void undo(toast.undo);
                     else if (notice?.action)
                       void activateNotice(notice).finally(() => {
-                        void client.invalidateQueries();
+                        queryRefresh(client).request();
                       });
                   }}
                   onClose={() => {
@@ -1064,9 +1234,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   destination.kind === 'list' ? listOriginParams(destination.listId) : undefined
                 }
               />
-              {!scoped && (
-                <RootNavigation destination="agenda" disabled={guarded} isGuarded={isGuarded} />
-              )}
               <BrowseFilterSheet
                 returnFocusRef={filterTrigger}
                 title={t('m_76d11d556a30')}
@@ -1147,7 +1314,11 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   disabled={guarded}
                 />
               </Sheet>
-              {!scoped && <PostponeHost action={postpone} returnFocusRef={postponeFocus} />}
+              <PostponeHost
+                action={postpone}
+                destination={scoped ? 'details' : 'home'}
+                returnFocusRef={postponeFocus}
+              />
               <RoutineActions target={routineMenu} onClose={() => setRoutineMenu(null)} />
               <TrashConfirmation
                 item={trashItem}

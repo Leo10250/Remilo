@@ -1,5 +1,6 @@
+import { queryRefresh } from '../domain/query-refresh';
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
-import { AppState, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -34,55 +35,33 @@ function draftFor(capture: PostponeCapture | null) {
   }
   return draft;
 }
-/** A single in-memory owner survives a Home route replacement during a warm link. */
-export function usePostponeController() {
-  const [controller] = useState(
-    () =>
-      (homeController ??= new PostponeController({
-        read: async (request) => {
-          const members =
-            request.kind === 'Single' ? [{ occurrenceId: request.occurrenceId }] : request.members;
-          const [items, settings, capabilities] = await Promise.all([
-            Promise.all(members.map((member) => engine().getOccurrence(member.occurrenceId))),
-            engine().getSettings(),
-            request.kind === 'Group' ? engine().getCapabilities() : Promise.resolve(null),
-          ]);
-          return { items, settings, sessionId: capabilities?.activeSessionId };
-        },
-        send: (command) => engine().applyCommand(command),
-        id: () => engine().createOperationId(),
-        now: Date.now,
-        zone: deviceZone,
-      })),
-  );
-  const state = useSyncExternalStore(
-    controller.subscribe,
-    controller.snapshot,
-    controller.snapshot,
-  );
-  const client = useQueryClient(),
-    confirm = useAppearanceConfirmation(),
-    t = useTranslation();
-  const guarded = controller.isGuarded();
-  useAppearanceHold(guarded);
-  usePreventRemove(guarded, () => {
-    void confirm(t('m_62b815b59b7a'), t('m_c4f0744f25b1'));
-  });
-  useEffect(() => {
-    if (!nativeAvailable) return;
-    const refresh = () => {
-      void controller.refresh();
-    };
-    refresh();
-    const native = engine().addListener('onChange', refresh);
-    const app = AppState.addEventListener('change', (value) => {
-      if (value === 'active') refresh();
-    });
-    return () => {
-      native.remove();
-      app.remove();
-    };
-  }, [controller]);
+function getPostponeController() {
+  return (homeController ??= new PostponeController({
+    read: async (request) => {
+      const members =
+        request.kind === 'Single' ? [{ occurrenceId: request.occurrenceId }] : request.members;
+      const [items, settings, capabilities] = await Promise.all([
+        Promise.all(members.map((member) => engine().getOccurrence(member.occurrenceId))),
+        engine().getSettings(),
+        request.kind === 'Group' ? engine().getCapabilities() : Promise.resolve(null),
+      ]);
+      return { items, settings, sessionId: capabilities?.activeSessionId };
+    },
+    send: (command) => engine().applyCommand(command),
+    id: () => engine().createOperationId(),
+    now: Date.now,
+    zone: deviceZone,
+  }));
+}
+
+export function refreshPostpone() {
+  if (nativeAvailable) void getPostponeController().refresh();
+}
+
+/** System-link intake has one owner even before Agenda is visited. */
+export function PostponeLifecycle() {
+  const [controller] = useState(getPostponeController);
+  const client = useQueryClient();
   useEffect(() => {
     const receive = () => {
       const event = takePostponeLink();
@@ -96,8 +75,31 @@ export function usePostponeController() {
     return stop;
   }, [controller]);
   useEffect(() => {
-    if (state.result) void client.invalidateQueries();
-  }, [state.result, client]);
+    let result = controller.snapshot().result;
+    return controller.subscribe(() => {
+      const next = controller.snapshot().result;
+      if (next && next !== result) queryRefresh(client).request();
+      result = next;
+    });
+  }, [controller, client]);
+  return null;
+}
+
+export function usePostponeController() {
+  const [controller] = useState(getPostponeController);
+  const state = useSyncExternalStore(
+    controller.subscribe,
+    controller.snapshot,
+    controller.snapshot,
+  );
+  const focused = useIsFocused();
+  const confirm = useAppearanceConfirmation();
+  const t = useTranslation();
+  const guarded = controller.isGuarded();
+  useAppearanceHold(focused && guarded);
+  usePreventRemove(focused && guarded, () => {
+    void confirm(t('m_62b815b59b7a'), t('m_c4f0744f25b1'));
+  });
   return {
     controller,
     state,
@@ -129,7 +131,7 @@ export function PostponeHost({
   );
   const visible = presentation.visible;
   useEffect(() => {
-    if (presentation.navigateHome && state.request) router.navigate('/');
+    if (presentation.navigateHome && state.request) router.dismissTo('/');
   }, [presentation.navigateHome, state.request]);
   const recovery = recoveryPresentation(
     state.request?.kind === 'Group' ? 'PostponeAll' : 'Postpone',

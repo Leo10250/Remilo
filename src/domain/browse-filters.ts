@@ -95,3 +95,19 @@ export function browseReminderFilter(
     ...(kind === 'completed' ? { includeSkipped: current.includeSkipped } : {}),
   };
 }
+
+/** Search text stays in the destination draft and does not create per-keystroke anchors. */
+export function browseScrollKey(
+  scope: string,
+  view: ReminderFilter['view'],
+  filters: BrowseFilters,
+) {
+  return JSON.stringify({
+    scope,
+    view,
+    listId: filters.listId,
+    overdueOnly: filters.overdueOnly,
+    deliveryIssuesOnly: filters.deliveryIssuesOnly,
+    includeSkipped: filters.includeSkipped,
+  });
+}

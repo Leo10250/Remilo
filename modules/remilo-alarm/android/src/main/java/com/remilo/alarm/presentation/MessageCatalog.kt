@@ -1675,6 +1675,7 @@ object MessageCatalog {
     "postpone_invalid_request" to Entry(R.string.l10n_postpone_invalid_request, false, listOf(), "This Postpone request is invalid. Close and choose the reminder again."),
     "postpone_request_waiting" to Entry(R.string.l10n_postpone_request_waiting, false, listOf(), "Finish the current postponement before opening another."),
     "postpone_load_failed" to Entry(R.string.l10n_postpone_load_failed, false, listOf(), "Could not load these reminders. Try again."),
+    "ui_agenda_next" to Entry(R.string.l10n_ui_agenda_next, false, listOf(), "Next"),
     "postpone_return_home" to Entry(R.string.l10n_postpone_return_home, false, listOf(), "Return to Home")
   )
 }

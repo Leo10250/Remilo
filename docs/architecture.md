@@ -168,13 +168,19 @@ never widens the ordinary coverage window or replays an elapsed target. Source v
 bounds (years 1970–9999, intervals 1–999, counts 1–100,000 and bounded timing offsets)
 are parser/product limits, not Android registration limits.
 
-Native Agenda/collection queries capture clock and zone once. Filter, group, order
-and aggregate the full matching dataset before slicing a page. Overdue uses the
+Native Agenda/collection queries capture clock and zone once. Active query pages
+carry the earliest confirmed future scheduled alert across visible eligible
+occurrences, using operational targets and current delivery capabilities. Compute
+it before optional view, search, list, and cursor restrictions. Each eligible
+item at that instant is marked, including ties on later pages. Scheduled routine
+prompts must still own an eligible day and plan. Blocked, elapsed, postponed
+original targets, and hidden or terminal occurrences cannot win. Overdue uses the
 current operational target for alerting modes. The [authored boundary](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/OverduePolicy.kt)
 covers No alert and records without a projected target. Collection timestamps
 derive from recorded history with deterministic legacy fallback. Family queries aggregate retained
-segments without creating another definition or scheduler. Foreground invalidation
-and minute refresh change presentation only; explicit pull owns its separate spinner.
+segments without creating another definition or scheduler. Filter, group, order
+and aggregate the full matching dataset before slicing a page. Agenda and list
+counts reuse operational alerts captured after preparation on the same worker.
 
 Lists have CE identities/revisions. Remove clears memberships across current,
 terminal, exceptional and archived content/templates without series edits or target
@@ -275,6 +281,50 @@ focus back. App confirmations use one process-only host with captured owner/requ
 identity and focus return; cancellation/blur invalidates callbacks without mutation.
 Preferences, Postpone, save/restore and bulk controllers retain exact pending commands.
 None is a second durable authority. Route/search/selection guards precede navigation.
+
+The parent Expo Router Stack owns secondary routes and their transitions. Inside
+it, one shell owns the four peer destinations and their shared dock. Each root
+mounts on first entry and retains at most one screen instance in the process.
+Peer selection changes the focused tab without a Stack replacement or animation.
+Completed and Trash have independent roots. Existing Records links resolve to the
+matching root, and explicitly scoped Records routes stay children of their
+invoking stack. Cold child routes still use their captured fallback origins.
+
+Inactive roots detach their native screens, exclude their descendants from input
+and accessibility, and disable automatic reads from their browse query observers.
+The active route owns Back, keyboard focus, sheets, and appearance holds.
+Captured commands and operation identities survive blur. Foreground link intake,
+native invalidation and Postpone refresh use one app-level owner, with chooser presentation scoped to
+the focused Agenda, list-scoped Agenda or Details. Process loss discards
+in-memory screen and browse state. Durable action reconciliation remains in the
+engine.
+
+Native change events carry no affected identifiers. They dirty the native query
+dependencies, including series pages, routine progress, list counts, occurrence
+history, and ringing views. Only enabled observers refresh. Bursts coalesce and
+an older in-flight bridge read finishes before its successor. Newer changes
+retain a follow-up pass, even if an earlier response clears invalidation. Route
+blur keeps cached data and defers reads. Activation waits for serialized native
+reconciliation, and pull-to-refresh waits for reconciliation and the active query
+refresh while showing its own spinner.
+
+Minute ticks still check capabilities and time-sensitive routine sessions. The
+focused Lists root also updates its counts. Agenda and collection projections
+refresh at their native time boundary instead of rereading every loaded page
+each minute. Agenda removes
+Next when the captured instant expires and requests fresh native truth. When
+loaded pages disagree about the minimum it hides the marker until their refresh
+agrees. Android recovery events cover clock/zone changes and unlock. Foreground
+timers affect presentation only.
+The current search, applied filters and selection belong to their destination
+and fixed-list scope. Scroll positions are keyed by destination, view and
+applied filters. Search typing does not create additional browse anchors.
+
+Records use the form viewport's geometry and footer with one windowed list. The
+collection owns loaded identities, selection, snapshots and pending commands across
+row mounts. Agenda builds groups from loaded native pages in their original order,
+retains native counts for collapsed groups, and uses a measured row anchor when
+restoring its scroll position.
 
 The opt-in UI fixture preview is web-only, memory-only and uses a Metro replacement
 restricted to platform=web. Android always resolves the real bridge. Fixture controls

@@ -1665,5 +1665,6 @@
   <string name="l10n_postpone_invalid_request">This Postpone request is invalid. Close and choose the reminder again.</string>
   <string name="l10n_postpone_request_waiting">Finish the current postponement before opening another.</string>
   <string name="l10n_postpone_load_failed">Could not load these reminders. Try again.</string>
+  <string name="l10n_ui_agenda_next">Next</string>
   <string name="l10n_postpone_return_home">Return to Home</string>
 </resources>

@@ -10,21 +10,24 @@ import {
   useState,
   type PropsWithChildren,
   type ReactNode,
+  type ComponentRef,
+  type ComponentProps,
 } from 'react';
 import {
   Animated,
   Platform,
-  ScrollView,
   StyleSheet,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewProps,
   type ViewProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { readRootSnapshot, writeRootSnapshot } from '../domain/navigation';
 import { revealRange } from '../domain/form-geometry';
 import { useReducedMotion } from './motion';
+import { useRouteFocus } from './route-focus';
 import { ScrollReadingPlane, useChromeScroll, useScrollChrome } from './scroll-chrome';
 type Geometry = {
   imeVisible: boolean;
@@ -47,14 +50,36 @@ const NativeGeometry =
     : null;
 const FormFocus = createContext<(top: number, bottom: number) => void>(() => {});
 export const useRevealInput = () => useContext(FormFocus);
+
+type ViewportScroll = {
+  getNativeScrollRef: () => Pick<View, 'measureInWindow'> | null | undefined;
+  scrollTo: (options: { y: number; animated: boolean }) => void;
+};
+export type ViewportListProps<Item> = Pick<
+  ComponentProps<typeof Animated.FlatList<Item>>,
+  | 'data'
+  | 'keyExtractor'
+  | 'ItemSeparatorComponent'
+  | 'initialNumToRender'
+  | 'maxToRenderPerBatch'
+  | 'windowSize'
+  | 'removeClippedSubviews'
+  | 'ListHeaderComponent'
+  | 'ListEmptyComponent'
+  | 'renderItem'
+  | 'ListFooterComponentStyle'
+  | 'ListFooterComponent'
+>;
 /** Shared usable region for forms and custom virtualized pages such as search. */
 export function WindowGeometryRegion({
   children,
   onGeometry,
   fill = true,
-}: PropsWithChildren<{ onGeometry?: (data: Geometry) => void; fill?: boolean }>) {
+  docked = false,
+}: PropsWithChildren<{ onGeometry?: (data: Geometry) => void; fill?: boolean; docked?: boolean }>) {
   'use no memo';
   useLocale();
+  const { focused } = useRouteFocus();
   const insets = useSafeAreaInsets(),
     [geometry, setGeometry] = useState({ imeVisible: false, overlap: 0 });
   return (
@@ -62,10 +87,10 @@ export function WindowGeometryRegion({
       collapsable={false}
       style={{
         ...(fill ? { flex: 1 } : { flexShrink: 1 }),
-        paddingBottom: geometry.imeVisible ? geometry.overlap : insets.bottom,
+        paddingBottom: docked ? 0 : geometry.imeVisible ? geometry.overlap : insets.bottom,
       }}
     >
-      {NativeGeometry && (
+      {NativeGeometry && focused && (
         <NativeGeometry
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
@@ -84,7 +109,7 @@ export function WindowGeometryRegion({
     </View>
   );
 }
-export function FormViewport({
+export function FormViewport<Item>({
   children,
   footer,
   scrollKey,
@@ -92,6 +117,8 @@ export function FormViewport({
   scrollResetToken,
   fill = true,
   contentStyle,
+  virtualList,
+  docked,
 }: PropsWithChildren<{
   footer?: ReactNode;
   scrollKey?: string;
@@ -99,10 +126,12 @@ export function FormViewport({
   scrollResetToken?: number;
   fill?: boolean;
   contentStyle?: ViewProps['style'];
+  virtualList?: ViewportListProps<Item>;
+  docked?: boolean;
 }>) {
   'use no memo';
   useLocale();
-  const scroll = useRef<ScrollView>(null),
+  const scroll = useRef<ViewportScroll>(null),
     offset = useRef(0),
     content = useRef(0),
     viewport = useRef({ top: 0, height: 0 });
@@ -160,7 +189,7 @@ export function FormViewport({
   }, [scrollKey, scrollReady, restoreChrome, chrome?.decoration]);
   const revealCaret = useCallback(() => {
     const data = latestGeometry.current;
-    if (!data?.hasCaret || !data.hasViewport) return;
+    if (!active.current || !data?.hasCaret || !data.hasViewport) return;
     const y = revealRange(
       data.caretTop,
       data.caretBottom,
@@ -190,14 +219,12 @@ export function FormViewport({
   useEffect(() => {
     const previous = previousReset.current;
     previousReset.current = { key: scrollKey, token: scrollResetToken };
-    if (
-      previous.key !== scrollKey ||
-      previous.token === scrollResetToken ||
-      scrollResetToken == null ||
-      !active.current
-    )
-      return;
-    const y = Math.max(0, Math.min(offset.current, chrome?.decoration ?? 0));
+    if (previous.token === scrollResetToken || scrollResetToken == null || !active.current) return;
+    const fallback = Math.max(0, Math.min(offset.current, chrome?.decoration ?? 0));
+    const y =
+      previous.key !== scrollKey && scrollKey
+        ? readRootSnapshot(scrollKey + ':scroll', fallback)
+        : fallback;
     targetOffset.current = y;
     offset.current = y;
     restored.current = false;
@@ -215,6 +242,39 @@ export function FormViewport({
     [scrollKey, scrollReady],
   );
   const onScroll = useChromeScroll(chrome, rememberScroll);
+  const scrollProps: ScrollViewProps = {
+    style: fill ? { flex: 1 } : { flexShrink: 1 },
+    contentOffset,
+    keyboardShouldPersistTaps: 'handled',
+    contentContainerStyle: [
+      contentStyle,
+      chrome?.decoration
+        ? {
+            paddingTop: 16 + chrome.decoration,
+            minHeight: viewportHeight + chrome.decoration,
+          }
+        : undefined,
+    ],
+    onLayout: () => measure(restore),
+    onContentSizeChange: (_, height) => {
+      content.current = height;
+      measure(restore);
+    },
+    onScroll,
+    scrollEventThrottle: 16,
+  };
+  const attachScroll = useCallback((node: ComponentRef<typeof Animated.ScrollView> | null) => {
+    scroll.current = node && typeof node === 'object' && 'scrollTo' in node ? node : null;
+  }, []);
+  const attachList = useCallback((node: Animated.FlatList<Item> | null) => {
+    scroll.current = node && {
+      getNativeScrollRef: () => {
+        const native = node.getNativeScrollRef();
+        return native && 'measureInWindow' in native ? native : null;
+      },
+      scrollTo: ({ y, animated }) => node.scrollToOffset({ offset: y, animated }),
+    };
+  }, []);
   const contents = (
     <>
       <FormFocus.Provider value={reveal}>
@@ -222,32 +282,18 @@ export function FormViewport({
           style={fill ? { flex: 1, overflow: 'hidden' } : { flexShrink: 1, overflow: 'hidden' }}
         >
           <ScrollReadingPlane />
-          <Animated.ScrollView
-            ref={scroll}
-            style={fill ? { flex: 1 } : { flexShrink: 1 }}
-            contentOffset={contentOffset}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[
-              contentStyle,
-              chrome?.decoration
-                ? {
-                    paddingTop: 16 + chrome.decoration,
-                    minHeight: viewportHeight + chrome.decoration,
-                  }
-                : undefined,
-            ]}
-            onLayout={() => {
-              measure(restore);
-            }}
-            onContentSizeChange={(_, height) => {
-              content.current = height;
-              measure(restore);
-            }}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-          >
-            {children}
-          </Animated.ScrollView>
+          {virtualList ? (
+            <Animated.FlatList<Item>
+              {...virtualList}
+              {...scrollProps}
+              contentContainerStyle={[scrollProps.contentContainerStyle, { gap: 0 }]}
+              ref={attachList}
+            />
+          ) : (
+            <Animated.ScrollView ref={attachScroll} {...scrollProps}>
+              {children}
+            </Animated.ScrollView>
+          )}
         </View>
       </FormFocus.Provider>
       {footer && (
@@ -267,7 +313,7 @@ export function FormViewport({
   };
   // Sheets shrink to their content; pages fill their already-resized window.
   return (
-    <WindowGeometryRegion fill={fill} onGeometry={observe}>
+    <WindowGeometryRegion fill={fill} onGeometry={observe} docked={docked}>
       {contents}
     </WindowGeometryRegion>
   );

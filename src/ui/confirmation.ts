@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useNavigation } from 'expo-router';
 import { Keyboard } from 'react-native';
 import {
   confirmations,
@@ -9,6 +9,7 @@ import {
 
 /** One themed confirmation above the active page/sheet; route ownership fences late choices. */
 export function useAppearanceConfirmation() {
+  const navigation = useNavigation();
   const owner = useRef(Symbol('confirmation')),
     mounted = useRef(false);
   useFocusEffect(
@@ -28,11 +29,18 @@ export function useAppearanceConfirmation() {
       buttons?: ConfirmationButton[],
       options?: ConfirmationOptions,
     ) => {
-      if (mounted.current && !confirmations.getSnapshot()) {
+      if (mounted.current && navigation.isFocused() && !confirmations.getSnapshot()) {
         Keyboard.dismiss();
-        confirmations.present(owner.current, title, message, buttons, options);
+        confirmations.present(
+          owner.current,
+          title,
+          message,
+          buttons,
+          options,
+          navigation.isFocused,
+        );
       }
     },
-    [],
+    [navigation],
   );
 }

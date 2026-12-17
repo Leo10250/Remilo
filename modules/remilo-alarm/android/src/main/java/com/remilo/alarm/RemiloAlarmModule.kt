@@ -301,7 +301,9 @@ class RemiloAlarmModule : Module() {
       promise: Promise ->
       dispatch(promise) { it.importBackup(json, copyIds, operation) }
     }
-    AsyncFunction("reconcile") { engine().recover(preserveDueCallbacks = true) }
+    AsyncFunction("reconcile") { promise: Promise ->
+      engine().recover(preserveDueCallbacks = true) { promise.resolve(null) }
+    }
     AsyncFunction("openSettings") { kind: String ->
       val context = requireNotNull(appContext.reactContext)
       val intent =

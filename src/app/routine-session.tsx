@@ -1,3 +1,5 @@
+import { useRouteFocus } from '../ui/route-focus';
+import { queryRefresh } from '../domain/query-refresh';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useId, useState, type RefObject } from 'react';
@@ -74,6 +76,7 @@ function RoutineSessionView() {
     viewId = useId();
   const request = viewDates.request(id, date),
     key = routineSessionQueryKey(request, viewId);
+  const { focused } = useRouteFocus();
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
@@ -84,7 +87,7 @@ function RoutineSessionView() {
       }
       return result;
     },
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   const session = query.data;
   const historyCorrections =
@@ -158,7 +161,7 @@ function RoutineSessionView() {
   useEffect(() => {
     const refresh = () => {
       setNow(Date.now());
-      void client.invalidateQueries({ queryKey: ['routine-session'] });
+      queryRefresh(client).request(({ queryKey }) => queryKey[0] === 'routine-session');
     };
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') refresh();
@@ -177,7 +180,7 @@ function RoutineSessionView() {
     queryFn: ({ pageParam }) => engine().queryRoutineHistory(id, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
-    enabled: nativeAvailable && history,
+    enabled: focused && nativeAvailable && history,
   });
   const ended = session ? routineDayEnded(session, now) : false;
   const mutate = (
@@ -216,7 +219,13 @@ function RoutineSessionView() {
     setSelected(undefined);
     viewDates.openToday(id);
     refreshViewDate((value) => value + 1);
-    void client.invalidateQueries({ queryKey: ['routine-session', id, null, viewId] });
+    queryRefresh(client).request(
+      ({ queryKey }) =>
+        queryKey[0] === 'routine-session' &&
+        queryKey[1] === id &&
+        queryKey[2] === null &&
+        queryKey[3] === viewId,
+    );
     router.replace({ pathname: '/routine-session', params: { id } });
   };
   const title = session
@@ -399,7 +408,7 @@ function RoutineSessionView() {
             label={t('m_964e5f88d036')}
             variant="secondary"
             busy={historyQuery.isFetchingNextPage}
-            onPress={() => void historyQuery.fetchNextPage()}
+            onPress={() => void historyQuery.fetchNextPage({ cancelRefetch: false })}
           />
         )}
       </Sheet>

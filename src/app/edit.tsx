@@ -1,3 +1,4 @@
+import { useRouteFocus } from '../ui/route-focus';
 import { errorText, t as currentText, t } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
 import { exerciseTargetText } from '../domain/exercise-target';
@@ -188,9 +189,10 @@ function ReminderEditor() {
     routineId = params.routineId ?? params.copyRoutine;
   const editing = !!id || !!params.segmentId || !!routineId,
     duplicate = !!params.duplicate || !!params.copyRoutine;
+  const { focused } = useRouteFocus();
   const source = useQuery({
     queryKey: ['editor-source', id, params.segmentId, params.following, routineId],
-    enabled: nativeAvailable && editing,
+    enabled: focused && nativeAvailable && editing,
     queryFn: async () => {
       const seed = routineId ? undefined : await readSeed(id, params.segmentId, params.following),
         planId = routineId ?? seed?.routineId;
@@ -285,6 +287,7 @@ function EditorForm({
   'use no memo';
   const t = useTranslation();
   const { formatTime, eventRange } = useTimeFormatting();
+  const { focused } = useRouteFocus();
   const settings = useSettings(),
     command = useCommand(),
     navigation = useNavigation();
@@ -294,7 +297,7 @@ function EditorForm({
   const lists = useQuery({
     queryKey: ['lists'],
     queryFn: () => engine().getLists(),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   const [state, setState] = useState<EditorState>(() => ({
     ...seed.state,
@@ -368,7 +371,7 @@ function EditorForm({
   const routinePlans = useQuery({
     queryKey: ['routines'],
     queryFn: () => engine().queryRoutines(),
-    enabled: nativeAvailable && !!loadedRoutine,
+    enabled: focused && nativeAvailable && !!loadedRoutine,
   });
   const latestRoutine = routinePlans.data?.find((plan) => plan.id === loadedRoutine?.id);
   const routineStale = !!latestRoutine && latestRoutine.revision !== loadedRoutine?.revision;
@@ -577,7 +580,7 @@ function EditorForm({
   const preview = useQuery({
     queryKey: ['schedule-preview', previewPayload],
     queryFn: () => engine().previewSchedule(previewPayload),
-    enabled: nativeAvailable && !busy && !routine,
+    enabled: focused && nativeAvailable && !busy && !routine,
   });
   const weeklyPayload = {
     ...routinePayload(draft, weekly),
@@ -592,7 +595,7 @@ function EditorForm({
         startsOn: weekly.startsOn,
         ...(loadedRoutine ? { routineId: loadedRoutine.id } : {}),
       }),
-    enabled: nativeAvailable && routine && validRoutineDays(weekly.days) && !busy,
+    enabled: focused && nativeAvailable && routine && validRoutineDays(weekly.days) && !busy,
   });
   const loadReview = async () => {
     setReviewLoading(true);

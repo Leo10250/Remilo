@@ -2,12 +2,25 @@ import { describe, expect, it } from 'vitest';
 import {
   browseFilterChips,
   browseReminderFilter,
+  browseScrollKey,
   commitBrowseFilters,
   removeBrowseFilter,
   resetBrowseFilters,
 } from './browse-filters';
 
 describe('contextual browse filters', () => {
+  it('keeps browse positions separate across views, scope and applied filters', () => {
+    const unfiltered = resetBrowseFilters('agenda');
+    const keys = [
+      browseScrollKey('agenda', 'agenda', unfiltered),
+      browseScrollKey('agenda', 'today', unfiltered),
+      browseScrollKey('agenda', 'agenda', { ...unfiltered, overdueOnly: true }),
+      browseScrollKey('agenda', 'agenda', { ...unfiltered, listId: null }),
+      browseScrollKey('agenda', 'agenda', { ...unfiltered, listId: 'none' }),
+      browseScrollKey('list:null', 'agenda', { ...unfiltered, listId: null }),
+    ];
+    expect(new Set(keys).size).toBe(keys.length);
+  });
   it('keeps a draft separate until one complete commit, and cancellation retains the original query', () => {
     const applied = resetBrowseFilters('agenda');
     const draft = { ...applied, listId: 'work', overdueOnly: true, deliveryIssuesOnly: true };

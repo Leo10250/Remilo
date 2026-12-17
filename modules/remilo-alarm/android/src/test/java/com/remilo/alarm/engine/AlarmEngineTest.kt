@@ -1509,6 +1509,91 @@ class AlarmEngineTest {
   }
 
   @Test
+  fun globalNextUsesConfirmedFutureTargetsBeforeFiltersAndAcrossPages() {
+    val day = 86_400_000L
+    val earliest = now + day
+    val later = earliest + day
+    val laterList = createList("Later")
+    request {
+      val content = ContentDatabase.open(context)
+      val operational = OperationalDatabase.open(context)
+      try {
+        fun insert(
+          id: String,
+          target: Long,
+          state: String = "Scheduled",
+          mode: String = "Alarm",
+          completed: Boolean = false,
+          skipped: Boolean = false,
+          deleted: Boolean = false,
+          listId: String? = null,
+        ) {
+          content
+            .records()
+            .insert(
+              ReminderRecord(
+                id,
+                id,
+                target,
+                target + 1_800_000,
+                target,
+                now,
+                completed = completed,
+                skipped = skipped,
+                deleted = deleted,
+                mode = mode,
+                definedAlarmAtMs = target,
+                listId = listId,
+              )
+            )
+          operational.records().put(AlertRecord(id, target, 1, state, mode = mode))
+        }
+        repeat(51) { insert("tie-%02d".format(it), earliest) }
+        insert("later", later, listId = laterList)
+        insert("blocked", now + 100, "Blocked")
+        insert("failed", now + 100, "Failed")
+        insert("pending", now + 100, "Pending")
+        insert("paused", now + 100, "Paused")
+        insert("hidden", now + 100, "Replaced")
+        insert("skipped", now + 100, skipped = true)
+        insert("completed", now + 100, completed = true)
+        insert("deleted", now + 100, deleted = true)
+        insert("silent", now + 100, mode = "None")
+        insert("elapsed", now - 100)
+        // This row shares the winner's target but has no confirmed registration.
+        insert("blocked-tie", earliest, "Blocked")
+      } finally {
+        operational.close()
+        content.close()
+      }
+    }
+    fun page(vararg filters: Pair<String, Any?>, cursor: String? = null): Map<*, *> =
+      request { engine.query(mapOf("view" to "agenda") + filters, cursor) } as Map<*, *>
+    fun nextRows(page: Map<*, *>) =
+      (page["items"] as List<*>).map { it as Map<*, *> }.filter { it["isNext"] == true }
+    val first = page()
+    val second = page(cursor = first["nextCursor"] as String)
+    assertEquals(earliest, first["earliestScheduledAlertMs"])
+    assertEquals(earliest, second["earliestScheduledAlertMs"])
+    assertTrue(nextRows(first).isNotEmpty())
+    assertTrue(nextRows(second).isNotEmpty())
+    assertEquals(51, (nextRows(first) + nextRows(second)).map { it["id"] }.distinct().size)
+    for (filtered in
+      listOf(page("search" to "later"), page("listId" to laterList), page("view" to "today"))) {
+      assertEquals(earliest, filtered["earliestScheduledAlertMs"])
+      assertTrue(nextRows(filtered).isEmpty())
+    }
+    os.allowed = false
+    assertNull(page()["earliestScheduledAlertMs"])
+    os.allowed = true
+    now = earliest
+    assertEquals(later, page()["earliestScheduledAlertMs"])
+    assertEquals("later", nextRows(page("search" to "later")).single()["id"])
+    now = later
+    assertNull(page()["earliestScheduledAlertMs"])
+  }
+
+  @Test
   fun postponementMovesTheOverdueBoundaryToTheNewTarget() {
     val reminderId = id(create())
     now += 120_000
@@ -1529,6 +1614,9 @@ class AlarmEngineTest {
     assertEquals(target, row["nextAlertMs"])
     assertEquals(target, row["overdueAtMs"])
     assertEquals("Postponed", row["alertAdjustment"])
+    val agenda = request { engine.query("agenda", null) } as Map<*, *>
+    assertEquals(target, agenda["earliestScheduledAlertMs"])
+    assertEquals(true, ((agenda["items"] as List<*>).single() as Map<*, *>)["isNext"])
     now = target
     assertEquals(0, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
     now++

@@ -70,6 +70,8 @@ export type Occurrence = ResolvedReminderDraft & {
   deleted: boolean;
   revision: number;
   nextAlertMs: number | null;
+  /** Confirmed by the active page's global eligible-alert projection. */
+  isNext?: boolean;
   generation: number;
   deliveryState: string;
   overdue: boolean;
@@ -123,6 +125,9 @@ export type ReminderPage = {
   total: number;
   groups: Record<string, number>;
   completedCount: number;
+  earliestScheduledAlertMs: number | null;
+  observedAtMs: number;
+  nextProjectionChangeAtMs: number;
 };
 export type CreateCommand = ReminderDraft & {
   kind: 'Create';
