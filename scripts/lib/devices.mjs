@@ -41,7 +41,7 @@ export function selectDevice(devices, explicit, environmentSerial) {
 export function deviceAbi(info) {
   if (!Number.isInteger(info.api) || info.api < 34)
     throw new WorkflowError('DEVICE_API', 'Remilo requires Android 14 / API 34 or newer.');
-  const abi = ['arm64-v8a', 'x86_64'].find((value) => info.abis.includes(value));
+  const abi = info.abis.find((value) => value === 'arm64-v8a' || value === 'x86_64');
   if (!abi)
     throw new WorkflowError(
       'DEVICE_ABI',

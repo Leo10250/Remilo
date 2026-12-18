@@ -12,22 +12,31 @@ import {
   spokenDateTime,
   scheduleNeedsDetails,
 } from '../domain/presentation';
-import { scheduleClockSamples, scheduleWidthSample } from '../domain/time-display';
+import {
+  agendaClock,
+  agendaClockSamples,
+  agendaClockText,
+  agendaUses12HourClock,
+  scheduleClockSamples,
+  scheduleWidthSample,
+  type TimeDisplayOptions,
+} from '../domain/time-display';
+import { agendaScheduleFit, type ScheduleMeasurement } from '../domain/agenda-fit';
 import { civilAt, deviceZone } from '../domain/time';
-import { displayClock, type TimeDisplayOptions } from '../domain/time-display';
 import { useTranslation } from '../localization/react';
 import { t } from '../localization';
 import {
   contained,
   containedLayout as layout,
   ContainedButton,
+  ContainedClock,
   ContainedIcon,
   ContainedText,
   TextWidthProbe,
   segmentColors,
   useContainedColors,
   useTextWidths,
-  type ContainedType,
+  type TextWidthSample,
 } from './contained-style';
 import { useFontScaleOverride } from './theme';
 import { useTimeDisplay } from './time-display';
@@ -133,11 +142,13 @@ export function ContainedSegments<T extends string>({
   value,
   onChange,
   disabled,
+  inline = false,
 }: {
   entries: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
   disabled: boolean;
+  inline?: boolean;
 }) {
   const colors = useContainedColors();
   const [focused, setFocused] = useState<T | null>(null);
@@ -145,9 +156,7 @@ export function ContainedSegments<T extends string>({
     <View
       accessibilityRole="tablist"
       style={{
-        flexBasis: 156,
-        flexGrow: 1,
-        flexShrink: 1,
+        ...(inline ? { flexBasis: 156, flexGrow: 1, flexShrink: 1 } : {}),
         flexDirection: 'row',
         flexWrap: 'wrap',
         backgroundColor: colors.track,
@@ -310,7 +319,7 @@ function containedSchedule(
     clock:
       item.mode === 'None' && item.allDay
         ? t('m_34233e542b7b', undefined, options.resolvedLanguage)
-        : displayClock(instant, scheduleZone, options).replaceAll(' ', '\u00a0'),
+        : agendaClock(instant, scheduleZone, options),
     date:
       civilAt(instant, scheduleZone).slice(0, 10) === group && group !== 'overdue'
         ? ''
@@ -353,11 +362,25 @@ export function useContainedSchedule(
     return any ? 'month' : 'none';
   }, [groups, now, zone]);
   const samples = useMemo(() => {
-    const words: { role: ContainedType; text: string }[] = [];
+    const words: (TextWidthSample & { measurement?: ScheduleMeasurement })[] = [];
     if (!enabled) return words;
     const format = { localeTag, uses24HourClock, resolvedLanguage };
     words.push({ role: 'title', text: 'MMMMMMMM' });
-    for (const text of scheduleClockSamples(format)) words.push({ role: 'clock', text });
+    const clocks = agendaClockSamples(format);
+    if (clocks.some((clock) => typeof clock !== 'string')) {
+      // Some Intl implementations return different space characters from format()
+      // and formatToParts(). Measure the actual original strings for the fallback.
+      for (const text of scheduleClockSamples(format))
+        words.push({ role: 'clock', text, measurement: 'original' });
+      for (const clock of clocks)
+        words.push({ role: 'clock', text: agendaClockText(clock), clock, measurement: 'refined' });
+    } else {
+      for (const clock of clocks)
+        words.push({ role: 'clock', text: agendaClockText(clock), measurement: 'clock' });
+    }
+    if (agendaUses12HourClock(format))
+      for (const text of scheduleClockSamples({ ...format, uses24HourClock: true }))
+        words.push({ role: 'clock', text, measurement: 'reference' });
     words.push(
       { role: 'next', text: translate('ui_agenda_next') },
       { role: 'clock', text: translate('m_34233e542b7b') },
@@ -381,21 +404,11 @@ export function useContainedSchedule(
   }, [dates, enabled, localeTag, uses24HourClock, resolvedLanguage, translate]);
   const key = JSON.stringify([fontScale, scale, localeTag, samples]);
   const { widths, report } = useTextWidths(key, samples.length);
-  const column = Math.max(
-    layout.clockMin,
-    ...(widths?.slice(1) ?? []).map((n) => n + layout.nextHalo + 6),
+  const { column, aligned, clockInset, titleGap } = agendaScheduleFit(available, samples, widths);
+  const fit = useMemo(
+    () => ({ column, aligned, clockInset, titleGap, zone }),
+    [column, aligned, clockInset, titleGap, zone],
   );
-  const titleRoom = Math.max(layout.titleMin, widths?.[0] ?? 0);
-  const aligned =
-    widths !== undefined &&
-    available >=
-      column +
-        titleRoom +
-        layout.control +
-        layout.railGap +
-        layout.railWidth +
-        layout.cardInset * 2;
-  const fit = useMemo(() => ({ column, aligned, zone }), [column, aligned, zone]);
   return { samples, key, measure: report, fit };
 }
 
@@ -529,7 +542,7 @@ export function ContainedReminder({
           flexDirection: fit.aligned ? 'row' : 'column',
           justifyContent: 'center',
           alignItems: fit.aligned ? 'stretch' : 'flex-start',
-          paddingStart: fit.aligned ? 6 : layout.cardInset,
+          paddingStart: fit.aligned ? fit.clockInset : layout.cardInset,
           paddingEnd: 2,
           paddingVertical: layout.cardInset,
           borderRadius: layout.cardRadius,
@@ -552,12 +565,10 @@ export function ContainedReminder({
                 }
           }
         >
-          <ContainedText
-            role="clock"
+          <ContainedClock
+            clock={clock}
             style={{ color: emphasis, textAlign: fit.aligned ? 'center' : 'auto' }}
-          >
-            {clock}
-          </ContainedText>
+          />
           {!!caption && (
             <ContainedText
               role={next ? 'next' : 'scheduleLabel'}
@@ -605,7 +616,7 @@ export function ContainedReminder({
         )}
         <View
           style={{
-            ...(fit.aligned ? { flex: 1, marginStart: layout.railGap } : { maxWidth: '100%' }),
+            ...(fit.aligned ? { flex: 1, marginStart: fit.titleGap } : { maxWidth: '100%' }),
             justifyContent: 'center',
             gap: 2,
           }}

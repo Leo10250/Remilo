@@ -40,19 +40,92 @@ export function displayClock(value: number, zoneId?: string, options: TimeDispla
     timeZone: zoneId,
   }).format(value);
 }
+
+export type AgendaClockPart = {
+  kind: 'clock' | 'period' | 'periodGap';
+  text: string;
+};
+export type AgendaClock = string | readonly AgendaClockPart[];
+
+export function agendaClockText(clock: AgendaClock): string {
+  return typeof clock === 'string' ? clock : clock.map(({ text }) => text).join('');
+}
+
+export function agendaUses12HourClock(options: TimeDisplayOptions): boolean {
+  if (options.uses24HourClock != null) return !options.uses24HourClock;
+  return (
+    new Intl.DateTimeFormat(
+      options.localeTag ?? currentLanguage(),
+      clockOptions(options),
+    ).resolvedOptions().hour12 === true
+  );
+}
+
+/** Agenda alone gives English day periods a smaller inline face. */
+export function agendaClock(
+  value: number,
+  zoneId?: string,
+  options: TimeDisplayOptions = {},
+): AgendaClock {
+  const formatter = new Intl.DateTimeFormat(options.localeTag ?? currentLanguage(), {
+    ...clockOptions(options),
+    timeZone: zoneId,
+  });
+  const keepTogether = (text: string) => text.replaceAll(' ', '\u00a0');
+  if ((options.resolvedLanguage ?? currentLanguage()) !== 'en' || options.uses24HourClock === true)
+    return keepTogether(formatter.format(value));
+
+  const formatted = formatter.formatToParts(value);
+  const parts: AgendaClockPart[] = [];
+  for (const [index, { type, value: text }] of formatted.entries()) {
+    const adjacentToPeriod =
+      formatted[index - 1]?.type === 'dayPeriod' || formatted[index + 1]?.type === 'dayPeriod';
+    // Only a space literal beside the period is tightened. Other literals
+    // retain their order and typography, including around a prefixed period.
+    const kind =
+      type === 'dayPeriod'
+        ? 'period'
+        : type === 'literal' && adjacentToPeriod && /^[ \u00a0\u202f]+$/.test(text)
+          ? 'periodGap'
+          : 'clock';
+    const segment = kind === 'periodGap' ? '\u00a0' : keepTogether(text);
+    const previous = parts[parts.length - 1];
+    if (previous?.kind === kind) previous.text += segment;
+    else parts.push({ kind, text: segment });
+  }
+  return parts.some(({ kind }) => kind === 'period') ? parts : agendaClockText(parts);
+}
+
 // The bundled proportional Clock and Text faces have their widest digit at
 // zero. Preserve the formatter's actual spacing, separators and period glyphs.
 export function scheduleWidthSample(text: string) {
   return text.replace(/[0-9]/g, '0').replaceAll(' ', '\u00a0');
 }
+
+const clockSampleHours = [9, 10, 21, 22];
+
 export function scheduleClockSamples(options: TimeDisplayOptions) {
   return [
     ...new Set(
-      [9, 10, 21, 22].map((hour) =>
+      clockSampleHours.map((hour) =>
         scheduleWidthSample(displayClock(Date.UTC(2000, 0, 1, hour, 0), 'UTC', options)),
       ),
     ),
   ];
+}
+
+/** Keep the measured spans identical to the visible styled clock. */
+export function agendaClockSamples(options: TimeDisplayOptions): AgendaClock[] {
+  const samples = new Map<string, AgendaClock>();
+  for (const hour of clockSampleHours) {
+    const clock = agendaClock(Date.UTC(2000, 0, 1, hour, 0), 'UTC', options);
+    const sample =
+      typeof clock === 'string'
+        ? scheduleWidthSample(clock)
+        : clock.map(({ kind, text }) => ({ kind, text: scheduleWidthSample(text) }));
+    samples.set(agendaClockText(sample), sample);
+  }
+  return [...samples.values()];
 }
 export function displayDateTime(
   value: number,

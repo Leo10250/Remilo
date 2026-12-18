@@ -61,7 +61,8 @@ This builds current source and installs an in-place signed update, leaving Remil
 closed. With multiple transports, run `npm run devices`, then
 `npm run deploy -- --device SERIAL`. Add `--launch` only to open the app afterwards.
 Selection is explicit serial, `ANDROID_SERIAL`, then the sole listed authorized
-transport. ARM64 and x86-64 devices select their matching build ABI.
+transport. Deploy selects the first supported ABI in Android's preference order
+so x86-64 emulators that also advertise ARM translation get the x86-64 build.
 
 Compare storage compatibility before installing from another branch: equal APK
 versions do not imply compatible schemas. Preserve data/signing identity. Never

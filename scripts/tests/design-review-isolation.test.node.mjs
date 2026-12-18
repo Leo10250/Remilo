@@ -147,6 +147,103 @@ function localizationFixture() {
     './catalog.generated': compile('src/localization/catalog.generated.ts'),
   }));
 }
+
+test('Agenda clock and probe render the same inline day period and preserve plain labels', () => {
+  const jsx = (type, props, key) => ({ type, props, key });
+  for (const scale of [1, 2]) {
+    const style = compile('src/ui/contained-style.tsx', {
+      react: {},
+      'react/jsx-runtime': { jsx, jsxs: jsx },
+      'react-native': { Text: 'Text', View: 'View' },
+      './theme': { useFontScaleOverride: () => scale },
+      './atmosphere.generated': compile('src/ui/atmosphere.generated.ts'),
+    });
+    const clock = [
+      { kind: 'clock', text: '6:19' },
+      { kind: 'periodGap', text: '\u00a0' },
+      { kind: 'period', text: 'PM' },
+    ];
+    const displayed = style.ContainedClock({ clock, style: { color: '#a12c40' } });
+    const visible = displayed.type(displayed.props);
+    const [, gap, period] = visible.props.children;
+    const gapText = gap.type(gap.props);
+    const periodText = period.type(period.props);
+    assert.equal(visible.props.style[0].fontSize, 18 * scale);
+    assert.equal(visible.props.children[0], clock[0].text);
+    assert.equal(gapText.props.style[0].fontSize, 8 * scale);
+    assert.equal(gapText.props.children, '\u00a0');
+    assert.equal(periodText.props.style[0].fontSize, 12 * scale);
+    assert.equal(periodText.props.style[0].fontFamily, 'RemiloTitle');
+    assert.equal(periodText.props.children, 'PM');
+    const samples = [
+      { role: 'clock', text: '6:19\u202fPM' },
+      { role: 'clock', text: '6:19\u202fPM', clock },
+      { role: 'dock', text: 'Agenda' },
+    ];
+    const measured = [];
+    const probe = style.TextWidthProbe({
+      samples,
+      onMeasure: (...args) => measured.push(args),
+    });
+    const [original, refined, dock] = probe.props.children;
+    assert.notEqual(original.key, refined.key);
+    assert.equal(original.type, style.ContainedText);
+    assert.equal(refined.type, style.ContainedClock);
+    assert.equal(dock.type, style.ContainedText);
+    const rendered = refined.type(refined.props);
+    assert.equal(rendered.props.children[1].props.role, gap.props.role);
+    assert.equal(rendered.props.children[2].props.role, period.props.role);
+    refined.props.onLayout({ nativeEvent: { layout: { width: 78.5 } } });
+    assert.deepEqual(measured, [[1, 79]]);
+    for (const plain of ['上午9:00', '18:19', 'All day']) {
+      const label = style.ContainedClock({ clock: plain });
+      assert.equal(label.type(label.props).props.children, plain);
+    }
+  }
+});
+
+test('shared width probe publishes complete measurements and rejects superseded samples', () => {
+  const pending = { current: null };
+  let measured;
+  let publications = 0;
+  let previous;
+  const style = compile('src/ui/contained-style.tsx', {
+    react: {
+      useRef: () => pending,
+      useState: () => [
+        measured,
+        (value) => {
+          measured = value;
+          publications++;
+        },
+      ],
+      useLayoutEffect: (effect, deps) => {
+        if (!previous || deps.some((value, index) => value !== previous[index])) {
+          previous = deps;
+          effect();
+        }
+      },
+      useCallback: (callback) => callback,
+    },
+    'react/jsx-runtime': {},
+    'react-native': {},
+    './theme': {},
+    './atmosphere.generated': compile('src/ui/atmosphere.generated.ts'),
+  });
+  const old = style.useTextWidths('English 12-hour', 3);
+  old.report(0, 140);
+  old.report(1, 88);
+  assert.equal(publications, 0);
+  const current = style.useTextWidths('Chinese 12-hour', 2);
+  old.report(2, 79);
+  assert.equal(publications, 0);
+  current.report(0, 140);
+  current.report(1, 95);
+  current.report(1, 95);
+  assert.equal(publications, 1);
+  assert.deepEqual(Array.from(style.useTextWidths('Chinese 12-hour', 2).widths), [140, 95]);
+  assert.equal(style.useTextWidths('English 24-hour', 2).widths, undefined);
+});
 function loadPresentation() {
   const generated = compile('src/ui/atmosphere.generated.ts');
   const colors = compile('src/ui/colors.ts', { './atmosphere.generated': generated });

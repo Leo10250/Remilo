@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  agendaClock,
+  agendaClockSamples,
+  agendaClockText,
+  agendaUses12HourClock,
   displayClock,
   scheduleClockSamples,
   scheduleWidthSample,
@@ -13,6 +17,105 @@ import {
   groupTitle,
   completionHint,
 } from './presentation';
+import { confirmLanguage, currentLanguage, type SupportedLanguage } from '../localization';
+
+describe('Agenda primary clock', () => {
+  const day = Date.UTC(2026, 9, 10);
+  // ICU can expose a narrow nonbreaking space in parts and an ordinary
+  // space in format(). Compare the clock content while testing no-break spacing separately.
+  const comparable = (text: string) => text.replaceAll(/[ \u00a0\u202f]/g, '\u00a0');
+
+  it.each([
+    ['en-US', 'en'],
+    ['en-GB', 'en'],
+    ['zh-Hans-CN', 'zh-Hans'],
+  ] as const)(
+    'preserves every minute and period placement in %s',
+    (localeTag, resolvedLanguage) => {
+      for (const uses24HourClock of [false, true]) {
+        const options = { localeTag, resolvedLanguage, uses24HourClock };
+        expect(agendaUses12HourClock(options)).toBe(!uses24HourClock);
+        const samples = agendaClockSamples(options);
+        expect(samples.map((clock) => comparable(agendaClockText(clock)))).toEqual(
+          scheduleClockSamples(options).map(comparable),
+        );
+        expect(samples.length).toBeLessThanOrEqual(4);
+        for (let minute = 0; minute < 1440; minute++) {
+          const instant = day + minute * 60_000;
+          const clock = agendaClock(instant, 'UTC', options);
+          expect(comparable(agendaClockText(clock))).toBe(
+            comparable(displayClock(instant, 'UTC', options)),
+          );
+          expect(agendaClockText(clock)).not.toContain(' ');
+          if (resolvedLanguage === 'zh-Hans' || uses24HourClock) {
+            expect(clock).toBe(displayClock(instant, 'UTC', options).replaceAll(' ', '\u00a0'));
+          } else {
+            expect(typeof clock).not.toBe('string');
+            if (typeof clock === 'string') throw new Error('Missing English period');
+            const expectedPeriod = new Intl.DateTimeFormat(localeTag, {
+              hour: 'numeric',
+              minute: '2-digit',
+              hourCycle: 'h12',
+              timeZone: 'UTC',
+            })
+              .formatToParts(instant)
+              .find((part) => part.type === 'dayPeriod')?.value;
+            expect(clock.slice(-2)).toEqual([
+              { kind: 'periodGap', text: '\u00a0' },
+              { kind: 'period', text: expectedPeriod },
+            ]);
+          }
+          const sample =
+            typeof clock === 'string'
+              ? scheduleWidthSample(clock)
+              : clock.map(({ kind, text }) => ({ kind, text: scheduleWidthSample(text) }));
+          expect(samples).toContainEqual(sample);
+        }
+      }
+    },
+  );
+
+  it('follows confirmed interface language and locale-default clock when observations omit them', () => {
+    const previous = currentLanguage();
+    try {
+      for (const [localeTag, language] of [
+        ['en-US', 'en'],
+        ['zh-Hans-CN', 'zh-Hans'],
+        ['en-GB', 'en'],
+      ] as [string, SupportedLanguage][]) {
+        confirmLanguage(language);
+        const options = { localeTag };
+        const clock = agendaClock(day, 'UTC', options);
+        const uses12HourClock = new Intl.DateTimeFormat(localeTag, {
+          hour: 'numeric',
+        }).resolvedOptions().hour12;
+        expect(agendaUses12HourClock(options)).toBe(uses12HourClock);
+        expect(comparable(agendaClockText(clock))).toBe(
+          comparable(displayClock(day, 'UTC', options)),
+        );
+        expect(typeof clock === 'string').toBe(localeTag !== 'en-US');
+      }
+    } finally {
+      confirmLanguage(previous);
+    }
+  });
+
+  it('keeps converted instants and the full formatter output at DST and date boundaries', () => {
+    const options = { localeTag: 'en-US', resolvedLanguage: 'en', uses24HourClock: false } as const;
+    for (const at of [
+      Date.parse('2026-11-01T08:30:00Z'),
+      Date.parse('2026-11-01T09:30:00Z'),
+      Date.parse('2027-01-01T03:00:00Z'),
+      Date.parse('2026-03-08T10:00:00Z'),
+    ]) {
+      for (const zone of ['America/Los_Angeles', 'Asia/Shanghai']) {
+        expect(comparable(agendaClockText(agendaClock(at, zone, options)))).toBe(
+          comparable(displayClock(at, zone, options)),
+        );
+      }
+    }
+  });
+});
 
 describe('device clock overrides', () => {
   const day = Date.parse('2026-10-10T00:00:00Z');

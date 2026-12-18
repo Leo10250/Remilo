@@ -4,13 +4,13 @@ Android loads these packaged static TrueType faces through React Native's
 asset font path. The fixture preview loads the same files locally. The native
 alarm, widget and pre-unlock UI continue to use the platform font.
 
-| Asset         | Source and instance                           | Use                                            |
-| ------------- | --------------------------------------------- | ---------------------------------------------- |
-| RemiloDisplay | Outfit Latin, weight 675                      | Agenda heading                                 |
-| RemiloTitle   | DM Sans Latin, weight 650                     | Titles, section headings, Next and dock labels |
-| RemiloClock   | DM Sans Latin, weight 625                     | Proportional clock digits                           |
-| RemiloText    | DM Sans Latin, weight 545                     | Dates, metadata and date-range controls        |
-| RemiloSymbols | Material Symbols 400 Regular, 16-glyph subset | Fixed-size controls and decorative marks       |
+| Asset         | Source and instance                           | Use                                                                 |
+| ------------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| RemiloDisplay | Outfit Latin, weight 675                      | Agenda heading                                                      |
+| RemiloTitle   | DM Sans Latin, weight 650                     | Titles, section headings, Next, dock labels and English day periods |
+| RemiloClock   | DM Sans Latin, weight 625                     | Proportional clock digits                                           |
+| RemiloText    | DM Sans Latin, weight 545                     | Dates, metadata and date-range controls                             |
+| RemiloSymbols | Material Symbols 400 Regular, 16-glyph subset | Fixed-size controls and decorative marks                            |
 
 The text faces were instantiated and renamed with fontTools 4.55.3 using the
 selected reference's Latin Fontsource inputs, Outfit 5.3.1 and DM Sans 5.3.1.

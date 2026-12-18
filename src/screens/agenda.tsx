@@ -1055,6 +1055,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                           >
                             {!scoped ? (
                               <ContainedSegments
+                                inline
                                 entries={dateSegments}
                                 value={view}
                                 disabled={guarded}

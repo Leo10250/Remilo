@@ -8,7 +8,15 @@ import {
   type PropsWithChildren,
   type Ref,
 } from 'react';
-import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import type { AgendaClock } from '../domain/time-display';
 import { presentation } from './atmosphere.generated';
 import { useAtmosphere, useFontScaleOverride, useTheme } from './theme';
 
@@ -75,6 +83,30 @@ export function ContainedText({
         style,
       ]}
     />
+  );
+}
+
+export function ContainedClock({
+  clock,
+  ...props
+}: Omit<ComponentProps<typeof ContainedText>, 'role' | 'children'> & { clock: AgendaClock }) {
+  return (
+    <ContainedText role="clock" {...props}>
+      {typeof clock === 'string'
+        ? clock
+        : clock.map(({ kind, text }, index) =>
+            kind === 'clock' ? (
+              text
+            ) : (
+              <ContainedText
+                key={index}
+                role={kind === 'periodGap' ? 'clockPeriodGap' : 'clockPeriod'}
+              >
+                {text}
+              </ContainedText>
+            ),
+          )}
+    </ContainedText>
   );
 }
 
@@ -183,11 +215,15 @@ export function ContainedButton({
   );
 }
 
+export type TextWidthSample =
+  | { role: ContainedType; text: string; clock?: never }
+  | { role: 'clock'; text: string; clock: AgendaClock };
+
 export function TextWidthProbe({
   samples,
   onMeasure,
 }: {
-  samples: readonly { role: ContainedType; text: string }[];
+  samples: readonly TextWidthSample[];
   onMeasure: (index: number, width: number) => void;
 }) {
   return (
@@ -198,16 +234,20 @@ export function TextWidthProbe({
       importantForAccessibility="no-hide-descendants"
       style={{ position: 'absolute', width: 1024, height: 0, overflow: 'hidden', opacity: 0 }}
     >
-      {samples.map(({ role, text }, index) => (
-        <ContainedText
-          key={role + '|' + text}
-          role={role}
-          style={{ alignSelf: 'flex-start' }}
-          onLayout={(event) => onMeasure(index, Math.ceil(event.nativeEvent.layout.width))}
-        >
-          {text}
-        </ContainedText>
-      ))}
+      {samples.map(({ role, text, clock }, index) => {
+        const measure = {
+          style: { alignSelf: 'flex-start' } as const,
+          onLayout: (event: LayoutChangeEvent) =>
+            onMeasure(index, Math.ceil(event.nativeEvent.layout.width)),
+        };
+        return clock !== undefined ? (
+          <ContainedClock key={'refined|' + text} clock={clock} {...measure} />
+        ) : (
+          <ContainedText key={role + '|' + text} role={role} {...measure}>
+            {text}
+          </ContainedText>
+        );
+      })}
     </View>
   );
 }

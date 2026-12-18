@@ -143,6 +143,16 @@ closed. `--device SERIAL` selects the target; `--launch` opens it when requested
 Otherwise selection uses `ANDROID_SERIAL` or the sole listed authorized transport.
 Multiple transports, including unauthorized companions, need explicit selection.
 
+On Windows, run Android commands in a normal user shell or approve them outside
+a restricted agent sandbox. Gradle needs write access to the user's Gradle home,
+Robolectric needs a writable temp directory with room for long database paths,
+and ADB clients need loopback access to the host server on port 5037.
+Use Android Studio's SDK for `android emulator list` and
+`android emulator start AVD_NAME --cold --headless` for a stopped AVD with
+Quick Boot issues. Check `adb -s SERIAL emu avd name` and
+`adb -s SERIAL shell getprop sys.boot_completed` (expect `1`) before deployment.
+Use the repository toolchain in a separate build shell if its SDK differs.
+
 Compare actual storage compatibility when switching branches. Equal APK versions
 do not prove compatible schemas. Unsupported newer/unknown storage retains its
 bytes and fails closed. Keep signing/data; never bypass failure with uninstall,

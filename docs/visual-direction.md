@@ -62,6 +62,10 @@ Cards emphasize title and actual alert/No alert information, followed by support
 timing, recurrence and status. Contained cards center the clock and its supporting
 label on the left. Each rail starts and ends inside its own card. An eligible Next
 shows the text label, clock emphasis and dot. The native query remains authoritative.
+English 12-hour clocks pair the digits with a smaller semibold day period and
+a tighter no-break space. Chinese clocks keep the localized prefix at full
+size. Both 12-hour formats center the whole clock and its caption within the
+compact column.
 Rows with richer status or scheduling details use the existing detailed treatment.
 Each contained card keeps a separate completion target and opens full details from
 the body. The menu also remains available from the body's accessibility actions.
@@ -70,15 +74,20 @@ Measure the available area and intrinsic text widths with the same rendered face
 and system font scaling as the visible controls. Measure a shared sample of
 localized clock forms and date labels once per environment. Bound the
 proportional digits with the widest bundled digit (zero), preserving period
-placement, separators and spacing. Leave clearance for the rail halo. Use
-the observed device zone for the header, schedule, speech and group dates.
+placement and punctuation. Use the original clock samples for alignment
+eligibility and the measured 24-hour width as a reference for the compact
+column. Give the widest clock or caption clearance on both sides so a centered
+label clears the Next halo. The stacked fallback continues to use the available
+width at constrained sizes. Use the observed device zone for the header,
+schedule, speech and group dates.
 Root Agenda headings scroll with the rows so focus cannot pass under a pinned
 heading. Identify completion by title, schedule and assigned list in speech.
 When the schedule column and a usable title column cannot both fit, move the
 schedule above the title and omit the rail. Keep clock and day period together.
-Date ranges may wrap between complete choices. The dock sizes each destination
-to its label and provides a labelled menu when the four controls cannot fit.
-The creation slot keeps the dock targets in place across root switches.
+Date ranges may wrap between complete choices. The dock sizes Agenda, Lists
+and History to their labels and provides a labelled menu when the three
+destinations do not fit. The separate Add slot keeps the dock targets in place
+across root switches.
 Preserve the full 48 dp targets and the reserved footer. Long content can grow
 and scroll clear of the footer and the Android keyboard.
 
@@ -87,12 +96,13 @@ pill, a subtle inner outline and the original soft capsule for the active
 destination. Light appearances blend a small amount of theme ink into the
 pill edge. Dark appearances use a restrained white blend. Shallow native
 Android elevation helps separate the pill and Add from the list.
-The default Android dock uses the reserved footer. A drawing continuation may
-extend the list behind the pill and Add after matched warm input verification
-passes. The scroll viewport and all row actions end above the footer. The
-continuation fades to solid canvas across the lower half of the controls and
-stops before the system gesture area. Use the plain footer when the list and
-dock do not align or Add is absent.
+The default Android dock uses the reserved footer. The build-time continuation
+switch lets a signed test build draw the adjacent part of the root Agenda list
+behind the pill and Add. The scroll viewport and all row actions end above the
+footer. The continuation fades to solid canvas across the lower half of the
+controls and stops before the system gesture area. Use the plain footer when
+the list and dock do not align or Add is absent. Enabling the continuation by
+default requires a rollout decision.
 
 Use neutral structural icons and supporting text. The atmosphere primary role is
 for meaningful actions, focus and selection. Done/Save use the filled primary pair;

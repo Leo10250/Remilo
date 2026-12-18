@@ -346,6 +346,14 @@ export const presentation = {
         "size": 18,
         "family": "RemiloClock"
       },
+      "clockPeriod": {
+        "size": 12,
+        "family": "RemiloTitle"
+      },
+      "clockPeriodGap": {
+        "size": 8,
+        "family": "RemiloTitle"
+      },
       "scheduleLabel": {
         "size": 13,
         "family": "RemiloText"
@@ -375,8 +383,10 @@ export const presentation = {
       "cardInset": 14,
       "cardGap": 10,
       "clockMin": 69,
+      "clockInset": 6,
       "titleMin": 144,
       "railGap": 16,
+      "railGapMin": 12,
       "railInset": 15,
       "railWidth": 1,
       "dot": 6,
