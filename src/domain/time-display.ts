@@ -40,6 +40,20 @@ export function displayClock(value: number, zoneId?: string, options: TimeDispla
     timeZone: zoneId,
   }).format(value);
 }
+// The bundled proportional Clock and Text faces have their widest digit at
+// zero. Preserve the formatter's actual spacing, separators and period glyphs.
+export function scheduleWidthSample(text: string) {
+  return text.replace(/[0-9]/g, '0').replaceAll(' ', '\u00a0');
+}
+export function scheduleClockSamples(options: TimeDisplayOptions) {
+  return [
+    ...new Set(
+      [9, 10, 21, 22].map((hour) =>
+        scheduleWidthSample(displayClock(Date.UTC(2000, 0, 1, hour, 0), 'UTC', options)),
+      ),
+    ),
+  ];
+}
 export function displayDateTime(
   value: number,
   zoneId?: string,

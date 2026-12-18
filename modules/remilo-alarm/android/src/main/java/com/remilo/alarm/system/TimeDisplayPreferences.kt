@@ -36,7 +36,9 @@ object TimeDisplayPreferences {
     try {
       owner.registerReceiver(
         receiver,
-        IntentFilter(Intent.ACTION_LOCALE_CHANGED),
+        IntentFilter(Intent.ACTION_LOCALE_CHANGED).apply {
+          addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        },
         Context.RECEIVER_NOT_EXPORTED,
       )
     } catch (error: Exception) {

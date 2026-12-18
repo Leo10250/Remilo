@@ -158,6 +158,7 @@ class LanguageCoordinator(
       "resolvedLanguage" to resolved,
       "localeTag" to locale.toLanguageTag(),
       "uses24HourClock" to clock24,
+      "deviceZoneId" to java.time.ZoneId.systemDefault().id,
     )
   }
 

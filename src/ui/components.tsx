@@ -1,4 +1,11 @@
 import {
+  contained,
+  ContainedButton,
+  ContainedIcon,
+  ContainedText,
+  useContainedColors,
+} from './contained-style';
+import {
   chineseTextMetrics,
   lineHeightFor,
   fontWeightFor,
@@ -1749,6 +1756,7 @@ export function Sheet({
   returnFocusWhen,
   fullHeight = false,
   actions,
+  contained: containedSheet = false,
 }: PropsWithChildren<{
   title: string;
   visible: boolean;
@@ -1759,6 +1767,7 @@ export function Sheet({
   returnFocusWhen?: () => boolean;
   fullHeight?: boolean;
   actions?: ReactNode;
+  contained?: boolean;
 }>) {
   'use no memo';
   const { focused, isFocused } = useRouteFocus();
@@ -1768,7 +1777,8 @@ export function Sheet({
     foundation = useFoundationStyle(),
     scale = useFontScaleOverride();
   // Modals retain React context, including scenic header foreground overrides.
-  const colors = foundation?.colors ?? inheritedColors;
+  const slice = useContainedColors();
+  const colors = containedSheet ? slice : (foundation?.colors ?? inheritedColors);
   const reduced = useReducedMotion(),
     heading = useRef<Text>(null);
   const wasVisible = useRef(visible);
@@ -1800,7 +1810,7 @@ export function Sheet({
           }
         }
       },
-      reduced ? 0 : 350,
+      reduced ? 0 : contained.motion.focusReturnMs,
     );
     return () => clearTimeout(timer);
   }, [visible, returnFocusRef, reduced, isFocused]);
@@ -1829,20 +1839,48 @@ export function Sheet({
                   onPress={onClose}
                   style={StyleSheet.absoluteFill}
                 >
-                  <View style={{ flex: 1, backgroundColor: '#00000066' }} />
+                  <View
+                    style={{
+                      flex: 1,
+                      backgroundColor: containedSheet ? contained.scrim : '#00000066',
+                    }}
+                  />
                 </Pressable>
                 <SafeAreaView
-                  edges={fullHeight ? ['top', 'left', 'right'] : []}
+                  edges={
+                    fullHeight ? ['top', 'left', 'right'] : containedSheet ? ['left', 'right'] : []
+                  }
                   accessibilityViewIsModal
                   style={{
                     maxHeight: fullHeight ? '100%' : '88%',
                     flex: fullHeight ? 1 : undefined,
                     flexShrink: 1,
                     backgroundColor: fullHeight ? colors.background : colors.surface,
-                    borderTopLeftRadius: fullHeight ? 0 : shape.sheet,
-                    borderTopRightRadius: fullHeight ? 0 : shape.sheet,
+                    borderTopLeftRadius: fullHeight
+                      ? 0
+                      : containedSheet
+                        ? contained.layout.sheetRadius
+                        : shape.sheet,
+                    borderTopRightRadius: fullHeight
+                      ? 0
+                      : containedSheet
+                        ? contained.layout.sheetRadius
+                        : shape.sheet,
                   }}
                 >
+                  {containedSheet && !fullHeight && (
+                    <View
+                      aria-hidden
+                      style={{
+                        alignSelf: 'center',
+                        marginTop: 8,
+                        width: contained.layout.sheetGripWidth,
+                        height: contained.layout.sheetGripHeight,
+                        borderRadius: 9,
+                        backgroundColor: slice.dot,
+                      }}
+                    />
+                  )}
                   <View
                     style={{
                       flexDirection: 'row',
@@ -1858,22 +1896,45 @@ export function Sheet({
                         onPress={onBack ?? onClose}
                       />
                     )}
-                    <Text
-                      ref={heading}
-                      accessible
-                      accessibilityRole="header"
-                      style={{
-                        color: colors.ink,
-                        flex: 1,
-                        fontSize: typography.appBar * scale,
-                        fontWeight: '600',
-                        ...chineseTextMetrics(typography.appBar, scale, '600'),
-                      }}
-                    >
-                      {title}
-                    </Text>
+                    {containedSheet ? (
+                      <ContainedText
+                        ref={heading}
+                        role="sheet"
+                        accessible
+                        accessibilityRole="header"
+                        style={{ flex: 1, color: colors.ink }}
+                      >
+                        {title}
+                      </ContainedText>
+                    ) : (
+                      <Text
+                        ref={heading}
+                        accessible
+                        accessibilityRole="header"
+                        style={{
+                          color: colors.ink,
+                          flex: 1,
+                          fontSize: typography.appBar * scale,
+                          fontWeight: '600',
+                          ...chineseTextMetrics(typography.appBar, scale, '600'),
+                        }}
+                      >
+                        {title}
+                      </Text>
+                    )}
                     {fullHeight ? (
                       actions
+                    ) : containedSheet ? (
+                      <ContainedButton
+                        accessibilityLabel={t('m_79c84b48c2f0') + title}
+                        onPress={onClose}
+                      >
+                        <ContainedIcon
+                          name="close"
+                          size={contained.icon.header}
+                          color={colors.ink}
+                        />
+                      </ContainedButton>
                     ) : (
                       <IconButton
                         icon="close"

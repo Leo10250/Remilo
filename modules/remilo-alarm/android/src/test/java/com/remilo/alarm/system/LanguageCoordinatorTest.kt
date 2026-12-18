@@ -142,10 +142,17 @@ class LanguageCoordinatorTest {
         assertFalse(saved.pendingProjection)
         val snapshot = owner.snapshot()
         assertEquals(
-          setOf("languagePreference", "resolvedLanguage", "localeTag", "uses24HourClock"),
+          setOf(
+            "languagePreference",
+            "resolvedLanguage",
+            "localeTag",
+            "uses24HourClock",
+            "deviceZoneId",
+          ),
           snapshot.keys,
         )
         assertEquals("en", snapshot["resolvedLanguage"])
+        assertEquals(java.time.ZoneId.systemDefault().id, snapshot["deviceZoneId"])
       }
   }
 

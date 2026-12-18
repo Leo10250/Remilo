@@ -6,8 +6,8 @@ import { Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WindowGeometryRegion } from '../../ui/form-viewport';
 import { RootNavigation } from '../../ui/navigation';
+import { useContainedColors } from '../../ui/contained-style';
 import { TabChromeProvider, useTabChrome } from '../../ui/tab-chrome';
-import { useTheme } from '../../ui/theme';
 
 export const unstable_settings = { initialRouteName: 'index' };
 
@@ -23,7 +23,7 @@ function Dock({ state, navigation }: BottomTabBarProps) {
   const name = state.routes[state.index].name;
   const kind = name === 'trash' || name === 'completed' || name === 'lists' ? name : 'agenda';
   const chrome = useTabChrome(kind);
-  const colors = useTheme();
+  const colors = useContainedColors();
   return (
     <SafeAreaView
       edges={['left', 'right']}
@@ -37,6 +37,7 @@ function Dock({ state, navigation }: BottomTabBarProps) {
           destination={kind}
           disabled={chrome?.disabled}
           isGuarded={chrome?.isGuarded}
+          creation={chrome?.creation}
           onChoose={(next) => navigation.dispatch(TabActions.jumpTo(tabNames[next]))}
         />
       </WindowGeometryRegion>

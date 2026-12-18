@@ -10057,6 +10057,24 @@
       "args": {},
       "context": "Notification Postpone chooser"
     },
+    "agenda_complete_occurrence": {
+      "en": "Mark as done: {summary}",
+      "zh-Hans": "标记为完成：{summary}",
+      "args": { "summary": "string" },
+      "context": "Separate Agenda checkbox. Summary includes the authored title, absolute schedule and list when assigned, to distinguish occurrences."
+    },
+    "agenda_complete_only": {
+      "en": "Marks only this occurrence as done.",
+      "zh-Hans": "仅将本次标记为完成。",
+      "args": {},
+      "context": "Completion hint when there is no pending alert to cancel, including all-day reminders without alerts."
+    },
+    "agenda_group_count": {
+      "en": { "one": "{title}, {count} reminder", "other": "{title}, {count} reminders" },
+      "zh-Hans": { "other": "{title}，{count} 项提醒" },
+      "args": { "title": "string", "count": "number" },
+      "context": "Agenda disclosure announces the total group count. The control separately exposes its expanded state."
+    },
     "ui_agenda_next": {
       "en": "Next",
       "zh-Hans": "下次提醒",

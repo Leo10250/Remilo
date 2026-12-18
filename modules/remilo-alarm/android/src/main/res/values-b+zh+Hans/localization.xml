@@ -1653,6 +1653,11 @@
   <string name="l10n_postpone_invalid_request">此推迟请求无效。请关闭后重新选择提醒。</string>
   <string name="l10n_postpone_request_waiting">请先完成当前推迟操作，再打开其他提醒。</string>
   <string name="l10n_postpone_load_failed">无法加载这些提醒，请重试。</string>
+  <string name="l10n_agenda_complete_occurrence">标记为完成：%1$s</string>
+  <string name="l10n_agenda_complete_only">仅将本次标记为完成。</string>
+  <plurals name="l10n_agenda_group_count">
+    <item quantity="other">%1$s，%2$s 项提醒</item>
+  </plurals>
   <string name="l10n_ui_agenda_next">下次提醒</string>
   <string name="l10n_postpone_return_home">返回首页</string>
 </resources>

@@ -319,5 +319,145 @@ export const presentation = {
         "weight": 400
       }
     }
+  },
+  "contained": {
+    "type": {
+      "display": {
+        "size": 35,
+        "family": "RemiloDisplay"
+      },
+      "date": {
+        "size": 14,
+        "family": "RemiloText"
+      },
+      "segment": {
+        "size": 15,
+        "family": "RemiloText"
+      },
+      "heading": {
+        "size": 18,
+        "family": "RemiloTitle"
+      },
+      "title": {
+        "size": 17,
+        "family": "RemiloTitle"
+      },
+      "clock": {
+        "size": 18,
+        "family": "RemiloClock"
+      },
+      "scheduleLabel": {
+        "size": 13,
+        "family": "RemiloText"
+      },
+      "next": {
+        "size": 13,
+        "family": "RemiloTitle"
+      },
+      "support": {
+        "size": 14,
+        "family": "RemiloText"
+      },
+      "dock": {
+        "size": 13,
+        "family": "RemiloTitle"
+      },
+      "sheet": {
+        "size": 21,
+        "family": "RemiloTitle"
+      }
+    },
+    "layout": {
+      "gutter": 16,
+      "control": 48,
+      "cardRadius": 20,
+      "cardHeight": 78,
+      "cardInset": 14,
+      "cardGap": 10,
+      "clockMin": 69,
+      "titleMin": 144,
+      "railGap": 16,
+      "railInset": 15,
+      "railWidth": 1,
+      "dot": 6,
+      "nextHalo": 14,
+      "dockHeight": 62,
+      "dockGap": 12,
+      "dockPadding": 5,
+      "sheetRadius": 26,
+      "sheetGripWidth": 36,
+      "sheetGripHeight": 4
+    },
+    "dock": {
+      "radius": 32,
+      "outlineWidth": 1,
+      "light": {
+        "outlineInkFraction": 0.06,
+        "elevation": 2
+      },
+      "dark": {
+        "outlineWhiteFraction": 0.12,
+        "elevation": 1
+      }
+    },
+    "icon": {
+      "header": 22,
+      "dock": 20,
+      "action": 28,
+      "completion": 24
+    },
+    "motion": {
+      "focusReturnMs": 350
+    },
+    "scrim": "#251c2966",
+    "sunriseMark": "#ff9250",
+    "sunrise": {
+      "light": {
+        "background": "#fff0df",
+        "surface": "#ffffff",
+        "ink": "#382437",
+        "muted": "#705864",
+        "accent": "#743265",
+        "accentInk": "#ffffff",
+        "selectedSurface": "#f4e1ef",
+        "selectedInk": "#702c60",
+        "track": "#f2dfd2",
+        "segment": "#ffffff",
+        "segmentInk": "#702c60",
+        "focus": "#743265",
+        "rail": "#e3d7e0",
+        "dot": "#ad97a6",
+        "checkOutline": "#917583",
+        "next": "#742b5f",
+        "warning": "#b12e40",
+        "danger": "#a81932",
+        "success": "#126853",
+        "disabledInk": "#71606a",
+        "disabledSurface": "#eee8e8"
+      },
+      "dark": {
+        "background": "#281d29",
+        "surface": "#3b2a39",
+        "ink": "#fff1f7",
+        "muted": "#dfc6d5",
+        "accent": "#f2b2dc",
+        "accentInk": "#341d32",
+        "selectedSurface": "#643c5b",
+        "selectedInk": "#ffd3ec",
+        "track": "#4b3548",
+        "segment": "#f2b2dc",
+        "segmentInk": "#341d32",
+        "focus": "#ffc2e3",
+        "rail": "#60485c",
+        "dot": "#a8869d",
+        "checkOutline": "#bf9fb6",
+        "next": "#ffc9ed",
+        "warning": "#ffadb3",
+        "danger": "#ffa4ac",
+        "success": "#87e4c0",
+        "disabledInk": "#cdb9c4",
+        "disabledSurface": "#4c3d48"
+      }
+    }
   }
 } as const;

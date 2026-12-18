@@ -1,0 +1,634 @@
+import { useMemo, useState, type PropsWithChildren, type Ref } from 'react';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import {
+  calendarDate,
+  completionHint,
+  modeLabel,
+  reminderBrowsingPresentation,
+  repeatSummary,
+  scheduleNeedsDetails,
+} from '../domain/presentation';
+import { scheduleClockSamples, scheduleWidthSample } from '../domain/time-display';
+import { civilAt, deviceZone } from '../domain/time';
+import { displayClock, type TimeDisplayOptions } from '../domain/time-display';
+import { useTranslation } from '../localization/react';
+import { t } from '../localization';
+import {
+  contained,
+  containedLayout as layout,
+  ContainedButton,
+  ContainedIcon,
+  ContainedText,
+  TextWidthProbe,
+  segmentColors,
+  useContainedColors,
+  useTextWidths,
+  type ContainedType,
+} from './contained-style';
+import { useFontScaleOverride } from './theme';
+import { useTimeDisplay } from './time-display';
+
+export function ContainedHeader({
+  title,
+  date,
+  searching,
+  searchLabel,
+  settingsLabel,
+  onSearch,
+  onSettings,
+  disabled,
+}: {
+  title: string;
+  date: Date;
+  searching: boolean;
+  searchLabel: string;
+  settingsLabel: string;
+  onSearch: () => void;
+  onSettings: () => void;
+  disabled: boolean;
+}) {
+  const colors = useContainedColors();
+  const { localeTag, deviceZoneId } = useTimeDisplay();
+  const { fontScale } = useWindowDimensions();
+  const scale = Math.max(fontScale, useFontScaleOverride());
+  const dateParts = new Intl.DateTimeFormat(localeTag, {
+    timeZone: deviceZoneId,
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  }).formatToParts(date);
+  // A month and day travel together, and the weekday may wrap at its separator.
+  const weekdayIndex = dateParts.findIndex(({ type }) => type === 'weekday');
+  const weekdayFirst = weekdayIndex === 0;
+  const weekday = dateParts[weekdayIndex].value;
+  const calendar = dateParts
+    .slice(weekdayFirst ? 1 : 0, weekdayFirst ? undefined : weekdayIndex)
+    .map(({ value }) => value)
+    .join('')
+    .replace(/^,\s*|,\s*$|^\s+|\s+$/g, '');
+  const dateLabel = weekdayFirst
+    ? weekday + ', ' + calendar.replaceAll(' ', '\u00a0')
+    : calendar + '\u200b' + [...weekday].join('\u2060');
+  return (
+    <View
+      style={{
+        paddingHorizontal: layout.gutter,
+        paddingVertical: 8,
+        backgroundColor: colors.background,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 8,
+      }}
+    >
+      <View style={{ flexBasis: Math.ceil(130 * scale), flexGrow: 1, flexShrink: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <ContainedText
+            accessibilityRole="header"
+            role="display"
+            style={{ color: colors.ink, flexShrink: 1, letterSpacing: weekdayFirst ? -1.25 : 0 }}
+          >
+            {title}
+          </ContainedText>
+          {scale <= 1.25 && (
+            <View aria-hidden style={{ width: 22, alignItems: 'center' }}>
+              <ContainedIcon name="wb_twilight" size={22} color={contained.sunriseMark} />
+              <View style={{ position: 'absolute', top: 9 }}>
+                <ContainedIcon name="check" size={8} color={colors.ink} />
+              </View>
+            </View>
+          )}
+        </View>
+        {!searching && (
+          <ContainedText role="date" style={{ color: colors.muted }}>
+            {dateLabel}
+          </ContainedText>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {!searching && (
+          <ContainedButton accessibilityLabel={searchLabel} disabled={disabled} onPress={onSearch}>
+            <ContainedIcon name="search" color={colors.ink} size={contained.icon.header} />
+          </ContainedButton>
+        )}
+        <ContainedButton
+          accessibilityLabel={settingsLabel}
+          disabled={disabled}
+          onPress={onSettings}
+        >
+          <ContainedIcon name="settings" color={colors.ink} size={contained.icon.header} />
+        </ContainedButton>
+      </View>
+    </View>
+  );
+}
+
+export function ContainedSegments<T extends string>({
+  entries,
+  value,
+  onChange,
+  disabled,
+}: {
+  entries: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled: boolean;
+}) {
+  const colors = useContainedColors();
+  const [focused, setFocused] = useState<T | null>(null);
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{
+        flexBasis: 156,
+        flexGrow: 1,
+        flexShrink: 1,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        backgroundColor: colors.track,
+        borderRadius: layout.cardRadius,
+        paddingHorizontal: 4,
+      }}
+    >
+      {entries.map((entry) => {
+        const selected = entry.value === value;
+        return (
+          <Pressable
+            key={entry.value}
+            accessibilityRole="tab"
+            aria-selected={selected}
+            accessibilityState={{ selected, disabled }}
+            disabled={disabled}
+            onPress={() => onChange(entry.value)}
+            onFocus={() => setFocused(entry.value)}
+            onBlur={() => setFocused(null)}
+            style={{
+              minHeight: layout.control,
+              minWidth: layout.control,
+              maxWidth: '100%',
+              flexGrow: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {({ pressed }) => {
+              const { backgroundColor, color } = segmentColors(colors, selected, pressed, disabled);
+              return (
+                <View
+                  style={{
+                    alignSelf: 'stretch',
+                    minHeight: 40,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: 24,
+                    paddingHorizontal: 6,
+                    paddingVertical: 3,
+                    borderWidth: 2,
+                    borderColor: focused === entry.value ? color : 'transparent',
+                    backgroundColor,
+                  }}
+                >
+                  <ContainedText
+                    role="segment"
+                    style={{
+                      color,
+                      ...(selected
+                        ? {
+                            fontFamily: contained.type.title.family,
+                            textDecorationLine: 'underline',
+                          }
+                        : {}),
+                      textAlign: 'center',
+                    }}
+                  >
+                    {entry.label}
+                  </ContainedText>
+                </View>
+              );
+            }}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function ContainedHeading({
+  title,
+  count,
+  expanded,
+  overdue,
+  onPress,
+}: {
+  title: string;
+  count: number;
+  expanded: boolean;
+  overdue: boolean;
+  onPress: () => void;
+}) {
+  const colors = useContainedColors();
+  const [focused, setFocused] = useState(false);
+  const translate = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={translate('agenda_group_count', { title, count })}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      accessibilityState={{ expanded }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? colors.track : colors.background,
+        minHeight: 52,
+        borderWidth: 2,
+        borderColor: focused ? colors.focus : 'transparent',
+        paddingHorizontal: 3,
+        paddingVertical: 4,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+      })}
+    >
+      <View
+        style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}
+      >
+        <ContainedText
+          role="heading"
+          style={{ color: overdue ? colors.warning : colors.ink, flexShrink: 1 }}
+        >
+          {title}
+        </ContainedText>
+        <ContainedText
+          role="scheduleLabel"
+          style={{
+            color: overdue ? colors.warning : colors.muted,
+            backgroundColor: colors.track,
+            borderRadius: 12,
+            paddingHorizontal: 6,
+          }}
+        >
+          {count}
+        </ContainedText>
+      </View>
+      <ContainedIcon
+        name={expanded ? 'expand_more' : 'chevron_right'}
+        color={colors.muted}
+        size={18}
+      />
+    </Pressable>
+  );
+}
+
+export function canUseContainedRow(item: Occurrence, zone: string) {
+  return (
+    !item.completed &&
+    !item.skipped &&
+    !item.deleted &&
+    !item.routine &&
+    !item.routineFamily &&
+    !item.alertAdjustment &&
+    (item.mode === 'None'
+      ? item.allDay
+      : [
+          'Scheduled',
+          'Approximate',
+          'Stopped',
+          'TimedOut',
+          'Interrupted',
+          'Missed',
+          'Notified',
+        ].includes(item.deliveryState)) &&
+    !scheduleNeedsDetails(item, zone)
+  );
+}
+
+function scheduleInstant(item: Occurrence) {
+  return item.mode === 'None'
+    ? item.eventStartMs
+    : (item.agendaAtMs ?? item.nextAlertMs ?? item.alarmAtMs);
+}
+
+function containedSchedule(
+  item: Occurrence,
+  now: number,
+  group: string,
+  options: TimeDisplayOptions,
+  zone: string,
+) {
+  const instant = scheduleInstant(item);
+  return {
+    clock:
+      item.mode === 'None'
+        ? t('m_34233e542b7b', undefined, options.resolvedLanguage)
+        : displayClock(instant, zone, options).replaceAll(' ', '\u00a0'),
+    date:
+      civilAt(instant, zone).slice(0, 10) === group && group !== 'overdue'
+        ? ''
+        : calendarDate(instant, zone, now, options).replaceAll(' ', '\u00a0'),
+  };
+}
+
+type ScheduleEnvironment = ReturnType<typeof useContainedSchedule>;
+export type ContainedScheduleFit = ScheduleEnvironment['fit'];
+
+export function useContainedSchedule(
+  groups: readonly { key: string; data: readonly Occurrence[] }[] | undefined,
+  now: number,
+  available: number,
+) {
+  const options = useTimeDisplay();
+  const translate = useTranslation();
+  const { fontScale } = useWindowDimensions();
+  const scale = useFontScaleOverride();
+  const zone = options.deviceZoneId ?? deviceZone();
+  const { localeTag, uses24HourClock, resolvedLanguage } = options;
+  const enabled = !!groups;
+  const dates = useMemo(() => {
+    if (!groups?.length) return 'none';
+    // Only non-calendar sections need a date. Check instants against a
+    // conservative year window without formatting every overdue occurrence.
+    const year = Number(civilAt(now, zone).slice(0, 4));
+    const start = Date.UTC(year, 0, 2);
+    const end = Date.UTC(year, 11, 31);
+    let any = false;
+    for (const group of groups) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(group.key)) continue;
+      for (const item of group.data) {
+        if (!canUseContainedRow(item, zone)) continue;
+        any = true;
+        const instant = scheduleInstant(item);
+        if (instant < start || instant >= end) return 'year';
+      }
+    }
+    return any ? 'month' : 'none';
+  }, [groups, now, zone]);
+  const samples = useMemo(() => {
+    const words: { role: ContainedType; text: string }[] = [];
+    if (!enabled) return words;
+    const format = { localeTag, uses24HourClock, resolvedLanguage };
+    words.push({ role: 'title', text: 'MMMMMMMM' });
+    for (const text of scheduleClockSamples(format)) words.push({ role: 'clock', text });
+    words.push(
+      { role: 'next', text: translate('ui_agenda_next') },
+      { role: 'clock', text: translate('m_34233e542b7b') },
+    );
+    if (dates !== 'none') {
+      // Ambiguous sections can span years. Bound work independently of page count.
+      const date = new Intl.DateTimeFormat(localeTag ?? resolvedLanguage, {
+        timeZone: 'UTC',
+        year: dates === 'year' ? 'numeric' : undefined,
+        month: 'short',
+        day: 'numeric',
+      });
+      const monthSamples = new Set<string>();
+      for (let month = 0; month < 12; month++)
+        monthSamples.add(scheduleWidthSample(date.format(Date.UTC(2000, month, 20))));
+      for (const text of monthSamples) words.push({ role: 'scheduleLabel', text });
+      for (const text of [translate('m_2b065c7c9ce4'), translate('m_456a73bbcefb')])
+        words.push({ role: 'scheduleLabel', text });
+    }
+    return words;
+  }, [dates, enabled, localeTag, uses24HourClock, resolvedLanguage, translate]);
+  const key = JSON.stringify([fontScale, scale, localeTag, samples]);
+  const { widths, report } = useTextWidths(key, samples.length);
+  const column = Math.max(
+    layout.clockMin,
+    ...(widths?.slice(1) ?? []).map((n) => n + layout.nextHalo + 6),
+  );
+  const titleRoom = Math.max(layout.titleMin, widths?.[0] ?? 0);
+  const aligned =
+    widths !== undefined &&
+    available >=
+      column +
+        titleRoom +
+        layout.control +
+        layout.railGap +
+        layout.railWidth +
+        layout.cardInset * 2;
+  const fit = useMemo(() => ({ column, aligned, zone }), [column, aligned, zone]);
+  return { samples, key, measure: report, fit };
+}
+
+export function ScheduleProbe({ environment }: { environment: ScheduleEnvironment }) {
+  return (
+    <TextWidthProbe
+      key={environment.key}
+      samples={environment.samples}
+      onMeasure={environment.measure}
+    />
+  );
+}
+
+export function ContainedReminder({
+  item,
+  now,
+  group,
+  fit,
+  next,
+  disabled,
+  onOpen,
+  onDone,
+  onMore,
+  bodyRef,
+}: {
+  item: Occurrence;
+  now: number;
+  group: string;
+  fit: ContainedScheduleFit;
+  next: boolean;
+  disabled: boolean;
+  onOpen: () => void;
+  onDone: () => void;
+  onMore: () => void;
+  bodyRef: Ref<View>;
+}) {
+  const colors = useContainedColors();
+  const opts = useTimeDisplay();
+  const translate = useTranslation();
+  const browsing = reminderBrowsingPresentation(item, now, { groupKey: group }, opts);
+  const { clock, date } = containedSchedule(item, now, group, opts, fit.zone);
+  const caption = next ? translate('ui_agenda_next') : date;
+  const emphasis = next ? colors.next : browsing.overdue ? colors.warning : colors.ink;
+  const repeat = repeatSummary(item) || (item.segmentId ? translate('m_c794c2de4bf4') : '');
+  const meta = [next && date, item.listName, repeat, modeLabel(item.mode, opts.resolvedLanguage)]
+    .filter(Boolean)
+    .join(' · ');
+  const separator = opts.resolvedLanguage === 'zh-Hans' ? '，' : '. ';
+  const completion = [item.title, browsing.spokenTiming, item.listName]
+    .filter(Boolean)
+    .join(separator);
+  const summary = [
+    item.title,
+    next && translate('m_ac9a908af109'),
+    browsing.spokenLabel,
+    item.listName,
+    repeat,
+  ]
+    .filter(Boolean)
+    .join(separator);
+  const [focused, setFocused] = useState(false);
+  return (
+    <View
+      style={{
+        backgroundColor: colors.surface,
+        minHeight: layout.cardHeight,
+        borderRadius: layout.cardRadius,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingEnd: 6,
+      }}
+    >
+      <Pressable
+        ref={bodyRef}
+        accessibilityRole="button"
+        accessibilityLabel={translate('m_3b4c6a754231') + summary}
+        accessibilityState={{ disabled }}
+        accessibilityActions={[{ name: 'longpress', label: translate('m_3ddd2c824c07') }]}
+        onAccessibilityAction={({ nativeEvent }) => {
+          if (!disabled && nativeEvent.actionName === 'longpress') onMore();
+        }}
+        disabled={disabled}
+        onPress={onOpen}
+        onLongPress={onMore}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={({ pressed }) => ({
+          minHeight: layout.cardHeight,
+          flex: 1,
+          alignSelf: 'stretch',
+          flexDirection: fit.aligned ? 'row' : 'column',
+          justifyContent: 'center',
+          alignItems: fit.aligned ? 'stretch' : 'flex-start',
+          paddingStart: fit.aligned ? 6 : layout.cardInset,
+          paddingEnd: 2,
+          paddingVertical: layout.cardInset,
+          borderRadius: layout.cardRadius,
+          borderWidth: 2,
+          borderColor: focused ? colors.focus : 'transparent',
+          backgroundColor: pressed ? colors.selectedSurface : 'transparent',
+          gap: fit.aligned ? 0 : 4,
+        })}
+      >
+        <View
+          style={
+            fit.aligned
+              ? { width: fit.column, justifyContent: 'center', alignItems: 'center', flexShrink: 0 }
+              : {
+                  maxWidth: '100%',
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  columnGap: 8,
+                }
+          }
+        >
+          <ContainedText
+            role="clock"
+            style={{ color: emphasis, textAlign: fit.aligned ? 'center' : 'auto' }}
+          >
+            {clock}
+          </ContainedText>
+          {!!caption && (
+            <ContainedText
+              role={next ? 'next' : 'scheduleLabel'}
+              style={{
+                color: next ? colors.next : colors.muted,
+                textAlign: fit.aligned ? 'center' : 'auto',
+              }}
+            >
+              {caption}
+            </ContainedText>
+          )}
+        </View>
+        {fit.aligned && (
+          <View
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              width: layout.railWidth,
+              marginVertical: layout.railInset - layout.cardInset,
+              backgroundColor: colors.rail,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <View
+              style={{
+                width: layout.nextHalo,
+                height: layout.nextHalo,
+                borderRadius: 99,
+                backgroundColor: next ? colors.selectedSurface : colors.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <View
+                style={{
+                  width: layout.dot,
+                  height: layout.dot,
+                  borderRadius: 99,
+                  backgroundColor: next || browsing.overdue ? emphasis : colors.dot,
+                }}
+              />
+            </View>
+          </View>
+        )}
+        <View
+          style={{
+            ...(fit.aligned ? { flex: 1, marginStart: layout.railGap } : { maxWidth: '100%' }),
+            justifyContent: 'center',
+            gap: 2,
+          }}
+        >
+          <ContainedText role="title" style={{ color: colors.ink }}>
+            {item.title}
+          </ContainedText>
+          <ContainedText role="support" style={{ color: colors.muted }}>
+            {meta}
+          </ContainedText>
+          {!!browsing.status && browsing.overdue && group !== 'overdue' && (
+            <ContainedText role="support" style={{ color: colors.warning }}>
+              {browsing.status.label}
+            </ContainedText>
+          )}
+        </View>
+      </Pressable>
+      <ContainedButton
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: false, disabled }}
+        accessibilityLabel={translate('agenda_complete_occurrence', { summary: completion })}
+        accessibilityHint={completionHint(item)}
+        disabled={disabled}
+        onPress={onDone}
+      >
+        <View
+          aria-hidden
+          style={{
+            width: contained.icon.completion,
+            height: contained.icon.completion,
+            borderRadius: 99,
+            borderWidth: 1,
+            borderColor: disabled ? colors.disabledInk : colors.checkOutline,
+          }}
+        />
+      </ContainedButton>
+    </View>
+  );
+}
+
+export function ContainedRegion({
+  children,
+  onWidth,
+  legacy = false,
+}: PropsWithChildren<{ onWidth: (width: number) => void; legacy?: boolean }>) {
+  const colors = useContainedColors();
+  return (
+    <View
+      style={{ flex: 1, backgroundColor: legacy ? undefined : colors.background }}
+      onLayout={({ nativeEvent }) => onWidth(Math.floor(nativeEvent.layout.width))}
+    >
+      {children}
+    </View>
+  );
+}

@@ -1,10 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { displayClock, TimeDisplayObservation } from './time-display';
+import {
+  displayClock,
+  scheduleClockSamples,
+  scheduleWidthSample,
+  TimeDisplayObservation,
+} from './time-display';
 import { clockPreferenceLabel } from './clock-preferences';
-import { cardTimingPresentation, eventRange, spokenDateTime } from './presentation';
+import {
+  cardTimingPresentation,
+  eventRange,
+  spokenDateTime,
+  groupTitle,
+  completionHint,
+} from './presentation';
 
 describe('device clock overrides', () => {
   const day = Date.parse('2026-10-10T00:00:00Z');
+  it.each(['en-US', 'zh-Hans-CN'])(
+    'bounds real formatted clocks for %s in either clock mode',
+    (localeTag) => {
+      for (const uses24HourClock of [false, true]) {
+        const options = { localeTag, uses24HourClock };
+        const samples = scheduleClockSamples(options);
+        for (const minutes of [0, 600, 671, 1200, 1439]) {
+          const clock = displayClock(day + minutes * 60000, 'UTC', options);
+          expect(samples).toContain(scheduleWidthSample(clock));
+        }
+      }
+    },
+  );
+  it('keeps the native day and speech in one observed zone over midnight and back', () => {
+    const instant = Date.parse('2027-01-01T03:00:00Z');
+    const item = {
+      eventStartMs: instant,
+      eventEndMs: instant + 600000,
+      dueAtMs: instant,
+      alarmAtMs: instant,
+      mode: 'Notification' as const,
+      deliveryState: 'Scheduled',
+    };
+    for (const [deviceZoneId, group, clock, year] of [
+      ['America/Los_Angeles', '2026-12-31', '19:00', '2026'],
+      ['Asia/Shanghai', '2027-01-01', '11:00', '2027'],
+      ['America/Los_Angeles', '2026-12-31', '19:00', '2026'],
+    ]) {
+      const options = { deviceZoneId, uses24HourClock: true, localeTag: 'en-US' };
+      expect(groupTitle(group, new Date(instant), deviceZoneId)).toBe('Today');
+      const card = cardTimingPresentation(item, instant, { groupKey: group }, options);
+      expect(card.timing).toContain(clock);
+      expect(card.spokenTiming).toContain(clock);
+      expect(card.spokenTiming).toContain(year);
+    }
+    expect(completionHint({ mode: 'None', deliveryState: 'NoAlert' })).not.toMatch(/cancel/i);
+    expect(completionHint({ mode: 'Alarm', deliveryState: 'Scheduled' })).toMatch(/cancel/i);
+  });
   it.each([0, 720, 1439])(
     'keeps %i minutes independent of dates and locale defaults',
     (minutes) => {

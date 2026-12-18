@@ -366,13 +366,37 @@ test('presentation stress scale is isolated, SSR-safe and retained through fixtu
   assert.equal(ordinaryTree.props.children, 'ordinary');
   const colors = { fixture: true },
     provider = Symbol('presentation');
-  for (const search of [undefined, '?reviewScale=2', '?reviewScale=3']) {
+  for (const [search, expected] of [
+    [undefined, undefined],
+    ['?reviewScale=1.15', 1.15],
+    ['?reviewScale=2', 2],
+    ['?reviewScale=3', undefined],
+  ]) {
     let initialized = false,
       retained;
     const window = { location: { search } };
     const preview = compile(
       'verification/ui/presentation-preview.tsx',
       {
+        ...Object.fromEntries(
+          [
+            ...read('verification/ui/presentation-preview.tsx').matchAll(
+              /require\('([^']+\.ttf)'\)/g,
+            ),
+          ].map((match) => [match[1], match[1]]),
+        ),
+        'expo-font': {
+          useFonts: (fonts) => {
+            assert.deepEqual(Object.keys(fonts).sort(), [
+              'RemiloClock',
+              'RemiloDisplay',
+              'RemiloSymbols',
+              'RemiloText',
+              'RemiloTitle',
+            ]);
+            return [true, null];
+          },
+        },
         react: {
           useState: (initialize) => {
             if (!initialized) {
@@ -391,7 +415,7 @@ test('presentation stress scale is isolated, SSR-safe and retained through fixtu
     const rendered = preview({ children: 'fixture' });
     assert.equal(rendered.type, provider);
     assert.equal(rendered.props.colors, colors);
-    assert.equal(rendered.props.fontScale, search === '?reviewScale=2' ? 2 : undefined);
+    assert.equal(rendered.props.fontScale, expected);
     window.location.search = '';
     assert.equal(preview({ children: 'next page' }).props.fontScale, rendered.props.fontScale);
   }
@@ -432,6 +456,79 @@ test('ordinary atmosphere and brightness settings resolve independently with saf
   assert.equal(theme.useReducedMotionOverride(), undefined);
   assert.equal(theme.useFoundationStyle(), null);
   assert.equal(theme.usePresentationState(), 'default');
+});
+
+test('contained text and essential controls keep contrast in every atmosphere and brightness', () => {
+  const generated = compile('src/ui/atmosphere.generated.ts');
+  const { atmosphereColors } = compile('src/ui/colors.ts', { './atmosphere.generated': generated });
+  function luminance(hex) {
+    return [1, 3, 5].reduce((sum, index, channel) => {
+      const srgb = Number.parseInt(hex.slice(index, index + 2), 16) / 255;
+      const linear = srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][channel];
+    }, 0);
+  }
+  for (const scene of ['sunrise', 'sky', 'evening', 'night']) {
+    for (const brightness of ['light', 'dark']) {
+      const { useContainedColors: resolveColors, segmentColors } = compile(
+        'src/ui/contained-style.tsx',
+        {
+          react: { useMemo: (initialize) => initialize() },
+          'react/jsx-runtime': {},
+          'react-native': {},
+          './theme': {
+            useTheme: () => atmosphereColors(scene, brightness),
+            useAtmosphere: () => ({ scene, brightness }),
+          },
+          './atmosphere.generated': generated,
+        },
+      );
+      const colors = resolveColors();
+      for (const selected of [false, true])
+        for (const pressed of [false, true])
+          for (const disabled of [false, true]) {
+            const { color, backgroundColor } = segmentColors(colors, selected, pressed, disabled);
+            const [low, high] = [luminance(color), luminance(backgroundColor)].sort(
+              (a, b) => a - b,
+            );
+            assert.ok(
+              (high + 0.05) / (low + 0.05) >= 4.5,
+              JSON.stringify({ scene, brightness, selected, pressed, disabled }),
+            );
+          }
+      for (const [ink, surface, minimum = 4.5] of [
+        ['ink', 'background'],
+        ['ink', 'surface'],
+        ['muted', 'surface'],
+        ['muted', 'track'],
+        ['accentInk', 'accent'],
+        ['selectedInk', 'selectedSurface'],
+        ['segmentInk', 'segment'],
+        ['next', 'surface'],
+        ['warning', 'track'],
+        ['warning', 'surface'],
+        ['disabledInk', 'disabledSurface'],
+        ['checkOutline', 'surface', 3],
+        ['focus', 'surface', 3],
+        ['focus', 'track', 3],
+        ['focus', 'background', 3],
+        ['focus', 'selectedSurface', 3],
+        ['checkOutline', 'selectedSurface', 3],
+        ['selectedInk', 'track'],
+        ['ink', 'track'],
+        ['muted', 'selectedSurface'],
+        ['warning', 'selectedSurface'],
+      ]) {
+        const [low, high] = [luminance(colors[ink]), luminance(colors[surface])].sort(
+          (a, b) => a - b,
+        );
+        assert.ok(
+          (high + 0.05) / (low + 0.05) >= minimum,
+          `${scene}-${brightness}: ${ink}/${surface}`,
+        );
+      }
+    }
+  }
 });
 
 test('optional presentation inherits scale and motion and preserves an explicit false motion override', () => {
@@ -508,6 +605,13 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             './header-transition': compile('src/ui/header-transition.ts'),
             'react-native-safe-area-context': {},
             './theme': theme,
+            './contained-style': compile('src/ui/contained-style.tsx', {
+              react: { useMemo: (initialize) => initialize() },
+              'react/jsx-runtime': { jsx, jsxs: jsx },
+              'react-native': {},
+              './theme': theme,
+              './atmosphere.generated': generated,
+            }),
             './tokens': tokens,
             './time-display': { useTimeDisplay: () => ({}), useTimeFormatting: () => ({}) },
             '../domain/time': {},
@@ -660,10 +764,17 @@ test('ordinary reminder rows expose leading completion independently from openin
   assert.equal(attribute(checkbox, 'accessibilityRole')?.text, 'checkbox');
   assert.equal(expression(checkbox, 'aria-checked')?.getText(rowSource), 'item.completed');
   const label = expression(checkbox, 'accessibilityLabel');
-  assert.ok(isPlus(label) && isPlus(label.left) && ts.isStringLiteral(label.left.right));
-  assert.equal(label.left.left.getText(rowSource), 'actionLabel');
-  assert.equal(label.left.right.text, ': ');
-  assert.equal(label.right.getText(rowSource), 'summary');
+  assert.ok(ts.isCallExpression(label));
+  assert.equal(label.expression.getText(rowSource), 't');
+  assert.equal(label.arguments[0].text, 'agenda_complete_occurrence');
+  assert.equal(label.arguments[1].getText(rowSource), '{ summary }');
+  const message = JSON.parse(read('localization/catalog.json')).messages.agenda_complete_occurrence;
+  assert.equal(message.en, 'Mark as done: {summary}');
+  assert.equal(message['zh-Hans'], '标记为完成：{summary}');
+  assert.equal(
+    expression(checkbox, 'accessibilityHint').getText(rowSource),
+    'completionHint(item)',
+  );
   const state = expression(checkbox, 'accessibilityState');
   assert.ok(state && ts.isObjectLiteralExpression(state));
   assert.deepEqual(

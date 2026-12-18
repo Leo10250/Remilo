@@ -12,6 +12,7 @@ import {
 } from 'react-native-gesture-handler';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
+  completionHint,
   ordinaryDue,
   recordedCompletionTime,
   repeatSummary,
@@ -107,6 +108,7 @@ export function ReminderRow({
 }) {
   'use no memo';
   const t = useTranslation();
+  const language = useLocale();
   const onDone = item.routine && !restore ? undefined : suppliedOnDone;
   const { alertPresentation, reminderBrowsingPresentation, scheduleDateTime } = useTimeFormatting();
   const colors = useTheme(),
@@ -231,7 +233,7 @@ export function ReminderRow({
         item.exception ? t('m_57a9b5958b87') : '',
       ]
         .filter(Boolean)
-        .join('. ');
+        .join(language === 'zh-Hans' ? '，' : '. ');
   const actionLabel = restore
     ? t('m_a76e13b98392')
     : item.completed || item.skipped
@@ -322,8 +324,8 @@ export function ReminderRow({
     <Pressable
       accessibilityRole="checkbox"
       aria-checked={item.completed}
-      accessibilityLabel={actionLabel + ': ' + summary}
-      accessibilityHint={item.completed ? t('m_fbd97c6162cb') : t('m_0ba387204e8c')}
+      accessibilityLabel={t('agenda_complete_occurrence', { summary })}
+      accessibilityHint={completionHint(item)}
       accessibilityState={{ checked: item.completed, disabled: busy }}
       disabled={busy}
       onPress={act}

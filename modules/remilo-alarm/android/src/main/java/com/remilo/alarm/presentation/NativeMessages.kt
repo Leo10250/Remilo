@@ -1631,6 +1631,9 @@ object NativeMessages {
   fun postpone_invalid_request(): L10n.Message = L10n.Message("postpone_invalid_request")
   fun postpone_request_waiting(): L10n.Message = L10n.Message("postpone_request_waiting")
   fun postpone_load_failed(): L10n.Message = L10n.Message("postpone_load_failed")
+  fun agenda_complete_occurrence(summary: String): L10n.Message = L10n.Message("agenda_complete_occurrence", mapOf("summary" to summary.toString()))
+  fun agenda_complete_only(): L10n.Message = L10n.Message("agenda_complete_only")
+  fun agenda_group_count(title: String, count: Number): L10n.Message = L10n.Message("agenda_group_count", mapOf("title" to title.toString(), "count" to count.toString()))
   fun ui_agenda_next(): L10n.Message = L10n.Message("ui_agenda_next")
   fun postpone_return_home(): L10n.Message = L10n.Message("postpone_return_home")
 }

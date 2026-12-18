@@ -96,6 +96,14 @@ in the failed run's `android-verification-reports` artifact for seven days.
 components. Preview variables remain child-only and are stripped from release
 builds. Fixtures cannot initialize real scheduling, persistence or Android actions.
 
+Add `--static` for repeatable browser captures. It exports one fixture bundle
+to ignored local storage and serves it on loopback. Re-run the export after
+source changes. Check `/status` and the document/bundle response to diagnose the
+server, then check a visible route landmark to diagnose rendering. Retained
+screens can contain the same text as the selected screen. Scope automation to
+the active route or a visible locator. `reviewWidth` and `reviewScale` accept
+intermediate viewport and type settings for the browser fixture.
+
 Inspect affected empty/loading/error/recovery states. Cover atmosphere/brightness
 variants for shared theme changes and larger text/narrow widths for layout/copy.
 Keep temporary captures ignored. Screenshots do not establish focus, Back, keyboard,

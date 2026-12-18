@@ -1,0 +1,199 @@
+package com.remilo.alarm.presentation
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Shader
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.view.accessibility.AccessibilityManager
+import android.widget.ScrollView
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.views.ExpoView
+
+class DockContinuationModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("RemiloDockContinuation")
+    View(DockContinuationView::class) {
+      Prop("canvasColor") { view: DockContinuationView, value: String ->
+        view.canvasColor = Color.parseColor(value)
+      }
+      Prop("controlTop") { view: DockContinuationView, value: Float ->
+        view.controlTop = value * view.resources.displayMetrics.density
+      }
+    }
+  }
+}
+
+internal object DockGeometry {
+  fun midpoint(height: Int, top: Float) = (height + top) / 2f
+
+  fun revealDelta(top: Int, bottom: Int, viewport: Int): Int =
+    when {
+      viewport <= 0 || bottom <= top || bottom - top > viewport -> 0
+      top < 0 -> top
+      bottom > viewport -> bottom - viewport
+      else -> 0
+    }
+}
+
+/**
+ * Draw only the strip beyond the scroll viewport. The real list retains all focus, input,
+ * accessibility, pull-to-refresh and end-of-content geometry.
+ */
+class DockContinuationView(context: Context, appContext: AppContext) :
+  ExpoView(context, appContext), ViewTreeObserver.OnPreDrawListener {
+  private var source: ScrollView? = null
+  private val origin = IntArray(2)
+  private val offset = IntArray(2)
+  private var previousY = Int.MIN_VALUE
+  private var previousHeight = -1
+  private var previousViewport = -1
+  private val accessibility = context.getSystemService(AccessibilityManager::class.java)
+  private var lastTarget: View? = null
+  private val bounds = Rect()
+  private val fade = Paint()
+  var controlTop = 0f
+    set(value) {
+      field = value
+      updateShader()
+    }
+
+  var canvasColor = Color.TRANSPARENT
+    set(value) {
+      field = value
+      updateShader()
+    }
+
+  init {
+    setWillNotDraw(false)
+    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    isFocusable = false
+    isClickable = false
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    viewTreeObserver.addOnPreDrawListener(this)
+  }
+
+  override fun onDetachedFromWindow() {
+    if (viewTreeObserver.isAlive) viewTreeObserver.removeOnPreDrawListener(this)
+    source = null
+    lastTarget = null
+    super.onDetachedFromWindow()
+  }
+
+  override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+    super.onSizeChanged(w, h, oldw, oldh)
+    updateShader()
+  }
+
+  private fun updateShader() {
+    if (height <= controlTop) return
+    val color = canvasColor and 0xffffff
+    fade.shader =
+      LinearGradient(
+        0f,
+        DockGeometry.midpoint(height, controlTop),
+        0f,
+        height.toFloat(),
+        intArrayOf(0, 41, 128, 214, 255).map { color or (it shl 24) }.toIntArray(),
+        floatArrayOf(0f, 8f / 31, .5f, 23f / 31, 1f),
+        Shader.TileMode.CLAMP,
+      )
+    invalidate()
+  }
+
+  private fun spokenTarget(view: View): View? {
+    if (view.isAccessibilityFocused) return view
+    if (view is ViewGroup) {
+      for (i in 0 until view.childCount) {
+        spokenTarget(view.getChildAt(i))?.let {
+          return it
+        }
+      }
+    }
+    return null
+  }
+
+  // ScrollView normally reveals only the focused descendant (often a checkbox).
+  // Reveal its cell once per focus move, without fighting subsequent manual scrolling.
+  private fun revealFocus(scroll: ScrollView, content: View) {
+    val target =
+      if (accessibility?.isTouchExplorationEnabled == true) spokenTarget(content)
+      else content.findFocus()
+    if (target === lastTarget) return
+    lastTarget = target
+    if (target == null || target === content) return
+    var cell: View = target
+    while (cell.parent !== content) cell = cell.parent as? View ?: return
+    val reveal = if (cell.height <= scroll.height) cell else target
+    reveal.getDrawingRect(bounds)
+    scroll.offsetDescendantRectToMyCoords(reveal, bounds)
+    val delta =
+      DockGeometry.revealDelta(
+        bounds.top - scroll.scrollY,
+        bounds.bottom - scroll.scrollY,
+        scroll.height,
+      )
+    if (delta != 0) scroll.scrollBy(0, delta)
+  }
+
+  override fun onPreDraw(): Boolean {
+    val old = source
+    val scroll =
+      if (isShown)
+        (old?.takeIf { it.isShown && it.isAttachedToWindow }
+            ?: (rootView.findViewWithTag<View>("agenda-viewport") as? ScrollView))
+          ?.takeIf { it.isShown && it.width == width && it.height > 0 && aligned(it) }
+      else null
+    source = scroll
+    val content = scroll?.getChildAt(0)
+    if (scroll != null && content != null) revealFocus(scroll, content) else lastTarget = null
+    val y = scroll?.scrollY ?: 0
+    val h = content?.height ?: 0
+    val viewport = scroll?.height ?: 0
+    if (
+      old !== scroll ||
+        previousY != y ||
+        previousHeight != h ||
+        previousViewport != viewport ||
+        content?.isDirty == true
+    ) {
+      previousY = y
+      previousHeight = h
+      previousViewport = viewport
+      invalidate()
+    }
+    return true
+  }
+
+  private fun aligned(scroll: ScrollView): Boolean {
+    getLocationInWindow(origin)
+    scroll.getLocationInWindow(offset)
+    return origin[0] == offset[0] && kotlin.math.abs(origin[1] - offset[1] - scroll.height) <= 1
+  }
+
+  override fun onDraw(canvas: Canvas) {
+    super.onDraw(canvas)
+    val scroll = source ?: return
+    val content = scroll.getChildAt(0) ?: return
+    if (fade.shader == null || scroll.scrollY + scroll.height >= content.height) return
+    val saved = canvas.save()
+    canvas.clipRect(0, 0, width, height)
+    canvas.translate(
+      (offset[0] - origin[0] + content.left).toFloat(),
+      (offset[1] - origin[1] + content.top - scroll.scrollY).toFloat(),
+    )
+    content.draw(canvas)
+    canvas.restoreToCount(saved)
+    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fade)
+  }
+}

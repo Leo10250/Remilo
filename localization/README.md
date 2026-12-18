@@ -120,9 +120,10 @@ limitations briefly; do not create per-feature research or evidence dossiers.
 ## Presentation and verification
 
 [`assets/atmospheres/presentation.json`](../assets/atmospheres/presentation.json)
-owns typography metrics shared by React Native and native presentation. Keep the
-platform sans-serif with Simplified Chinese locale selection; do not download or
-bundle another font. Preserve the eight atmosphere/brightness pairs, artwork,
+owns typography metrics shared by React Native and native presentation. The
+contained roles use embedded Latin faces with Android glyph fallback. Simplified
+Chinese and other uncovered scripts use the system font. Preserve the eight
+atmosphere/brightness pairs, artwork,
 geometry, contrast and interaction targets. Paragraphs are left-aligned; rows and
 actions grow or wrap rather than squeezing essential copy.
 

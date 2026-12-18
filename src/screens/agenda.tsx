@@ -1,3 +1,15 @@
+import {
+  canUseContainedRow,
+  ContainedHeader,
+  ContainedHeading,
+  ContainedRegion,
+  ContainedReminder,
+  ContainedSegments,
+  ScheduleProbe,
+  useContainedSchedule,
+  type ContainedScheduleFit,
+} from '../ui/contained-agenda';
+import { containedLayout, useContainedColors } from '../ui/contained-style';
 import { chineseTextMetrics, space, typography } from '../ui/tokens';
 import { errorText, currentLanguage } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
@@ -25,6 +37,7 @@ import type {
   Occurrence,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { commandFeedback, editDestination, reopenCompleted } from '../domain/actions';
+import { useTimeDisplay } from '../ui/time-display';
 import { groupTitle } from '../domain/presentation';
 import {
   agendaNextProjection,
@@ -131,6 +144,9 @@ type AgendaRowActions = {
 function AgendaSeparator() {
   return <View style={{ height: space.md }} />;
 }
+function ContainedSeparator() {
+  return <View style={{ height: containedLayout.cardGap }} />;
+}
 
 const AgendaRow = memo(function AgendaRow({
   item,
@@ -139,14 +155,32 @@ const AgendaRow = memo(function AgendaRow({
   next,
   busy,
   actions,
+  fit,
 }: {
   item: Occurrence;
   groupKey: string;
-  nowMs?: number;
+  nowMs: number;
   next: boolean;
   busy: boolean;
   actions: { readonly current: AgendaRowActions };
+  fit?: ContainedScheduleFit;
 }) {
+  if (fit && canUseContainedRow(item, fit.zone)) {
+    return (
+      <ContainedReminder
+        item={item}
+        group={groupKey}
+        now={nowMs}
+        fit={fit}
+        next={next}
+        disabled={busy}
+        bodyRef={(node) => actions.current.registerMore(item.id, node)}
+        onOpen={() => actions.current.open(item)}
+        onDone={() => actions.current.complete(item)}
+        onMore={() => actions.current.more(item)}
+      />
+    );
+  }
   return (
     <ReminderRow
       item={item}
@@ -166,15 +200,28 @@ const AgendaHeading = memo(function AgendaHeading({
   section,
   nowMs,
   onToggle,
+  contained,
 }: {
   section: AgendaSection;
   nowMs: number;
   onToggle: (group: string) => void;
+  contained: boolean;
 }) {
   useLocale();
+  const title = groupTitle(section.key, new Date(nowMs), useTimeDisplay().deviceZoneId);
+  if (contained)
+    return (
+      <ContainedHeading
+        title={title}
+        count={section.count}
+        expanded={section.expanded}
+        overdue={section.key === 'overdue'}
+        onPress={() => onToggle(section.key)}
+      />
+    );
   return (
     <SectionHeader
-      title={groupTitle(section.key, new Date(nowMs))}
+      title={title}
       count={section.count}
       expanded={section.expanded}
       overdue={section.key === 'overdue'}
@@ -224,7 +271,9 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     () => browseScrollKey(key, view, appliedFilters),
     [key, view, appliedFilters],
   );
-  const chrome = usePageChrome(scrollKey, searching);
+  const containedColors = useContainedColors();
+  const [regionWidth, setRegionWidth] = useState(0);
+  const chrome = usePageChrome(scrollKey, !scoped || searching);
   const restoreChrome = chrome.restoreOffset;
   const [listHeight, setListHeight] = useState(0);
   const listId = scoped ? fixedListId : appliedFilters.listId;
@@ -330,7 +379,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const handledPostponeLink = useRef<string | null>(null);
   const guarded = action.guarded || listGuarded || postpone.guarded;
   const isGuarded = () => action.isGuarded() || listGuarded || postpone.controller.isGuarded();
-  useTabControls(scoped ? undefined : 'agenda', guarded, isGuarded);
   const refreshAgenda = async () => {
     if (refreshRunning.current || isGuarded() || !nativeAvailable) return;
     refreshRunning.current = true;
@@ -472,16 +520,51 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   });
   const [creationMenu, setCreationMenu] = useState(false),
     creationTrigger = useRef<View>(null);
+  const bindCreate = useCallback((node: View | null) => {
+    creationTrigger.current = node;
+  }, []);
   const create = () => {
     if (!isGuarded() && nativeAvailable && !missingList) {
       Keyboard.dismiss();
       setCreationMenu(true);
     }
   };
+  useTabControls(
+    scoped ? undefined : 'agenda',
+    guarded,
+    isGuarded,
+    false,
+    !scoped && !searching && !emptyCreate && nativeAvailable
+      ? { onPress: create, bindTrigger: bindCreate }
+      : undefined,
+  );
   const sections = useMemo(
     () => agendaSections(groups, totals?.groups, collapsed),
     [groups, totals?.groups, collapsed],
   );
+  const schedule = useContainedSchedule(
+    scoped ? undefined : sections,
+    observedAt ?? initialNow,
+    regionWidth - containedLayout.gutter * 2,
+  );
+  const dateSegments = [
+    { value: 'agenda', label: t('m_a52ace420f21') },
+    { value: 'today', label: t('m_2b065c7c9ce4') },
+    { value: 'upcoming', label: t('m_5f1a2542e4e4') },
+  ] as const;
+  const changeView = (tab: (typeof dateSegments)[number]['value']) => {
+    if (tab === view || isGuarded()) return;
+    prepareBrowseScope(tab, appliedFilters);
+    setView(tab);
+  };
+  const openSearch = () => {
+    if (isGuarded()) return;
+    pendingAnchor.current = null;
+    priorScroll.current = scrollY.current;
+    searchFocusRequested.current = true;
+    animate();
+    setSearching(true);
+  };
   useEffect(() => {
     if (!focused || searching || !restoreScroll.current || !pages) return;
     const frame = requestAnimationFrame(() => {
@@ -776,74 +859,89 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: scoped ? colors.background : containedColors.background }}
     >
       <ScrollChromeProvider value={chrome}>
-        <View style={{ flex: 1 }}>
+        <ContainedRegion onWidth={setRegionWidth} legacy={scoped}>
+          {!scoped && (
+            <ContainedHeader
+              title={t('m_0fdf485f5bfd')}
+              date={new Date(caps?.observedAtMs ?? initialNow)}
+              searching={searching}
+              searchLabel={t('m_be16218d3058')}
+              settingsLabel={t('m_74a883a037bc')}
+              disabled={guarded}
+              onSearch={openSearch}
+              onSettings={() => {
+                if (!isGuarded())
+                  router.push({ pathname: '/settings', params: originParams(destination) });
+              }}
+            />
+          )}
+          {scoped && (
+            <View
+              pointerEvents="box-none"
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: chrome.opening }}
+            >
+              <AtmosphericHeader
+                title={title}
+                home={!scoped && !constrained}
+                subtitle={
+                  !scoped && !constrained
+                    ? new Date(caps?.observedAtMs ?? initialNow).toLocaleDateString(
+                        currentLanguage(),
+                        { weekday: 'long', month: 'long', day: 'numeric' },
+                      )
+                    : undefined
+                }
+                back={scoped}
+                onBack={back}
+                actions={
+                  <>
+                    {!searching && (
+                      <IconButton
+                        icon="search"
+                        label={t('m_be16218d3058')}
+                        disabled={guarded}
+                        onPress={openSearch}
+                      />
+                    )}
+                    <RootMore
+                      origin={destination}
+                      disabled={guarded}
+                      listActions={
+                        scoped && currentList
+                          ? { rename: () => setEditingList(currentList), remove: removeList }
+                          : undefined
+                      }
+                    />
+                  </>
+                }
+              />
+            </View>
+          )}
           <View
             pointerEvents="box-none"
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: chrome.opening }}
+            style={{ flex: 1, paddingTop: scoped ? chrome.toolbar : 0 }}
           >
-            <AtmosphericHeader
-              title={title}
-              home={!scoped && !constrained}
-              subtitle={
-                !scoped && !constrained
-                  ? new Date(caps?.observedAtMs ?? initialNow).toLocaleDateString(
-                      currentLanguage(),
-                      { weekday: 'long', month: 'long', day: 'numeric' },
-                    )
-                  : undefined
-              }
-              back={scoped}
-              onBack={back}
-              actions={
-                <>
-                  {!searching && (
-                    <IconButton
-                      icon="search"
-                      label={t('m_be16218d3058')}
-                      disabled={guarded}
-                      onPress={() => {
-                        if (isGuarded()) return;
-                        pendingAnchor.current = null;
-                        priorScroll.current = scrollY.current;
-                        searchFocusRequested.current = true;
-                        animate();
-                        setSearching(true);
-                      }}
-                    />
-                  )}
-                  <RootMore
-                    origin={destination}
-                    disabled={guarded}
-                    listActions={
-                      scoped && currentList
-                        ? { rename: () => setEditingList(currentList), remove: removeList }
-                        : undefined
-                    }
-                  />
-                </>
-              }
-            />
-          </View>
-          <View pointerEvents="box-none" style={{ flex: 1, paddingTop: chrome.toolbar }}>
             <WindowGeometryRegion docked={!scoped}>
               <AgendaViewport record={recordCell}>
-                <ScrollReadingPlane />
+                {scoped ? <ScrollReadingPlane /> : <ScheduleProbe environment={schedule} />}
                 <Animated.SectionList<Occurrence, AgendaSection>
                   ref={list}
+                  testID={scoped ? undefined : 'agenda-viewport'}
+                  removeClippedSubviews={scoped ? undefined : false}
                   sections={sections}
                   keyExtractor={agendaItemKey}
-                  ItemSeparatorComponent={AgendaSeparator}
+                  ItemSeparatorComponent={scoped ? AgendaSeparator : ContainedSeparator}
                   CellRendererComponent={AgendaCell}
                   initialNumToRender={8}
                   maxToRenderPerBatch={8}
                   windowSize={5}
-                  stickySectionHeadersEnabled
+                  stickySectionHeadersEnabled={scoped}
                   contentContainerStyle={{
-                    paddingHorizontal: 16,
-                    paddingBottom: 88,
+                    paddingHorizontal: containedLayout.gutter,
+                    paddingBottom: scoped ? 88 : containedLayout.cardGap,
                     minHeight: listHeight + chrome.decoration,
                   }}
                   keyboardShouldPersistTaps="handled"
@@ -876,6 +974,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                           filter={
                             <BrowseFilterButton
                               buttonRef={filterTrigger}
+                              contained={!scoped}
                               count={chips.length}
                               disabled={guarded}
                               expanded={filterOpen}
@@ -883,66 +982,66 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                             />
                           }
                         >
-                          <View
-                            accessibilityRole="tablist"
-                            style={{
-                              flexGrow: 1,
-                              flexBasis: 190,
-                              flexDirection: 'row',
-                              flexWrap: 'wrap',
-                              gap: 8,
-                            }}
-                          >
-                            {(
-                              [
-                                { value: 'agenda', label: t('m_a52ace420f21') },
-                                { value: 'today', label: t('m_2b065c7c9ce4') },
-                                { value: 'upcoming', label: t('m_5f1a2542e4e4') },
-                              ] as const
-                            ).map((tab) => (
-                              <Pressable
-                                key={tab.value}
-                                accessibilityRole="tab"
-                                aria-selected={view === tab.value}
-                                accessibilityState={{
-                                  selected: view === tab.value,
-                                  disabled: guarded,
-                                }}
-                                disabled={guarded}
-                                onPress={() => {
-                                  if (tab.value === view || isGuarded()) return;
-                                  prepareBrowseScope(tab.value, appliedFilters);
-                                  setView(tab.value);
-                                }}
-                                style={{
-                                  flexGrow: 1,
-                                  minHeight: 48,
-                                  paddingHorizontal: 10,
-                                  paddingVertical: 8,
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  borderRadius: 24,
-                                  backgroundColor: view === tab.value ? colors.accent : colors.soft,
-                                }}
-                              >
-                                <Text
+                          {!scoped ? (
+                            <ContainedSegments
+                              entries={dateSegments}
+                              value={view}
+                              disabled={guarded}
+                              onChange={changeView}
+                            />
+                          ) : (
+                            <View
+                              accessibilityRole="tablist"
+                              style={{
+                                flexGrow: 1,
+                                flexBasis: 190,
+                                flexDirection: 'row',
+                                flexWrap: 'wrap',
+                                gap: 8,
+                              }}
+                            >
+                              {dateSegments.map((tab) => (
+                                <Pressable
+                                  key={tab.value}
+                                  accessibilityRole="tab"
+                                  aria-selected={view === tab.value}
+                                  accessibilityState={{
+                                    selected: view === tab.value,
+                                    disabled: guarded,
+                                  }}
+                                  disabled={guarded}
+                                  onPress={() => changeView(tab.value)}
                                   style={{
-                                    color: view === tab.value ? colors.accentInk : colors.ink,
-                                    fontSize: 14 * scale,
-                                    lineHeight: 14 * scale * 1.4,
-                                    fontWeight: view === tab.value ? '600' : '400',
-                                    ...chineseTextMetrics(
-                                      14,
-                                      scale,
-                                      view === tab.value ? '600' : '400',
-                                    ),
+                                    flexGrow: 1,
+                                    minHeight: 48,
+                                    paddingHorizontal: 10,
+                                    paddingVertical: 8,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    borderRadius: 24,
+                                    backgroundColor:
+                                      view === tab.value ? colors.accent : colors.soft,
                                   }}
                                 >
-                                  {tab.label}
-                                </Text>
-                              </Pressable>
-                            ))}
-                          </View>
+                                  <Text
+                                    style={{
+                                      color: view === tab.value ? colors.accentInk : colors.ink,
+                                      fontSize: 14 * scale,
+                                      lineHeight: 14 * scale * 1.4,
+                                      fontWeight: view === tab.value ? '600' : '400',
+                                      ...chineseTextMetrics(
+                                        14,
+                                        scale,
+                                        view === tab.value ? '600' : '400',
+                                      ),
+                                    }}
+                                  >
+                                    {tab.label}
+                                  </Text>
+                                </Pressable>
+                              ))}
+                            </View>
+                          )}
                         </BrowseControls>
                       </View>
                       {!!chips.length && (
@@ -1119,6 +1218,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                       section={section}
                       nowMs={observedAt ?? initialNow}
                       onToggle={toggleGroup}
+                      contained={!scoped}
                     />
                   )}
                   renderItem={({ item, section }) => (
@@ -1129,6 +1229,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                       next={!!item.isNext && activeNext != null && item.nextAlertMs === activeNext}
                       actions={currentRowActions}
                       busy={guarded}
+                      fit={scoped ? undefined : schedule.fit}
                     />
                   )}
                   ListEmptyComponent={
@@ -1176,7 +1277,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                     ) : null
                   }
                 />
-                {!emptyCreate && (
+                {scoped && !emptyCreate && (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('create_title')}
@@ -1235,6 +1336,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                 }
               />
               <BrowseFilterSheet
+                contained={!scoped}
                 returnFocusRef={filterTrigger}
                 title={t('m_76d11d556a30')}
                 kind="agenda"
@@ -1345,7 +1447,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               )}
             </WindowGeometryRegion>
           </View>
-        </View>
+        </ContainedRegion>
       </ScrollChromeProvider>
     </SafeAreaView>
   );

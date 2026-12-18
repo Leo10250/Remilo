@@ -1665,6 +1665,12 @@ export const catalogs = {
     "postpone_invalid_request": "This Postpone request is invalid. Close and choose the reminder again.",
     "postpone_request_waiting": "Finish the current postponement before opening another.",
     "postpone_load_failed": "Could not load these reminders. Try again.",
+    "agenda_complete_occurrence": "Mark as done: {summary}",
+    "agenda_complete_only": "Marks only this occurrence as done.",
+    "agenda_group_count": {
+      "one": "{title}, {count} reminder",
+      "other": "{title}, {count} reminders"
+    },
     "ui_agenda_next": "Next",
     "postpone_return_home": "Return to Home"
   },
@@ -3321,6 +3327,11 @@ export const catalogs = {
     "postpone_invalid_request": "此推迟请求无效。请关闭后重新选择提醒。",
     "postpone_request_waiting": "请先完成当前推迟操作，再打开其他提醒。",
     "postpone_load_failed": "无法加载这些提醒，请重试。",
+    "agenda_complete_occurrence": "标记为完成：{summary}",
+    "agenda_complete_only": "仅将本次标记为完成。",
+    "agenda_group_count": {
+      "other": "{title}，{count} 项提醒"
+    },
     "ui_agenda_next": "下次提醒",
     "postpone_return_home": "返回首页"
   }
@@ -4955,6 +4966,9 @@ export interface MessageArguments {
   postpone_invalid_request: Record<string, never>;
   postpone_request_waiting: Record<string, never>;
   postpone_load_failed: Record<string, never>;
+  agenda_complete_occurrence: { summary: string };
+  agenda_complete_only: Record<string, never>;
+  agenda_group_count: { title: string; count: number };
   ui_agenda_next: Record<string, never>;
   postpone_return_home: Record<string, never>;
 }

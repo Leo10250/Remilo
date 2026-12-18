@@ -23,6 +23,13 @@ import {
 } from './components';
 import { useFontScaleOverride, useFoundationStyle, useTheme } from './theme';
 import { chineseTextMetrics, shape, space, typography } from './tokens';
+import {
+  contained as containedPresentation,
+  ContainedButton,
+  ContainedIcon,
+  ContainedText,
+  useContainedColors,
+} from './contained-style';
 
 /** Shared browsing controls. Each destination still owns the query and focus lifecycle. */
 export function BrowseControls({
@@ -126,12 +133,14 @@ export function BrowseFilterButton({
   disabled = false,
   expanded = false,
   buttonRef,
+  contained = false,
 }: {
   count: number;
   onPress: () => void;
   disabled?: boolean;
   expanded?: boolean;
   buttonRef?: RefObject<View | null>;
+  contained?: boolean;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -139,6 +148,26 @@ export function BrowseFilterButton({
     scale = useFontScaleOverride(),
     [focused, setFocused] = useState(false);
   const label = t('m_546ebb8eb993') + (count ? ', ' + count + t('m_2a222bd79b1a') : '');
+  const surface = useContainedColors();
+  if (contained) {
+    return (
+      <ContainedButton
+        ref={buttonRef}
+        accessibilityLabel={label}
+        accessibilityState={{ expanded, disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        style={{ paddingHorizontal: 8, flexDirection: 'row', gap: 4 }}
+      >
+        <ContainedIcon name="tune" size={containedPresentation.icon.header} color={surface.ink} />
+        {!!count && (
+          <ContainedText role="support" style={{ color: surface.selectedInk }}>
+            {count}
+          </ContainedText>
+        )}
+      </ContainedButton>
+    );
+  }
   return (
     <Pressable
       ref={buttonRef}
@@ -386,6 +415,7 @@ export function BrowseFilterSheet({
   fixedListId,
   fixedListName,
   returnFocusRef,
+  contained = false,
 }: {
   title: string;
   kind: BrowseKind;
@@ -401,6 +431,7 @@ export function BrowseFilterSheet({
   fixedListId?: string | null;
   fixedListName?: string;
   returnFocusRef?: RefObject<View | null>;
+  contained?: boolean;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -409,6 +440,7 @@ export function BrowseFilterSheet({
   };
   return (
     <Sheet
+      contained={contained}
       title={title}
       visible={draft !== null}
       onClose={onCancel}

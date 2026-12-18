@@ -92,6 +92,12 @@ export function modeLabel(
       ? t('m_d1af410eb4d0', undefined, language)
       : t('m_f3b679573579', undefined, language);
 }
+export function completionHint(item: Pick<Occurrence, 'mode' | 'deliveryState'>) {
+  return item.mode !== 'None' &&
+    ['Scheduled', 'Approximate', 'Alerting'].includes(item.deliveryState)
+    ? t('m_0ba387204e8c')
+    : t('agenda_complete_only');
+}
 export function ordinaryDue(item: ScheduleItem) {
   return (
     item.dueLinked !== false && item.dueAtMs === (item.allDay ? item.eventEndMs : item.eventStartMs)
@@ -209,7 +215,7 @@ export function agendaAlertPresentation(
   now = Date.now(),
   options: TimeDisplayOptions = {},
 ) {
-  const zone = deviceZone(),
+  const zone = options.deviceZoneId ?? deviceZone(),
     mode = modeLabel(item.mode, options.resolvedLanguage);
   if (item.mode === 'None') return t('m_d1af410eb4d0', undefined, options.resolvedLanguage);
   if (item.deliveryState === 'Alerting')
@@ -250,8 +256,9 @@ export function cardTimingPresentation(
 ) {
   const terminal = !!(item.completed || item.deleted || item.skipped),
     mode = modeLabel(item.mode, options.resolvedLanguage);
+  const observedZone = options.deviceZoneId ?? deviceZone();
   const zone =
-    terminal || (item.mode === 'None' && item.allDay) ? item.zoneId || deviceZone() : deviceZone();
+    terminal || (item.mode === 'None' && item.allDay) ? item.zoneId || observedZone : observedZone;
   const instant = terminal
     ? item.alarmAtMs
     : (item.agendaAtMs ?? item.nextAlertMs ?? item.alarmAtMs);
@@ -310,7 +317,7 @@ export function cardTimingPresentation(
       : null;
   return {
     timing: [label, time, support].filter(Boolean).join(' · '),
-    spokenTiming: [label, fullTime, support].filter(Boolean).join('. '),
+    spokenTiming: [label, fullTime, support].filter(Boolean).join(speechSeparator(options)),
   };
 }
 
@@ -489,8 +496,8 @@ export function reminderBrowsingPresentation(
       : null,
   ]
     .filter(Boolean)
-    .join('. ');
-  return { timing, status, warning, overdue, spokenLabel, ringing };
+    .join(speechSeparator(options));
+  return { timing, spokenTiming, status, warning, overdue, spokenLabel, ringing };
 }
 export function canAdjustAlert(
   item: Pick<Occurrence, 'completed' | 'deleted' | 'skipped' | 'mode' | 'deliveryState'>,
@@ -564,6 +571,10 @@ export function scheduleDateTime(
 ) {
   return calendarDate(value, zoneId, now, options) + ' · ' + displayClock(value, zoneId, options);
 }
+function speechSeparator(options: TimeDisplayOptions) {
+  return (options.resolvedLanguage ?? currentLanguage()) === 'zh-Hans' ? '，' : '. ';
+}
+
 /** Screen readers retain absolute dates even when visible group context is concise. */
 export function spokenDateTime(
   value: number,
@@ -578,7 +589,7 @@ export function spokenDateTime(
       day: 'numeric',
       timeZone: zoneId,
     }) +
-    ', ' +
+    ((options.resolvedLanguage ?? currentLanguage()) === 'zh-Hans' ? '，' : ', ') +
     displayClock(value, zoneId, options)
   );
 }
@@ -619,21 +630,21 @@ export function eventRange(
         ' – ' +
         scheduleDateTime(item.eventEndMs, zone, now, options);
 }
-export function groupTitle(group: string, now = new Date()) {
+export function groupTitle(group: string, now = new Date(), zone = deviceZone()) {
   if (group === 'overdue') return t('m_d660945bc299');
   if (group === 'earlier') return t('m_e10ae9907401');
   if (group === 'completed') return t('m_22a970d2e5b1');
-  const date = new Date(group + 'T12:00:00');
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  if (date.toDateString() === today.toDateString()) return t('m_2b065c7c9ce4');
-  if (date.toDateString() === tomorrow.toDateString()) return t('m_456a73bbcefb');
-  return date.toLocaleDateString(currentLanguage(), {
+  const today = civilAt(now.getTime(), zone).slice(0, 10);
+  if (group === today) return t('m_2b065c7c9ce4');
+  const tomorrow = new Date(today + 'T12:00:00Z');
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  if (group === tomorrow.toISOString().slice(0, 10)) return t('m_456a73bbcefb');
+  // Native groups are civil dates. Format without another device-zone conversion.
+  return new Date(group + 'T12:00:00Z').toLocaleDateString(currentLanguage(), {
+    timeZone: 'UTC',
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+    ...(group.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}),
   });
 }

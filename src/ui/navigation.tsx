@@ -1,12 +1,31 @@
+import {
+  contained,
+  containedLayout,
+  ContainedButton,
+  ContainedIcon,
+  ContainedText,
+  TextWidthProbe,
+  useContainedColors,
+  useTextWidths,
+} from './contained-style';
+import { rootLabelWidths } from '../domain/navigation-fit';
 import { queryRefresh } from '../domain/query-refresh';
-import { chineseTextMetrics, lineHeightFor, typography } from './tokens';
 import { errorText, t, live, describeMessage, renderMessage } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Keyboard, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import {
+  BackHandler,
+  Keyboard,
+  Platform,
+  Pressable,
+  View,
+  useWindowDimensions,
+  type ViewProps,
+} from 'react-native';
+import { requireNativeView } from 'expo';
 import {
   destinationRoute,
   originParams,
@@ -21,7 +40,6 @@ import {
   Button,
   Choice,
   Field,
-  Icon,
   IconButton,
   QueryState,
   SettingRow,
@@ -42,9 +60,7 @@ import {
   restoreDeleted,
   type Tone,
 } from '../domain/actions';
-import { useAppearanceHold, useFontScaleOverride, useTheme } from './theme';
-import { rootLabelsFit } from '../domain/navigation-fit';
-import { useTimeDisplay } from './time-display';
+import { useAppearanceHold, useFontScaleOverride } from './theme';
 import { useAppearanceConfirmation } from './confirmation';
 
 export function returnToOrigin(destination: DestinationOrigin) {
@@ -110,60 +126,73 @@ const rootEntries = live(
   () =>
     [
       { kind: 'agenda', label: t('m_0fdf485f5bfd'), icon: 'event' },
-      { kind: 'lists', label: t('m_308d5a0903f2'), icon: 'checklist' },
+      { kind: 'lists', label: t('m_308d5a0903f2'), icon: 'folder' },
       { kind: 'completed', label: t('m_22a970d2e5b1'), icon: 'check_circle' },
       { kind: 'trash', label: t('m_c560122ac470'), icon: 'delete' },
     ] as const,
 );
+
+const dockTop = 4;
+const dockBottom = 8;
+// Keep the reserved footer until the Android continuation passes matched warm input.
+const enableDockContinuation = false;
+const DockContinuation =
+  enableDockContinuation && Platform.OS === 'android'
+    ? requireNativeView<ViewProps & { canvasColor: string; controlTop: number }>(
+        'RemiloDockContinuation',
+      )
+    : null;
+
+function blendDockOutline(surface: string, tint: string, fraction: number) {
+  const surfaceRgb = Number.parseInt(surface.slice(1), 16);
+  const tintRgb = Number.parseInt(tint.slice(1), 16);
+  const channels = [16, 8, 0].map((shift) => {
+    const base = (surfaceRgb >> shift) & 255;
+    const overlay = (tintRgb >> shift) & 255;
+    return Math.round(base + (overlay - base) * fraction)
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return '#' + channels.join('');
+}
+
 export function RootNavigation({
   destination,
   disabled = false,
   atRoot = true,
   isGuarded,
   onChoose,
+  creation,
 }: {
   destination: RootDestination['kind'];
   disabled?: boolean;
   atRoot?: boolean;
   isGuarded?: () => boolean;
   onChoose?: (kind: RootDestination['kind']) => void;
+  creation?: { bindTrigger: (node: View | null) => void; onPress: () => void };
 }) {
   'use no memo';
   const t = useTranslation();
-  const colors = useTheme(),
-    scale = useFontScaleOverride(),
-    { width, fontScale } = useWindowDimensions(),
-    locale = useTimeDisplay().localeTag;
+  const colors = useContainedColors();
+  const { fontScale } = useWindowDimensions();
+  const scale = useFontScaleOverride();
   const focused = useIsFocused();
   const navigation = useNavigation();
-  const [available, setAvailable] = useState(width),
-    [open, setOpen] = useState(false);
-  const key = [available, fontScale, scale, locale].join('|');
-  const [measurement, setMeasurement] = useState<{
-    key: string;
-    widths: Record<string, number>;
-    fits: boolean;
-  }>({ key: '', widths: {}, fits: !(Math.max(scale, fontScale) >= 1.6 && width < 600) });
-  const widths = rootEntries.map((entry) => measurement.widths[entry.kind]);
-  const ready = measurement.key === key && widths.every((value) => value != null);
-  const fits = ready ? rootLabelsFit(available, widths) : measurement.fits;
-  const measure = (kind: string, measured: number) =>
-    setMeasurement((previous) => {
-      const values = previous.key === key ? previous.widths : {};
-      const next = { ...values, [kind]: measured };
-      const resolved = rootEntries.map((entry) => next[entry.kind]);
-      return previous.key === key && values[kind] === measured
-        ? previous
-        : {
-            key,
-            widths: next,
-            fits: resolved.every((value) => value != null)
-              ? rootLabelsFit(available, resolved)
-              : previous.fits,
-          };
-    });
-  const compact = open || !fits,
-    trigger = useRef<View>(null);
+  const [available, setAvailable] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [focus, setFocus] = useState<RootDestination['kind'] | null>(null);
+  const labels = rootEntries.map((entry) => entry.label);
+  const key = JSON.stringify([fontScale, scale, labels]);
+  const { widths, report } = useTextWidths(key, labels.length);
+  const { control, dockHeight, dockGap, dockPadding, gutter } = containedLayout;
+  const dock = contained.dock;
+  const elevation = (colors.dark ? dock.dark : dock.light).elevation;
+  const outline = colors.dark
+    ? blendDockOutline(colors.surface, '#ffffff', dock.dark.outlineWhiteFraction)
+    : blendDockOutline(colors.surface, colors.ink, dock.light.outlineInkFraction);
+  const labelWidths = rootLabelWidths(available, widths);
+  const compact = open || !labelWidths;
+  const trigger = useRef<View>(null);
   const blocked = () => !navigation.isFocused() || disabled || !!isGuarded?.();
   const current = rootEntries.find((entry) => entry.kind === destination)!;
   const choose = (entry: (typeof rootEntries)[number]) => {
@@ -179,138 +208,157 @@ export function RootNavigation({
     <View
       onLayout={(event) => setAvailable(event.nativeEvent.layout.width)}
       style={{
-        backgroundColor: colors.surface,
-        borderTopWidth: 1,
-        borderColor: colors.border,
-        paddingHorizontal: 8,
+        paddingHorizontal: gutter,
+        paddingTop: dockTop,
+        paddingBottom: dockBottom,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: dockGap,
       }}
     >
+      {DockContinuation &&
+        focused &&
+        destination === 'agenda' &&
+        creation &&
+        !disabled &&
+        !open && (
+          <DockContinuation
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            aria-hidden
+            canvasColor={colors.background}
+            controlTop={dockTop}
+            style={{ position: 'absolute', top: 0, bottom: dockBottom, left: 0, right: 0 }}
+          />
+        )}
+      <TextWidthProbe
+        key={key}
+        samples={labels.map((text) => ({ text, role: 'dock' }))}
+        onMeasure={report}
+      />
       <View
-        pointerEvents="none"
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
         style={{
-          position: 'absolute',
-          width: available,
-          height: 0,
-          overflow: 'hidden',
-          opacity: 0,
+          flex: 1,
+          backgroundColor: colors.surface,
+          minHeight: dockHeight,
+          borderRadius: dock.radius,
+          borderWidth: dock.outlineWidth,
+          borderColor: outline,
+          padding: dockPadding - dock.outlineWidth,
+          justifyContent: 'center',
+          elevation,
         }}
       >
-        {rootEntries.map((entry) => (
-          <Text
-            key={key + entry.kind}
-            onLayout={(event) => measure(entry.kind, Math.ceil(event.nativeEvent.layout.width))}
-            onTextLayout={(event) => {
-              const measured = Math.ceil(
-                event.nativeEvent.lines.reduce((sum, line) => sum + line.width, 0),
-              );
-              measure(entry.kind, measured);
-            }}
-            style={{
-              alignSelf: 'flex-start',
-              fontSize: typography.supporting * scale,
-              lineHeight: lineHeightFor(typography.supporting, 1.4) * scale,
-              fontWeight: '600',
-              ...chineseTextMetrics(typography.supporting, scale, '600'),
-            }}
-          >
-            {entry.label}
-          </Text>
-        ))}
-      </View>
-      {compact ? (
-        <Pressable
-          ref={trigger}
-          accessibilityRole="button"
-          accessibilityLabel={t('m_7db3267db972') + current.label + t('m_0116645de849')}
-          aria-expanded={open}
-          accessibilityState={{ expanded: open, disabled }}
-          disabled={disabled}
-          onPress={() => {
-            if (!blocked()) {
+        {compact ? (
+          <ContainedButton
+            ref={trigger}
+            accessibilityLabel={t('m_7db3267db972') + current.label + t('m_0116645de849')}
+            accessibilityState={{ expanded: open, disabled }}
+            disabled={disabled}
+            onPress={() => {
+              if (blocked()) return;
               Keyboard.dismiss();
               setOpen(true);
-            }
-          }}
-          style={({ pressed }) => ({
-            minHeight: 64,
-            padding: 12,
-            flexDirection: 'row',
-            gap: 12,
-            alignItems: 'center',
-            borderRadius: 16,
-            backgroundColor: pressed ? colors.soft : 'transparent',
-          })}
-        >
-          <Icon name={current.icon} color={colors.accent} />
-          <Text
-            style={{
-              flex: 1,
-              color: colors.accent,
-              fontSize: typography.supporting * scale,
-              lineHeight: lineHeightFor(typography.supporting, 1.4) * scale,
-              fontWeight: '600',
-              ...chineseTextMetrics(typography.supporting, scale, '600'),
             }}
+            style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 10 }}
           >
-            {current.label}
-          </Text>
-          <Icon name="expand_more" color={colors.muted} />
-        </Pressable>
+            <ContainedIcon
+              name={current.icon}
+              size={contained.icon.dock}
+              color={colors.selectedInk}
+            />
+            <ContainedText role="dock" style={{ flex: 1, color: colors.ink }}>
+              {current.label}
+            </ContainedText>
+            <ContainedIcon name="expand_more" size={18} color={colors.muted} />
+          </ContainedButton>
+        ) : (
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
+            {rootEntries.map((entry, index) => {
+              const selected = destination === entry.kind;
+              return (
+                <Pressable
+                  key={entry.kind}
+                  ref={selected ? trigger : undefined}
+                  accessibilityRole="tab"
+                  accessibilityLabel={entry.label}
+                  aria-selected={selected}
+                  accessibilityState={{ selected, disabled }}
+                  disabled={disabled}
+                  onPress={() => choose(entry)}
+                  onFocus={() => setFocus(entry.kind)}
+                  onBlur={() => setFocus(null)}
+                  style={({ pressed }) => ({
+                    flexGrow: 1,
+                    flexBasis: labelWidths[index] ?? control,
+                    minWidth: labelWidths[index] ?? control,
+                    minHeight: control,
+                    padding: 3,
+                    borderRadius: 28,
+                    borderWidth: 2,
+                    borderColor: focus === entry.kind ? colors.focus : 'transparent',
+                    gap: 2,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: disabled
+                      ? colors.disabledSurface
+                      : pressed
+                        ? colors.track
+                        : selected
+                          ? colors.selectedSurface
+                          : 'transparent',
+                  })}
+                >
+                  <ContainedIcon
+                    name={entry.icon}
+                    size={contained.icon.dock}
+                    color={
+                      disabled ? colors.disabledInk : selected ? colors.selectedInk : colors.ink
+                    }
+                  />
+                  <ContainedText
+                    role="dock"
+                    style={{
+                      textAlign: 'center',
+                      color: disabled
+                        ? colors.disabledInk
+                        : selected
+                          ? colors.selectedInk
+                          : colors.ink,
+                    }}
+                  >
+                    {entry.label}
+                  </ContainedText>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </View>
+      {creation ? (
+        <ContainedButton
+          primary
+          ref={(node) => creation.bindTrigger(node)}
+          accessibilityLabel={t('create_title')}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={() => {
+            if (!blocked()) creation.onPress();
+          }}
+          style={{ width: dockHeight, height: dockHeight, elevation }}
+        >
+          <ContainedIcon
+            name="add"
+            color={disabled ? colors.disabledInk : colors.accentInk}
+            size={contained.icon.action}
+          />
+        </ContainedButton>
       ) : (
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
-          {rootEntries.map((entry) => {
-            const selected = destination === entry.kind;
-            return (
-              <Pressable
-                key={entry.kind}
-                ref={selected ? trigger : undefined}
-                accessibilityRole="tab"
-                accessibilityLabel={entry.label}
-                aria-selected={selected}
-                accessibilityState={{ selected, disabled }}
-                disabled={disabled}
-                onPress={() => choose(entry)}
-                style={({ pressed }) => ({
-                  flex: 1,
-                  minWidth: 0,
-                  minHeight: 64,
-                  padding: 8,
-                  gap: 4,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: pressed ? 0.75 : 1,
-                })}
-              >
-                <View
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 4,
-                    borderRadius: 20,
-                    backgroundColor: selected ? colors.soft : 'transparent',
-                  }}
-                >
-                  <Icon name={entry.icon} color={selected ? colors.accent : colors.muted} />
-                </View>
-                <Text
-                  style={{
-                    color: selected ? colors.accent : colors.muted,
-                    fontSize: typography.supporting * scale,
-                    lineHeight: lineHeightFor(typography.supporting, 1.4) * scale,
-                    alignSelf: 'stretch',
-                    textAlign: 'center',
-                    fontWeight: selected ? '600' : '400',
-                    ...chineseTextMetrics(typography.supporting, scale, selected ? '600' : '400'),
-                  }}
-                >
-                  {entry.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <View
+          aria-hidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ width: dockHeight }}
+        />
       )}
       <Sheet
         title={t('m_a8aa078b7ea6')}

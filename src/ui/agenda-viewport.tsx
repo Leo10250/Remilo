@@ -37,6 +37,8 @@ export function AgendaCell({ item, children, onLayout, onFocusCapture, style }: 
   );
   return (
     <View
+      // Keep the whole occurrence as the native focus-reveal boundary.
+      collapsable={!id}
       style={style}
       {...{ onFocusCapture }}
       onLayout={(event) => {

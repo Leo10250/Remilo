@@ -27,12 +27,12 @@ One global selection offers By time of day or Sunrise, Sky, Evening and Night.
 Color mode is independently Match device, Light or Dark. The four atmospheres
 share component structure across their eight light/dark combinations:
 
-| Atmosphere | Visual character |
-|---|---|
-| Sunrise | Warm dawn, lake and sun; warm neutral surfaces and orange/apricot actions |
-| Sky | Open daytime mountains/clouds; cool surfaces and blue actions |
-| Evening | Rose/plum sunset; related warm surfaces and plum/rose actions |
-| Night | Moon/stars and cool landscape; icy/navy surfaces and blue/periwinkle actions |
+| Atmosphere | Visual character                                                             |
+| ---------- | ---------------------------------------------------------------------------- |
+| Sunrise    | Warm dawn, lake and sun; warm neutral surfaces and orange/apricot actions    |
+| Sky        | Open daytime mountains/clouds; cool surfaces and blue actions                |
+| Evening    | Rose/plum sunset; related warm surfaces and plum/rose actions                |
+| Night      | Moon/stars and cool landscape; icy/navy surfaces and blue/periwinkle actions |
 
 Use the configured role pairs rather than sampling pixels or inventing per-page
 colors. Preserve recognizable scene details through the current focal settings.
@@ -45,16 +45,54 @@ switches. See [brand maintenance](../assets/brand/README.md) for faithful export
 
 ## Reading hierarchy and shared controls
 
-Scenic browsing openings lead into solid content planes. Artwork stays fixed while
-the shared toolbar cover blends continuously toward an opaque canvas. Toolbar
-foreground stays readable throughout; use the existing reduced-motion behavior.
-Sheets/dialogs restore ordinary surface roles rather than inherit scenic header ink.
+The Agenda root uses the Peach × Alba L / 02 Contained presentation for its
+header, date range, section headings, ordinary scheduling cards and filter sheet.
+The shared shell uses a raised dock and a separate circular Agenda creation
+control in a reserved footer. Agenda, Lists, Completed and Trash remain peer
+destinations. Scoped lists and other scenic openings retain their toolbar cover
+and opaque reading plane. Sheets restore ordinary surface roles.
+
+The contained roles are part of the canonical presentation configuration.
+Sunrise uses the approved cream and plum pair in the contained components.
+Sky, Evening and Night use their existing role pairs. The atmosphere resolver,
+independent brightness, native artwork, captured alert appearance and pre-unlock
+presentation continue to use the existing native and shared configurations.
 
 Cards emphasize title and actual alert/No alert information, followed by supporting
-timing, recurrence and status. Group related rows into connected items, with shared
-corners/seams and a larger section gap. Standalone reminder lists own their card
-spacing. Read-only label/value rows share an inset and can stack. Long content wraps or stacks;
-large text must not squeeze essential controls or obscure Save behind the keyboard.
+timing, recurrence and status. Contained cards center the clock and its supporting
+label on the left. Each rail starts and ends inside its own card. An eligible Next
+shows the text label, clock emphasis and dot. The native query remains authoritative.
+Rows with richer status or scheduling details use the existing detailed treatment.
+Each contained card keeps a separate completion target and opens full details from
+the body. The menu also remains available from the body's accessibility actions.
+
+Measure the available area and intrinsic text widths with the same rendered faces
+and system font scaling as the visible controls. Measure a shared sample of
+localized clock forms and date labels once per environment. Bound the
+proportional digits with the widest bundled digit (zero), preserving period
+placement, separators and spacing. Leave clearance for the rail halo. Use
+the observed device zone for the header, schedule, speech and group dates.
+Root Agenda headings scroll with the rows so focus cannot pass under a pinned
+heading. Identify completion by title, schedule and assigned list in speech.
+When the schedule column and a usable title column cannot both fit, move the
+schedule above the title and omit the rail. Keep clock and day period together.
+Date ranges may wrap between complete choices. The dock sizes each destination
+to its label and provides a labelled menu when the four controls cannot fit.
+The creation slot keeps the dock targets in place across root switches.
+Preserve the full 48 dp targets and the reserved footer. Long content can grow
+and scroll clear of the footer and the Android keyboard.
+
+The Contained dock uses the ordinary reminder-card surface for the opaque
+pill, a subtle inner outline and the original soft capsule for the active
+destination. Light appearances blend a small amount of theme ink into the
+pill edge. Dark appearances use a restrained white blend. Shallow native
+Android elevation helps separate the pill and Add from the list.
+The default Android dock uses the reserved footer. A drawing continuation may
+extend the list behind the pill and Add after matched warm input verification
+passes. The scroll viewport and all row actions end above the footer. The
+continuation fades to solid canvas across the lower half of the controls and
+stops before the system gesture area. Use the plain footer when the list and
+dock do not align or Add is absent.
 
 Use neutral structural icons and supporting text. The atmosphere primary role is
 for meaningful actions, focus and selection. Done/Save use the filled primary pair;
@@ -75,10 +113,16 @@ actions have distinct roles rather than interchangeable floating controls.
 
 ## Language, accessibility and platform boundaries
 
-Use the platform sans-serif and configured English/Chinese metrics. Preserve natural
-Chinese spacing, complete labels and quantity units. Components grow/scroll for
-large text and retain their accessible names, focus, pressed/disabled and selected
-states. Use shared target sizes and contrast roles from code/configuration.
+The contained text roles use offline Outfit and DM Sans instances for Latin
+glyphs and Android system fallback for Han and other uncovered glyphs. Each
+instance has an explicit role and weight in the licensed font record. React
+Native reads the installed assets on first use and Android owns text scaling
+and script fallback. Other surfaces use the platform sans-serif and existing
+configured English and Chinese metrics. Preserve complete labels, quantity units,
+localized date and clock formatting, and accessible names and control states.
+Use the shared target sizes and contrast roles.
+
+[Bundled typefaces and licenses](licenses/contained-fonts.md)
 
 Brief app-owned confirmations use the shared opaque dialog; richer reviews/forms
 use the common sheet. Cancellation preserves the draft and captured choice; focus

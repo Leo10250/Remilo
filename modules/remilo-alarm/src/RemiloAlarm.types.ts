@@ -9,6 +9,7 @@ export type LanguagePreference = 'system' | 'en' | 'zh-Hans';
 export type SupportedLanguage = 'en' | 'zh-Hans';
 export type TimeDisplayPreferences = {
   uses24HourClock: boolean;
+  deviceZoneId?: string;
   localeTag: string;
   languagePreference?: LanguagePreference;
   resolvedLanguage?: SupportedLanguage;
