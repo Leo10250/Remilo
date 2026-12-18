@@ -20,7 +20,7 @@ import { useTimeFormatting, useTimeDisplay } from './time-display';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { SymbolView, unstable_getMaterialSymbolSourceAsync } from 'expo-symbols';
 import { router } from 'expo-router';
-import { useRouteFocus } from './route-focus';
+import { restoreControlFocus, useRouteFocus } from './route-focus';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Children,
@@ -525,6 +525,7 @@ export function Field({
   inputRef,
   compactMultiline = false,
   required = false,
+  composer = false,
   ...props
 }: TextInputProps & {
   label: string;
@@ -532,6 +533,7 @@ export function Field({
   inputRef?: Ref<TextInput>;
   compactMultiline?: boolean;
   required?: boolean;
+  composer?: boolean;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -570,9 +572,11 @@ export function Field({
   );
   return (
     <View ref={wrapper} style={{ gap: space.xs }}>
-      <Copy muted size={typography.supporting}>
-        {required ? t('field_required_label', { label }) : label}
-      </Copy>
+      {!composer && (
+        <Copy muted size={typography.supporting}>
+          {required ? t('field_required_label', { label }) : label}
+        </Copy>
+      )}
       <TextInput
         ref={inputRef}
         accessibilityLabel={required ? t('field_required_label', { label }) : label}
@@ -580,6 +584,7 @@ export function Field({
         selectionColor={colors.accent}
         cursorColor={colors.accent}
         {...props}
+        placeholder={composer && Math.max(scale, fontScale) >= 1.6 ? label : props.placeholder}
         onContentSizeChange={
           props.multiline && (foundation || compactMultiline) ? resize : props.onContentSizeChange
         }
@@ -615,6 +620,16 @@ export function Field({
             fontSize: typography.body * scale,
             ...chineseTextMetrics(typography.body, scale),
           },
+          composer && {
+            paddingHorizontal: 0,
+            backgroundColor: 'transparent',
+            borderWidth: 0,
+            borderBottomWidth: focused || error ? 2 : 1,
+            borderRadius: 0,
+            fontSize: typography.heading * scale,
+            lineHeight: lineHeightFor(typography.heading) * scale,
+            fontWeight: fontWeightFor(typography.heading, '600'),
+          },
           props.style,
         ]}
       />
@@ -646,6 +661,7 @@ export function PickerField({
   onPress,
   disabled = false,
   buttonRef,
+  tonal = false,
 }: {
   label: string;
   value: string;
@@ -653,6 +669,7 @@ export function PickerField({
   onPress: () => void;
   disabled?: boolean;
   buttonRef?: Ref<View>;
+  tonal?: boolean;
 }) {
   'use no memo';
   useLocale();
@@ -686,10 +703,12 @@ export function PickerField({
           singleLineFieldMetrics(scale),
           {
             borderRadius: foundation?.tokens.shape.field ?? shape.field,
-            backgroundColor: pressed ? colors.soft : colors.surface,
+            backgroundColor: pressed || tonal ? colors.soft : colors.surface,
             borderColor: focused
               ? (foundation?.colors.focus ?? colors.accent)
-              : (foundation?.colors.outline ?? colors.muted),
+              : tonal
+                ? 'transparent'
+                : (foundation?.colors.outline ?? colors.muted),
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.sm,
@@ -1302,10 +1321,12 @@ export function DateField({
   disabled = false,
   compact = false,
   accessibilityLabel,
+  composer = false,
+  onResolvingChange,
 }: {
   label: string;
   value: number;
-  onChange: (value: number) => void;
+  onChange: (value: number) => void | Promise<void>;
   timeOnly?: boolean;
   dateOnly?: boolean;
   zoneId?: string;
@@ -1313,6 +1334,8 @@ export function DateField({
   disabled?: boolean;
   compact?: boolean;
   accessibilityLabel?: string;
+  composer?: boolean;
+  onResolvingChange?: (resolving: boolean) => void;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -1321,6 +1344,8 @@ export function DateField({
   const connected = useContext(ConnectedRowContext) !== null;
   const [message, setMessage] = useLocalizedState('');
   const [picking, setPicking] = useState(false);
+  const trigger = useRef<View>(null);
+  const { isFocused } = useRouteFocus();
   useAppearanceHold(picking);
   const live = useRef(true),
     ticket = useRef(0);
@@ -1331,17 +1356,27 @@ export function DateField({
     };
   }, []);
   const pick = () => {
-    if (Platform.OS !== 'android' || disabled) return;
+    if (Platform.OS !== 'android' || disabled || picking) return;
     const current = ++ticket.current;
     setPicking(true);
     setMessage('');
     const fail = () => {
       if (live.current && current === ticket.current) {
         setPicking(false);
+        onResolvingChange?.(false);
         const text = t('m_67a437769493');
         setMessage(text);
         onError?.(text);
       }
+    };
+    const restorePickerFocus = () => {
+      if (!composer) return;
+      setTimeout(() => {
+        const target = trigger.current;
+        if (live.current && current === ticket.current && isFocused() && target) {
+          restoreControlFocus(target);
+        }
+      }, contained.motion.focusReturnMs);
     };
     const open = (mode: 'date' | 'time', instant: number, local: string) => {
       DateTimePickerAndroid.open({
@@ -1351,9 +1386,14 @@ export function DateField({
         ...(timeDisplay.uses24HourClock == null ? {} : { is24Hour: timeDisplay.uses24HourClock }),
         onError: fail,
         onDismiss: () => {
-          if (live.current && current === ticket.current) setPicking(false);
+          if (live.current && current === ticket.current) {
+            setPicking(false);
+            onResolvingChange?.(false);
+            restorePickerFocus();
+          }
         },
         onValueChange: (event) => {
+          onResolvingChange?.(true);
           void (async () => {
             const selected = pickerCivil(event.nativeEvent.timestamp, event.nativeEvent.utcOffset);
             const resolved = await engine().convertTime({
@@ -1364,7 +1404,10 @@ export function DateField({
             if (mode === 'date' && !dateOnly) open('time', resolved.instantMs, resolved.local);
             else {
               setPicking(false);
-              onChange(resolved.instantMs);
+              onResolvingChange?.(false);
+              await onChange(resolved.instantMs);
+              if (!live.current || current !== ticket.current) return;
+              restorePickerFocus();
               if (resolved.adjustment !== 'none')
                 setMessage(
                   resolved.adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc'),
@@ -1387,16 +1430,30 @@ export function DateField({
       : shortDateTime(value, zoneId);
   return (
     <>
-      <SettingRow
-        intent="picker"
-        icon={timeOnly ? 'schedule' : 'event'}
-        label={label}
-        disabled={disabled}
-        compact={compact}
-        value={formatted}
-        accessibilityLabel={accessibilityLabel ? accessibilityLabel + ', ' + formatted : undefined}
-        onPress={pick}
-      />
+      {composer ? (
+        <PickerField
+          tonal
+          label={label}
+          value={formatted}
+          accessibilityLabel={accessibilityLabel ?? label}
+          disabled={disabled}
+          buttonRef={trigger}
+          onPress={pick}
+        />
+      ) : (
+        <SettingRow
+          intent="picker"
+          icon={timeOnly ? 'schedule' : 'event'}
+          label={label}
+          disabled={disabled}
+          compact={compact}
+          value={formatted}
+          accessibilityLabel={
+            accessibilityLabel ? accessibilityLabel + ', ' + formatted : undefined
+          }
+          onPress={pick}
+        />
+      )}
       {!!message &&
         (connected ? (
           <RowSupport>
@@ -1804,9 +1861,7 @@ export function Sheet({
               preventScroll: true,
             });
           } else {
-            target.focus();
-            if (Platform.OS === 'android')
-              AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
+            restoreControlFocus(target);
           }
         }
       },

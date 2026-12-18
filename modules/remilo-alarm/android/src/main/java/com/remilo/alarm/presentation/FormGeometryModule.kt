@@ -5,11 +5,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.EditText
 import android.widget.ScrollView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.viewevent.EventDispatcher
@@ -20,6 +23,27 @@ class FormGeometryModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("RemiloFormGeometry")
     View(FormGeometryView::class) { Events("onGeometry") }
+    AsyncFunction("focusControl") { tag: Int ->
+        val view = runCatching { appContext.findView<View>(tag) }.getOrNull()
+        if (view == null || !view.isAttachedToWindow || !view.isShown || !view.hasWindowFocus())
+          return@AsyncFunction false
+        val manager = view.context.getSystemService(AccessibilityManager::class.java)
+        if (manager?.isTouchExplorationEnabled != true || !view.isEnabled)
+          return@AsyncFunction false
+        var ancestor: View? = view
+        while (ancestor != null) {
+          if (
+            ancestor.importantForAccessibility ==
+              View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+          )
+            return@AsyncFunction false
+          ancestor = ancestor.parent as? View
+        }
+        // TYPE_VIEW_FOCUSED reports input focus. TalkBack requires accessibility focus.
+        view.isAccessibilityFocused ||
+          view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+      }
+      .runOnQueue(Queues.MAIN)
   }
 }
 

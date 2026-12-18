@@ -1,10 +1,11 @@
 import { chineseTextMetrics, lineHeightFor, shape, space, typography } from './tokens';
 import { useTranslation } from '../localization/react';
 import { t, live } from '../localization';
-import { Fragment, useRef, useState } from 'react';
-import { Keyboard, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Fragment, useState } from 'react';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import type { ReminderDraft } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { Choice, Copy, Icon, SettingRow, Sheet, type IconName } from './components';
+import { Copy, Icon, type IconName } from './components';
+import { useContainedColors } from './contained-style';
 import { useFontScaleOverride, useFoundationStyle, useTheme } from './theme';
 
 type AlertMode = NonNullable<ReminderDraft['mode']>;
@@ -26,58 +27,81 @@ const choices: { value: AlertMode; label: string; icon: IconName; description: s
   ],
 );
 
-export function AlertModePicker({
+export function ComposerAlertModes({
   value,
   onChange,
-  disabled = false,
+  disabled,
 }: {
   value: AlertMode;
   onChange: (value: AlertMode) => void;
-  disabled?: boolean;
+  disabled: boolean;
 }) {
-  'use no memo';
   const t = useTranslation();
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<View>(null);
+  const colors = useContainedColors();
+  const scale = useFontScaleOverride();
+  const { width, fontScale } = useWindowDimensions();
+  const [focused, setFocused] = useState<AlertMode | null>(null);
+  const stacked = width - space.gutter * 2 < 300 * Math.max(scale, fontScale);
   const label = t('m_ab30d609b7e2');
   return (
-    <>
-      <SettingRow
-        intent="picker"
-        label={label}
-        value={choices.find((choice) => choice.value === value)?.label}
-        icon="notifications"
-        buttonRef={trigger}
-        disabled={disabled}
-        onPress={() => {
-          Keyboard.dismiss();
-          setOpen(true);
+    <View style={{ gap: space.xs }}>
+      <Copy muted size={typography.supporting}>
+        {label}
+      </Copy>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        style={{
+          flexDirection: stacked ? 'column' : 'row',
+          padding: space.xs,
+          gap: space.xs,
+          backgroundColor: colors.track,
+          borderRadius: shape.field,
         }}
-      />
-      <Sheet
-        title={label}
-        visible={open}
-        onClose={() => setOpen(false)}
-        returnFocusRef={trigger}
-        returnFocusWhen={() => !disabled}
       >
-        <View accessibilityRole="radiogroup" accessibilityLabel={label}>
-          {choices.map((choice) => (
-            <Choice
+        {choices.map((choice) => {
+          const checked = choice.value === value;
+          return (
+            <Pressable
               key={choice.value}
-              label={choice.label}
-              description={choice.description}
-              selected={choice.value === value}
+              accessibilityRole="radio"
+              aria-checked={checked}
+              accessibilityState={{ checked, disabled }}
+              accessibilityHint={choice.description}
               disabled={disabled}
-              onPress={() => {
-                if (!disabled && choice.value !== value) onChange(choice.value);
-                setOpen(false);
-              }}
-            />
-          ))}
-        </View>
-      </Sheet>
-    </>
+              onFocus={() => setFocused(choice.value)}
+              onBlur={() => setFocused(null)}
+              onPress={() => onChange(choice.value)}
+              style={({ pressed }) => ({
+                flex: stacked ? undefined : 1,
+                minWidth: 0,
+                minHeight: 48,
+                padding: space.xs,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: shape.field - 4,
+                borderWidth: 2,
+                borderColor: focused === choice.value ? colors.focus : 'transparent',
+                backgroundColor: checked ? colors.accent : pressed ? colors.soft : 'transparent',
+              })}
+            >
+              <Text
+                style={{
+                  color: disabled ? colors.disabledInk : checked ? colors.accentInk : colors.muted,
+                  textAlign: 'center',
+                  fontSize: typography.supporting * scale,
+                  lineHeight: lineHeightFor(typography.supporting) * scale,
+                  fontWeight: '600',
+                  ...chineseTextMetrics(typography.supporting, scale, '600'),
+                }}
+              >
+                {choice.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 

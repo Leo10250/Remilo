@@ -139,8 +139,8 @@ const rootEntries = live(
 
 const dockTop = 4;
 const dockBottom = 8;
-// Keep the reserved footer until the Android continuation passes matched warm input.
-const enableDockContinuation = false;
+// Enabled at P7 closure; matched warm-input optimization and verification remain pending.
+const enableDockContinuation = true;
 const DockContinuation =
   enableDockContinuation && Platform.OS === 'android'
     ? requireNativeView<ViewProps & { canvasColor: string; controlTop: number }>(
@@ -580,6 +580,8 @@ export async function activateNotice(notice: Notice) {
   }
   if (notice.action?.alarmCheck)
     router.push({ pathname: '/alarm-check', params: notice.action.alarmCheck });
+  else if (notice.action?.routineSession)
+    router.push({ pathname: '/routine-session', params: notice.action.routineSession });
   else if (notice.action?.occurrenceId)
     router.navigate({
       pathname: '/reminder/[id]',

@@ -1,6 +1,148 @@
 {
   "version": 1,
   "messages": {
+    "p7_close_sheet": {
+      "en": "Close",
+      "zh-Hans": "关闭",
+      "args": {},
+      "context": "Accessible label for a close button on a reminder or routine sheet. An unsaved draft prompts before it closes."
+    },
+    "p7_make_routine": {
+      "en": "Make a routine",
+      "zh-Hans": "新建日常计划",
+      "args": {},
+      "context": "Separate creation path inside the ordinary reminder composer. Opening it never saves the ordinary draft."
+    },
+    "p7_more_schedule": {
+      "en": "Repeat, list & more",
+      "zh-Hans": "重复、清单和更多设置",
+      "args": {},
+      "context": "Expands advanced reminder fields inside the same editor."
+    },
+    "p7_alert_time": {
+      "en": "Alert time",
+      "zh-Hans": "提醒时间",
+      "args": {},
+      "context": "Primary clock picker label for either an alarm or a notification."
+    },
+    "p7_alert_date_time": {
+      "en": "Alert date and time",
+      "zh-Hans": "提醒日期与时间",
+      "args": {},
+      "context": "All-day reminders can set an alert independently of the event date."
+    },
+    "p7_event_summary": {
+      "en": "Event: {time}",
+      "zh-Hans": "日程：{time}",
+      "args": {
+        "time": "string"
+      },
+      "context": "Condensed event date or range in the advanced timing disclosure."
+    },
+    "p7_due_summary": {
+      "en": "Due: {time}",
+      "zh-Hans": "截止：{time}",
+      "args": {
+        "time": "string"
+      },
+      "context": "Condensed due date and time when set independently."
+    },
+    "p7_separate_alert": {
+      "en": "Separate alert: {time}",
+      "zh-Hans": "单独设置的提醒时间：{time}",
+      "args": { "time": "string" },
+      "context": "Indicates that the alert no longer follows the linked due or all-day default."
+    },
+    "p7_alert_summary": {
+      "en": "Alert: {time}",
+      "zh-Hans": "提醒：{time}",
+      "args": { "time": "string" },
+      "context": "Time of the linked all-day alert in the collapsed schedule summary."
+    },
+    "p7_timing_links": {
+      "en": "Due follows the event start by default. The alert follows Due unless set separately.",
+      "zh-Hans": "截止时间默认跟随日程开始时间。提醒时间默认跟随截止时间，也可以单独设置。",
+      "args": {},
+      "context": "Explains the default timed relationships. All-day exceptions are explained separately."
+    },
+    "p7_all_day_links": {
+      "en": "For all-day reminders, Due defaults to midnight at the end of the date and the alert to 9:00 AM on that date.",
+      "zh-Hans": "全天提醒默认在当天结束时截止，并在当天上午 9 点提醒。",
+      "args": {},
+      "context": "Explains the default relationships only for all-day reminders. Separate times can override them."
+    },
+    "p7_routine_next_date": {
+      "en": "Next routine date: {date}",
+      "zh-Hans": "下次安排：{date}",
+      "args": {
+        "date": "string"
+      },
+      "context": "The first date on which a new or edited draft has routine steps, distinct from a delivery time."
+    },
+    "p7_routine_saved_date": {
+      "en": "Routine saved. Next date: {date}.",
+      "zh-Hans": "日常计划已保存。下次安排在 {date}。",
+      "args": {
+        "date": "string"
+      },
+      "context": "Acknowledged routine creation and confirmed first eligible session date."
+    },
+    "p7_routine_saved_blocked_date": {
+      "en": "Routine saved. Next date: {date}. The alert needs attention.",
+      "zh-Hans": "日常计划已保存。下次安排在 {date}。请检查提醒设置。",
+      "args": {
+        "date": "string"
+      },
+      "context": "Acknowledged routine creation with a blocked alert and confirmed eligible session date."
+    },
+    "p7_routine_saved_blocked": {
+      "en": "Routine saved. The alert needs attention.",
+      "zh-Hans": "日常计划已保存。请检查提醒设置。",
+      "args": {},
+      "context": "Acknowledged routine save with a blocked alert, without an available confirmed date."
+    },
+    "p7_latest_routine": {
+      "en": "Latest version",
+      "zh-Hans": "最新版本",
+      "args": {},
+      "context": "Heading for fields changed in the latest routine definition since the draft was opened."
+    },
+    "p7_your_routine_draft": {
+      "en": "Your draft",
+      "zh-Hans": "你的草稿",
+      "args": {},
+      "context": "Heading for draft values that differ from the latest routine definition."
+    },
+    "p7_routine_no_definition_changes": {
+      "en": "No differences in settings or weekly plan.",
+      "zh-Hans": "设置和每周安排相同。",
+      "args": {},
+      "context": "One comparison in routine stale review has no differences in the definition. The revision may still have changed."
+    },
+    "p7_open_routine_date": {
+      "en": "Open routine",
+      "zh-Hans": "打开日常计划",
+      "args": {},
+      "context": "Saved-routine notice action opens the exact dated session shown in the notice."
+    },
+    "p7_review_routine_stale": {
+      "en": "This routine changed while you were editing. Review the latest version before saving.",
+      "zh-Hans": "编辑期间，此日常计划已更改。请先查看最新版本，再保存。",
+      "args": {},
+      "context": "Warning when the native routine revision changes. The existing draft remains available."
+    },
+    "p7_keep_routine_overwrite": {
+      "en": "Use my draft",
+      "zh-Hans": "使用我的草稿",
+      "args": {},
+      "context": "Accepts the reviewed latest revision while keeping the entire draft. A separate Save will replace the latest routine definition."
+    },
+    "p7_routine_overwrite_hint": {
+      "en": "Using your draft keeps your edits. Saving will replace the latest routine settings and weekly plan with your draft.",
+      "zh-Hans": "你可以保留当前草稿。保存时，草稿将覆盖最新的计划设置和每周安排。",
+      "args": {},
+      "context": "Shown before choosing to rebase an entire routine draft over the latest revision. This choice does not save by itself."
+    },
     "ui_history": {
       "en": "History",
       "zh-Hans": "历史",

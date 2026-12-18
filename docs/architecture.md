@@ -8,16 +8,16 @@ describes how changes are checked. Exact versions and data structures remain exe
 
 ## Source map and mutation ownership
 
-| Area | Source |
-|---|---|
-| Engine and one serialized mutation path | [AlarmEngine](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/AlarmEngine.kt), [SeriesCoordinator](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/SeriesCoordinator.kt), [RoutineCoordinator](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/RoutineCoordinator.kt) |
-| Private content and operational storage | [ContentDatabase](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/ContentDatabase.kt), [OperationalDatabase](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/OperationalDatabase.kt) |
-| Pure timing/identity policies | [core](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core) |
-| Android registration, delivery, audio and presentation | [system](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/system) |
-| Native bridge and public types | [RemiloAlarmModule](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/RemiloAlarmModule.kt), [bridge types](../modules/remilo-alarm/src/RemiloAlarm.types.ts) |
-| Main routes, presentation and process-only controllers | [src/app](../src/app), [src/ui](../src/ui), [src/domain](../src/domain) |
-| Native widget projection/actions | [widget](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/widget) |
-| Native policy, migration and lifecycle regressions | [native tests](../modules/remilo-alarm/android/src/test/java/com/remilo/alarm) |
+| Area                                                   | Source                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine and one serialized mutation path                | [AlarmEngine](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/AlarmEngine.kt), [SeriesCoordinator](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/SeriesCoordinator.kt), [RoutineCoordinator](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/RoutineCoordinator.kt) |
+| Private content and operational storage                | [ContentDatabase](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/ContentDatabase.kt), [OperationalDatabase](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/OperationalDatabase.kt)                                                                                                            |
+| Pure timing/identity policies                          | [core](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core)                                                                                                                                                                                                                                                             |
+| Android registration, delivery, audio and presentation | [system](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/system)                                                                                                                                                                                                                                                         |
+| Native bridge and public types                         | [RemiloAlarmModule](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/RemiloAlarmModule.kt), [bridge types](../modules/remilo-alarm/src/RemiloAlarm.types.ts)                                                                                                                                                              |
+| Main routes, presentation and process-only controllers | [src/app](../src/app), [src/ui](../src/ui), [src/domain](../src/domain)                                                                                                                                                                                                                                                                 |
+| Native widget projection/actions                       | [widget](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/widget)                                                                                                                                                                                                                                                         |
+| Native policy, migration and lifecycle regressions     | [native tests](../modules/remilo-alarm/android/src/test/java/com/remilo/alarm)                                                                                                                                                                                                                                                          |
 
 UI and system actions enter the same serialized native mutation worker. Coordinators
 reuse it rather than introduce independent queues or state owners. Database reads
@@ -44,12 +44,12 @@ outcomes never justify an automatically allocated replacement operation.
 
 ## Storage, privacy and compatibility
 
-| Store | Authority and allowed data | Exclusions |
-|---|---|---|
-| Credential-protected Room (CE) | Private definitions, event/due/authored alert, lists, history, immutable routine versions/dated progress and durable private operation data | Must not be opened before unlock |
-| Device-protected Room (DP) | Current operational eligibility/targets/generations, allowlisted recurrence/delivery profiles, sessions, native action receipts, pending completion, minimal global appearance/language/Postpone mirrors | Titles, notes, list/category identities, routine steps/checks, user image paths, credentials |
-| Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files | No permanent picker URI as authored image identity |
-| Portable backup | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
+| Store                            | Authority and allowed data                                                                                                                                                                               | Exclusions                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Credential-protected Room (CE)   | Private definitions, event/due/authored alert, lists, history, immutable routine versions/dated progress and durable private operation data                                                              | Must not be opened before unlock                                                                                                         |
+| Device-protected Room (DP)       | Current operational eligibility/targets/generations, allowlisted recurrence/delivery profiles, sessions, native action receipts, pending completion, minimal global appearance/language/Postpone mirrors | Titles, notes, list/category identities, routine steps/checks, user image paths, credentials                                             |
+| Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files                                                                                                               | No permanent picker URI as authored image identity                                                                                       |
+| Portable backup                  | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images                                                                    | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
 
 Current source declares CE **18**, DP **10** and portable format **9** in the linked
 databases and [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt).
@@ -281,6 +281,12 @@ focus back. App confirmations use one process-only host with captured owner/requ
 identity and focus return; cancellation/blur invalidates callbacks without mutation.
 Preferences, Postpone, save/restore and bulk controllers retain exact pending commands.
 None is a second durable authority. Route/search/selection guards precede navigation.
+The reminder and routine sheets are secondary routes. Their visual presentation
+uses the route's form viewport and leaves navigation guards, confirmation ownership
+and exact-command recovery with the editor. Routine creation acknowledgement carries
+the first eligible civil date from Kotlin alongside the saved plan identity.
+For Android touch exploration, the form geometry module can request accessibility
+focus on an attached, visible control using its transient view identity.
 
 The parent Expo Router Stack owns secondary routes and their transitions. Inside
 it, one shell owns three visible peer destinations and their shared reserved dock.

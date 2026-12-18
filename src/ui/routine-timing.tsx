@@ -106,6 +106,7 @@ export function RoutineTimingField({
         />
       </ConnectedGroup>
       <Sheet
+        contained
         title={t(sheet === 'Date' ? 'routine_schedule' : 'm_44a57b22e03d')}
         visible={!!draft}
         onClose={close}

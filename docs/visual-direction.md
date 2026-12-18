@@ -96,13 +96,13 @@ pill, a subtle inner outline and the original soft capsule for the active
 destination. Light appearances blend a small amount of theme ink into the
 pill edge. Dark appearances use a restrained white blend. Shallow native
 Android elevation helps separate the pill and Add from the list.
-The default Android dock uses the reserved footer. The build-time continuation
-switch lets a signed test build draw the adjacent part of the root Agenda list
-behind the pill and Add. The scroll viewport and all row actions end above the
+The Android dock uses the reserved footer and enables the existing continuation
+by default. It draws the adjacent part of the root Agenda list behind the pill
+and Add. The scroll viewport and all row actions end above the
 footer. The continuation fades to solid canvas across the lower half of the
 controls and stops before the system gesture area. Use the plain footer when
-the list and dock do not align or Add is absent. Enabling the continuation by
-default requires a rollout decision.
+the list and dock do not align or Add is absent. Matched performance optimization
+and integrated verification remain pending.
 
 Use neutral structural icons and supporting text. The atmosphere primary role is
 for meaningful actions, focus and selection. Done/Save use the filled primary pair;
@@ -139,6 +139,14 @@ use the common sheet. Cancellation preserves the draft and captured choice; focu
 returns only to a valid initiating control. Paired actions share a height and
 stack when constrained. Forced-open sections present a static heading. Native alarms use captured appearance
 and language with privacy-safe pre-unlock content.
+
+Reminder and routine editors use an addressable sheet with a rounded surface,
+visible Close, one scrollable form and a persistent Save above the keyboard.
+The ordinary composer gives the title a clear underline, presents Date and Alert
+time directly, and keeps the three alert modes visible. Repeat, list and timing
+options stay inside the draft. Large text can stack controls and place routine
+creation in the scrollable body to preserve space for Save. Details groups timing
+in a tonal card and exposes the eligible primary actions in the footer.
 
 Android owns permission/authentication, keyboard, system picker, notification,
 share and launcher surfaces. Web fixtures cannot establish their behavior. Use

@@ -1,22 +1,20 @@
-import { useRouteFocus } from '../ui/route-focus';
+import { useChildRouteReturnFocus, useRouteFocus } from '../ui/route-focus';
 import { errorText, t as currentText, t } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
-import { exerciseTargetText } from '../domain/exercise-target';
 import { useTimeFormatting, useTimeDisplay } from '../ui/time-display';
 import { useQuery } from '@tanstack/react-query';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { Redirect, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Keyboard, TextInput, View } from 'react-native';
+import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import type {
   Command,
   CommandResult,
   RecurrenceDraft,
-  RoutinePlan,
   Series,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
-  changeIndependentEventAllDay,
+  changeDraftAllDay,
   changeDraftZone,
   chooseConflict,
   editorDraft,
@@ -45,7 +43,7 @@ import {
   type OriginParams,
 } from '../domain/navigation';
 import { modeLabel } from '../domain/presentation';
-import { civilAt, deviceZone } from '../domain/time';
+import { deviceZone } from '../domain/time';
 import {
   ActionFeedback,
   BottomActionBar,
@@ -57,27 +55,13 @@ import {
   Disclosure,
   Field,
   Group,
-  IconButton,
-  Page,
   QueryState,
   RowSupport,
-  SettingRow,
   Sheet,
   Status,
   Toggle,
 } from '../ui/components';
-import { RoutineActions } from '../ui/routine-actions';
-import { useExerciseImageLeases } from '../ui/exercise-images';
-import { RoutineChangeReview, RoutineWeekFields, routineDayKeys } from '../ui/routine-editor';
-import {
-  changeRoutineClock,
-  routinePayload,
-  validRoutineDays,
-  weeklyEditorDraft,
-  type ReminderType,
-  type WeeklyEditorDraft,
-} from '../domain/routine-editor-draft';
-import { AlertModePicker, AlertModeSelector } from '../ui/alert-mode-selector';
+import { ComposerAlertModes } from '../ui/alert-mode-selector';
 import { DateTimeFields } from '../ui/date-time-fields';
 import { notify } from '../ui/feedback';
 import {
@@ -89,26 +73,28 @@ import {
   useCapabilities,
 } from '../ui/native';
 import { RepeatForm } from '../ui/recurrence';
-import { useAppearanceHold } from '../ui/theme';
+import { useAppearanceHold, useFontScaleOverride } from '../ui/theme';
 import { TimeZoneField } from '../ui/time-zone';
-import { ListPicker, returnToOrigin } from '../ui/navigation';
+import { ListPicker, RootNotice, returnToOrigin } from '../ui/navigation';
 import { SoundPicker } from '../ui/sound-picker';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { space } from '../ui/tokens';
+import { RouteSheet } from '../ui/route-sheet';
 
 type Seed = {
   state: EditorState;
   revision?: number;
   series?: Series;
   routineId?: string;
-  routinePlan?: RoutinePlan;
+  repeating?: boolean;
 };
 async function readSeed(id?: string, segmentId?: string, following?: string): Promise<Seed> {
   let draft: EditorDraft,
     recurrence: RecurrenceDraft | undefined,
     revision: number | undefined,
     series: Series | undefined,
-    routineId: string | undefined;
+    routineId: string | undefined,
+    repeating: boolean | undefined;
   if (segmentId) {
     series = (await engine().getSeries(segmentId)) ?? undefined;
     if (!series) throw new Error(t('m_c32e5d8380a5'));
@@ -128,36 +114,11 @@ async function readSeed(id?: string, segmentId?: string, following?: string): Pr
     const record = await engine().getOccurrence(id);
     if (!record) throw new Error(t('m_7f00c5392527'));
     routineId = record.routine?.routineId;
+    repeating = !!record.segmentId;
     draft = editorDraft(record);
     revision = record.revision;
   } else draft = editorDraft();
-  return { state: { draft, recurrence }, revision, series, routineId };
-}
-function routineSeed(plan: RoutinePlan): Seed {
-  const when = new Date(
-    plan.startsOn +
-      'T' +
-      String(Math.floor(plan.minutes / 60)).padStart(2, '0') +
-      ':' +
-      String(plan.minutes % 60).padStart(2, '0') +
-      ':00',
-  ).getTime();
-  return {
-    routineId: plan.id,
-    routinePlan: plan,
-    state: {
-      draft: editorDraft({
-        title: plan.title,
-        notes: plan.notes,
-        listId: plan.listId,
-        mode: plan.mode,
-        eventStartMs: when,
-        alarmAtMs: when,
-        sound: plan.sound,
-        vibration: plan.vibration,
-      }),
-    },
-  };
+  return { state: { draft, recurrence }, revision, series, routineId, repeating };
 }
 export default function Editor() {
   const params = useLocalSearchParams<
@@ -180,28 +141,21 @@ function ReminderEditor() {
       duplicate?: string;
       segmentId?: string;
       following?: string;
-      routine?: string;
-      routineId?: string;
-      copyRoutine?: string;
     }
   >();
-  const id = params.id ?? params.duplicate,
-    routineId = params.routineId ?? params.copyRoutine;
-  const editing = !!id || !!params.segmentId || !!routineId,
-    duplicate = !!params.duplicate || !!params.copyRoutine;
+  const id = params.id ?? params.duplicate;
+  const editing = !!id || !!params.segmentId;
+  const duplicate = !!params.duplicate;
   const { focused } = useRouteFocus();
   const source = useQuery({
-    queryKey: ['editor-source', id, params.segmentId, params.following, routineId],
+    queryKey: ['editor-source', id, params.segmentId, params.following],
     enabled: focused && nativeAvailable && editing,
-    queryFn: async () => {
-      const seed = routineId ? undefined : await readSeed(id, params.segmentId, params.following),
-        planId = routineId ?? seed?.routineId;
-      if (!planId) return seed!;
-      const plan = (await engine().queryRoutines()).find((value) => value.id === planId);
-      if (!plan) throw new Error(t('routine_load_error'));
-      return routineSeed(plan);
-    },
+    queryFn: () => readSeed(id, params.segmentId, params.following),
   });
+  const close = () =>
+    router.canGoBack()
+      ? router.back()
+      : router.replace(secondaryOriginRoute(retainedOriginParams(params)));
   if (source.data?.routineId)
     return (
       <Redirect
@@ -218,28 +172,20 @@ function ReminderEditor() {
     );
   if (!nativeAvailable)
     return (
-      <Page compact title={t('m_31757bbfa17e')}>
+      <RouteSheet title={t('m_31757bbfa17e')} onClose={close}>
         <Copy>{t('m_00b26ac6b4a0')}</Copy>
-      </Page>
+      </RouteSheet>
     );
   if (editing && !source.data)
     return (
-      <Page
-        compact
-        title={t('m_1f1353b055df')}
-        onBack={() =>
-          router.canGoBack()
-            ? router.back()
-            : router.replace(secondaryOriginRoute(retainedOriginParams(params)))
-        }
-      >
+      <RouteSheet title={t('m_1f1353b055df')} onClose={close}>
         <QueryState
           loading={source.isLoading}
           error={source.error}
           empty={false}
           onRetry={() => void source.refetch()}
         />
-      </Page>
+      </RouteSheet>
     );
   const origin = creationOrigin(params);
   const seed = source.data ?? {
@@ -247,18 +193,16 @@ function ReminderEditor() {
       draft: editorDraft({
         title: '',
         listId: origin.kind === 'list' ? origin.listId : null,
-        ...(params.routine ? { mode: 'Notification' as const } : {}),
       }),
     },
   };
   return (
     <EditorForm
-      key={routineId ?? id ?? params.segmentId ?? 'new'}
+      key={id ?? params.segmentId ?? 'new'}
       seed={seed}
       id={params.id}
       duplicate={duplicate}
       following={params.following}
-      newRoutine={!!params.routine}
       originParams={retainedOriginParams(params)}
     />
   );
@@ -274,19 +218,17 @@ function EditorForm({
   id,
   duplicate,
   following,
-  newRoutine,
   originParams,
 }: {
   seed: Seed;
   id?: string;
   duplicate: boolean;
   following?: string;
-  newRoutine: boolean;
   originParams: OriginParams;
 }) {
   'use no memo';
   const t = useTranslation();
-  const { formatTime, eventRange } = useTimeFormatting();
+  const { formatTime, eventRange, scheduleDateTime } = useTimeFormatting();
   const { focused } = useRouteFocus();
   const settings = useSettings(),
     command = useCommand(),
@@ -311,22 +253,6 @@ function EditorForm({
   const { draft, recurrence } = state,
     zone = draft.zoneId ?? deviceZone();
   const [baseline, setBaseline] = useState(state);
-  const [editorType] = useState<ReminderType>(
-    seed.routinePlan || newRoutine ? 'Routine' : 'Reminder',
-  );
-  const [weekly, setWeekly] = useState<WeeklyEditorDraft>(() =>
-    weeklyEditorDraft(seed.state.draft, seed.routinePlan, duplicate),
-  );
-  const [baselineWeekly, setBaselineWeekly] = useState(weekly),
-    [baselineType] = useState(editorType);
-  const [loadedRoutine, setLoadedRoutine] = useState(duplicate ? undefined : seed.routinePlan);
-  const [routineMenu, setRoutineMenu] = useState(false);
-  useExerciseImageLeases(weekly.days.flatMap((day) => day.exercises));
-  const [routineReviewOpen, setRoutineReviewOpen] = useState(false);
-  const routine = editorType === 'Routine';
-  const routineWeekdays = weekly.days
-    .flatMap((day, index) => (day.type === 'Exercises' ? [t(routineDayKeys[index])] : []))
-    .join(' · ');
   const [loadedRevision, setLoadedRevision] = useState(seed.revision),
     [loadedSeries, setLoadedSeries] = useState(seed.series);
   const [followingScope, setFollowingScope] = useState(following),
@@ -343,6 +269,8 @@ function EditorForm({
   const timedSnapshot = useRef<TimedDraftSnapshot | null>(null);
   const titleInput = useRef<TextInput>(null),
     notesInput = useRef<TextInput>(null);
+  const routineTrigger = useRef<View>(null);
+  const restoreRoutineTrigger = useChildRouteReturnFocus(routineTrigger);
   const [initialTitleFocus] = useState(
     () => !id && !seed.series && !duplicate && !seed.state.draft.title.trim(),
   );
@@ -353,42 +281,34 @@ function EditorForm({
   }, []);
   const [retrySave, setRetrySave] = useState(false),
     [saved, setSaved] = useState<CommandResult | null>(null);
-  const [removed, setRemoved] = useState(false);
-  useEffect(() => {
-    if (removed) {
-      if (router.canGoBack()) router.back();
-      else router.replace('/routines');
-    }
-  }, [removed]);
   const [preparing, setPreparing] = useState(false),
     [reviewLoading, setReviewLoading] = useState(false);
   const [review, setReview] = useState<Review | null>(null),
     [reviewOpen, setReviewOpen] = useState(false),
     [scopeChanged, setScopeChanged] = useState(false);
-  const editingId = saveAsNew || routine ? undefined : id,
-    editingSeries = saveAsNew || routine ? undefined : loadedSeries;
-  const creation = !editingId && !editingSeries && !loadedRoutine;
-  const routinePlans = useQuery({
-    queryKey: ['routines'],
-    queryFn: () => engine().queryRoutines(),
-    enabled: focused && nativeAvailable && !!loadedRoutine,
-  });
-  const latestRoutine = routinePlans.data?.find((plan) => plan.id === loadedRoutine?.id);
-  const routineStale = !!latestRoutine && latestRoutine.revision !== loadedRoutine?.revision;
-  const dirty =
-    saveAsNew ||
-    JSON.stringify(state) !== JSON.stringify(baseline) ||
-    editorType !== baselineType ||
-    JSON.stringify(weekly) !== JSON.stringify(baselineWeekly);
+  const editingId = saveAsNew ? undefined : id;
+  const editingSeries = saveAsNew ? undefined : loadedSeries;
+  const creation = !editingId && !editingSeries;
+  const dirty = saveAsNew || JSON.stringify(state) !== JSON.stringify(baseline);
+  const submitting = useRef(false);
+  const pickerWork = useRef(false);
+  const [resolvingPicker, setResolvingPicker] = useState(false);
+  const trackPickerWork = (resolving: boolean) => {
+    pickerWork.current = resolving;
+    setResolvingPicker(resolving);
+  };
+  const { width, fontScale } = useWindowDimensions();
+  const footerStacked =
+    width - space.gutter * 2 < 320 * Math.max(fontScale, useFontScaleOverride());
   const busy = preparing || command.isPending || reviewLoading;
   usePreventRemove(
-    !removed && !saved && (dirty || retrySave || preparing || command.isPending),
+    !saved && (dirty || retrySave || preparing || command.isPending || resolvingPicker),
     ({ data }) => {
       if (retrySave || pendingSave.current || command.isPending) {
         confirm(t('m_31442c166f10'), t('m_341b6b4fb929'));
         return;
       }
-      if (preparing) {
+      if (preparing || pickerWork.current) {
         confirm(t('m_d8eb10e04288'), t('m_27b05dc65c32'));
         return;
       }
@@ -409,27 +329,6 @@ function EditorForm({
     if (!saved) return;
     if (savedNotified.current) return;
     savedNotified.current = true;
-    if (
-      savedContext.current?.kind === 'CreateRoutine' ||
-      savedContext.current?.kind === 'EditRoutine'
-    ) {
-      notify({
-        message:
-          saved.status === 'Blocked'
-            ? t('m_3e527a715fb1')
-            : t(
-                savedContext.current.kind === 'CreateRoutine'
-                  ? 'routine_saved'
-                  : 'routine_saved_changes',
-              ),
-        tone: saved.status === 'Blocked' ? 'warning' : 'success',
-        persistent: saved.status === 'Blocked',
-      });
-      finishEditing();
-      if (router.canGoBack()) router.back();
-      else returnToOrigin(origin);
-      return;
-    }
     const feedback = saveFeedback(
       savedContext.current!,
       saved,
@@ -464,8 +363,8 @@ function EditorForm({
       },
     });
     finishEditing();
-    if (creation) returnToOrigin(origin);
-    else if (router.canGoBack()) router.back();
+    if (router.canGoBack()) router.back();
+    else if (creation) returnToOrigin(origin);
     else if (
       originParams.originReminderId ||
       originParams.originFamily ||
@@ -490,7 +389,11 @@ function EditorForm({
     t,
   ]);
   const patch = (value: Partial<EditorDraft>) => {
-    if (!pendingSave.current && !timingWork.current)
+    if (
+      !pendingSave.current &&
+      !timingWork.current &&
+      (!pickerWork.current || 'title' in value || 'notes' in value)
+    )
       setState((current) => ({ ...current, draft: { ...current.draft, ...value } }));
   };
   const updateTiming = async (
@@ -498,7 +401,7 @@ function EditorForm({
     field: string,
     nextRepeat?: { value?: RecurrenceDraft },
   ) => {
-    if (pendingSave.current || timingWork.current || busy || review)
+    if (pendingSave.current || timingWork.current || pickerWork.current || busy || review)
       throw new Error(t('m_3f7c29473312'));
     timingWork.current = true;
     setPreparing(true);
@@ -508,7 +411,7 @@ function EditorForm({
     try {
       const changed = await resolve();
       setState((current) => ({
-        draft: changed.draft,
+        draft: { ...changed.draft, title: current.draft.title, notes: current.draft.notes },
         recurrence: nextRepeat ? nextRepeat.value : current.recurrence,
       }));
       setZoneWarning(changed.warnings.join(' '));
@@ -522,25 +425,25 @@ function EditorForm({
     }
   };
   const moveEvent = (value: number) => {
-    void updateTiming(
+    return updateTiming(
       () => moveDraftEvent(draft, value, (input) => engine().convertTime(input)),
       'eventStartMs',
     ).catch(() => {});
   };
   const moveAlert = (value: number) => {
-    void updateTiming(
+    return updateTiming(
       () => moveDraftAlert(draft, value, (input) => engine().convertTime(input)),
       'alarmAtMs',
     ).catch(() => {});
   };
   const moveEventStart = (value: number) => {
-    void updateTiming(
+    return updateTiming(
       () => moveIndependentEvent(draft, value, (input) => engine().convertTime(input)),
       'eventStartMs',
     ).catch(() => {});
   };
   const changeDue = (value: number) => {
-    void updateTiming(
+    return updateTiming(
       () => moveDraftDue(draft, value, (input) => engine().convertTime(input)),
       'dueAtMs',
     ).catch(() => {});
@@ -553,18 +456,15 @@ function EditorForm({
     );
   const changeAllDay = (allDay: boolean) => {
     void updateTiming(async () => {
-      const changed = await changeIndependentEventAllDay(
-        draft,
-        allDay,
-        timedSnapshot.current,
-        (input) => engine().convertTime(input),
+      const changed = await changeDraftAllDay(draft, allDay, timedSnapshot.current, (input) =>
+        engine().convertTime(input),
       );
       timedSnapshot.current = changed.snapshot;
       return changed;
     }, 'allDay').catch(() => {});
   };
   const applyRepeat = async (next?: RecurrenceDraft, nextZone?: string) => {
-    if (pendingSave.current || timingWork.current || review) return;
+    if (pendingSave.current || timingWork.current || pickerWork.current || review) return;
     if (nextZone && nextZone !== zone) await changeZone(nextZone, next);
     else setState((current) => ({ ...current, recurrence: next }));
   };
@@ -580,32 +480,12 @@ function EditorForm({
   const preview = useQuery({
     queryKey: ['schedule-preview', previewPayload],
     queryFn: () => engine().previewSchedule(previewPayload),
-    enabled: focused && nativeAvailable && !busy && !routine,
-  });
-  const weeklyPayload = {
-    ...routinePayload(draft, weekly),
-    sound: draft.sound ?? settings.data?.sound ?? 'remilo',
-    vibration: draft.vibration ?? settings.data?.vibration ?? true,
-  };
-  const routinePreview = useQuery({
-    queryKey: ['routine-preview', weeklyPayload, weekly.startsOn, loadedRoutine?.id],
-    queryFn: () =>
-      engine().previewRoutine({
-        ...weeklyPayload,
-        startsOn: weekly.startsOn,
-        ...(loadedRoutine ? { routineId: loadedRoutine.id } : {}),
-      }),
-    enabled: focused && nativeAvailable && routine && validRoutineDays(weekly.days) && !busy,
+    enabled: focused && nativeAvailable && !busy,
   });
   const loadReview = async () => {
     setReviewLoading(true);
     setMessage('');
     try {
-      if (routine) {
-        await routinePlans.refetch({ throwOnError: true });
-        setRoutineReviewOpen(true);
-        return;
-      }
       const latest = await readSeed(editingId, editingSeries?.id, followingScope);
       if (latest.series?.state === 'Archived') {
         setScopeChanged(true);
@@ -678,83 +558,70 @@ function EditorForm({
     }
   };
   const save = async () => {
-    if (busy || timingWork.current || review || scopeChanged || (routineStale && !retrySave))
+    if (
+      submitting.current ||
+      busy ||
+      timingWork.current ||
+      pickerWork.current ||
+      review ||
+      scopeChanged ||
+      !draft.title.trim()
+    )
       return;
+    submitting.current = true;
     setPreparing(true);
     setMessage('');
     setFieldError(undefined);
     try {
       if (!pendingSave.current) {
-        if (routine) {
-          if (!validRoutineDays(weekly.days)) {
-            setMessage(t('routine_validation'));
-            setFieldError('days');
-            return;
-          }
-          pendingSave.current = loadedRoutine
+        const resolved = preview.data;
+        if (recurrence && resolved && !resolved.upcoming.length) {
+          setMessage(t('m_dfe0e46b0c94'));
+          setFieldError('recurrence');
+          return;
+        }
+        if (creation && !recurrence && resolved?.warnings.length && draft.mode !== 'None') {
+          setMessage(resolved.warnings.join('\n'));
+          setFieldError('alarmAtMs');
+          return;
+        }
+        if (editingSeries && !recurrence) {
+          setMessage(t('m_2ebc6e5d9ec6'));
+          setFieldError('recurrence');
+          return;
+        }
+        pendingSave.current = (
+          editingSeries && recurrence
             ? {
-                ...weeklyPayload,
-                kind: 'EditRoutine',
-                routineId: loadedRoutine.id,
-                expectedRevision: loadedRoutine.revision,
+                ...payload,
+                recurrence: cleanRepeat(recurrence),
+                kind: followingScope ? 'EditFollowing' : 'EditSeries',
+                segmentId: editingSeries.id,
+                expectedRevision: editingSeries.revision,
+                nominalSlot: followingScope,
                 operationId: engine().createOperationId(),
               }
-            : {
-                ...weeklyPayload,
-                kind: 'CreateRoutine',
-                startsOn: weekly.startsOn,
-                operationId: engine().createOperationId(),
-              };
-        } else {
-          const resolved = preview.data;
-          if (recurrence && resolved && !resolved.upcoming.length) {
-            setMessage(t('m_dfe0e46b0c94'));
-            setFieldError('recurrence');
-            return;
-          }
-          if (creation && !recurrence && resolved?.warnings.length && draft.mode !== 'None') {
-            setMessage(resolved.warnings.join('\n'));
-            setFieldError('alarmAtMs');
-            return;
-          }
-          if (editingSeries && !recurrence) {
-            setMessage(t('m_2ebc6e5d9ec6'));
-            setFieldError('recurrence');
-            return;
-          }
-          pendingSave.current = (
-            editingSeries && recurrence
+            : editingId
               ? {
                   ...payload,
-                  recurrence: cleanRepeat(recurrence),
-                  kind: followingScope ? 'EditFollowing' : 'EditSeries',
-                  segmentId: editingSeries.id,
-                  expectedRevision: editingSeries.revision,
-                  nominalSlot: followingScope,
+                  kind: 'Edit',
+                  occurrenceId: editingId,
+                  expectedRevision: loadedRevision!,
                   operationId: engine().createOperationId(),
                 }
-              : editingId
+              : recurrence
                 ? {
                     ...payload,
-                    kind: 'Edit',
-                    occurrenceId: editingId,
-                    expectedRevision: loadedRevision!,
+                    recurrence: cleanRepeat(recurrence),
+                    kind: 'CreateSeries',
                     operationId: engine().createOperationId(),
                   }
-                : recurrence
-                  ? {
-                      ...payload,
-                      recurrence: cleanRepeat(recurrence),
-                      kind: 'CreateSeries',
-                      operationId: engine().createOperationId(),
-                    }
-                  : {
-                      ...payload,
-                      kind: 'Create',
-                      operationId: engine().createOperationId(),
-                    }
-          ) as Command;
-        }
+                : {
+                    ...payload,
+                    kind: 'Create',
+                    operationId: engine().createOperationId(),
+                  }
+        ) as Command;
       }
       const captured = pendingSave.current;
       savedContext.current = {
@@ -776,6 +643,7 @@ function EditorForm({
       } else setRetrySave(pendingSave.current !== null);
       setMessage(errorText(error, t('m_fe32924b26f0')));
     } finally {
+      submitting.current = false;
       setPreparing(false);
     }
   };
@@ -800,7 +668,7 @@ function EditorForm({
         ' · ' +
         (timing.mode === 'None'
           ? t('m_d1af410eb4d0')
-          : timing.mode +
+          : modeLabel(timing.mode) +
             ' ' +
             formatTime(timing.alarmAtMs, timing.zoneId) +
             (timing.alarmLinked ? t('m_ff97751a740a') : t('m_f35ccd40f211'))) +
@@ -820,112 +688,119 @@ function EditorForm({
   const disabled =
     !nativeAvailable ||
     busy ||
+    resolvingPicker ||
+    !!saved ||
     !!review ||
     scopeChanged ||
-    (routineStale && !retrySave) ||
-    !draft.title.trim() ||
-    (routine && !validRoutineDays(weekly.days));
-  const frozen = busy || retrySave || !!review;
-  const AlertControl = routine ? AlertModeSelector : AlertModePicker;
+    !draft.title.trim();
+  const frozen = busy || retrySave || !!review || !!saved;
   const resolvedDraft = { ...draft, ...preview.data };
   const noAlert = draft.mode === 'None';
-  const timingLabel = noAlert ? t('m_75ba69e3a8b7') : modeLabel(draft.mode) + t('m_4a8f540240f1');
-  const eventSummary = hasSeparateEvent(resolvedDraft) ? eventRange(resolvedDraft) : undefined;
+  const listName =
+    draft.listId == null
+      ? origin.kind === 'list' && origin.listId === null
+        ? t('m_eacd31d849f9')
+        : undefined
+      : (lists.data?.find((list) => list.id === draft.listId)?.name ?? draft.listName);
+  const differentZone = zone !== deviceZone() || recurrence?.zoneMode === 'pinned';
+  const advancedSummary = [
+    recurrence && repeatLabel(recurrence),
+    listName,
+    draft.allDay && t('m_5770b00a6ef5'),
+    hasSeparateEvent(resolvedDraft) && t('p7_event_summary', { time: eventRange(resolvedDraft) }),
+    draft.dueLinked === false &&
+      t('p7_due_summary', { time: formatTime(resolvedDraft.dueAtMs, zone) }),
+    !noAlert &&
+      (draft.allDay || draft.alarmLinked === false) &&
+      t(draft.alarmLinked === false ? 'p7_separate_alert' : 'p7_alert_summary', {
+        time: scheduleDateTime(resolvedDraft.alarmAtMs, zone),
+      }),
+    differentZone && t('ui_agenda_zone', { zone }),
+    draft.mode === 'Alarm' &&
+      (draft.sound !== baseline.draft.sound ||
+        draft.vibration !== baseline.draft.vibration ||
+        !!draft.sound ||
+        draft.vibration != null) &&
+      t('m_8c648567f73c'),
+    draft.notes && t('m_8a7525b1492f'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const reviewed = review?.conflicts.reduce(
     (value, conflict) => chooseConflict(value, conflict, review.choices[conflict.key] ?? 'yours'),
     review.merged,
   );
-  const restoreRoutine = () => {
-    if (!latestRoutine) return;
-    const latest = routineSeed(latestRoutine).state;
-    setState(latest);
-    setBaseline(latest);
-    setLoadedRoutine(latestRoutine);
-    const nextWeekly = weeklyEditorDraft(latest.draft, latestRoutine);
-    setWeekly(nextWeekly);
-    setBaselineWeekly(nextWeekly);
-    setRoutineReviewOpen(false);
-    setMessage('');
-    setFieldError(undefined);
-    command.reset();
-  };
-  const keepRoutineDraft = () => {
-    if (!latestRoutine) return;
-    const latest = routineSeed(latestRoutine).state;
-    setBaseline(latest);
-    setBaselineWeekly(weeklyEditorDraft(latest.draft, latestRoutine));
-    setLoadedRoutine(latestRoutine);
-    setRoutineReviewOpen(false);
-    setMessage('');
-    setFieldError(undefined);
-    command.reset();
-  };
+  const routineEntry = creation && !duplicate && !saveAsNew && !retrySave && (
+    <Button
+      buttonRef={routineTrigger}
+      label={t('p7_make_routine')}
+      variant="neutral"
+      disabled={frozen || resolvingPicker || scopeChanged}
+      onPress={() => {
+        finishEditing();
+        if (dirty) {
+          restoreRoutineTrigger();
+          router.push({ pathname: '/routine-edit', params: originParams });
+        } else router.replace({ pathname: '/routine-edit', params: originParams });
+      }}
+    />
+  );
   return (
-    <Page
-      compact
-      title={
-        routine
-          ? t(creation ? 'routine_editor_new' : 'routine_editor_edit')
-          : creation
-            ? t('m_70f22f445886')
-            : editingSeries
-              ? followingScope
-                ? t('m_3e60c726a1d3')
-                : t('m_3ca78b60c94f')
-              : t('m_1f1353b055df')
-      }
-      actions={
-        loadedRoutine ? (
-          <IconButton
-            icon="more_vert"
-            label={t('routine_more')}
-            disabled={frozen}
-            onPress={() => setRoutineMenu(true)}
-          />
-        ) : undefined
-      }
-      onBack={() => {
+    <RouteSheet
+      title={t(creation ? 'm_70f22f445886' : 'm_1f1353b055df')}
+      inset={creation ? 36 : 16}
+      onClose={() => {
         if (!dirty && !retrySave && !busy) finishEditing();
         if (router.canGoBack()) router.back();
         else router.replace(secondaryOriginRoute(originParams));
       }}
       footer={
-        <BottomActionBar>
-          <View style={{ flex: 1, gap: 8 }}>
-            {!!zoneWarning && <ActionFeedback message={zoneWarning} tone="warning" />}
-            {!!message && !retrySave && <ActionFeedback message={message} tone="danger" />}
-            {retrySave && <ActionFeedback message={t('m_3f0dfa9a5e39')} tone="warning" />}
-            <Button
-              label={
-                command.isPending
-                  ? t('m_23e39291d613')
-                  : preparing
-                    ? t('m_dfe40efe921f')
-                    : reviewLoading
-                      ? t('m_fcc53388888f')
-                      : retrySave
-                        ? t('m_71fdfa790e50')
-                        : t('m_1509f561f241')
-              }
-              accessibilityHint={!draft.title.trim() ? t('m_8b71decd932a') : undefined}
-              busy={busy}
-              disabled={disabled}
-              onPress={() => void save()}
-            />
-          </View>
-        </BottomActionBar>
+        <>
+          <RootNotice disabled={frozen} />
+          <BottomActionBar>
+            {!footerStacked && routineEntry && <View style={{ flex: 1 }}>{routineEntry}</View>}
+            <View style={{ flex: 1.15, minWidth: 0 }}>
+              <Button
+                label={
+                  command.isPending
+                    ? t('m_23e39291d613')
+                    : preparing
+                      ? t('m_dfe40efe921f')
+                      : reviewLoading
+                        ? t('m_fcc53388888f')
+                        : retrySave
+                          ? t('m_71fdfa790e50')
+                          : t('m_1509f561f241')
+                }
+                accessibilityHint={!draft.title.trim() ? t('m_8b71decd932a') : undefined}
+                busy={busy}
+                disabled={disabled}
+                onPress={() => void save()}
+              />
+            </View>
+          </BottomActionBar>
+        </>
       }
     >
-      {loadedRoutine && (
-        <RoutineActions
-          target={routineMenu ? { id: loadedRoutine.id } : null}
-          onClose={() => setRoutineMenu(false)}
-          onRemoved={() => {
-            finishEditing();
-            setRemoved(true);
-          }}
-        />
-      )}
+      {!!zoneWarning && <ActionFeedback message={zoneWarning} tone="warning" />}
+      {!!message &&
+        !retrySave &&
+        (!fieldError ||
+          ![
+            'title',
+            'alarmAtMs',
+            'eventStartMs',
+            'recurrence',
+            'listId',
+            'notes',
+            'eventEndMs',
+            'allDay',
+            'dueAtMs',
+            'zoneId',
+            'sound',
+            'vibration',
+          ].includes(fieldError)) && <ActionFeedback message={message} tone="danger" />}
+      {retrySave && <ActionFeedback message={t('m_3f0dfa9a5e39')} tone="warning" />}
       {scopeChanged && (
         <Group title={t('m_f5f54f060066')}>
           <View style={{ padding: 14, gap: 12 }}>
@@ -982,7 +857,20 @@ function EditorForm({
         accessibilityElementsHidden={frozen}
         style={{ gap: 16 }}
       >
+        {(editingSeries || (editingId && seed.repeating)) && (
+          <Status
+            label={t(
+              editingSeries
+                ? followingScope
+                  ? 'm_3374941b0ba2'
+                  : 'm_b76950f065f0'
+                : 'm_f1f3c6717092',
+            )}
+            tone="accent"
+          />
+        )}
         <Field
+          composer
           required
           label={t('m_7e8cd2056da7')}
           placeholder={t('m_41f45aa7f7ff')}
@@ -999,120 +887,60 @@ function EditorForm({
           maxLength={200}
           error={invalid(['title'])}
         />
-        <ConnectedGroup>
-          {(!routine || !loadedRoutine || !noAlert) && (
-            <View key="timing">
-              {(!routine || !noAlert) && (
-                <RowSupport>
-                  <Copy muted size={14}>
-                    {routine ? t('routine_shared_time') : timingLabel}
-                  </Copy>
-                </RowSupport>
-              )}
-              {routine ? (
-                <>
-                  {!loadedRoutine && (
-                    <DateTimeFields
-                      dateLabel={t('routine_starts')}
-                      dateZoneId={deviceZone()}
-                      dateValue={new Date(weekly.startsOn + 'T12:00:00').getTime()}
-                      value={draft.alarmAtMs}
-                      zoneId={zone}
-                      allDay={noAlert}
-                      disabled={frozen}
-                      onError={dateError}
-                      onDateChange={(value) =>
-                        setWeekly((current) => ({
-                          ...current,
-                          startsOn: civilAt(value).slice(0, 10),
-                        }))
-                      }
-                      onChange={(value) =>
-                        setState((current) => ({
-                          ...current,
-                          draft: changeRoutineClock(current.draft, value),
-                        }))
-                      }
-                    />
-                  )}
-                  {loadedRoutine && !noAlert && (
-                    <DateField
-                      label={t('m_33b93476cf59')}
-                      value={draft.alarmAtMs}
-                      zoneId={zone}
-                      timeOnly
-                      disabled={frozen}
-                      onError={dateError}
-                      onChange={(value) =>
-                        setState((current) => ({
-                          ...current,
-                          draft: changeRoutineClock(current.draft, value),
-                        }))
-                      }
-                    />
-                  )}
-                </>
-              ) : (
-                <DateTimeFields
-                  labelPrefix={noAlert ? t('m_4724f344c1c0') : modeLabel(draft.mode)}
-                  value={noAlert ? resolvedDraft.eventStartMs : resolvedDraft.alarmAtMs}
-                  zoneId={zone}
-                  allDay={noAlert && !!draft.allDay}
-                  onError={dateError}
-                  onChange={noAlert ? moveEvent : moveAlert}
-                  disabled={frozen || !preview.data}
-                />
-              )}
-              {!routine && (preview.error || preview.isPending) && (
-                <RowSupport>
-                  {preview.error ? (
-                    <>
-                      <ActionFeedback message={t('m_f5c72a8860c3')} tone="warning" />
-                      <Button
-                        label={t('m_942087cc2d41')}
-                        variant="secondary"
-                        disabled={frozen}
-                        onPress={() => void preview.refetch()}
-                      />
-                    </>
-                  ) : (
-                    <ActionFeedback loading message={t('m_aa0d9f285325')} />
-                  )}
-                </RowSupport>
-              )}
-              {noAlert && invalid(['eventStartMs']) && (
-                <RowSupport>
-                  <Status label={message} tone="danger" />
-                </RowSupport>
-              )}
-              {invalid(['alarmAtMs']) && (
-                <RowSupport>
-                  <Status label={message} tone="danger" />
-                </RowSupport>
-              )}
-            </View>
-          )}
-          <View key="alert">
-            <AlertControl
-              value={draft.mode ?? 'Alarm'}
+        <DateTimeFields
+          composer
+          timeLabel={noAlert ? undefined : t('p7_alert_time')}
+          value={noAlert ? resolvedDraft.eventStartMs : resolvedDraft.alarmAtMs}
+          dateValue={draft.allDay ? resolvedDraft.eventStartMs : undefined}
+          onDateChange={draft.allDay ? moveEvent : undefined}
+          zoneId={zone}
+          allDay={!!draft.allDay}
+          onError={dateError}
+          onResolvingChange={trackPickerWork}
+          onChange={noAlert ? moveEvent : moveAlert}
+          disabled={frozen}
+        />
+        {invalid(['alarmAtMs']) && <ActionFeedback message={message} tone="danger" />}
+        {noAlert && invalid(['eventStartMs']) && <ActionFeedback message={message} tone="danger" />}
+        <ComposerAlertModes
+          value={draft.mode ?? 'Alarm'}
+          disabled={frozen}
+          onChange={(mode) => patch({ mode })}
+        />
+        {footerStacked && routineEntry}
+        {preview.error && (
+          <>
+            <ActionFeedback message={t('m_f5c72a8860c3')} tone="warning" />
+            <Button
+              label={t('m_942087cc2d41')}
+              variant="secondary"
               disabled={frozen}
-              onChange={(mode) => patch({ mode })}
+              onPress={() => void preview.refetch()}
             />
-          </View>
-          {routine ? (
-            <SettingRow
-              intent="action"
-              key="repeat"
-              label={t('routine_repeat_label')}
-              icon="repeat"
-              value={
-                routineWeekdays
-                  ? t('routine_repeat', { days: routineWeekdays })
-                  : t('routine_repeat_empty')
-              }
-            />
-          ) : (
-            !editingId && (
+          </>
+        )}
+        <Disclosure
+          title={t(creation ? 'p7_more_schedule' : 'm_cd3b1cbbbae9')}
+          icon="repeat"
+          summary={advancedSummary || undefined}
+          initial={!creation}
+          forceOpen={
+            !!invalid([
+              'recurrence',
+              'listId',
+              'notes',
+              'eventStartMs',
+              'eventEndMs',
+              'allDay',
+              'dueAtMs',
+              'zoneId',
+              'sound',
+              'vibration',
+            ])
+          }
+        >
+          <ConnectedGroup>
+            {!editingId && (
               <View key="repeat">
                 <RepeatForm
                   disabled={frozen}
@@ -1128,13 +956,11 @@ function EditorForm({
                   </RowSupport>
                 )}
               </View>
-            )
-          )}
-          {!routine && (
+            )}
             <View key="list">
               <ListPicker
                 value={draft.listId ?? null}
-                onChange={(listId) => patch({ listId })}
+                onChange={(listId) => patch({ listId, listName: '' })}
                 disabled={frozen}
               />
               {invalid(['listId']) && (
@@ -1143,96 +969,34 @@ function EditorForm({
                 </RowSupport>
               )}
             </View>
-          )}
-        </ConnectedGroup>
-        {routine && (
-          <>
-            <RoutineWeekFields
-              days={weekly.days}
+            <Toggle
+              key="all-day"
+              label={t('m_5770b00a6ef5')}
+              value={draft.allDay ?? false}
               disabled={frozen}
-              onChange={(days) => setWeekly((current) => ({ ...current, days }))}
+              onChange={changeAllDay}
             />
-            {invalid(['days']) && <ActionFeedback message={message} tone="danger" />}
-            <ConnectedGroup>
-              <ListPicker
-                value={draft.listId ?? null}
-                onChange={(listId) => patch({ listId })}
-                disabled={frozen}
-              />
-            </ConnectedGroup>
-            {loadedRoutine && (
-              <RoutineChangeReview
-                plan={loadedRoutine}
-                draft={weeklyPayload}
-                listName={lists.data?.find((list) => list.id === draft.listId)?.name}
-              />
-            )}
-            {routineStale && (
-              <>
-                <ActionFeedback message={t('m_fe8e0e6d9197')} tone="warning" />
-                <Button
-                  label={t('routine_change_review')}
-                  variant="secondary"
-                  onPress={() => void loadReview()}
-                />
-              </>
-            )}
-            {routinePreview.data?.nextAlertMs != null && draft.mode !== 'None' && (
-              <Copy muted size={14}>
-                {t(loadedRoutine ? 'routine_next_after_changes' : 'routine_next_prompt', {
-                  time: formatTime(routinePreview.data.nextAlertMs),
-                })}
-              </Copy>
-            )}
-            {!!routinePreview.error && (
-              <Button
-                label={t('m_942087cc2d41')}
-                variant="secondary"
-                onPress={() => void routinePreview.refetch()}
-              />
-            )}
-            {draft.mode === 'Notification' && (
-              <>
-                <Copy muted size={14}>
-                  {t('routine_no_catchup')}
-                </Copy>
-                {caps.data && (!caps.data.notifications || !caps.data.routineChannelEnabled) && (
-                  <ActionFeedback tone="warning" message={t('routine_notification_warning')} />
-                )}
-                {caps.data?.routineChannelQuiet === false && (
-                  <Copy muted size={14}>
-                    {t('routine_channel_changed')}
-                  </Copy>
-                )}
-                <Button
-                  label={t('routine_channel_settings')}
-                  variant="neutral"
-                  onPress={() => void engine().openSettings('routineChannel')}
-                />
-              </>
-            )}
-          </>
-        )}
-        <Disclosure
-          title={t('m_6239b93e96e9')}
-          initial={!!draft.notes}
-          forceOpen={!!invalid(['notes'])}
-        >
-          <Field
-            label={t('m_8a7525b1492f')}
-            inputRef={notesInput}
-            value={draft.notes}
-            onChangeText={(notes) => patch({ notes })}
-            multiline
-            maxLength={10_000}
-            error={invalid(['notes'])}
-          />
-        </Disclosure>
-        {!routine && (
+            {invalid(['allDay']) && <ActionFeedback message={message} tone="danger" />}
+          </ConnectedGroup>
+          <Disclosure
+            title={t('m_6239b93e96e9')}
+            initial={!!draft.notes}
+            forceOpen={!!invalid(['notes'])}
+          >
+            <Field
+              label={t('m_8a7525b1492f')}
+              inputRef={notesInput}
+              value={draft.notes}
+              onChangeText={(notes) => patch({ notes })}
+              multiline
+              maxLength={10_000}
+              error={invalid(['notes'])}
+            />
+          </Disclosure>
           <Disclosure
             title={t('m_22609ce661b0')}
             icon="event"
-            summary={eventSummary}
+            summary={hasSeparateEvent(resolvedDraft) ? eventRange(resolvedDraft) : undefined}
             forceOpen={
               (!noAlert && !!invalid(['eventStartMs', 'allDay', 'eventEndMs'])) ||
               !!invalid(['eventEndMs'])
@@ -1245,7 +1009,7 @@ function EditorForm({
                 ) : undefined
               }
             >
-              {!noAlert && (
+              {!noAlert && !draft.allDay && (
                 <View key="start">
                   <RowSupport>
                     <Copy muted size={14}>
@@ -1258,19 +1022,11 @@ function EditorForm({
                     zoneId={zone}
                     allDay={!!draft.allDay}
                     onError={dateError}
+                    onResolvingChange={trackPickerWork}
                     onChange={moveEventStart}
                     disabled={frozen}
                   />
                 </View>
-              )}
-              {!noAlert && (
-                <Toggle
-                  key="all-day"
-                  label={t('m_5770b00a6ef5')}
-                  value={draft.allDay ?? false}
-                  disabled={frozen}
-                  onChange={changeAllDay}
-                />
               )}
               {!draft.allDay && (
                 <DateField
@@ -1279,6 +1035,7 @@ function EditorForm({
                   value={draft.eventEndMs}
                   zoneId={zone}
                   onError={dateError}
+                  onResolvingChange={trackPickerWork}
                   onChange={(eventEndMs) => {
                     if (eventEndMs !== draft.eventEndMs)
                       patch({ eventEndMs, ...(!noAlert ? { alarmLinked: false } : {}) });
@@ -1288,29 +1045,15 @@ function EditorForm({
               )}
             </ConnectedGroup>
           </Disclosure>
-        )}
-        {!routine && (
           <Disclosure
             title={t('m_fd7a9893f84d')}
             icon="settings"
             forceOpen={!!invalid(['dueAtMs', 'zoneId']) || (noAlert && !!invalid(['allDay']))}
           >
             <View style={{ gap: space.md }}>
-              {noAlert && (
-                <ConnectedGroup
-                  footer={
-                    invalid(['allDay']) ? <Status label={message} tone="danger" /> : undefined
-                  }
-                >
-                  <Toggle
-                    key="all-day"
-                    label={t('m_34233e542b7b')}
-                    value={draft.allDay ?? false}
-                    disabled={frozen}
-                    onChange={changeAllDay}
-                  />
-                </ConnectedGroup>
-              )}
+              <Copy muted size={14}>
+                {t(draft.allDay ? 'p7_all_day_links' : 'p7_timing_links')}
+              </Copy>
               <ConnectedGroup
                 footer={invalid(['dueAtMs']) ? <Status label={message} tone="danger" /> : undefined}
               >
@@ -1343,6 +1086,7 @@ function EditorForm({
                     value={draft.dueAtMs}
                     zoneId={zone}
                     onError={dateError}
+                    onResolvingChange={trackPickerWork}
                     onChange={changeDue}
                     disabled={frozen}
                   />
@@ -1371,6 +1115,18 @@ function EditorForm({
                       });
                     }}
                   />
+                  {draft.allDay && (
+                    <DateField
+                      key="alert-time"
+                      label={t('p7_alert_date_time')}
+                      value={resolvedDraft.alarmAtMs}
+                      zoneId={zone}
+                      onChange={moveAlert}
+                      onError={dateError}
+                      onResolvingChange={trackPickerWork}
+                      disabled={frozen || (draft.alarmLinked !== false && !preview.data)}
+                    />
+                  )}
                 </ConnectedGroup>
               )}
               {!recurrence && (
@@ -1395,28 +1151,28 @@ function EditorForm({
               )}
             </View>
           </Disclosure>
-        )}
-        {draft.mode === 'Alarm' && (
-          <Disclosure title={t('m_8c648567f73c')} forceOpen={!!invalid(['sound', 'vibration'])}>
-            <ConnectedGroup>
-              <SoundPicker
-                key="sound"
-                value={draft.sound ?? settings.data?.sound ?? 'remilo'}
-                onChange={(sound) => patch({ sound })}
-                disabled={frozen}
-              />
-              <Toggle
-                key="vibration"
-                icon="vibration"
-                label={t('m_59e1fd02f6c2')}
-                value={draft.vibration ?? settings.data?.vibration ?? true}
-                disabled={frozen}
-                onChange={(vibration) => patch({ vibration })}
-              />
-            </ConnectedGroup>
-          </Disclosure>
-        )}
-        {!routine && preview.data && (
+          {draft.mode === 'Alarm' && (
+            <Disclosure title={t('m_8c648567f73c')} forceOpen={!!invalid(['sound', 'vibration'])}>
+              <ConnectedGroup>
+                <SoundPicker
+                  key="sound"
+                  value={draft.sound ?? settings.data?.sound ?? 'remilo'}
+                  onChange={(sound) => patch({ sound })}
+                  disabled={frozen}
+                />
+                <Toggle
+                  key="vibration"
+                  icon="vibration"
+                  label={t('m_59e1fd02f6c2')}
+                  value={draft.vibration ?? settings.data?.vibration ?? true}
+                  disabled={frozen}
+                  onChange={(vibration) => patch({ vibration })}
+                />
+              </ConnectedGroup>
+            </Disclosure>
+          )}
+        </Disclosure>
+        {preview.data && (
           <>
             {recurrence && (
               <Group title={t('m_2cc2a7090f66')}>
@@ -1449,7 +1205,6 @@ function EditorForm({
             {editingSeries.state === 'Paused' ? t('m_dd7df50aa500') : ''}
           </Copy>
         )}
-        {!routine && preview.error && <Status label={t('m_034ec8f75aa9')} tone="warning" />}
       </View>
       {command.error instanceof CommandError &&
         command.error.code?.startsWith('STALE') &&
@@ -1462,57 +1217,6 @@ function EditorForm({
             onPress={() => void loadReview()}
           />
         )}
-      <Sheet
-        title={t('routine_change_review')}
-        visible={routineReviewOpen}
-        onClose={() => setRoutineReviewOpen(false)}
-      >
-        <Copy muted>{t('m_fe8e0e6d9197')}</Copy>
-        <QueryState
-          loading={routinePlans.isFetching}
-          error={routinePlans.error}
-          empty={!latestRoutine && !routinePlans.isFetching}
-          emptyMessage={t('routine_load_error')}
-          onRetry={() => void loadReview()}
-        />
-        {latestRoutine && (
-          <>
-            <Copy heading>{latestRoutine.title}</Copy>
-            <Copy muted>{modeLabel(latestRoutine.mode)}</Copy>
-            <Copy muted>{formatTime(routineSeed(latestRoutine).state.draft.alarmAtMs)}</Copy>
-            <Copy muted>
-              {lists.data?.find((list) => list.id === latestRoutine.listId)?.name ??
-                t('m_eacd31d849f9')}
-            </Copy>
-            {!!latestRoutine.notes && <Copy muted>{latestRoutine.notes}</Copy>}
-            {latestRoutine.days.map((day, index) => (
-              <View key={index}>
-                <Copy heading>{t(routineDayKeys[index])}</Copy>
-                <Copy muted>
-                  {day.type === 'Rest'
-                    ? t('routine_rest')
-                    : day.exercises
-                        .map((exercise) =>
-                          [exercise.name, exerciseTargetText(exercise)].filter(Boolean).join(' · '),
-                        )
-                        .join('\n')}
-                </Copy>
-              </View>
-            ))}
-          </>
-        )}
-        <Button
-          label={t('routine_keep_draft')}
-          disabled={!latestRoutine || !!routinePlans.error || routinePlans.isFetching}
-          onPress={keepRoutineDraft}
-        />
-        <Button
-          label={t('routine_load_latest')}
-          variant="secondary"
-          disabled={!latestRoutine || !!routinePlans.error || routinePlans.isFetching}
-          onPress={restoreRoutine}
-        />
-      </Sheet>
       <Sheet
         title={t('m_6a47708f4e14')}
         visible={reviewOpen && !!review}
@@ -1566,7 +1270,7 @@ function EditorForm({
               <Copy size={14}>
                 {reviewed.draft.mode === 'None'
                   ? t('m_d1af410eb4d0')
-                  : reviewed.draft.mode +
+                  : modeLabel(reviewed.draft.mode) +
                     ': ' +
                     formatTime(reviewed.draft.alarmAtMs, reviewed.draft.zoneId)}
               </Copy>
@@ -1602,6 +1306,6 @@ function EditorForm({
           }
         />
       </Sheet>
-    </Page>
+    </RouteSheet>
   );
 }

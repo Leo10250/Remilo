@@ -124,6 +124,18 @@ function Navigation() {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
+        {(['edit', 'routine-edit', 'reminder/[id]'] as const).map((name) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            options={{
+              presentation: 'transparentModal',
+              animation: 'none',
+              gestureEnabled: false,
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          />
+        ))}
         <Stack.Screen
           name="records"
           options={({ route }) => ({

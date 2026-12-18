@@ -1,7 +1,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { TabActions } from 'expo-router/react-navigation';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WindowGeometryRegion } from '../../ui/form-viewport';
@@ -10,6 +10,7 @@ import { useContainedColors } from '../../ui/contained-style';
 import { TabChromeProvider, useTabChrome } from '../../ui/tab-chrome';
 import { originParams } from '../../domain/navigation';
 import { nativeAvailable } from '../../ui/native';
+import { useChildRouteReturnFocus } from '../../ui/route-focus';
 
 export const unstable_settings = { initialRouteName: 'index' };
 
@@ -26,6 +27,8 @@ function Dock({ state, navigation }: BottomTabBarProps) {
   const kind = name === 'trash' || name === 'completed' || name === 'lists' ? name : 'agenda';
   const chrome = useTabChrome(kind);
   const colors = useContainedColors();
+  const creationTrigger = useRef<View>(null);
+  const restoreCreationTrigger = useChildRouteReturnFocus(creationTrigger);
   return (
     <SafeAreaView
       edges={['left', 'right']}
@@ -43,8 +46,13 @@ function Dock({ state, navigation }: BottomTabBarProps) {
             chrome?.creation ??
             (kind !== 'agenda' && nativeAvailable
               ? {
-                  bindTrigger: () => {},
-                  onPress: () => router.push({ pathname: '/edit', params: originParams({ kind }) }),
+                  bindTrigger: (node) => {
+                    creationTrigger.current = node;
+                  },
+                  onPress: () => {
+                    restoreCreationTrigger();
+                    router.push({ pathname: '/edit', params: originParams({ kind }) });
+                  },
                 }
               : undefined)
           }

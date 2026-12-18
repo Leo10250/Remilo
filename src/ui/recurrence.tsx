@@ -4,8 +4,8 @@ import { useLocalizedState, useTranslation } from '../localization/react';
 
 import { useTimeFormatting } from './time-display';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, Pressable, Text, View } from 'react-native';
 import type {
   RecurrenceDraft,
   ReminderDraft,
@@ -64,6 +64,7 @@ export function RepeatForm({
 }) {
   'use no memo';
   const t = useTranslation();
+  const trigger = useRef<View>(null);
   const { formatTime, formatDate, eventRange } = useTimeFormatting();
   const colors = useTheme(),
     scale = useFontScaleOverride(),
@@ -223,17 +224,21 @@ export function RepeatForm({
         icon="repeat"
         label={t('m_b6b7a0065808')}
         value={repeatLabel(value)}
+        buttonRef={trigger}
         disabled={disabled || busy}
         onPress={() => {
           if (disabled || busy) return;
+          Keyboard.dismiss();
           setCustom(false);
           setMessage('');
           setOpen(true);
         }}
       />
       <Sheet
+        contained
         title={custom ? t('m_78f1813922c0') : t('m_b6b7a0065808')}
         visible={open}
+        returnFocusRef={trigger}
         onClose={close}
         onBack={() => {
           if (!busy) {

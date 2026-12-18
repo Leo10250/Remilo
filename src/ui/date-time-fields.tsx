@@ -16,21 +16,27 @@ export function DateTimeFields({
   disabled,
   labelPrefix,
   dateLabel,
+  timeLabel,
   dateValue,
   dateZoneId,
   onDateChange,
+  composer = false,
+  onResolvingChange,
 }: {
   value: number;
   zoneId: string;
   allDay: boolean;
-  onChange: (value: number) => void;
+  onChange: (value: number) => void | Promise<void>;
   onError: (message: string) => void;
   disabled: boolean;
   labelPrefix?: string;
   dateLabel?: string;
+  timeLabel?: string;
   dateValue?: number;
   dateZoneId?: string;
-  onDateChange?: (value: number) => void;
+  onDateChange?: (value: number) => void | Promise<void>;
+  composer?: boolean;
+  onResolvingChange?: (resolving: boolean) => void;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -41,11 +47,20 @@ export function DateTimeFields({
   const textScale = Math.max(scale, fontScale);
   const stacked =
     allDay || textScale >= 1.6 || (availableWidth ?? width - space.gutter * 2) < 320 * textScale;
-  const props = { value, zoneId, onChange, onError, disabled, compact: !stacked };
+  const props = {
+    value,
+    zoneId,
+    onChange,
+    onError,
+    disabled,
+    compact: !stacked,
+    composer,
+    onResolvingChange,
+  };
   return (
     <View
       onLayout={(event) => setAvailableWidth(event.nativeEvent.layout.width)}
-      style={{ flexDirection: stacked ? 'column' : 'row' }}
+      style={{ flexDirection: stacked ? 'column' : 'row', gap: composer ? space.sm : 0 }}
     >
       <View style={{ flex: stacked ? undefined : 1, minWidth: 0 }}>
         <DateField
@@ -62,7 +77,7 @@ export function DateTimeFields({
       </View>
       {!allDay && (
         <>
-          {!stacked && (
+          {!stacked && !composer && (
             <View
               pointerEvents="none"
               aria-hidden
@@ -74,7 +89,7 @@ export function DateTimeFields({
           <View style={{ flex: stacked ? undefined : 1, minWidth: 0 }}>
             <DateField
               {...props}
-              label={t('m_33b93476cf59')}
+              label={timeLabel ?? t('m_33b93476cf59')}
               accessibilityLabel={labelPrefix ? labelPrefix + t('m_4a8f540240f1') : undefined}
               timeOnly
             />

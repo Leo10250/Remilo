@@ -22,11 +22,11 @@ By time of day, Sunrise, Sky, Evening or Night, independently of Color mode:
 Match device, Light or Dark. Automatic uses the device-local clock:
 
 | Atmosphere | Start inclusive, end exclusive |
-|---|---|
-| Sunrise | 06:00–10:00 |
-| Sky | 10:00–17:00 |
-| Evening | 17:00–21:00 |
-| Night | 21:00–06:00 |
+| ---------- | ------------------------------ |
+| Sunrise    | 06:00–10:00                    |
+| Sky        | 10:00–17:00                    |
+| Evening    | 17:00–21:00                    |
+| Night      | 21:00–06:00                    |
 
 Missing/invalid atmosphere preferences resolve to Automatic without rewriting an
 unknown stored value; existing brightness is preserved. Manual selections persist.
@@ -170,13 +170,15 @@ copying the query into the draft. In collection selection mode, the entire row
 toggles its checkbox instead of opening details.
 Retained query errors keep known content and contextual recovery.
 
-Ordinary editors lead with required Title, then alert Date/Time and an Alert type
-row showing the current mode. Its picker offers Alarm, Notification and No alert.
-Selecting a mode changes the draft; dismissing the picker preserves it. Date and
-Time have independent pickers. All-day uses Date only. Constrained layouts stack
-controls without shrinking targets.
-Optional event details are collapsed. Preserve independent Event, Due and Alert times
-along with untouched instants.
+Add reminder opens a sheet with Title, Date, Alert time and visible Alarm,
+Notification and No alert choices. An entry from a list inherits that list.
+Type a title and tap Save to accept the default time and mode. Date and Time
+open independent Android pickers. Cancelling either preserves the draft.
+All-day moves the event by date and keeps any separate alert under schedule details.
+Constrained layouts stack controls without shrinking targets.
+Repeat, list and optional scheduling controls expand within the same draft.
+Collapsed summaries expose the list, repeat and timing overrides. Preserve
+independent Event, Due and Alert times along with untouched instants.
 An All day round trip preserves the draft's timed values. No alert hides inapplicable
 clock controls without destroying the draft time. Preview describes schedule only.
 
@@ -184,6 +186,9 @@ Creation focuses the empty title. One persistent Save stays above the real IME,
 with focused fields, caret and validation reachable. Nested forms merge only their
 owned draft fields; cancellation leaves the parent intact. Save confirmation follows
 native acknowledgement. Leaving a dirty editor offers Keep editing or Discard.
+An occurrence, this and following occurrences, and an entire series have distinct
+edit scopes that stay visible through Save. Details exposes Edit and Move to Trash
+alongside the schedule, with eligible Postpone and completion in the bottom bar.
 Stale content retains the draft for explicit review/reload; a pending or uncertain
 Save holds its exact request and blocks replacement submission and departure until
 definitively confirmed or rejected. A newer
@@ -247,7 +252,10 @@ in the bottom action bar. The routine row opens today's device-local view and
 offers Edit and management in its overflow. On rest days, the view explains that
 no steps or alert are scheduled and keeps History available.
 
-Create offers separate reminder and routine destinations with separate owning drafts.
+Make a routine opens the routine editor from the reminder composer. An ordinary
+draft with changes stays available on return. Routines also offers direct creation.
+When native creation confirms, feedback shows the next eligible date and can open
+that dated session, including for a routine with No alert.
 New routines are empty General/ByWeekday plans; nonempty weekdays determine scheduling.
 Exercise is an optional presentation preset, not another task type and not sample
 content. Weekday tabs keep seven equal targets in one row or centered four/three

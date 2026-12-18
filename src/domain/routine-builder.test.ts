@@ -107,6 +107,20 @@ describe('generic routine builder', () => {
     );
     expect(reloaded.days[0].exercises[0].id).not.toBe(id);
   });
+  it('omits absent nested step properties before preview and native save', () => {
+    const draft = routineBuilder();
+    draft.days[0] = {
+      type: 'Exercises',
+      exercises: [
+        { ...step('general'), exerciseTarget: undefined, sharedStepId: undefined },
+        { ...step('exercise'), exerciseTarget: { reps: 8, repsMax: undefined } },
+      ],
+    };
+    const [general, exercise] = routineBuilderPayload(draft).days[0].exercises;
+    expect(general).toStrictEqual(step('general'));
+    expect(exercise).toStrictEqual({ ...step('exercise'), exerciseTarget: { reps: 8 } });
+    expect(draft.days[0].exercises[0]).toHaveProperty('exerciseTarget');
+  });
   it('reloads explicit linkage without inferring shared sequences from matching names', () => {
     const allocate = allocator();
     const shared = selectRoutineDays(

@@ -3,7 +3,7 @@ import type {
   RoutineExercise,
   RoutinePlan,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { weekdayRoutineBuilder } from './routine-builder';
+import { routineBuilderPayload, weekdayRoutineBuilder } from './routine-builder';
 
 export type RoutineExerciseEditContext = {
   routineId: string;
@@ -39,6 +39,14 @@ export function routineExerciseEditCommand(
   const saved = editableRoutineExercise(plan, context);
   if (!saved || value.id !== context.stepId || value.sharedStepId !== saved.sharedStepId)
     throw new Error('Step unavailable');
+  const builder = weekdayRoutineBuilder(plan);
+  const { sharedStepId: _link, ...independent } = value;
+  const days = builder.days.map((day, index) => ({
+    type: day.type,
+    exercises: day.exercises.map((exercise) =>
+      index === context.weekday && exercise.id === context.stepId ? independent : exercise,
+    ),
+  }));
   return {
     kind: 'EditRoutine',
     operationId,
@@ -51,16 +59,7 @@ export function routineExerciseEditCommand(
     notes: plan.notes,
     sound: plan.sound,
     vibration: plan.vibration,
-    authoringMode: 'ByWeekday',
+    ...routineBuilderPayload({ ...builder, days }),
     presentationPreset: plan.presentationPreset,
-    days: weekdayRoutineBuilder(plan).days.map((day, index) => ({
-      type: day.type,
-      exercises: day.exercises.map((exercise) => {
-        const { sharedStepId: _link, ...independent } = value;
-        return index === context.weekday && exercise.id === context.stepId
-          ? { ...independent, id: exercise.id }
-          : exercise;
-      }),
-    })),
   };
 }

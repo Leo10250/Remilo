@@ -39,11 +39,9 @@ import {
   ActionPair,
   BottomActionBar,
   Button,
-  ConnectedGroup,
   Copy,
   Icon,
   IconButton,
-  Page,
   QueryState,
   SettingRow,
   Sheet,
@@ -51,8 +49,10 @@ import {
 } from '../../ui/components';
 
 import { CommandError, engine, nativeAvailable, useCommand, useSettings } from '../../ui/native';
-import { space, typography } from '../../ui/tokens';
-import { InformationRow, Schedule, ScheduleDetails, SchedulePrimary } from '../../ui/schedule';
+import { shape, space, typography } from '../../ui/tokens';
+import { DetailLine, ScheduleDetails, SchedulePrimary, ZoneSummary } from '../../ui/schedule';
+import { RouteSheet } from '../../ui/route-sheet';
+import { useChildRouteReturnFocus } from '../../ui/route-focus';
 import { useAppearanceHold, useFontScaleOverride, useTheme } from '../../ui/theme';
 import { useAppearanceConfirmation } from '../../ui/confirmation';
 import { PurgeConfirmation } from '../../ui/purge-confirmation';
@@ -84,7 +84,7 @@ export default function ReminderDetails() {
   'use no memo';
   const focused = useIsFocused();
   const t = useTranslation();
-  const { formatDate, formatTime, scheduleDateTime } = useTimeFormatting();
+  const { eventRange, formatDate, formatTime, scheduleDateTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams & { id: string; action?: string }>(),
     { id, action } = params;
   const origin = useMemo(
@@ -149,6 +149,7 @@ export default function ReminderDetails() {
   const scopeTrigger = useRef<View>(null),
     postponeTrigger = useRef<View>(null),
     menuTrigger = useRef<View>(null);
+  const restoreEditTrigger = useChildRouteReturnFocus(scopeTrigger);
   const postponeAction = usePostponeController();
   const [scope, setScope] = useState(action === 'edit'),
     [menu, setMenu] = useState(false);
@@ -291,7 +292,10 @@ export default function ReminderDetails() {
     if (command.isPending || uncertain) return;
     setMenu(false);
     if (item?.segmentId) setScope(true);
-    else router.push({ pathname: '/edit', params: { id, ...routeParams, originReminderId: id } });
+    else {
+      restoreEditTrigger();
+      router.push({ pathname: '/edit', params: { id, ...routeParams, originReminderId: id } });
+    }
   };
   const openPostpone = () => {
     if (
@@ -314,33 +318,24 @@ export default function ReminderDetails() {
   const explanation = item ? deliveryExplanation(item) : null;
   const overdueStatus = item ? overduePresentation(item) : null;
   const recovery = recoveryPresentation(recoveryKind);
+  const unavailable = command.isPending || uncertain || postponeAction.guarded;
   return (
-    <Page
+    <RouteSheet
+      inset={72}
       title={t('m_31757bbfa17e')}
       scrollKey={'reminder:' + id}
-      onBack={() =>
+      onClose={() =>
         router.canGoBack() ? router.back() : router.replace(secondaryOriginRoute(routeParams))
       }
       actions={
         item ? (
-          <>
-            {!item.deleted && (
-              <IconButton
-                icon="edit"
-                label={t('m_1f1353b055df')}
-                buttonRef={scopeTrigger}
-                disabled={command.isPending || uncertain}
-                onPress={edit}
-              />
-            )}
-            <IconButton
-              icon="more_vert"
-              label={t('m_3ddd2c824c07')}
-              buttonRef={menuTrigger}
-              disabled={command.isPending || uncertain}
-              onPress={() => setMenu(true)}
-            />
-          </>
+          <IconButton
+            icon="more_vert"
+            label={t('m_3ddd2c824c07')}
+            buttonRef={menuTrigger}
+            disabled={unavailable}
+            onPress={() => setMenu(true)}
+          />
         ) : undefined
       }
       footer={
@@ -356,26 +351,24 @@ export default function ReminderDetails() {
                     </Copy>
                   )}
                   <ActionPair>
+                    {postponeEligible && (
+                      <Button
+                        buttonRef={postponeTrigger}
+                        label={t('postpone_action')}
+                        variant="secondary"
+                        disabled={unavailable || !settings.data}
+                        onPress={openPostpone}
+                      />
+                    )}
                     <Button
-                      icon="check"
                       label={t('m_62aa4b87cc52')}
-                      disabled={command.isPending || uncertain}
+                      disabled={unavailable}
                       onPress={() =>
                         void (item.deliveryState === 'Alerting'
                           ? delivery('CompleteDelivery')
                           : content('Done'))
                       }
                     />
-                    {postponeEligible && (
-                      <Button
-                        buttonRef={postponeTrigger}
-                        icon="schedule"
-                        label={t('postpone_action')}
-                        variant="secondary"
-                        disabled={command.isPending || uncertain || !settings.data}
-                        onPress={openPostpone}
-                      />
-                    )}
                   </ActionPair>
                 </>
               )}
@@ -449,72 +442,122 @@ export default function ReminderDetails() {
             {(width >= 400 || Math.max(fontScale, scale) < 1.6) && (
               <View
                 style={{
-                  height: typography.title * scale * fontScale * 1.4,
+                  width: 48,
+                  height: 48,
+                  borderRadius: shape.field,
+                  backgroundColor: colors.soft,
+                  alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Icon name="event" color={colors.muted} size={28} />
+                <Icon name={item.segmentId ? 'repeat' : 'event'} color={colors.accent} size={24} />
               </View>
             )}
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, alignSelf: 'center' }}>
               <Copy heading size={typography.title}>
                 {item.title}
               </Copy>
             </View>
           </View>
-          <ConnectedGroup title={t('ui_reminder_task_status')}>
-            <View style={{ padding: space.gutter, gap: space.sm }}>
-              {item.deleted ? (
-                <Status icon="delete" label={t('m_5693d1b43930')} />
-              ) : item.completed ? (
+          <View style={{ gap: space.sm }}>
+            {item.deleted ? (
+              <Status icon="delete" label={t('m_5693d1b43930')} />
+            ) : item.completed ? (
+              <Status
+                label={
+                  completion == null
+                    ? t('m_22a970d2e5b1')
+                    : t('ui_reminder_completed_at', { time: scheduleDateTime(completion) })
+                }
+                tone="success"
+              />
+            ) : item.skipped ? (
+              <Status icon="cancel" label={t('m_12698ce1ea5c')} />
+            ) : overdueStatus ? (
+              <View accessible accessibilityLabel={overdueStatus.spokenLabel}>
+                <Status icon="warning" label={overdueStatus.label} tone="warning" />
+              </View>
+            ) : (
+              <Status icon="radio_button_unchecked" label={t('ui_reminder_unfinished')} />
+            )}
+            {item.deleted && (
+              <>
                 <Status
                   label={
-                    completion == null
-                      ? t('m_22a970d2e5b1')
-                      : t('ui_reminder_completed_at', { time: scheduleDateTime(completion) })
+                    item.skipped
+                      ? t('m_6f7c81dca6fc')
+                      : item.completed
+                        ? completion == null
+                          ? t('m_dd7ffd5a0bba')
+                          : t('m_66fa7cc10b3a') + scheduleDateTime(completion)
+                        : t('m_1649e237dea3')
                   }
-                  tone="success"
+                  tone={item.completed ? 'success' : 'muted'}
                 />
-              ) : item.skipped ? (
-                <Status icon="cancel" label={t('m_12698ce1ea5c')} />
-              ) : overdueStatus ? (
-                <View accessible accessibilityLabel={overdueStatus.spokenLabel}>
-                  <Status icon="warning" label={overdueStatus.label} tone="warning" />
-                </View>
-              ) : (
-                <Status icon="radio_button_unchecked" label={t('ui_reminder_unfinished')} />
-              )}
-              {item.deleted && (
-                <>
+                <Copy muted size={typography.supporting}>
+                  {t('m_66a114557e1d')}
+                </Copy>
+              </>
+            )}
+          </View>
+          <View
+            style={{
+              backgroundColor: colors.soft,
+              borderRadius: shape.group,
+              paddingHorizontal: space.gutter,
+              paddingVertical: space.sm,
+            }}
+          >
+            <SchedulePrimary item={item}>
+              {!item.deleted &&
+                (explanation || (active && item.mode !== 'None' && stateLabel(item))) && (
                   <Status
-                    label={
-                      item.skipped
-                        ? t('m_6f7c81dca6fc')
-                        : item.completed
-                          ? completion == null
-                            ? t('m_dd7ffd5a0bba')
-                            : t('m_66fa7cc10b3a') + scheduleDateTime(completion)
-                          : t('m_1649e237dea3')
-                    }
-                    tone={item.completed ? 'success' : 'muted'}
+                    icon={stateIcon(item)}
+                    label={explanation || stateLabel(item)}
+                    tone={stateTone(item)}
                   />
-                  <Copy muted size={typography.supporting}>
-                    {t('m_66a114557e1d')}
-                  </Copy>
-                </>
-              )}
-            </View>
-          </ConnectedGroup>
-          <SchedulePrimary item={item}>
-            {!item.deleted &&
-              (explanation || (active && item.mode !== 'None' && stateLabel(item))) && (
-                <Status
-                  icon={stateIcon(item)}
-                  label={explanation || stateLabel(item)}
-                  tone={stateTone(item)}
-                />
-              )}
-          </SchedulePrimary>
+                )}
+            </SchedulePrimary>
+            {item.mode !== 'None' && (
+              <DetailLine label={t('m_cf9c7aa24a26')} value={eventRange(item)} />
+            )}
+            <DetailLine
+              label={t('m_9071738f1459')}
+              value={scheduleDateTime(item.dueAtMs, item.zoneId)}
+            />
+            {item.segmentId && (
+              <DetailLine
+                label={t('m_b6b7a0065808')}
+                value={repeatSummary(item) ?? t('m_544d9e42216c')}
+              />
+            )}
+            {!!item.zoneId && (
+              <DetailLine label={t('m_b9fe1464783e')}>
+                <ZoneSummary zoneId={item.zoneId} atMs={item.eventStartMs} />
+              </DetailLine>
+            )}
+            <DetailLine label={t('m_6f202f54a7b2')} value={item.listName || t('m_eacd31d849f9')} />
+          </View>
+          {!item.deleted && (
+            <>
+              <SettingRow
+                label={t('m_464c4ffd019e')}
+                icon="edit"
+                intent="navigation"
+                buttonRef={scopeTrigger}
+                disabled={unavailable}
+                onPress={edit}
+              />
+              <SettingRow
+                label={t('m_9adcdf33dce1')}
+                icon="delete"
+                intent="action"
+                destructive
+                disabled={unavailable}
+                onPress={moveToTrash}
+              />
+            </>
+          )}
           {item.deliveryState === 'Blocked' && active && (
             <Button
               icon="settings"
@@ -530,32 +573,23 @@ export default function ReminderDetails() {
               }}
             />
           )}
-          <Schedule item={item} details={false} connected occurrence />
           {item.segmentId && (
-            <ConnectedGroup
-              title={t('m_b6b7a0065808')}
-              footer={
-                series.isLoading || series.error || series.data?.state === 'Archived' ? (
-                  <>
-                    <QueryState
-                      loading={series.isLoading}
-                      error={series.error}
-                      onRetry={() => void series.refetch()}
-                    />
-                    {series.data?.state === 'Archived' && (
-                      <Copy muted size={typography.supporting}>
-                        {t('m_cf71ed31217a')}
-                      </Copy>
-                    )}
-                  </>
-                ) : undefined
-              }
-            >
+            <>
+              <QueryState
+                loading={series.isLoading}
+                error={series.error}
+                onRetry={() => void series.refetch()}
+              />
+              {series.data?.state === 'Archived' && (
+                <Copy muted size={typography.supporting}>
+                  {t('m_cf71ed31217a')}
+                </Copy>
+              )}
               <SettingRow
                 intent="navigation"
                 key="repeat"
                 icon="repeat"
-                label={repeatSummary(item) ?? t('m_544d9e42216c')}
+                label={t('m_9fcf6f51ee18')}
                 description={
                   (family?.state === 'Paused'
                     ? t('m_83e8432c0130')
@@ -586,34 +620,19 @@ export default function ReminderDetails() {
                     });
                 }}
               />
-            </ConnectedGroup>
+            </>
           )}
-          <ConnectedGroup>
-            <InformationRow
-              intent="navigation"
-              key="list"
-              icon="checklist"
-              label={t('m_6f202f54a7b2')}
-              value={item.listName || t('m_eacd31d849f9')}
-              onPress={
-                command.isPending || uncertain
-                  ? undefined
-                  : () => {
-                      if (!pendingOperation.current && !runningOperation.current)
-                        router.push(reminderListRoute(item.listId ?? null, id, routeParams));
-                    }
-              }
-            />
-            {!!item.notes && (
-              <InformationRow
-                intent="navigation"
-                key="notes"
-                icon="notes"
-                label={t('m_8a7525b1492f')}
-                value={item.notes}
-              />
-            )}
-          </ConnectedGroup>
+          <SettingRow
+            intent="navigation"
+            icon="checklist"
+            label={t('m_6f202f54a7b2')}
+            disabled={unavailable}
+            onPress={() => {
+              if (!pendingOperation.current && !runningOperation.current)
+                router.push(reminderListRoute(item.listId ?? null, id, routeParams));
+            }}
+          />
+          {!!item.notes && <DetailLine label={t('m_8a7525b1492f')} value={item.notes} />}
           <ScheduleDetails item={item} occurrence />
         </>
       )}
@@ -624,9 +643,6 @@ export default function ReminderDetails() {
         returnFocusRef={menuTrigger}
         returnFocusWhen={() => focused && !!item}
       >
-        {item && !item.deleted && (
-          <SettingRow intent="action" icon="edit" label={t('m_464c4ffd019e')} onPress={edit} />
-        )}
         <SettingRow
           intent="action"
           icon="content_copy"
@@ -672,25 +688,6 @@ export default function ReminderDetails() {
               void content('Skip');
             }}
           />
-        )}
-        {item && !item.deleted && (
-          <View
-            style={{
-              marginTop: 12,
-              paddingTop: 8,
-              borderTopWidth: 0.5,
-              borderTopColor: colors.border,
-            }}
-          >
-            <SettingRow
-              intent="action"
-              icon="delete"
-              label={t('m_9adcdf33dce1')}
-              description={t('m_1faff714eac7')}
-              disabled={command.isPending || uncertain}
-              onPress={moveToTrash}
-            />
-          </View>
         )}
         {item?.deleted && (
           <SettingRow
@@ -741,6 +738,7 @@ export default function ReminderDetails() {
       />
       <Sheet
         title={t('m_4794fc66cf81')}
+        contained
         visible={scope && !!item?.segmentId}
         returnFocusRef={scopeTrigger}
         returnFocusWhen={() => focused}
@@ -766,6 +764,7 @@ export default function ReminderDetails() {
           description={t('m_2e865a55dab6')}
           onPress={() => {
             setScope(false);
+            restoreEditTrigger();
             router.push({
               pathname: '/edit',
               params: { id, ...routeParams, originReminderId: id },
@@ -779,29 +778,33 @@ export default function ReminderDetails() {
         />
         {item?.segmentId && series.data && series.data.state !== 'Archived' && (
           <>
-            <SettingRow
-              intent="action"
-              label={t('m_3374941b0ba2')}
-              description={t('m_5f4c9ca214d4')}
-              onPress={() => {
-                setScope(false);
-                router.push({
-                  pathname: '/edit',
-                  params: {
-                    segmentId: item.segmentId!,
-                    following: item.nominalSlot!,
-                    ...routeParams,
-                    originReminderId: id,
-                  },
-                });
-              }}
-            />
+            {!!item.nominalSlot && (
+              <SettingRow
+                intent="action"
+                label={t('m_3374941b0ba2')}
+                description={t('m_5f4c9ca214d4')}
+                onPress={() => {
+                  setScope(false);
+                  restoreEditTrigger();
+                  router.push({
+                    pathname: '/edit',
+                    params: {
+                      segmentId: item.segmentId!,
+                      following: item.nominalSlot!,
+                      ...routeParams,
+                      originReminderId: id,
+                    },
+                  });
+                }}
+              />
+            )}
             <SettingRow
               intent="action"
               label={t('m_b76950f065f0')}
               description={t('m_9b8c73c985f1')}
               onPress={() => {
                 setScope(false);
+                restoreEditTrigger();
                 router.push({
                   pathname: '/edit',
                   params: { segmentId: item.segmentId!, ...routeParams, originReminderId: id },
@@ -827,6 +830,6 @@ export default function ReminderDetails() {
           })
         }
       />
-    </Page>
+    </RouteSheet>
   );
 }

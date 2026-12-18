@@ -347,6 +347,7 @@ if (routines.progress)
     }),
   );
 const lostReplies = new Set<string>();
+let editorRemoteChange = false;
 const soundListeners = new Set<(snapshot: SoundPreviewSnapshot) => void>();
 let soundPreview: SoundPreviewSnapshot | null = null;
 const soundChanged = () => {
@@ -1472,6 +1473,14 @@ const preview = {
     };
   },
   applyCommand: async (command: Command) => {
+    if (review.get('reviewEditorStale') === '1' && !editorRemoteChange && command.kind === 'Edit') {
+      const current = items.find((item) => item.id === command.occurrenceId);
+      if (current) {
+        editorRemoteChange = true;
+        current.revision++;
+        current.title = 'Updated from another screen';
+      }
+    }
     const result = apply(command);
     if (
       review.get('reviewLostReply') === '1' &&

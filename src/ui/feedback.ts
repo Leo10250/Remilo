@@ -10,6 +10,7 @@ export type Notice = {
     label: string;
     occurrenceId?: string;
     segmentId?: string;
+    routineSession?: { id: string; date: string };
     origin?: OriginParams;
     alarmCheck?: OriginParams;
     undoRoutineTrash?: { id: string; revision: number; operationId: string };

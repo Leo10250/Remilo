@@ -48,7 +48,12 @@ declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
   queryRoutines(): Promise<import('./RemiloAlarm.types').RoutinePlan[]>;
   previewRoutine(
     input: import('./RemiloAlarm.types').RoutineDraft & { startsOn: string; routineId?: string },
-  ): Promise<{ nextAlertMs: number | null; today: string; effectiveDate: string }>;
+  ): Promise<{
+    nextDate: string | null;
+    nextAlertMs: number | null;
+    today: string;
+    effectiveDate: string;
+  }>;
   getRoutineSession(
     id: string,
     date: string | null,

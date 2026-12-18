@@ -86,8 +86,10 @@ export function ReminderRow({
   showActionDate = false,
   selection,
   context,
+  bodyRef,
   moreButtonRef,
 }: {
+  bodyRef?: Ref<View>;
   moreButtonRef?: Ref<View>;
   item: Occurrence;
   onOpen: () => void;
@@ -487,6 +489,7 @@ export function ReminderRow({
               if (['complete', 'reopen', 'restore'].includes(event.nativeEvent.actionName)) act();
               else if (event.nativeEvent.actionName === 'longpress') onMore?.();
             }}
+            ref={bodyRef}
             onPress={() => {
               if (selection) selection.onToggle();
               else if (revealed) settle(false);

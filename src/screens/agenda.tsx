@@ -107,6 +107,7 @@ import {
   useOwnedTrashNotice,
 } from '../ui/navigation';
 import { useTabControls } from '../ui/tab-chrome';
+import { useChildRouteReturnFocus } from '../ui/route-focus';
 import { useRootState } from '../ui/root-state';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { RoutineActions, type RoutineActionTarget } from '../ui/routine-actions';
@@ -133,7 +134,7 @@ type Toast = {
 };
 type AgendaSection = { key: string; count: number; expanded: boolean };
 type AgendaRowActions = {
-  open: (item: Occurrence) => void;
+  open: (item: Occurrence, trigger: View | null) => void;
   complete: (item: Occurrence) => void;
   more: (item: Occurrence) => void;
   registerMore: (id: string, node: View | null) => void;
@@ -163,6 +164,7 @@ const AgendaRow = memo(function AgendaRow({
   actions: { readonly current: AgendaRowActions };
   fit?: ContainedScheduleFit;
 }) {
+  const body = useRef<View>(null);
   if (fit && canUseContainedRow(item)) {
     return (
       <ContainedReminder
@@ -172,8 +174,11 @@ const AgendaRow = memo(function AgendaRow({
         fit={fit}
         next={next}
         disabled={busy}
-        bodyRef={(node) => actions.current.registerMore(item.id, node)}
-        onOpen={() => actions.current.open(item)}
+        bodyRef={(node) => {
+          body.current = node;
+          actions.current.registerMore(item.id, node);
+        }}
+        onOpen={() => actions.current.open(item, body.current)}
         onDone={item.routine ? undefined : () => actions.current.complete(item)}
         onMore={() => actions.current.more(item)}
       />
@@ -185,7 +190,8 @@ const AgendaRow = memo(function AgendaRow({
       context={{ groupKey }}
       nowMs={nowMs}
       next={next}
-      onOpen={() => actions.current.open(item)}
+      bodyRef={body}
+      onOpen={() => actions.current.open(item, body.current)}
       onDone={item.routine ? undefined : () => actions.current.complete(item)}
       moreButtonRef={(node) => actions.current.registerMore(item.id, node)}
       onMore={() => actions.current.more(item)}
@@ -525,12 +531,16 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     placeholder: reminders.isPlaceholderData,
   });
   const creationTrigger = useRef<View>(null);
+  const restoreCreateTrigger = useChildRouteReturnFocus(creationTrigger);
+  const detailsTrigger = useRef<View>(null);
+  const restoreDetailsTrigger = useChildRouteReturnFocus(detailsTrigger);
   const bindCreate = useCallback((node: View | null) => {
     creationTrigger.current = node;
   }, []);
   const create = () => {
     if (!isGuarded() && nativeAvailable && !missingList) {
       Keyboard.dismiss();
+      restoreCreateTrigger();
       router.push({ pathname: '/edit', params: originParams(destination) });
     }
   };
@@ -646,8 +656,11 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     });
   };
   const rowActions: AgendaRowActions = {
-    open: (item) => {
-      if (!isGuarded()) open(item);
+    open: (item, trigger) => {
+      if (isGuarded()) return;
+      detailsTrigger.current = trigger;
+      restoreDetailsTrigger();
+      open(item);
     },
     complete,
     more: (item) => {

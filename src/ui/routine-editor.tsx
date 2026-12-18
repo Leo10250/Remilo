@@ -50,10 +50,12 @@ export function RoutineChangeReview({
   plan,
   draft,
   listName,
+  initial = false,
 }: {
   plan: RoutinePlan;
   draft: RoutineDraft;
   listName?: string;
+  initial?: boolean;
 }) {
   const t = useTranslation(),
     { shortTime } = useTimeFormatting();
@@ -111,11 +113,13 @@ export function RoutineChangeReview({
     .join(' · ');
   return (
     <View style={{ gap: 8 }}>
-      <Copy muted size={14}>
-        {t('routine_changes_immediate')}
-      </Copy>
+      {!initial && (
+        <Copy muted size={14}>
+          {t('routine_changes_immediate')}
+        </Copy>
+      )}
       {!!summary && (
-        <Disclosure title={t('routine_change_details')} summary={summary}>
+        <Disclosure title={t('routine_change_details')} summary={summary} initial={initial}>
           {fields.map((field) => (
             <View key={field.label}>
               <Copy>{field.label}</Copy>
@@ -145,6 +149,11 @@ export function RoutineChangeReview({
             </View>
           ))}
         </Disclosure>
+      )}
+      {initial && !summary && (
+        <Copy muted size={14}>
+          {t('p7_routine_no_definition_changes')}
+        </Copy>
       )}
     </View>
   );

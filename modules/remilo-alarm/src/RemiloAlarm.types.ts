@@ -401,6 +401,7 @@ export type CommandResult = {
   occurrenceId?: string;
   date?: string;
   routine?: RoutinePlan;
+  nextRoutineDate?: string;
   routineSession?: RoutineSession;
   errorField?: string;
   errorMessage?: string;

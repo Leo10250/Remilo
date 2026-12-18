@@ -1370,6 +1370,7 @@ class RoutineEngineTest {
       )
     }
     assertEquals(instant("2026-10-12T10:00:00Z"), preview["nextAlertMs"])
+    assertEquals("2026-10-12", preview["nextDate"])
     fun edit(revision: Int, operation: String) =
       command(
         draft() +

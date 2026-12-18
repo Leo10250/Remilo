@@ -207,8 +207,10 @@ export function routineBuilderPayload(draft: RoutineBuilder) {
   return {
     authoringMode: draft.authoringMode,
     presentationPreset: draft.presentationPreset,
-    days: draft.days.map((day) =>
-      day.type === 'Rest' ? { type: 'Rest' as const, exercises: [] } : day,
-    ),
+    days: draft.days.map((day) => ({
+      type: day.type,
+      // Expo's dynamic map converter cannot carry nested JavaScript undefined values.
+      exercises: day.type === 'Rest' ? [] : day.exercises.map(cloneRoutineStep),
+    })),
   };
 }

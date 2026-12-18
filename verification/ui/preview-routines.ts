@@ -9,6 +9,17 @@ import type {
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { civilAt } from '../../src/domain/time';
 
+function nextRoutineDate(days: RoutineDay[], startsOn: string, today: string) {
+  const first = new Date((startsOn > today ? startsOn : today) + 'T12:00:00');
+  for (let offset = 0; offset < 7; offset++) {
+    const date = new Date(first);
+    date.setDate(first.getDate() + offset);
+    if (days[(date.getDay() + 6) % 7].type === 'Exercises')
+      return civilAt(date.getTime()).slice(0, 10);
+  }
+  return null;
+}
+
 export const workoutWeek: RoutineDay[] = [
   [
     'Bird-dog|3×10',
@@ -255,7 +266,12 @@ export function routinePreview(
             break;
           }
         }
-      return { today, effectiveDate, nextAlertMs };
+      return {
+        today,
+        effectiveDate,
+        nextAlertMs,
+        nextDate: nextRoutineDate(days, effectiveDate, today),
+      };
     },
     progress: enabled ? session('weekly', null) : null,
     apply(command: Command): CommandResult | null {
@@ -339,7 +355,14 @@ export function routinePreview(
             });
             updateState(existing);
           }
-        result = { status: 'Applied', routine: p };
+        result = {
+          status: 'Applied',
+          routine: p,
+          nextRoutineDate:
+            command.kind === 'CreateRoutine'
+              ? (nextRoutineDate(p.days, p.startsOn, currentDate()) ?? undefined)
+              : undefined,
+        };
       } else if (command.kind === 'PauseRoutine' || command.kind === 'ResumeRoutine') {
         const p = plans.find((p) => p.id === command.routineId)!;
         p.state = command.kind === 'PauseRoutine' ? 'Paused' : 'Active';
