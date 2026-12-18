@@ -7,6 +7,8 @@ import {
   familyOriginParams,
   listOriginParams,
   originParams,
+  peerDestination,
+  peerRoot,
   readRootSnapshot,
   reminderListRoute,
   rootKey,
@@ -15,6 +17,17 @@ import {
   writeRootSnapshot,
 } from './navigation';
 describe('root navigation and creation context', () => {
+  it('presents three peers, preserving explicit collection roots and the last History child', () => {
+    expect(
+      ['agenda', 'lists', 'completed', 'trash'].map((kind) =>
+        peerDestination(kind as 'agenda' | 'lists' | 'completed' | 'trash'),
+      ),
+    ).toEqual(['agenda', 'lists', 'history', 'history']);
+    expect(peerRoot('history')).toBe('completed');
+    expect(peerRoot('history', 'trash')).toBe('trash');
+    expect(peerRoot('agenda', 'trash')).toBe('agenda');
+    expect(peerRoot('lists', 'trash')).toBe('lists');
+  });
   it('has one shell address and the prior link format for each Records collection', () => {
     expect(rootRoute({ kind: 'agenda' })).toBe('/');
     expect(rootRoute({ kind: 'lists' })).toBe('/lists');

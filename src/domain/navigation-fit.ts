@@ -5,7 +5,7 @@ import { presentation } from '../ui/atmosphere.generated';
 export function rootLabelWidths(available: number, widths?: readonly number[]) {
   if (
     !Number.isFinite(available) ||
-    widths?.length !== 4 ||
+    widths?.length !== 3 ||
     widths.some((width) => !Number.isFinite(width) || width <= 0)
   )
     return undefined;

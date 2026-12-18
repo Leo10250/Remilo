@@ -263,32 +263,15 @@ export function ReminderRow({
   const titleInset = hasControls ? Math.max(0, (48 - renderedLineHeight) / 2) : 0;
   const controlInset = hasControls ? Math.max(0, (renderedLineHeight - 48) / 2) : 0;
   const selectionControl = selection && (
-    <Pressable
-      accessibilityRole="checkbox"
-      aria-checked={selection.selected}
-      accessibilityLabel={
-        (selection.selected ? t('m_14c62fd74148') : t('m_1f7133c21072')) + summary
-      }
-      accessibilityHint={selection.selected ? t('m_9870b96cf2fd') : t('m_f8d3c252fc67')}
-      accessibilityState={{ checked: selection.selected, disabled: busy }}
-      disabled={busy}
-      onPress={selection.onToggle}
-      onFocus={() => setActionFocused(true)}
-      onBlur={() => setActionFocused(false)}
-      style={({ pressed }) => ({
+    <View
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
         width: 48,
         height: 48,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: actionFocused ? colors.accent : 'transparent',
-        backgroundColor: busy
-          ? foundation?.colors.disabledSurface
-          : pressed
-            ? colors.soft
-            : 'transparent',
-      })}
+      }}
     >
       <View
         style={{
@@ -318,7 +301,7 @@ export function ReminderRow({
           />
         )}
       </View>
-    </Pressable>
+    </View>
   );
   const doneControl = !selection && onDone && !restore && !terminal && (
     <Pressable
@@ -462,19 +445,28 @@ export function ReminderRow({
             alignItems: 'flex-start',
             backgroundColor: colors.surface,
             minHeight: compact ? 72 : 80,
-            paddingVertical: space.md,
-            paddingHorizontal: compact ? space.xs : space.md,
+            paddingVertical: selection ? 0 : space.md,
+            paddingHorizontal: selection ? 0 : compact ? space.xs : space.md,
             gap: compact ? space.xs : space.sm,
           }}
         >
-          {selectionControl && <View style={{ marginTop: controlInset }}>{selectionControl}</View>}
           {doneControl && <View style={{ marginTop: controlInset }}>{doneControl}</View>}
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('m_3b4c6a754231') + summary}
-            accessibilityHint={!selection && onMore ? t('m_6183768276ae') : undefined}
+            accessibilityRole={selection ? 'checkbox' : 'button'}
+            aria-checked={selection?.selected}
+            accessibilityLabel={selection ? summary : t('m_3b4c6a754231') + summary}
+            accessibilityHint={
+              selection
+                ? t(selection.selected ? 'm_9870b96cf2fd' : 'm_f8d3c252fc67')
+                : onMore
+                  ? t('m_6183768276ae')
+                  : undefined
+            }
             disabled={busy}
-            accessibilityState={{ disabled: busy }}
+            accessibilityState={{
+              disabled: busy,
+              ...(selection ? { checked: selection.selected } : {}),
+            }}
             accessibilityActions={
               selection
                 ? []
@@ -496,18 +488,34 @@ export function ReminderRow({
               else if (event.nativeEvent.actionName === 'longpress') onMore?.();
             }}
             onPress={() => {
-              if (revealed) settle(false);
+              if (selection) selection.onToggle();
+              else if (revealed) settle(false);
               else onOpen();
             }}
             onLongPress={busy || selection ? undefined : onMore}
-            style={{
+            onFocus={selection ? () => setActionFocused(true) : undefined}
+            onBlur={selection ? () => setActionFocused(false) : undefined}
+            style={({ pressed }) => ({
               flex: 1,
-              minHeight: 48,
+              minHeight: selection ? (compact ? 72 : 80) : 48,
               flexDirection: 'row',
               alignItems: 'flex-start',
               gap: compact ? space.xs : space.sm,
-            }}
+              ...(selection
+                ? {
+                    paddingVertical: space.md,
+                    paddingHorizontal: compact ? space.xs : space.md,
+                    backgroundColor: pressed || selection.selected ? colors.soft : colors.surface,
+                    borderRadius: shape.field,
+                    borderWidth: 2,
+                    borderColor: actionFocused ? colors.accent : 'transparent',
+                  }
+                : {}),
+            })}
           >
+            {selectionControl && (
+              <View style={{ marginTop: controlInset }}>{selectionControl}</View>
+            )}
             {routineLeading && item.routine && (
               <View
                 aria-hidden

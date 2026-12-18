@@ -5,8 +5,11 @@ import {
   calendarDate,
   completionHint,
   modeLabel,
+  ordinaryDue,
   reminderBrowsingPresentation,
   repeatSummary,
+  scheduleDateTime,
+  spokenDateTime,
   scheduleNeedsDetails,
 } from '../domain/presentation';
 import { scheduleClockSamples, scheduleWidthSample } from '../domain/time-display';
@@ -28,6 +31,7 @@ import {
 } from './contained-style';
 import { useFontScaleOverride } from './theme';
 import { useTimeDisplay } from './time-display';
+import { RoutineProgress } from './routine-progress';
 
 export function ContainedHeader({
   title,
@@ -225,18 +229,19 @@ export function ContainedHeading({
   count: number;
   expanded: boolean;
   overdue: boolean;
-  onPress: () => void;
+  onPress?: () => void;
 }) {
   const colors = useContainedColors();
   const [focused, setFocused] = useState(false);
   const translate = useTranslation();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : 'header'}
       accessibilityLabel={translate('agenda_group_count', { title, count })}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      accessibilityState={{ expanded }}
+      accessibilityState={onPress ? { expanded } : undefined}
+      accessible
       onPress={onPress}
       style={({ pressed }) => ({
         backgroundColor: pressed ? colors.track : colors.background,
@@ -271,36 +276,19 @@ export function ContainedHeading({
           {count}
         </ContainedText>
       </View>
-      <ContainedIcon
-        name={expanded ? 'expand_more' : 'chevron_right'}
-        color={colors.muted}
-        size={18}
-      />
+      {onPress && (
+        <ContainedIcon
+          name={expanded ? 'expand_more' : 'chevron_right'}
+          color={colors.muted}
+          size={18}
+        />
+      )}
     </Pressable>
   );
 }
 
-export function canUseContainedRow(item: Occurrence, zone: string) {
-  return (
-    !item.completed &&
-    !item.skipped &&
-    !item.deleted &&
-    !item.routine &&
-    !item.routineFamily &&
-    !item.alertAdjustment &&
-    (item.mode === 'None'
-      ? item.allDay
-      : [
-          'Scheduled',
-          'Approximate',
-          'Stopped',
-          'TimedOut',
-          'Interrupted',
-          'Missed',
-          'Notified',
-        ].includes(item.deliveryState)) &&
-    !scheduleNeedsDetails(item, zone)
-  );
+export function canUseContainedRow(item: Occurrence) {
+  return !item.completed && !item.skipped && !item.deleted && !item.routineFamily;
 }
 
 function scheduleInstant(item: Occurrence) {
@@ -317,15 +305,16 @@ function containedSchedule(
   zone: string,
 ) {
   const instant = scheduleInstant(item);
+  const scheduleZone = item.mode === 'None' && item.allDay ? item.zoneId || zone : zone;
   return {
     clock:
-      item.mode === 'None'
+      item.mode === 'None' && item.allDay
         ? t('m_34233e542b7b', undefined, options.resolvedLanguage)
-        : displayClock(instant, zone, options).replaceAll(' ', '\u00a0'),
+        : displayClock(instant, scheduleZone, options).replaceAll(' ', '\u00a0'),
     date:
-      civilAt(instant, zone).slice(0, 10) === group && group !== 'overdue'
+      civilAt(instant, scheduleZone).slice(0, 10) === group && group !== 'overdue'
         ? ''
-        : calendarDate(instant, zone, now, options).replaceAll(' ', '\u00a0'),
+        : calendarDate(instant, scheduleZone, now, options).replaceAll(' ', '\u00a0'),
   };
 }
 
@@ -355,7 +344,7 @@ export function useContainedSchedule(
     for (const group of groups) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(group.key)) continue;
       for (const item of group.data) {
-        if (!canUseContainedRow(item, zone)) continue;
+        if (!canUseContainedRow(item)) continue;
         any = true;
         const instant = scheduleInstant(item);
         if (instant < start || instant >= end) return 'year';
@@ -439,7 +428,7 @@ export function ContainedReminder({
   next: boolean;
   disabled: boolean;
   onOpen: () => void;
-  onDone: () => void;
+  onDone?: () => void;
   onMore: () => void;
   bodyRef: Ref<View>;
 }) {
@@ -451,7 +440,38 @@ export function ContainedReminder({
   const caption = next ? translate('ui_agenda_next') : date;
   const emphasis = next ? colors.next : browsing.overdue ? colors.warning : colors.ink;
   const repeat = repeatSummary(item) || (item.segmentId ? translate('m_c794c2de4bf4') : '');
-  const meta = [next && date, item.listName, repeat, modeLabel(item.mode, opts.resolvedLanguage)]
+  const detailed =
+    scheduleNeedsDetails(item, fit.zone) ||
+    !!item.alertAdjustment ||
+    [
+      'Blocked',
+      'Failed',
+      'Pending',
+      'Changing',
+      'SeriesChanging',
+      'Alerting',
+      'Paused',
+      'Approximate',
+    ].includes(item.deliveryState) ||
+    (item.mode === 'None' && !item.allDay);
+  const due = !ordinaryDue(item)
+    ? translate('m_2d52d03bbb9a') +
+      scheduleDateTime(item.dueAtMs, item.zoneId || fit.zone, now, opts)
+    : '';
+  const zoneLabel =
+    item.zoneId && (item.zoneId !== fit.zone || item.repeatRule?.zoneMode === 'pinned')
+      ? new Intl.DateTimeFormat(opts.localeTag, { timeZone: item.zoneId, timeZoneName: 'long' })
+          .formatToParts(scheduleInstant(item))
+          .find((part) => part.type === 'timeZoneName')?.value
+      : undefined;
+  const meta = [
+    next && date,
+    item.listName,
+    repeat,
+    item.exception && translate('m_57a9b5958b87'),
+    detailed ? browsing.timing : modeLabel(item.mode, opts.resolvedLanguage),
+    zoneLabel && translate('ui_agenda_zone', { zone: zoneLabel }),
+  ]
     .filter(Boolean)
     .join(' · ');
   const separator = opts.resolvedLanguage === 'zh-Hans' ? '，' : '. ';
@@ -464,6 +484,15 @@ export function ContainedReminder({
     browsing.spokenLabel,
     item.listName,
     repeat,
+    !ordinaryDue(item) &&
+      translate('m_2d52d03bbb9a') + spokenDateTime(item.dueAtMs, item.zoneId || fit.zone, opts),
+    zoneLabel && translate('ui_agenda_zone', { zone: zoneLabel }),
+    item.exception && translate('m_57a9b5958b87'),
+    item.routine &&
+      translate('routine_progress', {
+        done: item.routine.completedCount,
+        total: item.routine.totalCount,
+      }),
   ]
     .filter(Boolean)
     .join(separator);
@@ -587,32 +616,71 @@ export function ContainedReminder({
           <ContainedText role="support" style={{ color: colors.muted }}>
             {meta}
           </ContainedText>
-          {!!browsing.status && browsing.overdue && group !== 'overdue' && (
-            <ContainedText role="support" style={{ color: colors.warning }}>
+          {!!due && (
+            <ContainedText role="support" style={{ color: colors.muted }}>
+              {due}
+            </ContainedText>
+          )}
+          {!!browsing.status && (!browsing.overdue || group !== 'overdue') && (
+            <ContainedText
+              role="support"
+              style={{
+                color:
+                  browsing.status.tone === 'danger'
+                    ? colors.danger
+                    : browsing.status.tone === 'warning'
+                      ? colors.warning
+                      : colors.muted,
+              }}
+            >
               {browsing.status.label}
             </ContainedText>
           )}
+          {!!browsing.warning && (
+            <ContainedText role="support" style={{ color: colors.danger }}>
+              {browsing.warning}
+            </ContainedText>
+          )}
+          {!!item.routine && (
+            <RoutineProgress
+              compact
+              layout="inline"
+              accessible={false}
+              done={item.routine.completedCount}
+              total={item.routine.totalCount}
+            />
+          )}
         </View>
       </Pressable>
-      <ContainedButton
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: false, disabled }}
-        accessibilityLabel={translate('agenda_complete_occurrence', { summary: completion })}
-        accessibilityHint={completionHint(item)}
-        disabled={disabled}
-        onPress={onDone}
-      >
-        <View
-          aria-hidden
-          style={{
-            width: contained.icon.completion,
-            height: contained.icon.completion,
-            borderRadius: 99,
-            borderWidth: 1,
-            borderColor: disabled ? colors.disabledInk : colors.checkOutline,
-          }}
-        />
-      </ContainedButton>
+      {onDone ? (
+        <ContainedButton
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: false, disabled }}
+          accessibilityLabel={translate('agenda_complete_occurrence', { summary: completion })}
+          accessibilityHint={completionHint(item)}
+          disabled={disabled}
+          onPress={onDone}
+        >
+          <View
+            aria-hidden
+            style={{
+              width: contained.icon.completion,
+              height: contained.icon.completion,
+              borderRadius: 99,
+              borderWidth: 1,
+              borderColor: disabled ? colors.disabledInk : colors.checkOutline,
+            }}
+          />
+        </ContainedButton>
+      ) : (
+        <ContainedButton
+          accessibilityLabel={translate('m_05d82d5eb6ee') + item.title}
+          disabled={disabled}
+          onPress={onMore}
+        >
+          <ContainedIcon name="more_vert" size={contained.icon.header} color={colors.ink} />
+        </ContainedButton>
+      )}
     </View>
   );
 }

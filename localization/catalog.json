@@ -1,6 +1,42 @@
 {
   "version": 1,
   "messages": {
+    "ui_history": {
+      "en": "History",
+      "zh-Hans": "历史",
+      "args": {},
+      "context": "The shell destination containing the distinct Completed and Trash collections."
+    },
+    "ui_history_select": {
+      "en": "Select",
+      "zh-Hans": "选择",
+      "args": {},
+      "context": "History header action enters multiple-reminder selection mode; does not select every row."
+    },
+    "ui_search_date_range": {
+      "en": "Date range",
+      "zh-Hans": "日期范围",
+      "args": {},
+      "context": "Agenda search filter heading above All, Today and Upcoming. Changes apply only on Apply."
+    },
+    "ui_search_scope": {
+      "en": "{scope} · {range}",
+      "zh-Hans": "{scope} · {range}",
+      "args": { "scope": "string", "range": "string" },
+      "context": "Compact applied list scope and date range below the active search field. Scope may be an authored list name; preserve it unchanged."
+    },
+    "ui_search_count": {
+      "en": { "one": "{count} result", "other": "{count} results" },
+      "zh-Hans": { "other": "{count} 条结果" },
+      "args": { "count": "number" },
+      "context": "Confirmed total number of matches for the current search and applied filters, not the loaded page count. Not shown while unconfirmed."
+    },
+    "ui_agenda_zone": {
+      "en": "Reminder time zone: {zone}",
+      "zh-Hans": "提醒时区：{zone}",
+      "args": { "zone": "string" },
+      "context": "Agenda card metadata identifies the saved reminder time zone, which can differ from the device-local clock shown in the schedule column."
+    },
     "ui_your_routines": {
       "en": "Your routines",
       "zh-Hans": "你的日常计划",
@@ -3536,8 +3572,8 @@
       "context": "src\\app\\records.tsx, src\\domain\\browse-filters.ts, src\\ui\\browse-filters.tsx"
     },
     "m_6b16b17cf558": {
-      "en": "Select reminders using their checkboxes. Select all loaded includes only reminders currently loaded; loading more does not select them.",
-      "zh-Hans": "使用复选框选择提醒。“全选已加载”仅包含当前已加载的提醒；加载更多不会自动选中。",
+      "en": "Tap a reminder to select or deselect it. Select all loaded includes only reminders currently loaded; loading more does not select them.",
+      "zh-Hans": "轻点提醒即可选中或取消选中。“全选已加载”仅包含当前已加载的提醒；加载更多不会自动选中。",
       "args": {},
       "context": "src\\app\\records.tsx"
     },

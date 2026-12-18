@@ -29,10 +29,15 @@ import { requireNativeView } from 'expo';
 import {
   destinationRoute,
   originParams,
+  peerDestination,
+  peerRoot,
+  readRootSnapshot,
   rootRoute,
   type secondaryOriginRoute,
   type DestinationOrigin,
   type RootDestination,
+  type PeerDestination,
+  type HistoryView,
 } from '../domain/navigation';
 import { CapturedOperation } from '../domain/operation';
 import {
@@ -40,6 +45,7 @@ import {
   Button,
   Choice,
   Field,
+  Icon,
   IconButton,
   QueryState,
   SettingRow,
@@ -127,8 +133,7 @@ const rootEntries = live(
     [
       { kind: 'agenda', label: t('m_0fdf485f5bfd'), icon: 'event' },
       { kind: 'lists', label: t('m_308d5a0903f2'), icon: 'folder' },
-      { kind: 'completed', label: t('m_22a970d2e5b1'), icon: 'check_circle' },
-      { kind: 'trash', label: t('m_c560122ac470'), icon: 'delete' },
+      { kind: 'history', label: t('ui_history'), icon: 'history' },
     ] as const,
 );
 
@@ -180,7 +185,7 @@ export function RootNavigation({
   const navigation = useNavigation();
   const [available, setAvailable] = useState(0);
   const [open, setOpen] = useState(false);
-  const [focus, setFocus] = useState<RootDestination['kind'] | null>(null);
+  const [focus, setFocus] = useState<PeerDestination | null>(null);
   const labels = rootEntries.map((entry) => entry.label);
   const key = JSON.stringify([fontScale, scale, labels]);
   const { widths, report } = useTextWidths(key, labels.length);
@@ -194,14 +199,25 @@ export function RootNavigation({
   const compact = open || !labelWidths;
   const trigger = useRef<View>(null);
   const blocked = () => !navigation.isFocused() || disabled || !!isGuarded?.();
-  const current = rootEntries.find((entry) => entry.kind === destination)!;
+  const selectedPeer = peerDestination(destination);
+  const current = rootEntries.find((entry) => entry.kind === selectedPeer)!;
+  const glyph = (entry: (typeof rootEntries)[number], color: string) =>
+    entry.icon === 'history' ? (
+      <Icon name="history" size={contained.icon.dock} color={color} />
+    ) : (
+      <ContainedIcon name={entry.icon} size={contained.icon.dock} color={color} />
+    );
   const choose = (entry: (typeof rootEntries)[number]) => {
     if (blocked()) return;
     setOpen(false);
-    if (entry.kind === destination && atRoot) return;
+    if (entry.kind === selectedPeer && atRoot) return;
     Keyboard.dismiss();
-    if (onChoose) onChoose(entry.kind);
-    else router.dismissTo(rootRoute({ kind: entry.kind }));
+    const next = peerRoot(
+      entry.kind,
+      readRootSnapshot<HistoryView>('history:last-view', 'completed'),
+    );
+    if (onChoose) onChoose(next);
+    else router.dismissTo(rootRoute({ kind: next }));
   };
   useFocusEffect(useCallback(() => () => setOpen(false), []));
   return (
@@ -262,11 +278,7 @@ export function RootNavigation({
             }}
             style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 10 }}
           >
-            <ContainedIcon
-              name={current.icon}
-              size={contained.icon.dock}
-              color={colors.selectedInk}
-            />
+            {glyph(current, colors.selectedInk)}
             <ContainedText role="dock" style={{ flex: 1, color: colors.ink }}>
               {current.label}
             </ContainedText>
@@ -275,7 +287,7 @@ export function RootNavigation({
         ) : (
           <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
             {rootEntries.map((entry, index) => {
-              const selected = destination === entry.kind;
+              const selected = selectedPeer === entry.kind;
               return (
                 <Pressable
                   key={entry.kind}
@@ -309,13 +321,10 @@ export function RootNavigation({
                           : 'transparent',
                   })}
                 >
-                  <ContainedIcon
-                    name={entry.icon}
-                    size={contained.icon.dock}
-                    color={
-                      disabled ? colors.disabledInk : selected ? colors.selectedInk : colors.ink
-                    }
-                  />
+                  {glyph(
+                    entry,
+                    disabled ? colors.disabledInk : selected ? colors.selectedInk : colors.ink,
+                  )}
                   <ContainedText
                     role="dock"
                     style={{
@@ -339,7 +348,7 @@ export function RootNavigation({
         <ContainedButton
           primary
           ref={(node) => creation.bindTrigger(node)}
-          accessibilityLabel={t('create_title')}
+          accessibilityLabel={t('m_cd566803bf39')}
           accessibilityState={{ disabled }}
           disabled={disabled}
           onPress={() => {
@@ -372,7 +381,7 @@ export function RootNavigation({
             key={entry.kind}
             icon={entry.icon}
             label={entry.label}
-            selected={entry.kind === destination}
+            selected={entry.kind === selectedPeer}
             disabled={disabled}
             onPress={() => choose(entry)}
           />

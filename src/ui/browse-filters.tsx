@@ -30,6 +30,82 @@ import {
   ContainedText,
   useContainedColors,
 } from './contained-style';
+import { ContainedSegments } from './contained-agenda';
+
+/** Fixed active-search toolbar; the count and scope scroll with results on short windows. */
+export function AgendaSearchBar({
+  query,
+  inputRef,
+  onChangeQuery,
+  onExitSearch,
+  disabled,
+  filter,
+}: {
+  query: string;
+  inputRef: RefObject<TextInput | null>;
+  onChangeQuery: (value: string) => void;
+  onExitSearch: () => void;
+  disabled: boolean;
+  filter: ReactNode;
+}) {
+  const t = useTranslation();
+  const colors = useContainedColors();
+  const scale = useFontScaleOverride();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginHorizontal: 16,
+        marginVertical: 4,
+        borderRadius: 24,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+      }}
+    >
+      <ContainedButton
+        accessibilityLabel={t('m_1655ed829a84')}
+        disabled={disabled}
+        onPress={onExitSearch}
+      >
+        <ContainedIcon
+          name="arrow_back"
+          color={colors.ink}
+          size={containedPresentation.icon.header}
+        />
+      </ContainedButton>
+      <TextInput
+        ref={inputRef}
+        accessibilityLabel={t('m_608e5f5e0f40')}
+        value={query}
+        onChangeText={onChangeQuery}
+        placeholder={t('m_2796b78f7c5e')}
+        placeholderTextColor={colors.muted}
+        editable={!disabled}
+        returnKeyType="search"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: 48,
+          paddingHorizontal: 4,
+          backgroundColor: 'transparent',
+          color: colors.ink,
+          fontSize: typography.body * scale,
+          ...chineseTextMetrics(typography.body, scale),
+        }}
+      />
+      <ContainedButton
+        accessibilityLabel={t('m_48a1982ccf79')}
+        disabled={disabled || !query}
+        onPress={() => onChangeQuery('')}
+      >
+        <ContainedIcon name="close" color={colors.ink} size={containedPresentation.icon.header} />
+      </ContainedButton>
+      {filter}
+    </View>
+  );
+}
 
 /** Shared browsing controls. Each destination still owns the query and focus lifecycle. */
 export function BrowseControls({
@@ -416,6 +492,7 @@ export function BrowseFilterSheet({
   fixedListName,
   returnFocusRef,
   contained = false,
+  dateRange,
 }: {
   title: string;
   kind: BrowseKind;
@@ -432,6 +509,11 @@ export function BrowseFilterSheet({
   fixedListName?: string;
   returnFocusRef?: RefObject<View | null>;
   contained?: boolean;
+  dateRange?: {
+    entries: readonly { value: 'agenda' | 'today' | 'upcoming'; label: string }[];
+    value: 'agenda' | 'today' | 'upcoming';
+    onChange: (value: 'agenda' | 'today' | 'upcoming') => void;
+  };
 }) {
   'use no memo';
   const t = useTranslation();
@@ -456,6 +538,11 @@ export function BrowseFilterSheet({
     >
       {draft && (
         <>
+          {dateRange && (
+            <ConnectedGroup title={t('ui_search_date_range')}>
+              <ContainedSegments {...dateRange} disabled={disabled} />
+            </ConnectedGroup>
+          )}
           {kind === 'agenda' && (
             <ConnectedGroup title={t('m_920e413c7d41')}>
               <FilterCheckbox

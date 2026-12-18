@@ -794,7 +794,11 @@ test('ordinary reminder rows expose leading completion independently from openin
   );
   const opening = findSyntax(component, (node) => {
     if (!isPressable(node)) return false;
-    const label = expression(node, 'accessibilityLabel');
+    const conditional = expression(node, 'accessibilityLabel');
+    if (!conditional || !ts.isConditionalExpression(conditional)) return false;
+    assert.equal(conditional.condition.getText(rowSource), 'selection');
+    assert.equal(conditional.whenTrue.getText(rowSource), 'summary');
+    const label = conditional.whenFalse;
     return (
       isPlus(label) &&
       label.right.getText(rowSource) === 'summary' &&
@@ -808,6 +812,27 @@ test('ordinary reminder rows expose leading completion independently from openin
   assert.ok(
     completionSlot && opening && completionSlot.getStart(rowSource) < opening.getStart(rowSource),
     'The independent completion control precedes opening the reminder.',
+  );
+  assert.equal(
+    expression(opening, 'accessibilityRole').getText(rowSource),
+    "selection ? 'checkbox' : 'button'",
+  );
+  const press = expression(opening, 'onPress');
+  assert.ok(ts.isArrowFunction(press) && ts.isBlock(press.body));
+  const branch = press.body.statements[0];
+  assert.ok(ts.isIfStatement(branch));
+  assert.equal(branch.expression.getText(rowSource), 'selection');
+  assert.equal(branch.thenStatement.getText(rowSource), 'selection.onToggle();');
+  assert.match(branch.elseStatement.getText(rowSource), /else onOpen\(\)/);
+  const selectionMark = findSyntax(
+    component,
+    (node) => ts.isVariableDeclaration(node) && node.name.getText(rowSource) === 'selectionControl',
+  );
+  assert.ok(selectionMark?.initializer);
+  assert.equal(
+    findSyntax(selectionMark.initializer, isPressable),
+    undefined,
+    'Selection mark is not a second action target.',
   );
   for (const file of [
     'src/screens/agenda.tsx',

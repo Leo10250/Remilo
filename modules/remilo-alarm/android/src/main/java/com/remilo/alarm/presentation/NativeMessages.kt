@@ -3,6 +3,12 @@ package com.remilo.alarm.presentation
 
 /** Typed descriptors for native presentation and persisted status writes. */
 object NativeMessages {
+  fun ui_history(): L10n.Message = L10n.Message("ui_history")
+  fun ui_history_select(): L10n.Message = L10n.Message("ui_history_select")
+  fun ui_search_date_range(): L10n.Message = L10n.Message("ui_search_date_range")
+  fun ui_search_scope(scope: String, range: String): L10n.Message = L10n.Message("ui_search_scope", mapOf("scope" to scope.toString(), "range" to range.toString()))
+  fun ui_search_count(count: Number): L10n.Message = L10n.Message("ui_search_count", mapOf("count" to count.toString()))
+  fun ui_agenda_zone(zone: String): L10n.Message = L10n.Message("ui_agenda_zone", mapOf("zone" to zone.toString()))
   fun ui_your_routines(): L10n.Message = L10n.Message("ui_your_routines")
   fun ui_routine_days_opens_today(days: String): L10n.Message = L10n.Message("ui_routine_days_opens_today", mapOf("days" to days.toString()))
   fun ui_routine_day_range(first: String, last: String): L10n.Message = L10n.Message("ui_routine_day_range", mapOf("first" to first.toString(), "last" to last.toString()))

@@ -3,7 +3,7 @@ import { useLocale, useTranslation } from '../localization/react';
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import type { ListRecord } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { creationOrigin, originParams, type OriginParams } from '../domain/navigation';
 import {
@@ -12,7 +12,6 @@ import {
   Button,
   ConnectedGroup,
   Copy,
-  Icon,
   Page,
   QueryState,
   SectionStack,
@@ -30,7 +29,6 @@ import {
   useDestinationNavigation,
 } from '../ui/navigation';
 import { engine, nativeAvailable } from '../ui/native';
-import { useTheme } from '../ui/theme';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { useTabControls } from '../ui/tab-chrome';
 import { space } from '../ui/tokens';
@@ -68,8 +66,6 @@ function ListLibrary({ management = false }: { management?: boolean }) {
   const menuTrigger = useRef<View>(null);
   const menuButtons = useRef(new Map<string, View>());
   const createTrigger = useRef<View>(null);
-  const [footerHeight, setFooterHeight] = useState(0),
-    colors = useTheme();
   const action = useCapturedCommand();
   const guarded = action.guarded || formGuarded;
   useTabControls(
@@ -176,7 +172,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
       <Page
-        compact={management}
+        compact
         title={management ? t('m_ab81e9366bfe') : t('m_308d5a0903f2')}
         back={management}
         onBack={back}
@@ -194,7 +190,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
           />
         }
         footer={
-          <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}>
+          <View>
             <CommandRecovery action={action} />
             <RootNotice />
           </View>
@@ -264,34 +260,18 @@ function ListLibrary({ management = false }: { management?: boolean }) {
               {query.data?.map((list) => row(list.name, list.id, list.overdueCount, list))}
             </ConnectedGroup>
           )}
-          {!management && <View style={{ height: 88 }} />}
+          {!management && (
+            <Button
+              label={t('m_3fb9aa9bdbb5')}
+              icon="add"
+              variant="secondary"
+              buttonRef={createTrigger}
+              disabled={!nativeAvailable || guarded}
+              onPress={() => setEditing('create')}
+            />
+          )}
         </SectionStack>
       </Page>
-      {!management && (
-        <Pressable
-          ref={createTrigger}
-          accessibilityRole="button"
-          accessibilityLabel={t('m_4408d1a48e1e')}
-          accessibilityState={{ disabled: guarded || !nativeAvailable }}
-          disabled={guarded || !nativeAvailable}
-          onPress={() => setEditing('create')}
-          style={({ pressed }) => ({
-            position: 'absolute',
-            right: 16,
-            bottom: footerHeight + 16,
-            width: 56,
-            height: 56,
-            borderRadius: 16,
-            backgroundColor: colors.accent,
-            alignItems: 'center',
-            justifyContent: 'center',
-            elevation: 3,
-            opacity: pressed ? 0.8 : 1,
-          })}
-        >
-          <Icon name="add" color={colors.accentInk} size={28} />
-        </Pressable>
-      )}
       <Sheet
         title={selected?.name ?? t('m_abc46aaef9ad')}
         visible={!!selected}

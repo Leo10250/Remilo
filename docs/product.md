@@ -133,8 +133,10 @@ preferences disable those choices with an unlock explanation; do not guess them.
 
 ## Browsing, editing and management
 
-Agenda, Lists, Completed and Trash are labeled roots. Repeats is a built-in view
-under Lists, distinct from named-list membership. Details, editors, Settings,
+Agenda, Lists and History are the three labeled destinations. History opens
+Completed first, remembers its last visited Completed or Trash collection, and
+honors explicit links to either collection. They keep independent browse state.
+Repeats is a built-in view under Lists, distinct from named-list membership. Details, editors, Settings,
 Activity and list-scoped pages return to their invoking origin. Each destination
 retains its own query, filters and scroll. Back closes IME/transient controls first,
 then selection or draft guards, then navigates; non-Agenda root Back returns to Agenda.
@@ -146,7 +148,11 @@ pagination. Overdue sorts by its current boundary then ID. Search and list, over
 and Alert problems filters are local dataset controls. Alert problems includes
 Missed, Timed out, Interrupted, Blocked and Failed, excluding No alert, Stopped,
 Notification sent and Updating. Draft filters require Apply; Cancel preserves the
-applied query. A quiet automatic refresh is distinct from deliberate pull-to-refresh.
+applied query. Active Agenda search uses a compact Back, query, Clear and Filters
+toolbar with the applied list/range and confirmed full-query match count below.
+Date range moves into the filter draft while searching; the dock is absent while
+the search keyboard is open. Clearing and leaving search are separate actions.
+A quiet automatic refresh is distinct from deliberate pull-to-refresh.
 
 Next marks every visible reminder tied at the earliest confirmed future alert
 across dates and lists. Search, filters, collapsed sections, and pagination can
@@ -158,6 +164,10 @@ Do not add ordinary completion controls to routine or terminal collection rows.
 Routine progress and Activity glyphs are informational. Structural reminder/list
 icons use the shared neutral event/checklist roles; categories remain deferred.
 A genuine unconstrained empty All Agenda offers creation without duplicate actions.
+Dock Add opens an ordinary draft directly, and scoped Agenda creation retains its
+fixed list. Search with no confirmed matches offers Clear, Filters and Add without
+copying the query into the draft. In collection selection mode, the entire row
+toggles its checkbox instead of opening details.
 Retained query errors keep known content and contextual recovery.
 
 Ordinary editors lead with required Title, then alert Date/Time and an Alert type

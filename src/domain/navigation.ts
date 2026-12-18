@@ -1,4 +1,15 @@
 export type RootDestination = { kind: 'agenda' | 'lists' | 'completed' | 'trash' };
+export type PeerDestination = 'agenda' | 'lists' | 'history';
+export type HistoryView = 'completed' | 'trash';
+
+/** History has two retained collection roots, but only one peer destination. */
+export function peerDestination(root: RootDestination['kind']): PeerDestination {
+  return root === 'completed' || root === 'trash' ? 'history' : root;
+}
+
+export function peerRoot(peer: PeerDestination, lastHistory: HistoryView = 'completed') {
+  return peer === 'history' ? lastHistory : peer;
+}
 export type DestinationOrigin =
   RootDestination | { kind: 'list'; listId: string | null } | { kind: 'repeats' };
 export type Destination = DestinationOrigin;

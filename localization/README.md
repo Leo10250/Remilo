@@ -77,6 +77,7 @@ guide new copy and prevent terms from leaking into unrelated scopes.
 | Weekday scope | 星期 / 每周这一天 | 工作日 is only the explicit Monday–Friday preset |
 | Routine Focus widget mode | 计划进度 | Keep generic routine destinations independent of fitness terminology |
 | Event start and end | 日程 | Use for the optional local event time, distinct from the alert |
+| History (Completed and Trash) | 历史 | Shell destination, distinct from individual Activity records |
 | Completed / complete work | 已完成 / 标记为完成 | Work completion is distinct from ending sound preview |
 | Reopen completed work | 标记为未完成 | Navigation uses 打开; Trash uses 恢复 |
 | Trash / Activity | 回收站 / 操作记录 | Keep these consistent across app, native controls and widgets |

@@ -7,7 +7,14 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Keyboard, View, type TextInput } from 'react-native';
 import { loadedRecords } from '../domain/browse-projection';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { collectionKey, originParams, type DestinationOrigin } from '../domain/navigation';
+import {
+  collectionKey,
+  originParams,
+  writeRootSnapshot,
+  rootRoute,
+  type DestinationOrigin,
+} from '../domain/navigation';
+import { ContainedSegments } from '../ui/contained-agenda';
 import { BulkRecovery, useBulkActions } from '../ui/bulk-actions';
 import {
   ActionFeedback,
@@ -113,6 +120,12 @@ export function RecordsContent({
   const destination: DestinationOrigin = scoped
     ? origin
     : { kind: view === 'deleted' ? 'trash' : 'completed' };
+  useFocusEffect(
+    useCallback(() => {
+      if (docked)
+        writeRootSnapshot('history:last-view', view === 'deleted' ? 'trash' : 'completed');
+    }, [docked, view]),
+  );
   const key = collectionKey(view, fixedListId);
   const [search, setSearch] = useRootState(key + ':search', ''),
     [searching, setSearching] = useRootState(key + ':searching', false);
@@ -435,7 +448,8 @@ export function RecordsContent({
             : t('m_30a5147eb7de');
   return (
     <Page<Occurrence>
-      title={title}
+      title={docked ? t('ui_history') : title}
+      compact={docked}
       back={scoped || selecting}
       onBack={guardedBack}
       scrollKey={scrollKey}
@@ -445,7 +459,9 @@ export function RecordsContent({
       header={
         <AtmosphericHeader
           back={scoped || selecting}
-          title={selecting ? selectionIds.length + t('m_97a2e8815acd') : title}
+          title={
+            selecting ? selectionIds.length + t('m_97a2e8815acd') : docked ? t('ui_history') : title
+          }
           subtitle={
             selecting ? title + (scoped ? ' · ' + scopeName : '') : scoped ? scopeName : undefined
           }
@@ -462,6 +478,15 @@ export function RecordsContent({
                     searchFocusRequested.current = true;
                     setSearching(true);
                   }}
+                />
+              )}
+              {!selecting && (
+                <Button
+                  label={t('ui_history_select')}
+                  accessibilityLabel={t('m_de3ead6ecd09')}
+                  variant="secondary"
+                  disabled={guarded || !items.length}
+                  onPress={startSelection}
                 />
               )}
               <IconButton
@@ -560,6 +585,23 @@ export function RecordsContent({
         removeClippedSubviews: false,
         ListHeaderComponent: (
           <View style={{ gap: space.gutter, paddingBottom: space.gutter }}>
+            {docked && !selecting && (
+              <ContainedSegments
+                entries={
+                  [
+                    { value: 'completed', label: t('m_22a970d2e5b1') },
+                    { value: 'deleted', label: t('m_c560122ac470') },
+                  ] as const
+                }
+                value={view}
+                disabled={guarded}
+                onChange={(next) => {
+                  if (next === view || isGuarded() || selectingRef.current) return;
+                  Keyboard.dismiss();
+                  router.navigate(rootRoute({ kind: next === 'deleted' ? 'trash' : 'completed' }));
+                }}
+              />
+            )}
             {(searching || !!search || ((view === 'completed' || !scoped) && !selecting)) && (
               <BrowseControls
                 searching={searching}

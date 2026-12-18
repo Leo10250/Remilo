@@ -1,4 +1,4 @@
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { TabActions } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
@@ -8,6 +8,8 @@ import { WindowGeometryRegion } from '../../ui/form-viewport';
 import { RootNavigation } from '../../ui/navigation';
 import { useContainedColors } from '../../ui/contained-style';
 import { TabChromeProvider, useTabChrome } from '../../ui/tab-chrome';
+import { originParams } from '../../domain/navigation';
+import { nativeAvailable } from '../../ui/native';
 
 export const unstable_settings = { initialRouteName: 'index' };
 
@@ -37,7 +39,15 @@ function Dock({ state, navigation }: BottomTabBarProps) {
           destination={kind}
           disabled={chrome?.disabled}
           isGuarded={chrome?.isGuarded}
-          creation={chrome?.creation}
+          creation={
+            chrome?.creation ??
+            (kind !== 'agenda' && nativeAvailable
+              ? {
+                  bindTrigger: () => {},
+                  onPress: () => router.push({ pathname: '/edit', params: originParams({ kind }) }),
+                }
+              : undefined)
+          }
           onChoose={(next) => navigation.dispatch(TabActions.jumpTo(tabNames[next]))}
         />
       </WindowGeometryRegion>

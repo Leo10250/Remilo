@@ -283,10 +283,13 @@ Preferences, Postpone, save/restore and bulk controllers retain exact pending co
 None is a second durable authority. Route/search/selection guards precede navigation.
 
 The parent Expo Router Stack owns secondary routes and their transitions. Inside
-it, one shell owns the four peer destinations and their shared dock. Each root
+it, one shell owns three visible peer destinations and their shared reserved dock.
+Four internal browse roots (Agenda, Lists, Completed and Trash) preserve the
+retained screen and query ownership model. Each root
 mounts on first entry and retains at most one screen instance in the process.
 Peer selection changes the focused tab without a Stack replacement or animation.
-Completed and Trash have independent roots. Existing Records links resolve to the
+History maps to the last focused Completed or Trash root (Completed initially).
+Explicit collection links override that memory. Existing Records links resolve to the
 matching root, and explicitly scoped Records routes stay children of their
 invoking stack. Cold child routes still use their captured fallback origins.
 
@@ -298,6 +301,12 @@ native invalidation and Postpone refresh use one app-level owner, with chooser p
 the focused Agenda, list-scoped Agenda or Details. Process loss discards
 in-memory screen and browse state. Durable action reconciliation remains in the
 engine.
+
+Agenda search retains one result scroll anchor per applied scope, separately from
+the underlying Agenda anchor. The query key carries the exact current input and
+applied filters; a total is displayed only from a successful confirmed response.
+The active search IME hides the reserved dock and Add without changing navigation
+or native mutation ownership. Direct creation uses the existing guarded editor.
 
 Native change events carry no affected identifiers. They dirty the native query
 dependencies, including series pages, routine progress, list counts, occurrence
