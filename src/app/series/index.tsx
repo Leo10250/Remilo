@@ -1,15 +1,13 @@
 import { useRouteFocus } from '../../ui/route-focus';
-import { chineseTextMetrics, space, typography } from '../../ui/tokens';
+import { typography } from '../../ui/tokens';
 import { useTranslation } from '../../localization/react';
 import { ownedMessage } from '../../localization';
 
 import { useTimeFormatting } from '../../ui/time-display';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
 import type { RepeatFamily } from '../../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
-  AtmosphericHeader,
   ConnectedGroup,
   Copy,
   Page,
@@ -19,7 +17,7 @@ import {
 } from '../../ui/components';
 import { engine, nativeAvailable } from '../../ui/native';
 import { repeatLabel } from '../../ui/recurrence';
-import { useFontScaleOverride, useTheme } from '../../ui/theme';
+import { ContainedBrowseHeader, ContainedSegments } from '../../ui/contained-agenda';
 import { RootMore, RootNotice, useDestinationNavigation } from '../../ui/navigation';
 import { originParams } from '../../domain/navigation';
 import { useRootState } from '../../ui/root-state';
@@ -28,8 +26,6 @@ export default function Repeats() {
   'use no memo';
   const t = useTranslation();
   const { shortDateTime } = useTimeFormatting();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
   const [state, setState] = useRootState<RepeatFamily['state']>('repeats:state', 'Active');
   const back = useDestinationNavigation({ kind: 'repeats' });
   const { focused } = useRouteFocus();
@@ -43,10 +39,12 @@ export default function Repeats() {
     <Page
       title={t('m_92ee0233f013')}
       onBack={back}
-      scrollKey="repeats"
+      scrollKey={'repeats:' + state}
+      contained
       scrollReady={!query.isLoading}
       header={
-        <AtmosphericHeader
+        <ContainedBrowseHeader
+          back
           title={t('m_92ee0233f013')}
           onBack={back}
           actions={<RootMore origin={{ kind: 'repeats' }} />}
@@ -55,47 +53,18 @@ export default function Repeats() {
       footer={<RootNotice />}
     >
       <SectionStack>
-        <View
-          accessibilityRole="tablist"
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}
-        >
-          {(['Active', 'Paused', 'Ended'] as const).map((value) => (
-            <Pressable
-              key={value}
-              accessibilityRole="tab"
-              aria-selected={state === value}
-              accessibilityState={{ selected: state === value }}
-              onPress={() => setState(value)}
-              style={({ pressed }) => ({
-                flexGrow: 1,
-                minHeight: 48,
-                paddingHorizontal: 16,
-                paddingVertical: 8,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: 24,
-                backgroundColor: state === value ? colors.accent : colors.soft,
-                opacity: pressed ? 0.75 : 1,
-              })}
-            >
-              <Text
-                style={{
-                  color: state === value ? colors.accentInk : colors.ink,
-                  fontSize: typography.supporting * scale,
-                  lineHeight: typography.supporting * scale * 1.4,
-                  fontWeight: state === value ? '600' : '400',
-                  ...chineseTextMetrics(
-                    typography.supporting,
-                    scale,
-                    state === value ? '600' : '400',
-                  ),
-                }}
-              >
-                {ownedMessage(value)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <ContainedSegments
+          entries={
+            [
+              { value: 'Active', label: ownedMessage('Active') },
+              { value: 'Paused', label: ownedMessage('Paused') },
+              { value: 'Ended', label: t('m_7cdc804e6996') },
+            ] as const
+          }
+          value={state}
+          disabled={!nativeAvailable}
+          onChange={setState}
+        />
         <QueryState
           loading={query.isLoading && nativeAvailable}
           error={query.error}
@@ -103,7 +72,13 @@ export default function Repeats() {
           emptyMessage={
             !nativeAvailable
               ? t('m_f53ace288490')
-              : t('m_945cc7379b0d', { arg0: String(ownedMessage(state).toLowerCase()) })
+              : t(
+                  state === 'Active'
+                    ? 'p8_no_active_repeats'
+                    : state === 'Paused'
+                      ? 'p8_no_paused_repeats'
+                      : 'p8_no_ended_repeats',
+                )
           }
           onRetry={() => void query.refetch()}
         />
@@ -129,17 +104,11 @@ export default function Repeats() {
                   label={series.template.title}
                   value={repeatLabel(series.rule)}
                   description={nextLabel || undefined}
-                  statusLabel={
-                    family.unfinishedCount > 0
-                      ? t('ui_repeat_unfinished_count', { count: family.unfinishedCount })
-                      : undefined
-                  }
+                  statusLabel={t('ui_repeat_unfinished_count', { count: family.unfinishedCount })}
                   supporting={
-                    family.unfinishedCount > 0 ? (
-                      <Copy muted size={typography.supporting}>
-                        {t('ui_repeat_unfinished_count', { count: family.unfinishedCount })}
-                      </Copy>
-                    ) : undefined
+                    <Copy muted size={typography.supporting}>
+                      {t('ui_repeat_unfinished_count', { count: family.unfinishedCount })}
+                    </Copy>
                   }
                   onPress={() =>
                     router.push({

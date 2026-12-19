@@ -136,7 +136,8 @@ preferences disable those choices with an unlock explanation; do not guess them.
 Agenda, Lists and History are the three labeled destinations. History opens
 Completed first, remembers its last visited Completed or Trash collection, and
 honors explicit links to either collection. They keep independent browse state.
-Repeats is a built-in view under Lists, distinct from named-list membership. Details, editors, Settings,
+Lists shows named lists and No list with their overdue counts. Its management
+entries open Repeats, Routines and the routine composer. Details, editors, Settings,
 Activity and list-scoped pages return to their invoking origin. Each destination
 retains its own query, filters and scroll. Back closes IME/transient controls first,
 then selection or draft guards, then navigates; non-Agenda root Back returns to Agenda.
@@ -207,20 +208,26 @@ Undo revalidates the captured resulting revision and eligible state, preserving
 unrelated or newer changes.
 
 Completed and Trash load on demand and sort by relevant completion/skip/deletion
-history, with search/list filters and optional Show skipped. Reopen clears completion
+history, with search/list filters and optional Show skipped. Rows show the original
+schedule separately from a recorded action. Trash also shows the prior state.
+A missing action record leaves the action time blank. Reopen clears completion
 and skip without replaying elapsed alerts. Restore retains those states. Single-item
 Reopen/Restore lives in row menus; terminal Details retains its primary action.
 Explicit selection adds separate selection controls and contextual actions. Select
 all loaded captures only loaded matching identities, never later pagination.
-Query/scope changes wait until selection ends.
+Query and scope changes wait until selection ends. If a selected record disappears
+or changes revision, review and select the intended records again.
 
 Selected operations run existing guarded native commands sequentially, with a
 separate operation ID/revision per item. Results are per item, not an atomic batch.
 Retain acknowledged outcomes; an unknown reply stops at that exact child until its
-original command is resolved. Rejected items require a new deliberate action; do not
-invent rollback or batch Undo. Individual/selected permanent Trash deletion requires
+original command is resolved. The result stays available after a successful batch
+exits selection. Rejected items remain available for review and require a new deliberate action.
+Individual and selected permanent Trash deletion requires
 confirmation. Purge removes private logical records and keeps minimal anti-resurrection
-identities; it does not promise secure SQLite erasure or delete external backups.
+identities. Confirmation distinguishes a dated routine record from a whole
+routine plan and its retained days. Purge does not promise secure SQLite erasure
+or delete external backups.
 Activity presents recorded history without inventing lifecycle events or changes.
 
 ## Recurrence

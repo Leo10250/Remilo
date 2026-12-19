@@ -88,6 +88,8 @@ export type Occurrence = ResolvedReminderDraft & {
   repeatRule?: RecurrenceDraft | null;
   alertAdjustment?: 'Snoozed' | 'Postponed' | null;
   collectionAtMs?: number;
+  /** Latest matching terminal action, when recorded. The schedule is never a fallback. */
+  recordedActionAtMs?: number;
   /** Native browsing anchor; independent of delivery confirmation and audibility. */
   agendaAtMs: number;
   /** Authored completion boundary; Snooze/Postpone never move it. */
@@ -105,6 +107,7 @@ export type ReminderFilter = {
     | 'upcoming'
     | 'attention'
     | 'all'
+    | 'series'
     | 'history'
     | 'deleted';
   search?: string;

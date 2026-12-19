@@ -5,7 +5,7 @@ import com.remilo.alarm.R
 
 object MessageCatalog {
   data class Entry(val resource: Int, val plural: Boolean, val args: List<String>, val english: String)
-  val entries: Map<String, Entry> by lazy { buildMap { putAll(chunk0()); putAll(chunk1()); putAll(chunk2()); putAll(chunk3()); putAll(chunk4()); putAll(chunk5()); putAll(chunk6()); putAll(chunk7()); putAll(chunk8()); putAll(chunk9()); putAll(chunk10()); putAll(chunk11()); putAll(chunk12()); putAll(chunk13()); putAll(chunk14()); putAll(chunk15()); putAll(chunk16()); putAll(chunk17()); putAll(chunk18()); putAll(chunk19()); putAll(chunk20()); } }
+  val entries: Map<String, Entry> by lazy { buildMap { putAll(chunk0()); putAll(chunk1()); putAll(chunk2()); putAll(chunk3()); putAll(chunk4()); putAll(chunk5()); putAll(chunk6()); putAll(chunk7()); putAll(chunk8()); putAll(chunk9()); putAll(chunk10()); putAll(chunk11()); putAll(chunk12()); putAll(chunk13()); putAll(chunk14()); putAll(chunk15()); putAll(chunk16()); putAll(chunk17()); putAll(chunk18()); putAll(chunk19()); putAll(chunk20()); putAll(chunk21()); } }
   private fun chunk0(): Map<String, Entry> = mapOf(
     "p7_close_sheet" to Entry(R.string.l10n_p7_close_sheet, false, listOf(), "Close"),
     "p7_make_routine" to Entry(R.string.l10n_p7_make_routine, false, listOf(), "Make a routine"),
@@ -1002,7 +1002,7 @@ object MessageCatalog {
     "m_85941fb9c992" to Entry(R.string.l10n_m_85941fb9c992, false, listOf(), "Delete "),
     "m_a0a562e6ea38" to Entry(R.string.l10n_m_a0a562e6ea38, false, listOf(), " reminders permanently?"),
     "m_78136cc030b2" to Entry(R.string.l10n_m_78136cc030b2, false, listOf(), "This removes the reminder content and activity. It cannot be undone or restored from Trash."),
-    "m_75f706a0f85d" to Entry(R.string.l10n_m_75f706a0f85d, false, listOf(), "Only these occurrences are deleted. Repeating plans and other occurrences are kept."),
+    "m_75f706a0f85d" to Entry(R.string.l10n_m_75f706a0f85d, false, listOf(), "The associated repeat series and its other occurrences are kept."),
     "m_181e6c051fea" to Entry(R.string.l10n_m_181e6c051fea, false, listOf(), "Could not resolve the end date. Choose another date or try again."),
     "m_acb7fa5f7b05" to Entry(R.string.l10n_m_acb7fa5f7b05, false, listOf(), "Could not apply this repeat rule. Try again."),
     "m_c2264bae8ee6" to Entry(R.string.l10n_m_c2264bae8ee6, false, listOf(), "Months without this date are skipped."),
@@ -1342,7 +1342,7 @@ object MessageCatalog {
     "m_9add6a759fe0" to Entry(R.string.l10n_m_9add6a759fe0, false, listOf(), "Active ringing alarms and their controls."),
     "m_0c7e2c463f6b" to Entry(R.string.l10n_m_0c7e2c463f6b, false, listOf(), "Unfinished reminders whose alerts ended or could not be delivered."),
     "m_3cf400513c5b" to Entry(R.string.l10n_m_3cf400513c5b, false, listOf(), "Reminders delivered as notifications."),
-    "remove_list_confirmation" to Entry(R.string.l10n_remove_list_confirmation, false, listOf("name"), "Reminders in “{name}” move to No list. Their schedules and completion stay the same."),
+    "remove_list_confirmation" to Entry(R.string.l10n_remove_list_confirmation, false, listOf("name"), "Reminders and repeat templates in “{name}” move to No list. Their schedules and completion stay the same."),
     "routine_title" to Entry(R.string.l10n_routine_title, false, listOf(), "Routine"),
     "routine_library" to Entry(R.string.l10n_routine_library, false, listOf(), "Routines"),
     "routine_library_hint" to Entry(R.string.l10n_routine_library_hint, false, listOf(), "Reusable step sequences with progress for each scheduled day."),
@@ -1617,7 +1617,7 @@ object MessageCatalog {
     "routine_restored" to Entry(R.string.l10n_routine_restored, false, listOf(), "Routine restored"),
     "routine_purged" to Entry(R.string.l10n_routine_purged, false, listOf(), "Routine permanently deleted"),
     "routine_in_trash" to Entry(R.string.l10n_routine_in_trash, false, listOf(), "Routine in Trash"),
-    "routine_trash_days" to Entry(R.string.l10n_routine_trash_days, false, listOf("count"), "{count} recorded days"),
+    "routine_trash_days" to Entry(R.plurals.l10n_routine_trash_days, true, listOf("count"), "{count} recorded days"),
     "widget_resume" to Entry(R.string.l10n_widget_resume, false, listOf(), "Resume"),
     "widget_next" to Entry(R.string.l10n_widget_next, false, listOf("name"), "Next: {name}"),
     "widget_done_count" to Entry(R.string.l10n_widget_done_count, false, listOf("done", "total"), "{done} of {total} done"),
@@ -1707,6 +1707,36 @@ object MessageCatalog {
     "agenda_complete_only" to Entry(R.string.l10n_agenda_complete_only, false, listOf(), "Marks only this occurrence as done."),
     "agenda_group_count" to Entry(R.plurals.l10n_agenda_group_count, true, listOf("title", "count"), "{title}, {count} reminders"),
     "ui_agenda_next" to Entry(R.string.l10n_ui_agenda_next, false, listOf(), "Next"),
-    "postpone_return_home" to Entry(R.string.l10n_postpone_return_home, false, listOf(), "Return to Home")
+    "postpone_return_home" to Entry(R.string.l10n_postpone_return_home, false, listOf(), "Return to Home"),
+    "p8_restore_routine_hint" to Entry(R.string.l10n_p8_restore_routine_hint, false, listOf(), "Restore this entire routine plan and its recorded days."),
+    "p8_routine_resumed" to Entry(R.string.l10n_p8_routine_resumed, false, listOf(), "Routine resumed"),
+    "p8_waiting_item" to Entry(R.string.l10n_p8_waiting_item, false, listOf("position", "total", "name"), "Waiting for item {position} of {total}: {name}"),
+    "p8_retry_item" to Entry(R.string.l10n_p8_retry_item, false, listOf(), "Retry this item"),
+    "p8_repeat_occurrences" to Entry(R.string.l10n_p8_repeat_occurrences, false, listOf(), "Occurrences"),
+    "p8_my_lists" to Entry(R.string.l10n_p8_my_lists, false, listOf(), "My lists"),
+    "p8_manage" to Entry(R.string.l10n_p8_manage, false, listOf(), "Manage"),
+    "p8_no_active_repeats" to Entry(R.string.l10n_p8_no_active_repeats, false, listOf(), "No active repeat series."),
+    "p8_no_paused_repeats" to Entry(R.string.l10n_p8_no_paused_repeats, false, listOf(), "No paused repeat series."),
+    "p8_no_ended_repeats" to Entry(R.string.l10n_p8_no_ended_repeats, false, listOf(), "No ended repeat series."),
+    "p8_earlier_repeat_segment" to Entry(R.string.l10n_p8_earlier_repeat_segment, false, listOf(), "From another segment of this series"),
+    "p8_trash_routine_title" to Entry(R.string.l10n_p8_trash_routine_title, false, listOf("name"), "Move “{name}” to Trash?"),
+    "p8_whole_routine" to Entry(R.string.l10n_p8_whole_routine, false, listOf(), "Entire routine"),
+    "p8_deleted_at" to Entry(R.string.l10n_p8_deleted_at, false, listOf("time"), "Moved to Trash {time}"),
+    "p8_completed_at" to Entry(R.string.l10n_p8_completed_at, false, listOf("time"), "Completed {time}"),
+    "p8_skipped_at" to Entry(R.string.l10n_p8_skipped_at, false, listOf("time"), "Skipped {time}"),
+    "p8_original" to Entry(R.string.l10n_p8_original, false, listOf(), "Original"),
+    "p8_original_schedule" to Entry(R.string.l10n_p8_original_schedule, false, listOf("time"), "Originally scheduled for {time}"),
+    "p8_selected" to Entry(R.string.l10n_p8_selected, false, listOf("count"), "{count} selected")
+  )
+  private fun chunk21(): Map<String, Entry> = mapOf(
+    "p8_loaded" to Entry(R.string.l10n_p8_loaded, false, listOf("loaded", "total"), "{loaded} of {total} loaded"),
+    "p8_matches" to Entry(R.plurals.l10n_p8_matches, true, listOf("count"), "{count} matches"),
+    "p8_reopen_hint" to Entry(R.string.l10n_p8_reopen_hint, false, listOf(), "Reopen a reminder to return it to Agenda."),
+    "p8_selection_changed" to Entry(R.string.l10n_p8_selection_changed, false, listOf(), "Some records changed or are unavailable. Review and select them again."),
+    "p8_routine_reopen_unavailable" to Entry(R.string.l10n_p8_routine_reopen_unavailable, false, listOf(), "Close selection, then open the dated routine record to review or correct it."),
+    "p8_missing_list" to Entry(R.string.l10n_p8_missing_list, false, listOf(), "This list is unavailable. Go back to Lists to choose another list."),
+    "p8_purge_count" to Entry(R.string.l10n_p8_purge_count, false, listOf("count"), "Permanently delete {count} items?"),
+    "p8_purge_selected" to Entry(R.string.l10n_p8_purge_selected, false, listOf(), "This permanently deletes the selected items and their activity. You can’t restore them from Trash."),
+    "p8_purge_families" to Entry(R.string.l10n_p8_purge_families, false, listOf("families", "days"), "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days}).")
   )
 }

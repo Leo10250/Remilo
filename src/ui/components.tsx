@@ -372,6 +372,7 @@ export function Button({
   accessibilityLabel,
   accessibilityHint,
   buttonRef,
+  pill = false,
 }: {
   label: string;
   onPress: () => void;
@@ -382,6 +383,7 @@ export function Button({
   accessibilityLabel?: string;
   accessibilityHint?: string;
   buttonRef?: Ref<View>;
+  pill?: boolean;
 }) {
   'use no memo';
   useLocale();
@@ -474,7 +476,7 @@ export function Button({
             backgroundColor,
             borderColor,
             borderRadius:
-              round && !active
+              pill || (round && !active)
                 ? shape.roundAction
                 : (foundation?.tokens.shape.action ?? shape.action),
             borderWidth: c || round ? 2 : 0,
@@ -1733,9 +1735,11 @@ export function Page<Item>({
   scrollResetToken,
   header,
   compact = false,
+  contained: containedPage = false,
   sectionSpacing = false,
   virtualList,
   docked,
+  viewportTestID,
 }: PropsWithChildren<{
   title: string;
   subtitle?: string;
@@ -1749,18 +1753,24 @@ export function Page<Item>({
   scrollResetToken?: number;
   header?: ReactNode;
   compact?: boolean;
+  contained?: boolean;
   sectionSpacing?: boolean;
   virtualList?: ViewportListProps<Item>;
   docked?: boolean;
+  viewportTestID?: string;
 }>) {
   'use no memo';
   useLocale();
   const colors = useTheme(),
-    chrome = usePageChrome(scrollKey, compact);
+    containedColors = useContainedColors(),
+    chrome = usePageChrome(scrollKey, compact || containedPage);
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{
+        flex: 1,
+        backgroundColor: containedPage ? containedColors.background : colors.background,
+      }}
     >
       <ScrollChromeProvider value={chrome}>
         <View style={{ flex: 1 }}>
@@ -1787,6 +1797,8 @@ export function Page<Item>({
               contentStyle={sectionSpacing ? [styles.page, { gap: space.lg }] : styles.page}
               virtualList={virtualList}
               docked={docked}
+              viewportTestID={viewportTestID}
+              canvasColor={containedPage ? containedColors.background : undefined}
             >
               {subtitle && (
                 <Copy muted size={14}>
@@ -1802,7 +1814,7 @@ export function Page<Item>({
     </SafeAreaView>
   );
 }
-export function Sheet({
+export function Sheet<Item>({
   title,
   visible: requested,
   onClose,
@@ -1814,6 +1826,7 @@ export function Sheet({
   fullHeight = false,
   actions,
   contained: containedSheet = false,
+  virtualList,
 }: PropsWithChildren<{
   title: string;
   visible: boolean;
@@ -1825,6 +1838,7 @@ export function Sheet({
   fullHeight?: boolean;
   actions?: ReactNode;
   contained?: boolean;
+  virtualList?: ViewportListProps<Item>;
 }>) {
   'use no memo';
   const { focused, isFocused } = useRouteFocus();
@@ -2002,6 +2016,7 @@ export function Sheet({
                     fill={fullHeight}
                     footer={footer}
                     contentStyle={{ padding: 16, gap: 12 }}
+                    virtualList={virtualList}
                   >
                     {children}
                   </FormViewport>

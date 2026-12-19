@@ -1786,6 +1786,18 @@ class AlarmEngineTest {
     assertEquals(1, completed["completedCount"])
     assertEquals(first.occurrenceId, ((completed["items"] as List<*>).single() as Map<*, *>)["id"])
     assertEquals(now, ((completed["items"] as List<*>).single() as Map<*, *>)["collectionAtMs"])
+    val familyRecords = page("series")["items"] as List<*>
+    assertEquals(3, familyRecords.size)
+    assertEquals(
+      true,
+      (familyRecords.single { (it as Map<*, *>)["id"] == first.occurrenceId } as Map<*, *>)[
+        "completed"],
+    )
+    assertTrue(
+      familyRecords.all {
+        (it as Map<*, *>)["segmentId"] in setOf(familyId, replacement["segmentId"])
+      }
+    )
     assertEquals(
       2,
       ((request { engine.queryRepeatFamilies() } as List<*>).first {
@@ -1892,8 +1904,10 @@ class AlarmEngineTest {
     val rows = first["items"] as List<*>
     assertEquals(56, first["total"])
     assertEquals("skipped", (rows[0] as Map<*, *>)["id"])
+    assertEquals(now + 55_000, (rows[0] as Map<*, *>)["recordedActionAtMs"])
     assertEquals("history-54", (rows[1] as Map<*, *>)["id"])
     assertEquals(now + 54_000, (rows[1] as Map<*, *>)["collectionAtMs"])
+    assertEquals(now + 54_000, (rows[1] as Map<*, *>)["recordedActionAtMs"])
     val second = request { engine.query(filter, first["nextCursor"] as String) } as Map<*, *>
     assertEquals(
       56,
@@ -1904,6 +1918,10 @@ class AlarmEngineTest {
     assertEquals(
       now + 56_000,
       ((deleted["items"] as List<*>).single() as Map<*, *>)["collectionAtMs"],
+    )
+    assertEquals(
+      now + 56_000,
+      ((deleted["items"] as List<*>).single() as Map<*, *>)["recordedActionAtMs"],
     )
   }
 
@@ -1931,6 +1949,7 @@ class AlarmEngineTest {
         db.records().history(HistoryRecord("old-done", "latest", "Done", now - 20_000, 1))
         db.records().history(HistoryRecord("new-done", "latest", "Done", now - 5_000, 1))
         db.records().history(HistoryRecord("later-snooze", "latest", "Snooze", now + 10_000, 1))
+        db.records().history(HistoryRecord("same-time", "fallback-b", "Done", now - 10_000, 1))
       } finally {
         db.close()
       }
@@ -1940,6 +1959,9 @@ class AlarmEngineTest {
     assertEquals(listOf("latest", "fallback-a", "fallback-b"), rows.map { (it as Map<*, *>)["id"] })
     assertEquals(now - 5_000, (rows[0] as Map<*, *>)["collectionAtMs"])
     assertEquals(now - 10_000, (rows[1] as Map<*, *>)["collectionAtMs"])
+    assertEquals(now - 5_000, (rows[0] as Map<*, *>)["recordedActionAtMs"])
+    assertNull((rows[1] as Map<*, *>)["recordedActionAtMs"])
+    assertEquals(now - 10_000, (rows[2] as Map<*, *>)["recordedActionAtMs"])
   }
 
   @Test

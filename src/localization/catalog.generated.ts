@@ -996,7 +996,7 @@ export const catalogs = {
     "m_85941fb9c992": "Delete ",
     "m_a0a562e6ea38": " reminders permanently?",
     "m_78136cc030b2": "This removes the reminder content and activity. It cannot be undone or restored from Trash.",
-    "m_75f706a0f85d": "Only these occurrences are deleted. Repeating plans and other occurrences are kept.",
+    "m_75f706a0f85d": "The associated repeat series and its other occurrences are kept.",
     "m_181e6c051fea": "Could not resolve the end date. Choose another date or try again.",
     "m_acb7fa5f7b05": "Could not apply this repeat rule. Try again.",
     "m_c2264bae8ee6": "Months without this date are skipped.",
@@ -1340,7 +1340,7 @@ export const catalogs = {
     "m_9add6a759fe0": "Active ringing alarms and their controls.",
     "m_0c7e2c463f6b": "Unfinished reminders whose alerts ended or could not be delivered.",
     "m_3cf400513c5b": "Reminders delivered as notifications.",
-    "remove_list_confirmation": "Reminders in “{name}” move to No list. Their schedules and completion stay the same.",
+    "remove_list_confirmation": "Reminders and repeat templates in “{name}” move to No list. Their schedules and completion stay the same.",
     "routine_title": "Routine",
     "routine_library": "Routines",
     "routine_library_hint": "Reusable step sequences with progress for each scheduled day.",
@@ -1612,7 +1612,10 @@ export const catalogs = {
     "routine_restored": "Routine restored",
     "routine_purged": "Routine permanently deleted",
     "routine_in_trash": "Routine in Trash",
-    "routine_trash_days": "{count} recorded days",
+    "routine_trash_days": {
+      "one": "{count} recorded day",
+      "other": "{count} recorded days"
+    },
     "widget_resume": "Resume",
     "widget_next": "Next: {name}",
     "widget_done_count": "{done} of {total} done",
@@ -1703,7 +1706,38 @@ export const catalogs = {
       "other": "{title}, {count} reminders"
     },
     "ui_agenda_next": "Next",
-    "postpone_return_home": "Return to Home"
+    "postpone_return_home": "Return to Home",
+    "p8_restore_routine_hint": "Restore this entire routine plan and its recorded days.",
+    "p8_routine_resumed": "Routine resumed",
+    "p8_waiting_item": "Waiting for item {position} of {total}: {name}",
+    "p8_retry_item": "Retry this item",
+    "p8_repeat_occurrences": "Occurrences",
+    "p8_my_lists": "My lists",
+    "p8_manage": "Manage",
+    "p8_no_active_repeats": "No active repeat series.",
+    "p8_no_paused_repeats": "No paused repeat series.",
+    "p8_no_ended_repeats": "No ended repeat series.",
+    "p8_earlier_repeat_segment": "From another segment of this series",
+    "p8_trash_routine_title": "Move “{name}” to Trash?",
+    "p8_whole_routine": "Entire routine",
+    "p8_deleted_at": "Moved to Trash {time}",
+    "p8_completed_at": "Completed {time}",
+    "p8_skipped_at": "Skipped {time}",
+    "p8_original": "Original",
+    "p8_original_schedule": "Originally scheduled for {time}",
+    "p8_selected": "{count} selected",
+    "p8_loaded": "{loaded} of {total} loaded",
+    "p8_matches": {
+      "one": "{count} match",
+      "other": "{count} matches"
+    },
+    "p8_reopen_hint": "Reopen a reminder to return it to Agenda.",
+    "p8_selection_changed": "Some records changed or are unavailable. Review and select them again.",
+    "p8_routine_reopen_unavailable": "Close selection, then open the dated routine record to review or correct it.",
+    "p8_missing_list": "This list is unavailable. Go back to Lists to choose another list.",
+    "p8_purge_count": "Permanently delete {count} items?",
+    "p8_purge_selected": "This permanently deletes the selected items and their activity. You can’t restore them from Trash.",
+    "p8_purge_families": "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days})."
   },
   "zh-Hans": {
     "p7_close_sheet": "关闭",
@@ -2693,7 +2727,7 @@ export const catalogs = {
     "m_85941fb9c992": "删除",
     "m_a0a562e6ea38": "项提醒且无法恢复？",
     "m_78136cc030b2": "将移除提醒内容和操作记录，无法撤销，也无法从回收站恢复。",
-    "m_75f706a0f85d": "仅删除所选各次提醒，保留重复计划和其他各次提醒。",
+    "m_75f706a0f85d": "这些重复提醒所属的系列及其中其他各次提醒会保留。",
     "m_181e6c051fea": "无法解析结束日期。请选择其他日期或重试。",
     "m_acb7fa5f7b05": "无法应用此重复规则。请重试。",
     "m_c2264bae8ee6": "遇到没有该日期的月份时，将跳过该月。",
@@ -3033,7 +3067,7 @@ export const catalogs = {
     "m_9add6a759fe0": "正在响铃的闹钟及其操作按钮。",
     "m_0c7e2c463f6b": "提醒已结束或未能正常触发的未完成事项。",
     "m_3cf400513c5b": "通过通知显示的提醒。",
-    "remove_list_confirmation": "清单“{name}”中的提醒将移至“无清单”，其日程和完成状态保持不变。",
+    "remove_list_confirmation": "清单“{name}”中的提醒和重复模板将移至“无清单”，其日程和完成状态保持不变。",
     "routine_title": "日常计划",
     "routine_library": "日常计划",
     "routine_library_hint": "可重复使用的步骤序列，按安排的日期记录进度。",
@@ -3304,7 +3338,9 @@ export const catalogs = {
     "routine_restored": "日常计划已恢复",
     "routine_purged": "日常计划已永久删除",
     "routine_in_trash": "日常计划已在回收站中",
-    "routine_trash_days": "已记录 {count} 天",
+    "routine_trash_days": {
+      "other": "已记录 {count} 天"
+    },
     "widget_resume": "继续",
     "widget_next": "下一项：{name}",
     "widget_done_count": "已完成 {done}/{total}",
@@ -3394,7 +3430,37 @@ export const catalogs = {
       "other": "{title}，{count} 项提醒"
     },
     "ui_agenda_next": "下次提醒",
-    "postpone_return_home": "返回首页"
+    "postpone_return_home": "返回首页",
+    "p8_restore_routine_hint": "恢复整个日常计划及其中的每日记录。",
+    "p8_routine_resumed": "日常计划已恢复运行",
+    "p8_waiting_item": "正在等待第 {position} 项的结果（共 {total} 项）：{name}",
+    "p8_retry_item": "重试此项",
+    "p8_repeat_occurrences": "各次提醒",
+    "p8_my_lists": "我的清单",
+    "p8_manage": "管理",
+    "p8_no_active_repeats": "暂无进行中的重复提醒。",
+    "p8_no_paused_repeats": "暂无已暂停的重复提醒。",
+    "p8_no_ended_repeats": "暂无已结束的重复提醒。",
+    "p8_earlier_repeat_segment": "属于此系列的另一段安排",
+    "p8_trash_routine_title": "要将“{name}”移入回收站吗？",
+    "p8_whole_routine": "整个日常计划",
+    "p8_deleted_at": "于 {time} 移入回收站",
+    "p8_completed_at": "于 {time} 完成",
+    "p8_skipped_at": "于 {time} 跳过",
+    "p8_original": "原定",
+    "p8_original_schedule": "原定于 {time}",
+    "p8_selected": "已选择 {count} 项",
+    "p8_loaded": "已加载 {loaded} 项，共 {total} 项",
+    "p8_matches": {
+      "other": "{count} 条匹配结果"
+    },
+    "p8_reopen_hint": "将提醒标记为未完成后，它会回到日程。",
+    "p8_selection_changed": "部分记录已更改或无法查看。请核对后重新选择。",
+    "p8_routine_reopen_unavailable": "请先退出选择，再打开对应日期的日常计划记录进行查看或更正。",
+    "p8_missing_list": "此清单已无法查看。请返回清单页面，选择其他清单。",
+    "p8_purge_count": "要永久删除这 {count} 项吗？",
+    "p8_purge_selected": "所选项目及其操作记录将被永久删除，之后无法从回收站恢复。",
+    "p8_purge_families": "这会永久删除 {families} 个日常计划及其中全部 {days} 天的记录。"
   }
 } as const;
 export type MessageKey = keyof typeof catalogs.en;
@@ -5060,4 +5126,32 @@ export interface MessageArguments {
   agenda_group_count: { title: string; count: number };
   ui_agenda_next: Record<string, never>;
   postpone_return_home: Record<string, never>;
+  p8_restore_routine_hint: Record<string, never>;
+  p8_routine_resumed: Record<string, never>;
+  p8_waiting_item: { position: number; total: number; name: string };
+  p8_retry_item: Record<string, never>;
+  p8_repeat_occurrences: Record<string, never>;
+  p8_my_lists: Record<string, never>;
+  p8_manage: Record<string, never>;
+  p8_no_active_repeats: Record<string, never>;
+  p8_no_paused_repeats: Record<string, never>;
+  p8_no_ended_repeats: Record<string, never>;
+  p8_earlier_repeat_segment: Record<string, never>;
+  p8_trash_routine_title: { name: string };
+  p8_whole_routine: Record<string, never>;
+  p8_deleted_at: { time: string };
+  p8_completed_at: { time: string };
+  p8_skipped_at: { time: string };
+  p8_original: Record<string, never>;
+  p8_original_schedule: { time: string };
+  p8_selected: { count: number };
+  p8_loaded: { loaded: number; total: number };
+  p8_matches: { count: number };
+  p8_reopen_hint: Record<string, never>;
+  p8_selection_changed: Record<string, never>;
+  p8_routine_reopen_unavailable: Record<string, never>;
+  p8_missing_list: Record<string, never>;
+  p8_purge_count: { count: number };
+  p8_purge_selected: Record<string, never>;
+  p8_purge_families: { families: number; days: number };
 }

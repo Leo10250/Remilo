@@ -23,6 +23,25 @@ export type BulkProgress = {
   deliveryProblems: number;
 };
 
+export function bulkTargetRevision(item: Occurrence) {
+  return item.routineFamily?.revision ?? item.revision;
+}
+
+export function canBulkAct(kind: BulkKind, item: Occurrence) {
+  if (kind === 'UndoDelete' || kind === 'Purge') return item.deleted;
+  if (item.deleted || (!item.completed && !item.skipped) || item.routineFamily) return false;
+  return kind === 'Delete' || !item.routine;
+}
+
+export function sameBulkTarget(captured: Occurrence, current: Occurrence | undefined) {
+  return (
+    !!current &&
+    captured.id === current.id &&
+    captured.routineFamily?.id === current.routineFamily?.id &&
+    bulkTargetRevision(captured) === bulkTargetRevision(current)
+  );
+}
+
 /** Capture only this collection's eligible, loaded occurrences before any mutation. */
 export function captureBulk(
   kind: BulkKind,
@@ -31,14 +50,7 @@ export function captureBulk(
 ): BulkJob {
   const unique = [...new Map(items.map((item) => [item.id, item])).values()];
   if (!unique.length) throw new Error(t('m_26893cdf630d'));
-  if (
-    unique.some((item) =>
-      kind === 'UndoDelete' || kind === 'Purge'
-        ? !item.deleted
-        : item.deleted || (!item.completed && !item.skipped),
-    )
-  )
-    throw new Error(t('m_1babc510c7d1'));
+  if (unique.some((item) => !canBulkAct(kind, item))) throw new Error(t('m_1babc510c7d1'));
   const identifiers = new Set<string>();
   const nextId = () => {
     const value = id();
@@ -56,7 +68,7 @@ export function captureBulk(
         Object.freeze({
           id: item.id,
           title: item.title,
-          revision: item.revision,
+          revision: bulkTargetRevision(item),
           operationId: nextId(),
           ...(item.routineFamily ? { routineFamilyId: item.routineFamily.id } : {}),
         }),
@@ -105,6 +117,7 @@ export class BulkOperation {
   run(job: BulkJob) {
     if (this.flight) return this.flight;
     if (!this.pending) {
+      if (this.current?.id === job.id) return Promise.resolve();
       this.current = job;
       this.acknowledged = [];
     }

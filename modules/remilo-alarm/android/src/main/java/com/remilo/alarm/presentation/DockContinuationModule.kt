@@ -27,6 +27,9 @@ class DockContinuationModule : Module() {
       Prop("controlTop") { view: DockContinuationView, value: Float ->
         view.controlTop = value * view.resources.displayMetrics.density
       }
+      Prop("viewportId") { view: DockContinuationView, value: String ->
+        view.viewportId = value
+      }
     }
   }
 }
@@ -48,17 +51,76 @@ internal object DockGeometry {
  * accessibility, pull-to-refresh and end-of-content geometry.
  */
 class DockContinuationView(context: Context, appContext: AppContext) :
-  ExpoView(context, appContext), ViewTreeObserver.OnPreDrawListener {
+  ExpoView(context, appContext) {
+  private val continuation = DockContinuation(this)
+
+  var viewportId: String?
+    get() = continuation.viewportId
+    set(value) {
+      continuation.viewportId = value
+    }
+
+  var canvasColor: Int
+    get() = continuation.canvasColor
+    set(value) {
+      continuation.canvasColor = value
+    }
+
+  var controlTop: Float
+    get() = continuation.controlTop
+    set(value) {
+      continuation.controlTop = value
+    }
+
+  init {
+    setWillNotDraw(false)
+    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    isFocusable = false
+    isClickable = false
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    viewTreeObserver.addOnPreDrawListener(continuation)
+  }
+
+  override fun onDetachedFromWindow() {
+    if (viewTreeObserver.isAlive) viewTreeObserver.removeOnPreDrawListener(continuation)
+    continuation.detach()
+    super.onDetachedFromWindow()
+  }
+
+  override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+    super.onSizeChanged(w, h, oldw, oldh)
+    continuation.updateShader()
+  }
+
+  override fun onDraw(canvas: Canvas) {
+    super.onDraw(canvas)
+    continuation.draw(canvas)
+  }
+}
+
+internal class DockContinuation(private val host: View) : ViewTreeObserver.OnPreDrawListener {
   private var source: ScrollView? = null
   private val origin = IntArray(2)
   private val offset = IntArray(2)
   private var previousY = Int.MIN_VALUE
   private var previousHeight = -1
   private var previousViewport = -1
-  private val accessibility = context.getSystemService(AccessibilityManager::class.java)
+  private val accessibility = host.context.getSystemService(AccessibilityManager::class.java)
   private var lastTarget: View? = null
   private val bounds = Rect()
   private val fade = Paint()
+  var viewportId: String? = null
+    set(value) {
+      if (field == value) return
+      field = value
+      source = null
+      lastTarget = null
+      host.invalidate()
+    }
+
   var controlTop = 0f
     set(value) {
       field = value
@@ -71,31 +133,13 @@ class DockContinuationView(context: Context, appContext: AppContext) :
       updateShader()
     }
 
-  init {
-    setWillNotDraw(false)
-    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-    isFocusable = false
-    isClickable = false
-  }
-
-  override fun onAttachedToWindow() {
-    super.onAttachedToWindow()
-    viewTreeObserver.addOnPreDrawListener(this)
-  }
-
-  override fun onDetachedFromWindow() {
-    if (viewTreeObserver.isAlive) viewTreeObserver.removeOnPreDrawListener(this)
+  fun detach() {
     source = null
     lastTarget = null
-    super.onDetachedFromWindow()
   }
 
-  override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-    super.onSizeChanged(w, h, oldw, oldh)
-    updateShader()
-  }
-
-  private fun updateShader() {
+  fun updateShader() {
+    val height = host.height
     if (height <= controlTop) return
     val color = canvasColor and 0xffffff
     fade.shader =
@@ -108,7 +152,7 @@ class DockContinuationView(context: Context, appContext: AppContext) :
         floatArrayOf(0f, 8f / 31, .5f, 23f / 31, 1f),
         Shader.TileMode.CLAMP,
       )
-    invalidate()
+    host.invalidate()
   }
 
   private fun spokenTarget(view: View): View? {
@@ -149,10 +193,12 @@ class DockContinuationView(context: Context, appContext: AppContext) :
   override fun onPreDraw(): Boolean {
     val old = source
     val scroll =
-      if (isShown)
-        (old?.takeIf { it.isShown && it.isAttachedToWindow }
-            ?: (rootView.findViewWithTag<View>("agenda-viewport") as? ScrollView))
-          ?.takeIf { it.isShown && it.width == width && it.height > 0 && aligned(it) }
+      if (host.isShown)
+        viewportId?.let { id ->
+          (old?.takeIf { it.tag == id && it.isShown && it.isAttachedToWindow }
+              ?: (host.rootView.findViewWithTag<View>(id) as? ScrollView))
+            ?.takeIf { it.isShown && it.width == host.width && it.height > 0 && aligned(it) }
+        }
       else null
     source = scroll
     val content = scroll?.getChildAt(0)
@@ -170,19 +216,20 @@ class DockContinuationView(context: Context, appContext: AppContext) :
       previousY = y
       previousHeight = h
       previousViewport = viewport
-      invalidate()
+      host.invalidate()
     }
     return true
   }
 
   private fun aligned(scroll: ScrollView): Boolean {
-    getLocationInWindow(origin)
+    host.getLocationInWindow(origin)
     scroll.getLocationInWindow(offset)
     return origin[0] == offset[0] && kotlin.math.abs(origin[1] - offset[1] - scroll.height) <= 1
   }
 
-  override fun onDraw(canvas: Canvas) {
-    super.onDraw(canvas)
+  fun draw(canvas: Canvas) {
+    val width = host.width
+    val height = host.height
     val scroll = source ?: return
     val content = scroll.getChildAt(0) ?: return
     if (fade.shader == null || scroll.scrollY + scroll.height >= content.height) return

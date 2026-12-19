@@ -988,7 +988,7 @@
   <string name="l10n_m_85941fb9c992">删除</string>
   <string name="l10n_m_a0a562e6ea38">项提醒且无法恢复？</string>
   <string name="l10n_m_78136cc030b2">将移除提醒内容和操作记录，无法撤销，也无法从回收站恢复。</string>
-  <string name="l10n_m_75f706a0f85d">仅删除所选各次提醒，保留重复计划和其他各次提醒。</string>
+  <string name="l10n_m_75f706a0f85d">这些重复提醒所属的系列及其中其他各次提醒会保留。</string>
   <string name="l10n_m_181e6c051fea">无法解析结束日期。请选择其他日期或重试。</string>
   <string name="l10n_m_acb7fa5f7b05">无法应用此重复规则。请重试。</string>
   <string name="l10n_m_c2264bae8ee6">遇到没有该日期的月份时，将跳过该月。</string>
@@ -1328,7 +1328,7 @@
   <string name="l10n_m_9add6a759fe0">正在响铃的闹钟及其操作按钮。</string>
   <string name="l10n_m_0c7e2c463f6b">提醒已结束或未能正常触发的未完成事项。</string>
   <string name="l10n_m_3cf400513c5b">通过通知显示的提醒。</string>
-  <string name="l10n_remove_list_confirmation">清单“%1$s”中的提醒将移至“无清单”，其日程和完成状态保持不变。</string>
+  <string name="l10n_remove_list_confirmation">清单“%1$s”中的提醒和重复模板将移至“无清单”，其日程和完成状态保持不变。</string>
   <string name="l10n_routine_title">日常计划</string>
   <string name="l10n_routine_library">日常计划</string>
   <string name="l10n_routine_library_hint">可重复使用的步骤序列，按安排的日期记录进度。</string>
@@ -1599,7 +1599,9 @@
   <string name="l10n_routine_restored">日常计划已恢复</string>
   <string name="l10n_routine_purged">日常计划已永久删除</string>
   <string name="l10n_routine_in_trash">日常计划已在回收站中</string>
-  <string name="l10n_routine_trash_days">已记录 %1$s 天</string>
+  <plurals name="l10n_routine_trash_days">
+    <item quantity="other">已记录 %1$s 天</item>
+  </plurals>
   <string name="l10n_widget_resume">继续</string>
   <string name="l10n_widget_next">下一项：%1$s</string>
   <string name="l10n_widget_done_count">已完成 %1$s/%2$s</string>
@@ -1690,4 +1692,34 @@
   </plurals>
   <string name="l10n_ui_agenda_next">下次提醒</string>
   <string name="l10n_postpone_return_home">返回首页</string>
+  <string name="l10n_p8_restore_routine_hint">恢复整个日常计划及其中的每日记录。</string>
+  <string name="l10n_p8_routine_resumed">日常计划已恢复运行</string>
+  <string name="l10n_p8_waiting_item">正在等待第 %1$s 项的结果（共 %2$s 项）：%3$s</string>
+  <string name="l10n_p8_retry_item">重试此项</string>
+  <string name="l10n_p8_repeat_occurrences">各次提醒</string>
+  <string name="l10n_p8_my_lists">我的清单</string>
+  <string name="l10n_p8_manage">管理</string>
+  <string name="l10n_p8_no_active_repeats">暂无进行中的重复提醒。</string>
+  <string name="l10n_p8_no_paused_repeats">暂无已暂停的重复提醒。</string>
+  <string name="l10n_p8_no_ended_repeats">暂无已结束的重复提醒。</string>
+  <string name="l10n_p8_earlier_repeat_segment">属于此系列的另一段安排</string>
+  <string name="l10n_p8_trash_routine_title">要将“%1$s”移入回收站吗？</string>
+  <string name="l10n_p8_whole_routine">整个日常计划</string>
+  <string name="l10n_p8_deleted_at">于 %1$s 移入回收站</string>
+  <string name="l10n_p8_completed_at">于 %1$s 完成</string>
+  <string name="l10n_p8_skipped_at">于 %1$s 跳过</string>
+  <string name="l10n_p8_original">原定</string>
+  <string name="l10n_p8_original_schedule">原定于 %1$s</string>
+  <string name="l10n_p8_selected">已选择 %1$s 项</string>
+  <string name="l10n_p8_loaded">已加载 %1$s 项，共 %2$s 项</string>
+  <plurals name="l10n_p8_matches">
+    <item quantity="other">%1$s 条匹配结果</item>
+  </plurals>
+  <string name="l10n_p8_reopen_hint">将提醒标记为未完成后，它会回到日程。</string>
+  <string name="l10n_p8_selection_changed">部分记录已更改或无法查看。请核对后重新选择。</string>
+  <string name="l10n_p8_routine_reopen_unavailable">请先退出选择，再打开对应日期的日常计划记录进行查看或更正。</string>
+  <string name="l10n_p8_missing_list">此清单已无法查看。请返回清单页面，选择其他清单。</string>
+  <string name="l10n_p8_purge_count">要永久删除这 %1$s 项吗？</string>
+  <string name="l10n_p8_purge_selected">所选项目及其操作记录将被永久删除，之后无法从回收站恢复。</string>
+  <string name="l10n_p8_purge_families">这会永久删除 %1$s 个日常计划及其中全部 %2$s 天的记录。</string>
 </resources>

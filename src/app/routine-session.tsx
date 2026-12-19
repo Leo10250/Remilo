@@ -1,11 +1,16 @@
-import { useRouteFocus } from '../ui/route-focus';
+import { useChildRouteReturnFocus, useRouteFocus } from '../ui/route-focus';
 import { queryRefresh } from '../domain/query-refresh';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useId, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { AppState, Linking, View } from 'react-native';
-import type { RoutineCommand } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import type {
+  RoutineCommand,
+  RoutineSession,
+} from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { nextRoutineFocus, routineDayEnded } from '../domain/routine-focus';
+import { loadedRecords } from '../domain/browse-projection';
+import { RoutineProgress } from '../ui/routine-progress';
 import { routineSessionQueryKey, RoutineSessionViewDates } from '../domain/routine-session-view';
 import {
   routineExerciseEditContext,
@@ -97,6 +102,10 @@ function RoutineSessionView() {
     ),
     [menu, setMenu] = useState(!!showMenu),
     [history, setHistory] = useState(!!showHistory);
+  const historyTrigger = useRef<View>(null);
+  const menuTrigger = useRef<View>(null);
+  const returnHistory = useChildRouteReturnFocus(historyTrigger);
+  const [menuDate, setMenuDate] = useState(date);
   const [corrections, setCorrections] = useState(false),
     [now, setNow] = useState(Date.now);
   const [undo, setUndo] = useState<RoutineUndo | null>(null);
@@ -182,6 +191,11 @@ function RoutineSessionView() {
     getNextPageParam: (page) => page.nextCursor,
     enabled: focused && nativeAvailable && history,
   });
+  const days = loadedRecords(
+    historyQuery.data?.pages.map((page) => ({
+      items: page.items.map((day) => ({ ...day, id: day.date })),
+    })),
+  );
   const ended = session ? routineDayEnded(session, now) : false;
   const mutate = (
     kind: Extract<RoutineCommand, { occurrenceId: string }>['kind'],
@@ -242,9 +256,14 @@ function RoutineSessionView() {
       actions={
         <IconButton
           icon="more_vert"
+          buttonRef={menuTrigger}
           label={t('routine_more')}
           disabled={action.guarded}
-          onPress={() => setMenu(true)}
+          onPress={() => {
+            if (action.isGuarded()) return;
+            setMenuDate(session?.date ?? date);
+            setMenu(true);
+          }}
         />
       }
     >
@@ -310,6 +329,7 @@ function RoutineSessionView() {
             <SettingRow
               intent="action"
               label={t('routine_history')}
+              buttonRef={historyTrigger}
               icon="history"
               disabled={action.guarded}
               onPress={() => setHistory(true)}
@@ -323,7 +343,9 @@ function RoutineSessionView() {
         returnFocusRef={editTrigger}
       />
       <RoutineActions
-        target={menu ? { id, date: session?.date ?? date } : null}
+        target={menu ? { id, date: menuDate ?? session?.date } : null}
+        returnFocusRef={menuTrigger}
+        onHistory={() => setHistory(true)}
         onClose={() => setMenu(false)}
         onCorrect={() => setCorrections(true)}
         onRemoved={() => {
@@ -332,6 +354,7 @@ function RoutineSessionView() {
         }}
       />
       <Sheet
+        contained
         title={t('routine_correct_checkmarks')}
         visible={corrections}
         onClose={() => {
@@ -368,50 +391,101 @@ function RoutineSessionView() {
           ))}
         </ConnectedGroup>
       </Sheet>
-      <Sheet title={t('routine_history')} visible={history} onClose={() => setHistory(false)}>
-        <QueryState
-          loading={historyQuery.isLoading}
-          error={historyQuery.error}
-          empty={!historyQuery.data?.pages[0]?.items.length}
-          emptyMessage={t('routine_empty_history')}
-          onRetry={() => void historyQuery.refetch()}
-        />
-        <ConnectedGroup>
-          {historyQuery.data?.pages
-            .flatMap((p) => p.items)
-            .map((past) => (
+      <Sheet<RoutineSession>
+        contained
+        fullHeight
+        title={t('routine_history')}
+        visible={history}
+        onClose={() => setHistory(false)}
+        returnFocusRef={historyTrigger}
+        virtualList={{
+          data: days,
+          keyExtractor: (day) => day.date,
+          initialNumToRender: 8,
+          maxToRenderPerBatch: 8,
+          windowSize: 5,
+          ListEmptyComponent: (
+            <QueryState
+              loading={historyQuery.isLoading}
+              error={historyQuery.error}
+              empty={!days.length}
+              emptyMessage={t('routine_empty_history')}
+              onRetry={() => void historyQuery.refetch()}
+            />
+          ),
+          ListHeaderComponent:
+            historyQuery.isRefetchError && !historyQuery.isFetchNextPageError && days.length ? (
+              <View style={{ gap: 8 }}>
+                <ActionFeedback message={t('m_3d982a3fc277')} tone="warning" />
+                <Button
+                  label={t('m_942087cc2d41')}
+                  variant="secondary"
+                  onPress={() => void historyQuery.refetch()}
+                />
+              </View>
+            ) : null,
+          ItemSeparatorComponent: RoutineDaySeparator,
+          renderItem: ({ item: past }) => (
+            <ConnectedGroup>
               <SettingRow
                 intent="navigation"
-                key={past.occurrenceId}
-                label={formatDate(new Date(past.date + 'T12:00:00').getTime())}
+                icon="event"
+                label={formatDate(Date.parse(past.date + 'T12:00:00Z'), 'UTC')}
                 value={t(
                   past.state === 'Rest' && past.presentationPreset === 'General'
                     ? 'routine_not_scheduled'
                     : stateKeys[past.state],
                 )}
-                description={t('routine_progress', {
+                statusLabel={t('routine_progress', {
                   done: past.completedCount,
                   total: past.totalCount,
                 })}
+                supporting={
+                  past.totalCount > 0 ? (
+                    <RoutineProgress
+                      done={past.completedCount}
+                      total={past.totalCount}
+                      compact
+                      accessible={false}
+                    />
+                  ) : undefined
+                }
                 disabled={action.guarded}
                 onPress={() => {
+                  if (action.isGuarded()) return;
                   setHistory(false);
+                  returnHistory();
                   setUndo(null);
                   setSelected(undefined);
                   router.push({ pathname: '/routine-session', params: { id, date: past.date } });
                 }}
               />
-            ))}
-        </ConnectedGroup>
-        {historyQuery.hasNextPage && (
-          <Button
-            label={t('m_964e5f88d036')}
-            variant="secondary"
-            busy={historyQuery.isFetchingNextPage}
-            onPress={() => void historyQuery.fetchNextPage({ cancelRefetch: false })}
-          />
-        )}
-      </Sheet>
+            </ConnectedGroup>
+          ),
+          ListFooterComponent: historyQuery.hasNextPage ? (
+            <View style={{ paddingTop: 12, gap: 8 }}>
+              {historyQuery.isFetchNextPageError && (
+                <ActionFeedback message={t('m_7e0b4261ae6e')} tone="danger" />
+              )}
+              <Button
+                label={t(
+                  historyQuery.isFetchingNextPage
+                    ? 'm_964e5f88d036'
+                    : historyQuery.isFetchNextPageError
+                      ? 'm_6c13d1198cd5'
+                      : 'm_ac8991ef0101',
+                )}
+                variant="secondary"
+                busy={historyQuery.isFetchingNextPage}
+                onPress={() => void historyQuery.fetchNextPage({ cancelRefetch: false })}
+              />
+            </View>
+          ) : null,
+        }}
+      />
     </Page>
   );
+}
+function RoutineDaySeparator() {
+  return <View style={{ height: 8 }} />;
 }

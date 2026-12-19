@@ -177,7 +177,8 @@ prompts must still own an eligible day and plan. Blocked, elapsed, postponed
 original targets, and hidden or terminal occurrences cannot win. Overdue uses the
 current operational target for alerting modes. The [authored boundary](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/OverduePolicy.kt)
 covers No alert and records without a projected target. Collection timestamps
-derive from recorded history with deterministic legacy fallback. Family queries aggregate retained
+derive from recorded history with deterministic legacy fallback. The page projects
+recorded action time independently of that sort fallback. Family queries aggregate retained
 segments without creating another definition or scheduler. Filter, group, order
 and aggregate the full matching dataset before slicing a page. Agenda and list
 counts reuse operational alerts captured after preparation on the same worker.

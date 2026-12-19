@@ -7,9 +7,10 @@ import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import type { Tone } from '../domain/actions';
+import { commandFeedback, type Tone } from '../domain/actions';
 import { BulkOperation, bulkSummary, captureBulk, type BulkKind } from '../domain/bulk-actions';
 import { ActionFeedback, Button, Copy, Sheet } from './components';
+import { ContainedText, useContainedColors } from './contained-style';
 import { useAppearanceConfirmation } from './confirmation';
 import { engine } from './native';
 import { useAppearanceHold } from './theme';
@@ -52,10 +53,9 @@ export function useBulkActions() {
         message: bulkSummary(captured, progress),
         tone: progress.rejected || progress.deliveryProblems ? 'warning' : 'success',
       });
-    } catch (error) {
+    } catch {
       setFeedback({
-        message:
-          bulkSummary(captured, operation.progress) + ' ' + errorText(error, t('m_006ced0074f0')),
+        message: bulkSummary(captured, operation.progress),
         tone: 'danger',
       });
     } finally {
@@ -94,6 +94,7 @@ export function useBulkActions() {
 export function BulkRecovery({ action }: { action: ReturnType<typeof useBulkActions> }) {
   'use no memo';
   const t = useTranslation();
+  const colors = useContainedColors();
   const [results, showResults] = useState(false),
     failures = action.outcomes.filter((outcome) => outcome.result.status === 'Rejected');
   const unresolved =
@@ -112,12 +113,25 @@ export function BulkRecovery({ action }: { action: ReturnType<typeof useBulkActi
         }
         tone={action.feedback?.tone}
       />
-      {action.guarded && !action.busy && (
+      {unresolved && action.job && (
         <>
-          {unresolved && <Copy>{t('m_6a5b6f7e9e8c') + unresolved.title}</Copy>}
-          <Copy muted size={14}>
-            {t('m_f314f658a7c8')}
-          </Copy>
+          <ContainedText
+            role="support"
+            style={{ color: colors.ink }}
+            numberOfLines={2}
+            accessibilityLabel={t('p8_waiting_item', {
+              position: action.outcomes.length + 1,
+              total: action.job.entries.length,
+              name: unresolved.title,
+            })}
+          >
+            {t('p8_waiting_item', {
+              position: action.outcomes.length + 1,
+              total: action.job.entries.length,
+              name: unresolved.title,
+            })}
+          </ContainedText>
+          <Button label={t('p8_retry_item')} onPress={action.retry} />
         </>
       )}
       {!action.guarded && !!failures.length && (
@@ -135,7 +149,7 @@ export function BulkRecovery({ action }: { action: ReturnType<typeof useBulkActi
           <View key={outcome.entry.id} style={{ gap: 4, padding: 16 }}>
             <Copy>{outcome.entry.title}</Copy>
             <Copy muted size={14}>
-              {outcome.result.errorMessage ?? t('m_a7f851a6a9e6')}
+              {commandFeedback(outcome.result, t('m_a7f851a6a9e6')).message}
             </Copy>
           </View>
         ))}

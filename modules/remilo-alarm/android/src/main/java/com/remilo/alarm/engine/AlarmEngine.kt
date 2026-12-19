@@ -677,6 +677,7 @@ internal constructor(
         val selected =
           when (filter["view"]) {
             "deleted" -> record.deleted
+            "series" -> filter["seriesId"] is String && !record.deleted
             "history" -> !record.deleted && (record.completed || record.skipped)
             "completed" ->
               !record.deleted &&
@@ -722,7 +723,7 @@ internal constructor(
     val groupsById = records.associate {
       it.id to agendaGroup(it, queryNow, zone, projectedAlerts[it.id])
     }
-    val collectionTimes =
+    val recordedActions =
       if (historical) {
         val activity =
           db
@@ -733,8 +734,7 @@ internal constructor(
         records.associate {
           it.id to
             ((familyRows[it]?.get("trashedAtMs") as? Number)?.toLong()
-              ?: activity[it.id to collectionKind(it)]
-              ?: it.eventStartMs)
+              ?: activity[it.id to collectionKind(it)])
         }
       } else emptyMap()
     val ordered =
@@ -751,7 +751,7 @@ internal constructor(
         )
       else if (historical)
         records.sortedWith(
-          compareByDescending<ReminderRecord> { collectionTimes.getValue(it.id) }
+          compareByDescending<ReminderRecord> { recordedActions[it.id] ?: it.eventStartMs }
             .thenByDescending { it.eventStartMs }
             .thenBy { it.id }
         )
@@ -766,7 +766,8 @@ internal constructor(
       "items" to
         page.map { record ->
           val alert = projectedAlerts[record.id]
-          view(record, queryNow, zone, alert) +
+          (if (historical) view(record, queryNow, zone, alert, recordedActions[record.id])
+          else view(record, queryNow, zone, alert)) +
             ("isNext" to
               (alert != null &&
                 alert.targetMs == earliestScheduledAlertMs &&
@@ -776,6 +777,7 @@ internal constructor(
                 "kind" to "RoutineFamily",
                 "routineFamily" to it,
                 "collectionAtMs" to it["trashedAtMs"],
+                "recordedActionAtMs" to it["trashedAtMs"],
               )
             } ?: emptyMap<String, Any?>())
         },
@@ -814,7 +816,7 @@ internal constructor(
       else -> null
     }
 
-  private fun collectionTime(record: ReminderRecord): Long {
+  private fun recordedActionTime(record: ReminderRecord): Long? {
     val kind = collectionKind(record)
     return kind?.let {
       content()
@@ -822,7 +824,7 @@ internal constructor(
         .history(record.id)
         .filter { it.kind == kind }
         .maxOfOrNull { it.occurredAtMs }
-    } ?: record.eventStartMs
+    }
   }
 
   private fun hiddenSeriesDate(
@@ -892,6 +894,7 @@ internal constructor(
     queryNow: Long = now(),
     zone: ZoneId = ZoneId.systemDefault(),
     alert: AlertRecord? = alerts.find(record.id),
+    recordedActionAtMs: Long? = recordedActionTime(record),
   ): Map<String, Any?> {
     val adjustment =
       if (
@@ -973,7 +976,8 @@ internal constructor(
       "agendaGroup" to agendaGroup(record, queryNow, zone, alert),
     ) +
       if (record.completed || record.deleted || record.skipped)
-        mapOf("collectionAtMs" to collectionTime(record))
+        mapOf("collectionAtMs" to (recordedActionAtMs ?: record.eventStartMs)) +
+          (recordedActionAtMs?.let { mapOf("recordedActionAtMs" to it) } ?: emptyMap())
       else emptyMap()
   }
 

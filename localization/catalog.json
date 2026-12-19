@@ -5888,8 +5888,8 @@
       "context": "src\\ui\\purge-confirmation.tsx"
     },
     "m_75f706a0f85d": {
-      "en": "Only these occurrences are deleted. Repeating plans and other occurrences are kept.",
-      "zh-Hans": "仅删除所选各次提醒，保留重复计划和其他各次提醒。",
+      "en": "The associated repeat series and its other occurrences are kept.",
+      "zh-Hans": "这些重复提醒所属的系列及其中其他各次提醒会保留。",
       "args": {},
       "context": "src\\ui\\purge-confirmation.tsx"
     },
@@ -8015,8 +8015,8 @@
       "context": "Android notification channel description; existing channel identifiers and user settings remain unchanged"
     },
     "remove_list_confirmation": {
-      "en": "Reminders in “{name}” move to No list. Their schedules and completion stay the same.",
-      "zh-Hans": "清单“{name}”中的提醒将移至“无清单”，其日程和完成状态保持不变。",
+      "en": "Reminders and repeat templates in “{name}” move to No list. Their schedules and completion stay the same.",
+      "zh-Hans": "清单“{name}”中的提醒和重复模板将移至“无清单”，其日程和完成状态保持不变。",
       "args": {
         "name": "string"
       },
@@ -9699,8 +9699,8 @@
       "context": "Routine UI refinement"
     },
     "routine_trash_days": {
-      "en": "{count} recorded days",
-      "zh-Hans": "已记录 {count} 天",
+      "en": { "one": "{count} recorded day", "other": "{count} recorded days" },
+      "zh-Hans": { "other": "已记录 {count} 天" },
       "args": {
         "count": "number"
       },
@@ -10264,6 +10264,199 @@
       "zh-Hans": "返回首页",
       "args": {},
       "context": "Notification Postpone chooser"
+    },
+    "p8_restore_routine_hint": {
+      "en": "Restore this entire routine plan and its recorded days.",
+      "zh-Hans": "恢复整个日常计划及其中的每日记录。",
+      "args": {},
+      "context": "Restore action for a whole routine family in Trash."
+    },
+    "p8_routine_resumed": {
+      "en": "Routine resumed",
+      "zh-Hans": "日常计划已恢复运行",
+      "args": {},
+      "context": "Confirms a plan-wide resume without promising a routine session or prompt today."
+    },
+    "p8_waiting_item": {
+      "en": "Waiting for item {position} of {total}: {name}",
+      "zh-Hans": "正在等待第 {position} 项的结果（共 {total} 项）：{name}",
+      "args": { "position": "number", "total": "number", "name": "string" },
+      "context": "One unknown result stops a batch. The ordinal identifies the unresolved item even when titles match."
+    },
+    "p8_retry_item": {
+      "en": "Retry this item",
+      "zh-Hans": "重试此项",
+      "args": {},
+      "context": "Resends the request with the same identity and continues after a known result."
+    },
+    "p8_repeat_occurrences": {
+      "en": "Occurrences",
+      "zh-Hans": "各次提醒",
+      "args": {},
+      "context": "Paged dated occurrences for this repeat series, including completed and skipped items."
+    },
+    "p8_my_lists": {
+      "en": "My lists",
+      "zh-Hans": "我的清单",
+      "args": {},
+      "context": "Heading above named lists and No list in the Lists library."
+    },
+    "p8_manage": {
+      "en": "Manage",
+      "zh-Hans": "管理",
+      "args": {},
+      "context": "Heading above Repeats, Routines and New routine in Lists."
+    },
+    "p8_no_active_repeats": {
+      "en": "No active repeat series.",
+      "zh-Hans": "暂无进行中的重复提醒。",
+      "args": {},
+      "context": "Empty Active segment in the Repeats library."
+    },
+    "p8_no_paused_repeats": {
+      "en": "No paused repeat series.",
+      "zh-Hans": "暂无已暂停的重复提醒。",
+      "args": {},
+      "context": "Empty Paused segment in the Repeats library."
+    },
+    "p8_no_ended_repeats": {
+      "en": "No ended repeat series.",
+      "zh-Hans": "暂无已结束的重复提醒。",
+      "args": {},
+      "context": "Empty Ended segment in the Repeats library."
+    },
+    "p8_earlier_repeat_segment": {
+      "en": "From another segment of this series",
+      "zh-Hans": "属于此系列的另一段安排",
+      "args": {},
+      "context": "Labels a retained occurrence outside the current segment in a repeat family."
+    },
+    "p8_trash_routine_title": {
+      "en": "Move “{name}” to Trash?",
+      "zh-Hans": "要将“{name}”移入回收站吗？",
+      "args": { "name": "string" },
+      "context": "Confirmation for moving a whole named routine plan and its days to Trash."
+    },
+    "p8_whole_routine": {
+      "en": "Entire routine",
+      "zh-Hans": "整个日常计划",
+      "args": {},
+      "context": "Group for plan-wide actions; separate from the individual routine date."
+    },
+    "p8_deleted_at": {
+      "en": "Moved to Trash {time}",
+      "zh-Hans": "于 {time} 移入回收站",
+      "args": {
+        "time": "string"
+      },
+      "context": "Timestamp of the recorded Delete action, separate from prior state."
+    },
+    "p8_completed_at": {
+      "en": "Completed {time}",
+      "zh-Hans": "于 {time} 完成",
+      "args": {
+        "time": "string"
+      },
+      "context": "Timestamp of the recorded Done action."
+    },
+    "p8_skipped_at": {
+      "en": "Skipped {time}",
+      "zh-Hans": "于 {time} 跳过",
+      "args": {
+        "time": "string"
+      },
+      "context": "Timestamp of the recorded Skip action."
+    },
+    "p8_original": {
+      "en": "Original",
+      "zh-Hans": "原定",
+      "args": {},
+      "context": "Caption under the original scheduled time in History."
+    },
+    "p8_original_schedule": {
+      "en": "Originally scheduled for {time}",
+      "zh-Hans": "原定于 {time}",
+      "args": {
+        "time": "string"
+      },
+      "context": "Spoken original event time or civil date in History."
+    },
+    "p8_selected": {
+      "en": "{count} selected",
+      "zh-Hans": "已选择 {count} 项",
+      "args": {
+        "count": "number"
+      },
+      "context": "Heading for selection mode in History."
+    },
+    "p8_loaded": {
+      "en": "{loaded} of {total} loaded",
+      "zh-Hans": "已加载 {loaded} 项，共 {total} 项",
+      "args": {
+        "loaded": "number",
+        "total": "number"
+      },
+      "context": "Loaded records and total current matches, independent of selected count."
+    },
+    "p8_matches": {
+      "en": {
+        "one": "{count} match",
+        "other": "{count} matches"
+      },
+      "zh-Hans": {
+        "other": "{count} 条匹配结果"
+      },
+      "args": {
+        "count": "number"
+      },
+      "context": "Confirmed match count in History search."
+    },
+    "p8_reopen_hint": {
+      "en": "Reopen a reminder to return it to Agenda.",
+      "zh-Hans": "将提醒标记为未完成后，它会回到日程。",
+      "args": {},
+      "context": "Hint at the top of Completed History."
+    },
+    "p8_selection_changed": {
+      "en": "Some records changed or are unavailable. Review and select them again.",
+      "zh-Hans": "部分记录已更改或无法查看。请核对后重新选择。",
+      "args": {},
+      "context": "Selection or permanent confirmation is stale and must be reviewed."
+    },
+    "p8_routine_reopen_unavailable": {
+      "en": "Close selection, then open the dated routine record to review or correct it.",
+      "zh-Hans": "请先退出选择，再打开对应日期的日常计划记录进行查看或更正。",
+      "args": {},
+      "context": "Explains why a dated routine record cannot be reopened as an ordinary reminder."
+    },
+    "p8_missing_list": {
+      "en": "This list is unavailable. Go back to Lists to choose another list.",
+      "zh-Hans": "此清单已无法查看。请返回清单页面，选择其他清单。",
+      "args": {},
+      "context": "A fixed list no longer exists. The collection remains scoped."
+    },
+    "p8_purge_count": {
+      "en": "Permanently delete {count} items?",
+      "zh-Hans": "要永久删除这 {count} 项吗？",
+      "args": {
+        "count": "number"
+      },
+      "context": "Title for a mixed selection including reminders, routine days and routine plans."
+    },
+    "p8_purge_selected": {
+      "en": "This permanently deletes the selected items and their activity. You can’t restore them from Trash.",
+      "zh-Hans": "所选项目及其操作记录将被永久删除，之后无法从回收站恢复。",
+      "args": {},
+      "context": "Confirmation body when selection includes whole routine families."
+    },
+    "p8_purge_families": {
+      "en": "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days}).",
+      "zh-Hans": "这会永久删除 {families} 个日常计划及其中全部 {days} 天的记录。",
+      "args": {
+        "families": "number",
+        "days": "number"
+      },
+      "context": "Whole-plan impact for routine families in permanent deletion."
     }
   }
 }

@@ -15,7 +15,15 @@ import { useLocalizedState, useLocale, useTranslation } from '../localization/re
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   BackHandler,
   Keyboard,
@@ -28,6 +36,7 @@ import {
 import { requireNativeView } from 'expo';
 import {
   destinationRoute,
+  dockViewportId,
   originParams,
   peerDestination,
   peerRoot,
@@ -143,9 +152,9 @@ const dockBottom = 8;
 const enableDockContinuation = true;
 const DockContinuation =
   enableDockContinuation && Platform.OS === 'android'
-    ? requireNativeView<ViewProps & { canvasColor: string; controlTop: number }>(
-        'RemiloDockContinuation',
-      )
+    ? requireNativeView<
+        ViewProps & { canvasColor: string; controlTop: number; viewportId: string }
+      >('RemiloDockContinuation')
     : null;
 
 function blendDockOutline(surface: string, tint: string, fraction: number) {
@@ -232,21 +241,17 @@ export function RootNavigation({
         gap: dockGap,
       }}
     >
-      {DockContinuation &&
-        focused &&
-        destination === 'agenda' &&
-        creation &&
-        !disabled &&
-        !open && (
-          <DockContinuation
-            pointerEvents="none"
-            importantForAccessibility="no-hide-descendants"
-            aria-hidden
-            canvasColor={colors.background}
-            controlTop={dockTop}
-            style={{ position: 'absolute', top: 0, bottom: dockBottom, left: 0, right: 0 }}
-          />
-        )}
+      {DockContinuation && focused && atRoot && creation && !disabled && !open && (
+        <DockContinuation
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          aria-hidden
+          canvasColor={colors.background}
+          controlTop={dockTop}
+          viewportId={dockViewportId(destination)}
+          style={{ position: 'absolute', top: 0, bottom: dockBottom, left: 0, right: 0 }}
+        />
+      )}
       <TextWidthProbe
         key={key}
         samples={labels.map((text) => ({ text, role: 'dock' }))}
@@ -723,12 +728,14 @@ export function ListNameSheet({
   onSaved,
   onClose,
   onGuardChange,
+  returnFocusRef,
 }: {
   visible: boolean;
   list?: ListRecord;
   onSaved: (id: string) => void;
   onClose: () => void;
   onGuardChange?: (guarded: boolean) => void;
+  returnFocusRef?: RefObject<View | null>;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -756,26 +763,30 @@ export function ListNameSheet({
     onGuardChange?.(action.guarded);
     return () => onGuardChange?.(false);
   }, [action.guarded, onGuardChange]);
-  const save = () =>
+  const save = () => {
+    if (action.isGuarded() || !name.trim()) return;
     void action.execute({
       command: list
         ? {
             kind: 'RenameList',
             listId: list.id,
-            name,
+            name: name.trim(),
             expectedRevision: list.revision,
             operationId: engine().createOperationId(),
           }
-        : { kind: 'CreateList', name, operationId: engine().createOperationId() },
+        : { kind: 'CreateList', name: name.trim(), operationId: engine().createOperationId() },
       success: t('m_55ee3c356753'),
     });
+  };
   const title = list ? t('m_e01205cfdbd9') : t('m_4408d1a48e1e');
   return (
     <Sheet
+      contained
       title={title}
       visible={visible}
+      returnFocusRef={returnFocusRef}
       onClose={() => {
-        if (!action.guarded) onClose();
+        if (!action.isGuarded()) onClose();
       }}
       footer={
         <View style={{ padding: 16, gap: 8 }}>
@@ -785,17 +796,27 @@ export function ListNameSheet({
             }
             tone={action.guarded ? 'warning' : action.feedback?.tone}
           />
-          <Button
-            label={action.busy ? t('m_23e39291d613') : action.guarded ? t('m_71fdfa790e50') : title}
-            disabled={action.busy || !name.trim()}
-            onPress={action.guarded ? action.retry : save}
-          />
-          <Button
-            label={t('m_19766ed6ccb2')}
-            variant="secondary"
-            disabled={action.guarded}
-            onPress={onClose}
-          />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ flex: 1, flexBasis: 104 }}>
+              <Button
+                label={t('m_19766ed6ccb2')}
+                variant="secondary"
+                pill
+                disabled={action.guarded}
+                onPress={onClose}
+              />
+            </View>
+            <View style={{ flex: 1, flexBasis: 128 }}>
+              <Button
+                label={
+                  action.busy ? t('m_23e39291d613') : action.guarded ? t('m_71fdfa790e50') : title
+                }
+                pill
+                disabled={action.busy || !name.trim()}
+                onPress={action.guarded ? action.retry : save}
+              />
+            </View>
+          </View>
         </View>
       }
     >
@@ -804,6 +825,8 @@ export function ListNameSheet({
         autoFocus
         value={name}
         onChangeText={setName}
+        returnKeyType="done"
+        onSubmitEditing={save}
         maxLength={60}
         editable={!action.guarded}
         error={

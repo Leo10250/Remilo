@@ -2,6 +2,10 @@ export type RootDestination = { kind: 'agenda' | 'lists' | 'completed' | 'trash'
 export type PeerDestination = 'agenda' | 'lists' | 'history';
 export type HistoryView = 'completed' | 'trash';
 
+export function dockViewportId(root: RootDestination['kind']) {
+  return `${root}-viewport`;
+}
+
 /** History has two retained collection roots, but only one peer destination. */
 export function peerDestination(root: RootDestination['kind']): PeerDestination {
   return root === 'completed' || root === 'trash' ? 'history' : root;

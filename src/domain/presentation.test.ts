@@ -9,6 +9,7 @@ import {
   detailSchedulePresentation,
   deliveryExplanation,
   eventRange,
+  historyAction,
   nextAlertTime,
   ordinaryDue,
   overduePresentation,
@@ -38,6 +39,30 @@ const normal: ScheduleItem = {
   nextAlertMs: start,
   deliveryState: 'Scheduled',
 };
+describe('History action evidence', () => {
+  const record = { ...normal, completed: true, collectionAtMs: start } as Occurrence;
+  it('never treats the collection sort time as evidence', () => {
+    expect(historyAction(record)).toBeNull();
+    expect(historyAction({ ...record, recordedActionAtMs: start })).toEqual({
+      kind: 'Done',
+      atMs: start,
+    });
+    expect(historyAction({ ...record, recordedActionAtMs: 0 })).toEqual({ kind: 'Done', atMs: 0 });
+  });
+  it('uses the matching Delete event even when the prior state was completed', () => {
+    expect(
+      historyAction({
+        ...record,
+        deleted: true,
+        history: [
+          { kind: 'Delete', atMs: start - 300, targetMs: null },
+          { kind: 'Delete', atMs: start + 600, targetMs: null },
+          { kind: 'Done', atMs: start + 900, targetMs: null },
+        ],
+      }),
+    ).toEqual({ kind: 'Delete', atMs: start + 600 });
+  });
+});
 describe('user-facing schedule', () => {
   it('collapses an ordinary linked due and unchanged alert, retaining independent coincident semantics', () => {
     expect(ordinaryDue(normal)).toBe(true);

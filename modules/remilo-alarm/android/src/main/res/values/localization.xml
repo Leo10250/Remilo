@@ -996,7 +996,7 @@
   <string name="l10n_m_85941fb9c992">Delete </string>
   <string name="l10n_m_a0a562e6ea38"> reminders permanently?</string>
   <string name="l10n_m_78136cc030b2">This removes the reminder content and activity. It cannot be undone or restored from Trash.</string>
-  <string name="l10n_m_75f706a0f85d">Only these occurrences are deleted. Repeating plans and other occurrences are kept.</string>
+  <string name="l10n_m_75f706a0f85d">The associated repeat series and its other occurrences are kept.</string>
   <string name="l10n_m_181e6c051fea">Could not resolve the end date. Choose another date or try again.</string>
   <string name="l10n_m_acb7fa5f7b05">Could not apply this repeat rule. Try again.</string>
   <string name="l10n_m_c2264bae8ee6">Months without this date are skipped.</string>
@@ -1340,7 +1340,7 @@
   <string name="l10n_m_9add6a759fe0">Active ringing alarms and their controls.</string>
   <string name="l10n_m_0c7e2c463f6b">Unfinished reminders whose alerts ended or could not be delivered.</string>
   <string name="l10n_m_3cf400513c5b">Reminders delivered as notifications.</string>
-  <string name="l10n_remove_list_confirmation">Reminders in “%1$s” move to No list. Their schedules and completion stay the same.</string>
+  <string name="l10n_remove_list_confirmation">Reminders and repeat templates in “%1$s” move to No list. Their schedules and completion stay the same.</string>
   <string name="l10n_routine_title">Routine</string>
   <string name="l10n_routine_library">Routines</string>
   <string name="l10n_routine_library_hint">Reusable step sequences with progress for each scheduled day.</string>
@@ -1612,7 +1612,10 @@
   <string name="l10n_routine_restored">Routine restored</string>
   <string name="l10n_routine_purged">Routine permanently deleted</string>
   <string name="l10n_routine_in_trash">Routine in Trash</string>
-  <string name="l10n_routine_trash_days">%1$s recorded days</string>
+  <plurals name="l10n_routine_trash_days">
+    <item quantity="one">%1$s recorded day</item>
+    <item quantity="other">%1$s recorded days</item>
+  </plurals>
   <string name="l10n_widget_resume">Resume</string>
   <string name="l10n_widget_next">Next: %1$s</string>
   <string name="l10n_widget_done_count">%1$s of %2$s done</string>
@@ -1704,4 +1707,35 @@
   </plurals>
   <string name="l10n_ui_agenda_next">Next</string>
   <string name="l10n_postpone_return_home">Return to Home</string>
+  <string name="l10n_p8_restore_routine_hint">Restore this entire routine plan and its recorded days.</string>
+  <string name="l10n_p8_routine_resumed">Routine resumed</string>
+  <string name="l10n_p8_waiting_item">Waiting for item %1$s of %2$s: %3$s</string>
+  <string name="l10n_p8_retry_item">Retry this item</string>
+  <string name="l10n_p8_repeat_occurrences">Occurrences</string>
+  <string name="l10n_p8_my_lists">My lists</string>
+  <string name="l10n_p8_manage">Manage</string>
+  <string name="l10n_p8_no_active_repeats">No active repeat series.</string>
+  <string name="l10n_p8_no_paused_repeats">No paused repeat series.</string>
+  <string name="l10n_p8_no_ended_repeats">No ended repeat series.</string>
+  <string name="l10n_p8_earlier_repeat_segment">From another segment of this series</string>
+  <string name="l10n_p8_trash_routine_title">Move “%1$s” to Trash?</string>
+  <string name="l10n_p8_whole_routine">Entire routine</string>
+  <string name="l10n_p8_deleted_at">Moved to Trash %1$s</string>
+  <string name="l10n_p8_completed_at">Completed %1$s</string>
+  <string name="l10n_p8_skipped_at">Skipped %1$s</string>
+  <string name="l10n_p8_original">Original</string>
+  <string name="l10n_p8_original_schedule">Originally scheduled for %1$s</string>
+  <string name="l10n_p8_selected">%1$s selected</string>
+  <string name="l10n_p8_loaded">%1$s of %2$s loaded</string>
+  <plurals name="l10n_p8_matches">
+    <item quantity="one">%1$s match</item>
+    <item quantity="other">%1$s matches</item>
+  </plurals>
+  <string name="l10n_p8_reopen_hint">Reopen a reminder to return it to Agenda.</string>
+  <string name="l10n_p8_selection_changed">Some records changed or are unavailable. Review and select them again.</string>
+  <string name="l10n_p8_routine_reopen_unavailable">Close selection, then open the dated routine record to review or correct it.</string>
+  <string name="l10n_p8_missing_list">This list is unavailable. Go back to Lists to choose another list.</string>
+  <string name="l10n_p8_purge_count">Permanently delete %1$s items?</string>
+  <string name="l10n_p8_purge_selected">This permanently deletes the selected items and their activity. You can’t restore them from Trash.</string>
+  <string name="l10n_p8_purge_families">This permanently deletes the selected routine plans (%1$s) and all their recorded days (%2$s).</string>
 </resources>

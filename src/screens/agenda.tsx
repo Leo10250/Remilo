@@ -1,6 +1,7 @@
 import {
   canUseContainedRow,
   ContainedHeader,
+  ContainedBrowseHeader,
   ContainedHeading,
   ContainedRegion,
   ContainedReminder,
@@ -10,8 +11,8 @@ import {
   type ContainedScheduleFit,
 } from '../ui/contained-agenda';
 import { containedLayout, useContainedColors } from '../ui/contained-style';
-import { chineseTextMetrics, space } from '../ui/tokens';
-import { errorText, currentLanguage } from '../localization';
+import { space } from '../ui/tokens';
+import { errorText } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 
 import { canCreateFromEmptyAgenda } from '../domain/empty-agenda';
@@ -24,7 +25,6 @@ import {
   LayoutAnimation,
   Pressable,
   SectionList,
-  Text,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -51,7 +51,6 @@ import { PostponeHost, usePostponeController } from '../ui/postpone-host';
 import {
   ActionFeedback,
   ActionPair,
-  AtmosphericHeader,
   Button,
   ConnectedGroup,
   Copy,
@@ -85,9 +84,10 @@ import { dismissNotice, useNotice } from '../ui/feedback';
 import { useReducedMotion } from '../ui/motion';
 import { engine, nativeAvailable, useCapabilities } from '../ui/native';
 import { ReminderRow } from '../ui/reminder-row';
-import { useAppearanceHold, useFontScaleOverride, useTheme } from '../ui/theme';
+import { useAppearanceHold } from '../ui/theme';
 import {
   creationOrigin,
+  dockViewportId,
   originParams,
   readRootSnapshot,
   retainedOriginParams,
@@ -120,12 +120,7 @@ import {
   type AgendaAnchor,
   type AgendaFrame,
 } from '../ui/agenda-viewport';
-import {
-  ScrollChromeProvider,
-  ScrollReadingPlane,
-  useChromeScroll,
-  usePageChrome,
-} from '../ui/scroll-chrome';
+import { ScrollChromeProvider, useChromeScroll, usePageChrome } from '../ui/scroll-chrome';
 
 type Toast = {
   message: string;
@@ -140,9 +135,6 @@ type AgendaRowActions = {
   registerMore: (id: string, node: View | null) => void;
 };
 
-function AgendaSeparator() {
-  return <View style={{ height: space.md }} />;
-}
 function ContainedSeparator() {
   return <View style={{ height: containedLayout.cardGap }} />;
 }
@@ -258,9 +250,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const key = rootKey(destination),
     scoped = destination.kind === 'list';
   const focused = useIsFocused();
-  const colors = useTheme(),
-    scale = useFontScaleOverride(),
-    client = useQueryClient(),
+  const client = useQueryClient(),
     capabilities = useCapabilities(focused);
   const confirm = useAppearanceConfirmation();
   const notice = useNotice(focused),
@@ -282,7 +272,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   );
   const containedColors = useContainedColors();
   const [regionWidth, setRegionWidth] = useState(0);
-  const chrome = usePageChrome(scrollKey, !scoped || searching);
+  const chrome = usePageChrome(scrollKey, true);
   const restoreChrome = chrome.restoreOffset;
   const [listHeight, setListHeight] = useState(0);
   const listId = scoped ? fixedListId : appliedFilters.listId;
@@ -515,7 +505,10 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     const timer = setTimeout(expire, Math.max(0, delay));
     return () => clearTimeout(timer);
   }, [browseQueryHash, client, nextTarget, observedAt]);
-  const { loaded, groups } = useMemo(() => groupAgendaPages(pages), [pages]);
+  const { loaded, groups } = useMemo(
+    () => groupAgendaPages(missingList ? undefined : pages),
+    [missingList, pages],
+  );
   const totals = pages?.[0];
   const emptyCreate = canCreateFromEmptyAgenda({
     native: nativeAvailable,
@@ -538,7 +531,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     creationTrigger.current = node;
   }, []);
   const create = () => {
-    if (!isGuarded() && nativeAvailable && !missingList) {
+    if (!isGuarded() && nativeAvailable && (!scoped || listId === null || !!currentList)) {
       Keyboard.dismiss();
       restoreCreateTrigger();
       router.push({ pathname: '/edit', params: originParams(destination) });
@@ -836,7 +829,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const activeToast = !focused
     ? null
     : (toast ?? (notice ? { message: notice.message, persistent: notice.persistent } : null));
-  const constrained = searching || filterOpen || guarded;
   const rememberScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollY.current = event.nativeEvent.contentOffset.y;
@@ -895,7 +887,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const filterButton = (
     <BrowseFilterButton
       buttonRef={filterTrigger}
-      contained={!scoped || searching}
+      contained
       count={chips.length + (searching && view !== 'agenda' ? 1 : 0)}
       disabled={guarded}
       expanded={filterOpen}
@@ -905,10 +897,10 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: scoped ? colors.background : containedColors.background }}
+      style={{ flex: 1, backgroundColor: containedColors.background }}
     >
       <ScrollChromeProvider value={chrome}>
-        <ContainedRegion onWidth={setRegionWidth} legacy={scoped}>
+        <ContainedRegion onWidth={setRegionWidth}>
           {searching && (
             <AgendaSearchBar
               query={search}
@@ -941,17 +933,8 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               pointerEvents="box-none"
               style={{ position: 'absolute', top: 0, left: 0, right: 0, height: chrome.opening }}
             >
-              <AtmosphericHeader
+              <ContainedBrowseHeader
                 title={title}
-                home={!scoped && !constrained}
-                subtitle={
-                  !scoped && !constrained
-                    ? new Date(caps?.observedAtMs ?? initialNow).toLocaleDateString(
-                        currentLanguage(),
-                        { weekday: 'long', month: 'long', day: 'numeric' },
-                      )
-                    : undefined
-                }
                 back={scoped}
                 onBack={back}
                 actions={
@@ -989,20 +972,19 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               }}
             >
               <AgendaViewport record={recordCell}>
-                {scoped && <ScrollReadingPlane />}
                 <ScheduleProbe environment={schedule} />
                 <Animated.SectionList<Occurrence, AgendaSection>
                   ref={list}
-                  testID={scoped ? undefined : 'agenda-viewport'}
+                  testID={scoped ? undefined : dockViewportId('agenda')}
                   removeClippedSubviews={scoped ? undefined : false}
                   sections={sections}
                   keyExtractor={agendaItemKey}
-                  ItemSeparatorComponent={scoped ? AgendaSeparator : ContainedSeparator}
+                  ItemSeparatorComponent={ContainedSeparator}
                   CellRendererComponent={AgendaCell}
                   initialNumToRender={8}
                   maxToRenderPerBatch={8}
                   windowSize={5}
-                  stickySectionHeadersEnabled={scoped}
+                  stickySectionHeadersEnabled={false}
                   contentContainerStyle={{
                     paddingHorizontal: containedLayout.gutter,
                     paddingBottom: containedLayout.cardGap,
@@ -1066,67 +1048,13 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                             }}
                             filter={filterButton}
                           >
-                            {!scoped ? (
-                              <ContainedSegments
-                                inline
-                                entries={dateSegments}
-                                value={view}
-                                disabled={guarded}
-                                onChange={changeView}
-                              />
-                            ) : (
-                              <View
-                                accessibilityRole="tablist"
-                                style={{
-                                  flexGrow: 1,
-                                  flexBasis: 190,
-                                  flexDirection: 'row',
-                                  flexWrap: 'wrap',
-                                  gap: 8,
-                                }}
-                              >
-                                {dateSegments.map((tab) => (
-                                  <Pressable
-                                    key={tab.value}
-                                    accessibilityRole="tab"
-                                    aria-selected={view === tab.value}
-                                    accessibilityState={{
-                                      selected: view === tab.value,
-                                      disabled: guarded,
-                                    }}
-                                    disabled={guarded}
-                                    onPress={() => changeView(tab.value)}
-                                    style={{
-                                      flexGrow: 1,
-                                      minHeight: 48,
-                                      paddingHorizontal: 10,
-                                      paddingVertical: 8,
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      borderRadius: 24,
-                                      backgroundColor:
-                                        view === tab.value ? colors.accent : colors.soft,
-                                    }}
-                                  >
-                                    <Text
-                                      style={{
-                                        color: view === tab.value ? colors.accentInk : colors.ink,
-                                        fontSize: 14 * scale,
-                                        lineHeight: 14 * scale * 1.4,
-                                        fontWeight: view === tab.value ? '600' : '400',
-                                        ...chineseTextMetrics(
-                                          14,
-                                          scale,
-                                          view === tab.value ? '600' : '400',
-                                        ),
-                                      }}
-                                    >
-                                      {tab.label}
-                                    </Text>
-                                  </Pressable>
-                                ))}
-                              </View>
-                            )}
+                            <ContainedSegments
+                              inline
+                              entries={dateSegments}
+                              value={view}
+                              disabled={guarded}
+                              onChange={changeView}
+                            />
                           </BrowseControls>
                         </View>
                       )}
@@ -1299,7 +1227,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                       section={section}
                       nowMs={observedAt ?? initialNow}
                       onToggle={toggleGroup}
-                      contained={!scoped}
+                      contained
                       forcedOpen={resultScope}
                     />
                   )}
@@ -1315,62 +1243,64 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                     />
                   )}
                   ListEmptyComponent={
-                    <View style={{ padding: 16, gap: 8 }}>
-                      <QueryState
-                        loading={reminders.isLoading && nativeAvailable}
-                        error={reminders.error}
-                        empty
-                        emptyMessage={
-                          !nativeAvailable
-                            ? t('m_2ff2d9a672c5')
-                            : search.trim()
-                              ? t('ui_search_empty')
-                              : chips.length
-                                ? t('m_75bf15d2c28d')
-                                : view === 'today'
-                                  ? t('m_fc926e22caaa')
-                                  : view === 'upcoming'
-                                    ? t('m_e22b01420e5f')
-                                    : scoped
-                                      ? t('m_284f8a392982')
-                                      : t('m_057d33f49512')
-                        }
-                        onRetry={() => void reminders.refetch()}
-                      />
-                      {emptyCreate && (
-                        <Button
-                          label={t('m_cd566803bf39')}
-                          buttonRef={creationTrigger}
-                          disabled={guarded}
-                          onPress={create}
+                    !missingList ? (
+                      <View style={{ padding: 16, gap: 8 }}>
+                        <QueryState
+                          loading={reminders.isLoading && nativeAvailable}
+                          error={reminders.error}
+                          empty
+                          emptyMessage={
+                            !nativeAvailable
+                              ? t('m_2ff2d9a672c5')
+                              : search.trim()
+                                ? t('ui_search_empty')
+                                : chips.length
+                                  ? t('m_75bf15d2c28d')
+                                  : view === 'today'
+                                    ? t('m_fc926e22caaa')
+                                    : view === 'upcoming'
+                                      ? t('m_e22b01420e5f')
+                                      : scoped
+                                        ? t('m_284f8a392982')
+                                        : t('m_057d33f49512')
+                          }
+                          onRetry={() => void reminders.refetch()}
                         />
-                      )}
-                      {noMatches && (
-                        <>
-                          {!!search && (
+                        {emptyCreate && (
+                          <Button
+                            label={t('m_cd566803bf39')}
+                            buttonRef={creationTrigger}
+                            disabled={guarded}
+                            onPress={create}
+                          />
+                        )}
+                        {noMatches && (
+                          <>
+                            {!!search && (
+                              <Button
+                                label={t(searching ? 'm_48a1982ccf79' : 'm_3b7ea51793e9')}
+                                variant="secondary"
+                                disabled={guarded}
+                                onPress={() => changeSearch('')}
+                              />
+                            )}
                             <Button
-                              label={t(searching ? 'm_48a1982ccf79' : 'm_3b7ea51793e9')}
+                              label={t('m_546ebb8eb993')}
                               variant="secondary"
                               disabled={guarded}
-                              onPress={() => changeSearch('')}
+                              onPress={openFilters}
                             />
-                          )}
-                          <Button
-                            label={t('m_546ebb8eb993')}
-                            variant="secondary"
-                            disabled={guarded}
-                            onPress={openFilters}
-                          />
-                          {nativeAvailable && !missingList && (
-                            <Button
-                              label={t('m_cd566803bf39')}
-                              disabled={guarded}
-                              onPress={create}
-                            />
-                          )}
-                        </>
-                      )}
-                    </View>
+                            {nativeAvailable && (!scoped || listId === null || !!currentList) && (
+                              <Button
+                                label={t('m_cd566803bf39')}
+                                disabled={guarded}
+                                onPress={create}
+                              />
+                            )}
+                          </>
+                        )}
+                      </View>
+                    ) : null
                   }
                   ListFooterComponent={
                     reminders.isFetchingNextPage ? (
@@ -1397,7 +1327,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                     label={t('m_cd566803bf39')}
                     icon="add"
                     buttonRef={creationTrigger}
-                    disabled={!nativeAvailable || missingList || guarded}
+                    disabled={!nativeAvailable || (listId !== null && !currentList) || guarded}
                     onPress={create}
                   />
                 </View>
@@ -1427,7 +1357,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                 />
               )}
               <BrowseFilterSheet
-                contained={!scoped}
+                contained
                 returnFocusRef={filterTrigger}
                 title={t('m_76d11d556a30')}
                 kind="agenda"

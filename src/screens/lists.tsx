@@ -1,3 +1,4 @@
+import { ContainedBrowseHeader } from '../ui/contained-agenda';
 import { useLocale, useTranslation } from '../localization/react';
 
 import { useQuery } from '@tanstack/react-query';
@@ -5,10 +6,14 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { ListRecord } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { creationOrigin, originParams, type OriginParams } from '../domain/navigation';
+import {
+  creationOrigin,
+  dockViewportId,
+  originParams,
+  type OriginParams,
+} from '../domain/navigation';
 import {
   ActionFeedback,
-  AtmosphericHeader,
   Button,
   ConnectedGroup,
   Copy,
@@ -28,6 +33,7 @@ import {
   useCapturedCommand,
   useDestinationNavigation,
 } from '../ui/navigation';
+import { restoreControlFocus, useChildRouteReturnFocus } from '../ui/route-focus';
 import { engine, nativeAvailable } from '../ui/native';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { useTabControls } from '../ui/tab-chrome';
@@ -66,7 +72,22 @@ function ListLibrary({ management = false }: { management?: boolean }) {
   const menuTrigger = useRef<View>(null);
   const menuButtons = useRef(new Map<string, View>());
   const createTrigger = useRef<View>(null);
-  const action = useCapturedCommand();
+  const newRoutineTrigger = useRef<View>(null);
+  const listTrigger = useRef<View>(null);
+  const listButtons = useRef(new Map<string | null, View>());
+  const restoreNewRoutine = useChildRouteReturnFocus(newRoutineTrigger);
+  const restoreList = useChildRouteReturnFocus(listTrigger);
+  const action = useCapturedCommand((job) => {
+    if (job.command.kind !== 'RemoveList') return;
+    const removedId = job.command.listId;
+    const records = query.data ?? [];
+    const index = records.findIndex((list) => list.id === removedId);
+    requestAnimationFrame(() => {
+      const candidate = records[index + 1] ?? records[index - 1];
+      const target = (candidate && menuButtons.current.get(candidate.id)) || createTrigger.current;
+      if (target) restoreControlFocus(target);
+    });
+  });
   const guarded = action.guarded || formGuarded;
   useTabControls(
     management ? undefined : 'lists',
@@ -145,17 +166,29 @@ function ListLibrary({ management = false }: { management?: boolean }) {
     menuTrigger.current = menuButtons.current.get(record.id) ?? null;
     setSelected(record);
   };
-  const row = (name: string, id: string | null, count: number, record?: ListRecord) => {
+  const row = (name: string, id: string | null, count: number | undefined, record?: ListRecord) => {
     const props = {
       label: name,
       icon: 'checklist' as const,
       disabled: guarded || !nativeAvailable,
-      statusLabel: count > 0 ? t('ui_list_overdue_spoken_count', { count }) : undefined,
+      buttonRef: (node: View | null) => {
+        if (node) listButtons.current.set(id, node);
+        else listButtons.current.delete(id);
+      },
+      statusLabel: count === undefined ? undefined : t('ui_list_overdue_spoken_count', { count }),
       supporting:
-        count > 0 ? (
-          <Status label={t('ui_list_overdue_count', { count })} tone="warning" />
+        count !== undefined ? (
+          <Status
+            label={t('ui_list_overdue_count', { count })}
+            tone={count > 0 ? 'warning' : 'muted'}
+          />
         ) : undefined,
-      onPress: () => open(id),
+      onPress: () => {
+        if (action.isGuarded() || formGuarded) return;
+        listTrigger.current = listButtons.current.get(id) ?? null;
+        restoreList();
+        open(id);
+      },
     };
     return record ? (
       <SplitDestinationRow
@@ -172,15 +205,16 @@ function ListLibrary({ management = false }: { management?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
       <Page
-        compact
+        contained
         title={management ? t('m_ab81e9366bfe') : t('m_308d5a0903f2')}
         back={management}
         onBack={back}
         scrollKey={management ? 'manage-lists' : 'lists'}
         scrollReady={!query.isLoading}
         docked={!management}
+        viewportTestID={management ? undefined : dockViewportId('lists')}
         header={
-          <AtmosphericHeader
+          <ContainedBrowseHeader
             title={management ? t('m_ab81e9366bfe') : t('m_308d5a0903f2')}
             back={management}
             onBack={back}
@@ -205,37 +239,15 @@ function ListLibrary({ management = false }: { management?: boolean }) {
                 icon="add"
                 buttonRef={createTrigger}
                 disabled={!nativeAvailable || guarded}
-                onPress={() => setEditing('create')}
+                onPress={() => {
+                  if (!action.isGuarded()) setEditing('create');
+                }}
               />
             </View>
           )}
-          {!management && (
-            <ConnectedGroup title={t('m_ff3b424445ad')}>
-              <SettingRow
-                intent="navigation"
-                key="repeats"
-                label={t('m_92ee0233f013')}
-                icon="repeat"
-                description={t('ui_repeats_summary')}
-                disabled={guarded || !nativeAvailable}
-                onPress={() =>
-                  router.push({ pathname: '/series', params: originParams({ kind: 'repeats' }) })
-                }
-              />
-              <SettingRow
-                intent="navigation"
-                key="routines"
-                label={t('routine_library')}
-                icon="format_list_numbered"
-                description={t('ui_routines_summary')}
-                disabled={guarded || !nativeAvailable}
-                onPress={() => router.push('/routines')}
-              />
-            </ConnectedGroup>
-          )}
           <QueryState
             loading={query.isLoading && nativeAvailable}
-            error={query.error}
+            error={query.data ? undefined : query.error}
             empty={!nativeAvailable || (management && !query.data?.length)}
             emptyMessage={!nativeAvailable ? t('m_76edd8d2cf44') : t('m_230fe389ffc2')}
             onRetry={() => void query.refetch()}
@@ -255,9 +267,9 @@ function ListLibrary({ management = false }: { management?: boolean }) {
               ))}
             </ConnectedGroup>
           ) : (
-            <ConnectedGroup title={t('m_b3d21ebfbaf7')} footer={groupFeedback}>
-              {row(t('m_eacd31d849f9'), null, noList.data?.total ?? 0)}
+            <ConnectedGroup title={t('p8_my_lists')} footer={groupFeedback}>
               {query.data?.map((list) => row(list.name, list.id, list.overdueCount, list))}
+              {row(t('m_eacd31d849f9'), null, noList.data?.total)}
             </ConnectedGroup>
           )}
           {!management && (
@@ -267,8 +279,48 @@ function ListLibrary({ management = false }: { management?: boolean }) {
               variant="secondary"
               buttonRef={createTrigger}
               disabled={!nativeAvailable || guarded}
-              onPress={() => setEditing('create')}
+              onPress={() => {
+                if (!action.isGuarded()) setEditing('create');
+              }}
             />
+          )}
+          {!management && (
+            <ConnectedGroup title={t('p8_manage')}>
+              <SettingRow
+                intent="navigation"
+                key="repeats"
+                label={t('m_92ee0233f013')}
+                icon="repeat"
+                disabled={guarded || !nativeAvailable}
+                onPress={() =>
+                  router.push({ pathname: '/series', params: originParams({ kind: 'repeats' }) })
+                }
+              />
+              <SettingRow
+                intent="navigation"
+                key="routines"
+                label={t('routine_library')}
+                icon="format_list_numbered"
+                disabled={guarded || !nativeAvailable}
+                onPress={() => router.push('/routines')}
+              />
+              <SettingRow
+                intent="navigation"
+                key="new-routine"
+                label={t('routine_new')}
+                icon="add"
+                buttonRef={newRoutineTrigger}
+                disabled={guarded || !nativeAvailable}
+                onPress={() => {
+                  if (action.isGuarded() || formGuarded) return;
+                  restoreNewRoutine();
+                  router.push({
+                    pathname: '/routine-edit',
+                    params: originParams({ kind: 'lists' }),
+                  });
+                }}
+              />
+            </ConnectedGroup>
           )}
         </SectionStack>
       </Page>
@@ -304,11 +356,16 @@ function ListLibrary({ management = false }: { management?: boolean }) {
           visible
           list={editing === 'create' ? undefined : editing}
           onGuardChange={setFormGuarded}
+          returnFocusRef={editing === 'create' ? createTrigger : menuTrigger}
           onClose={() => setEditing(null)}
           onSaved={(id) => {
             const created = editing === 'create';
             setEditing(null);
-            if (created && !management) open(id);
+            if (created && !management) {
+              listTrigger.current = createTrigger.current;
+              restoreList();
+              open(id);
+            }
           }}
         />
       )}

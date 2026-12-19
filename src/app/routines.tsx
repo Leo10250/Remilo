@@ -1,3 +1,4 @@
+import { ContainedBrowseHeader } from '../ui/contained-agenda';
 import { useChildRouteReturnFocus, useRouteFocus } from '../ui/route-focus';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -27,6 +28,7 @@ export default function Routines() {
   const restoreCreateTrigger = useChildRouteReturnFocus(createTrigger);
   const menuButtons = useRef(new Map<string, View>());
   const { focused } = useRouteFocus();
+  const back = () => (router.canGoBack() ? router.back() : router.navigate('/lists'));
   const query = useQuery({
     queryKey: ['routines'],
     queryFn: () => engine().queryRoutines(),
@@ -34,7 +36,12 @@ export default function Routines() {
   });
   return (
     <Page
+      contained
       title={t('routine_library')}
+      onBack={back}
+      scrollKey="routines"
+      scrollReady={!query.isLoading}
+      header={<ContainedBrowseHeader back title={t('routine_library')} onBack={back} />}
       footer={
         <>
           <RootNotice />
@@ -82,7 +89,7 @@ export default function Routines() {
                 <SplitDestinationRow
                   key={plan.id}
                   label={plan.title}
-                  icon="format_list_numbered"
+                  icon={plan.presentationPreset === 'General' ? 'checklist' : 'fitness_center'}
                   statusLabel={plan.state === 'Paused' ? t('routine_paused') : undefined}
                   supporting={
                     plan.state === 'Paused' ? (
@@ -113,7 +120,6 @@ export default function Routines() {
       <RoutineActions
         target={menu ? { id: menu } : null}
         onClose={() => setMenu(null)}
-        showOpenToday={false}
         returnFocusRef={menuTrigger}
       />
     </Page>

@@ -61,7 +61,7 @@ export const workoutWeek: RoutineDay[] = [
 export function routinePreview(
   enabled: boolean,
   emit: () => void,
-  options: { progress?: boolean; illustration?: boolean; shape?: string } = {},
+  options: { progress?: boolean; illustration?: boolean; shape?: string; history?: boolean } = {},
 ) {
   const currentDate = () => civilAt(Date.now()).slice(0, 10);
   const today = currentDate(),
@@ -151,6 +151,7 @@ export function routinePreview(
   const plans: RoutinePlan[] = enabled ? [plan] : [];
   const sessions = new Map<string, RoutineSession>(),
     receipts = new Map<string, CommandResult>();
+  const trashed = new Map<string, { at: number; state: RoutinePlan['state'] }>();
   const updateState = (value: RoutineSession) => {
     value.ended ||= value.date < currentDate();
     value.completedCount = value.steps.filter((step) => step.completed).length;
@@ -224,7 +225,35 @@ export function routinePreview(
       saved.occurrenceId = `routine-${id}-${target}`;
     return updateState(saved);
   };
+  if (enabled && options.history) {
+    const prior = new Date(today + 'T12:00:00');
+    for (let offset = 0; offset < 10; offset++) {
+      prior.setDate(prior.getDate() - 1);
+      const date = civilAt(prior.getTime()).slice(0, 10);
+      if (date >= startsOn) session(plan.id, date);
+    }
+    const old: RoutinePlan = {
+      ...structuredClone(plan),
+      id: 'archived-routine',
+      title: 'Old weekly workout',
+      state: 'Active',
+    };
+    plans.push(old);
+    session(old.id, today);
+    old.state = 'Trashed';
+    trashed.set(old.id, { at: Date.now() - 86_400_000, state: 'Active' });
+  }
   return {
+    trashRows: () =>
+      plans
+        .filter((plan) => plan.state === 'Trashed')
+        .map((plan) => ({
+          ...structuredClone(plan),
+          recordedDays: [...sessions.values()].filter(
+            (day) => day.routineId === plan.id && day.occurrenceId,
+          ).length,
+          trashedAtMs: trashed.get(plan.id)!.at,
+        })),
     queryRoutines: async () => structuredClone(plans.filter((p) => p.state !== 'Trashed')),
     getRoutineSession: async (id: string, date: string | null) =>
       plans.find((p) => p.id === id)?.state === 'Trashed'
@@ -302,10 +331,16 @@ export function routinePreview(
         const p = plans.find((p) => p.id === command.routineId);
         if (!p || p.revision !== command.expectedRevision)
           return { status: 'Rejected', errorCode: 'STALE_REVISION' };
-        p.state = command.kind === 'TrashRoutine' ? 'Trashed' : 'Active';
+        if (command.kind === 'TrashRoutine') trashed.set(p.id, { at: Date.now(), state: p.state });
+        p.state =
+          command.kind === 'TrashRoutine' ? 'Trashed' : (trashed.get(p.id)?.state ?? 'Active');
         p.revision++;
         result = { status: 'Applied', routine: structuredClone(p) };
-        if (command.kind === 'PurgeRoutine') plans.splice(plans.indexOf(p), 1);
+        if (command.kind !== 'TrashRoutine') trashed.delete(p.id);
+        if (command.kind === 'PurgeRoutine') {
+          plans.splice(plans.indexOf(p), 1);
+          for (const [key, day] of sessions) if (day.routineId === p.id) sessions.delete(key);
+        }
       } else if (command.kind === 'CreateRoutine' || command.kind === 'EditRoutine') {
         if (
           command.kind === 'EditRoutine' &&

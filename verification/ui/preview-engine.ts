@@ -173,6 +173,31 @@ const items: Occurrence[] = [
     repeatSummary: 'Every day',
   }),
 ];
+const historyCount = review.get('reviewHistoryCount');
+if (historyCount !== null) {
+  const base = today.getTime() - dayMs;
+  for (const item of items) if (item.completed) item.completed = false;
+  for (let index = 1; index <= Math.min(151, Math.max(0, Number(historyCount))); index++) {
+    const id = String(index).padStart(3, '0');
+    items.push(
+      make('history-' + id, index % 2 === 0 ? 'Receipt duplicate' : 'Receipt ' + id, -dayMs, {
+        completed: true,
+        allDay: index === 6,
+        mode: 'None',
+        nextAlertMs: null,
+        deliveryState: 'Completed',
+        history: index === 1 ? [] : [{ kind: 'Done', atMs: base - index * 1000, targetMs: null }],
+      }),
+    );
+  }
+  lists.set('empty', { id: 'empty', name: 'Empty list', revision: 1, overdueCount: 0 });
+  lists.set('none', {
+    id: 'none',
+    name: 'List with a sentinel-like ID',
+    revision: 1,
+    overdueCount: 0,
+  });
+}
 const localReminderState = review.get('reviewReminderState');
 if (localReminderState) {
   const item = items.find((item) => item.id === 'review')!;
@@ -334,6 +359,7 @@ const routines = routinePreview(
     progress: review.get('reviewRoutineProgress') === '1',
     illustration: review.get('reviewExerciseArt') === 'front-plank',
     shape: review.get('reviewRoutineShape') ?? undefined,
+    history: review.get('reviewRoutineHistory') === '1',
   },
 );
 if (routines.progress)
@@ -347,6 +373,8 @@ if (routines.progress)
     }),
   );
 const lostReplies = new Set<string>();
+const retiredOccurrences = new Set<string>();
+let historyAppendFailures = 0;
 let editorRemoteChange = false;
 const soundListeners = new Set<(snapshot: SoundPreviewSnapshot) => void>();
 let soundPreview: SoundPreviewSnapshot | null = null;
@@ -752,7 +780,9 @@ function view(item: Occurrence, now = Date.now()): Occurrence {
   if (kind) {
     const times =
       value.history?.filter((entry) => entry.kind === kind).map((entry) => entry.atMs) ?? [];
-    value.collectionAtMs = times.length ? Math.max(...times) : value.eventStartMs;
+    value.recordedActionAtMs =
+      value.routineFamily?.trashedAtMs ?? (times.length ? Math.max(...times) : undefined);
+    value.collectionAtMs = value.recordedActionAtMs ?? value.eventStartMs;
   }
   return value;
 }
@@ -809,7 +839,24 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
         ['Missed', 'TimedOut', 'Interrupted', 'Blocked', 'Failed'].includes(item.deliveryState))) &&
     (!filter.segmentId || filter.segmentId === item.segmentId) &&
     (!filter.seriesId || series.get(item.segmentId ?? '')?.seriesId === filter.seriesId);
-  const rows = items
+  const families =
+    filter.view === 'deleted'
+      ? routines.trashRows().map((routineFamily) =>
+          make(routineFamily.id, routineFamily.title, 0, {
+            kind: 'RoutineFamily',
+            routineFamily,
+            deleted: true,
+            revision: routineFamily.revision,
+            listId: routineFamily.listId ?? null,
+          }),
+        )
+      : [];
+  const rows = [...items, ...families]
+    .filter(
+      (item) =>
+        !retiredOccurrences.has(item.id) &&
+        !(item.deliveryState === 'Paused' && !item.exception && item.alarmAtMs <= now),
+    )
     .map((item) => view(item, now))
     .filter(
       (item) =>
@@ -821,7 +868,9 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
               ? item.completed || (!!filter.includeSkipped && item.skipped)
               : filter.view === 'history'
                 ? item.completed || item.skipped
-                : !item.completed && !item.skipped)) &&
+                : filter.view === 'series'
+                  ? !!filter.seriesId
+                  : !item.completed && !item.skipped)) &&
         (filter.view !== 'overdue' || item.overdue) &&
         (!filter.overdueOnly || item.overdue) &&
         (filter.view !== 'today' ||
@@ -1198,6 +1247,15 @@ function apply(command: Command): CommandResult {
         )
         .forEach((item) => {
           item.seriesState = state;
+          if (
+            state === 'Active' &&
+            item.deliveryState === 'Paused' &&
+            item.alarmAtMs <= Date.now() &&
+            !item.alertAdjustment
+          ) {
+            retiredOccurrences.add(item.id);
+            return;
+          }
           item.deliveryState =
             state === 'Paused'
               ? 'Paused'
@@ -1239,8 +1297,7 @@ function apply(command: Command): CommandResult {
               (item.nominalSlot ?? '') >= (command.nominalSlot ?? '')),
         )
         .forEach((item) => {
-          item.skipped = true;
-          item.deliveryState = 'Skipped';
+          retiredOccurrences.add(item.id);
           item.nextAlertMs = null;
         });
       const item = addOccurrence(next.template, next);
@@ -1416,7 +1473,19 @@ const preview = {
   getTimeZones: async (atMs: number) => zones(atMs),
   convertTime: async (input: TimeConversionInput) => convert(input),
   resolvePostponeTime: async (input: PostponeTimeInput) => resolvePostponeTime(input),
-  queryReminders: async (filter: ReminderFilter, cursor: string | null) => query(filter, cursor),
+  queryReminders: async (filter: ReminderFilter, cursor: string | null) => {
+    if (
+      filter.view === 'completed' &&
+      cursor &&
+      review.get('reviewHistoryAppendFailure') === '1' &&
+      historyAppendFailures < 2
+    ) {
+      // The production query retries once before exposing its page retry.
+      historyAppendFailures++;
+      throw new Error('Synthetic preview: the next History page did not load.');
+    }
+    return query(filter, cursor);
+  },
   getOccurrence: async (id: string) => {
     const item = items.find((row) => row.id === id);
     return item ? view(item) : null;
@@ -1483,7 +1552,10 @@ const preview = {
     }
     const result = apply(command);
     if (
-      review.get('reviewLostReply') === '1' &&
+      (review.get('reviewLostReply') === '1' ||
+        (review.get('reviewHistoryLost17') === '1' &&
+          command.kind === 'Delete' &&
+          command.occurrenceId === 'history-017')) &&
       result.status !== 'Rejected' &&
       !lostReplies.has(command.operationId)
     ) {

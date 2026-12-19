@@ -119,6 +119,8 @@ export function FormViewport<Item>({
   contentStyle,
   virtualList,
   docked,
+  viewportTestID,
+  canvasColor,
 }: PropsWithChildren<{
   footer?: ReactNode;
   scrollKey?: string;
@@ -128,6 +130,8 @@ export function FormViewport<Item>({
   contentStyle?: ViewProps['style'];
   virtualList?: ViewportListProps<Item>;
   docked?: boolean;
+  viewportTestID?: string;
+  canvasColor?: string;
 }>) {
   'use no memo';
   useLocale();
@@ -243,6 +247,7 @@ export function FormViewport<Item>({
   );
   const onScroll = useChromeScroll(chrome, rememberScroll);
   const scrollProps: ScrollViewProps = {
+    testID: viewportTestID,
     style: fill ? { flex: 1 } : { flexShrink: 1 },
     contentOffset,
     keyboardShouldPersistTaps: 'handled',
@@ -281,7 +286,7 @@ export function FormViewport<Item>({
         <View
           style={fill ? { flex: 1, overflow: 'hidden' } : { flexShrink: 1, overflow: 'hidden' }}
         >
-          <ScrollReadingPlane />
+          <ScrollReadingPlane canvasColor={canvasColor} />
           {virtualList ? (
             <Animated.FlatList<Item>
               {...virtualList}

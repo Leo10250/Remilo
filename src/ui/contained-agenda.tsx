@@ -1,4 +1,4 @@
-import { useMemo, useState, type PropsWithChildren, type Ref } from 'react';
+import { useMemo, useState, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
@@ -41,6 +41,85 @@ import {
 import { useFontScaleOverride } from './theme';
 import { useTimeDisplay } from './time-display';
 import { RoutineProgress } from './routine-progress';
+import { useScrollChrome } from './scroll-chrome';
+
+export function ContainedBrowseHeader({
+  title,
+  back,
+  close,
+  onBack,
+  disabled,
+  actions,
+}: {
+  title: string;
+  back?: boolean;
+  close?: boolean;
+  onBack?: () => void;
+  disabled?: boolean;
+  actions?: ReactNode;
+}) {
+  const t = useTranslation();
+  const colors = useContainedColors();
+  const chrome = useScrollChrome();
+  const { fontScale } = useWindowDimensions();
+  const scale = Math.max(fontScale, useFontScaleOverride());
+  const stacked = !!actions && scale >= 1.6;
+  return (
+    <View
+      onLayout={(event) => chrome?.measureToolbar(event.nativeEvent.layout.height)}
+      style={{
+        backgroundColor: colors.background,
+        paddingHorizontal: layout.gutter,
+        paddingVertical: 8,
+        flexDirection: stacked ? 'column' : 'row',
+        flexWrap: stacked ? 'nowrap' : 'wrap',
+        alignItems: stacked ? 'stretch' : 'center',
+        gap: 8,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          flexGrow: stacked ? 0 : 1,
+          flexShrink: stacked ? 0 : 1,
+          flexBasis: stacked ? undefined : Math.ceil((close ? 100 : 118) * scale),
+          width: stacked ? '100%' : undefined,
+          minWidth: 0,
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        {(back || close) && (
+          <ContainedButton
+            accessibilityLabel={t(close ? 'p7_close_sheet' : 'm_76900f1bfd16')}
+            disabled={disabled}
+            onPress={onBack}
+          >
+            <ContainedIcon
+              name={close ? 'close' : 'arrow_back'}
+              size={contained.icon.header}
+              color={colors.ink}
+            />
+          </ContainedButton>
+        )}
+        <ContainedText
+          role={back || close ? 'title' : 'display'}
+          accessibilityRole="header"
+          style={{ color: colors.ink, flexShrink: 1 }}
+        >
+          {title}
+        </ContainedText>
+      </View>
+      {actions && (
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' }}
+        >
+          {actions}
+        </View>
+      )}
+    </View>
+  );
+}
 
 export function ContainedHeader({
   title,

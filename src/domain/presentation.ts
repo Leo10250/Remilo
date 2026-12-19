@@ -522,6 +522,16 @@ export function recordedCompletionTime(history: Occurrence['history']) {
   const completed = history?.filter((entry) => entry.kind === 'Done');
   return completed?.length ? Math.max(...completed.map((entry) => entry.atMs)) : null;
 }
+export function historyAction(item: Occurrence) {
+  const kind = item.deleted ? 'Delete' : item.completed ? 'Done' : item.skipped ? 'Skip' : null;
+  if (!kind) return null;
+  const activity = item.history?.filter((entry) => entry.kind === kind);
+  const atMs =
+    item.recordedActionAtMs ??
+    item.routineFamily?.trashedAtMs ??
+    (activity?.length ? Math.max(...activity.map((entry) => entry.atMs)) : undefined);
+  return atMs === undefined ? null : { kind, atMs };
+}
 export function deliveryExplanation(
   item: Pick<Occurrence, 'completed' | 'deleted' | 'skipped' | 'deliveryState' | 'mode'>,
 ) {

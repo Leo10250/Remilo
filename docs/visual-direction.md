@@ -91,15 +91,22 @@ across root switches.
 Preserve the full 48 dp targets and the reserved footer. Long content can grow
 and scroll clear of the footer and the Android keyboard.
 
+Scoped Agenda uses the Contained cards and keeps a child toolbar. History cards
+put the original clock and caption together and keep recorded action evidence
+with the record description. In selection mode the whole card is one checkbox.
+Selection and recovery actions stay in the measured bottom area. Lists and
+management views use connected groups for related destinations and actions.
+Paired History controls use matching pill corners through press and focus.
+Fill, outline and label convey the action hierarchy, including permanent deletion.
+
 The Contained dock uses the ordinary reminder-card surface for the opaque
 pill, a subtle inner outline and the original soft capsule for the active
 destination. Light appearances blend a small amount of theme ink into the
 pill edge. Dark appearances use a restrained white blend. Shallow native
 Android elevation helps separate the pill and Add from the list.
-The Android dock uses the reserved footer and enables the existing continuation
-by default. It draws the adjacent part of the root Agenda list behind the pill
-and Add. The scroll viewport and all row actions end above the
-footer. The continuation fades to solid canvas across the lower half of the
+The shared Android dock draws the adjacent part of the active Agenda, Lists or
+History viewport behind the pill and Add. All scroll and row interaction ends
+above the reserved footer. The continuation fades to solid canvas across the lower half of the
 controls and stops before the system gesture area. Use the plain footer when
 the list and dock do not align or Add is absent. Matched performance optimization
 and integrated verification remain pending.
