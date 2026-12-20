@@ -735,7 +735,7 @@ class AlarmActivity : ComponentActivity() {
       val current = snapshot.value
       val dark = (current?.theme ?: loadingAppearance.value.brightness) == "dark"
       val roles =
-        AtmosphereTokens.colors(
+        AtmosphereTokens.containedColors(
           current?.atmosphere ?: loadingAppearance.value.atmosphere,
           if (dark) "dark" else "light",
         )

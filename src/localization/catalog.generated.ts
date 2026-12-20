@@ -263,7 +263,7 @@ export const catalogs = {
     "m_51c8035f3e90": "Other recorded action",
     "m_52102940fe58": "Snooze",
     "m_63fb48d94634": "Postpone",
-    "m_a6e6d7148c57": "Alert moved to",
+    "m_a6e6d7148c57": "Alert moved to {targetTime}",
     "m_aea4a04a8042": "Rejected",
     "m_36ef6cf2c46c": "Test alarm could not be created.",
     "m_18f2a0947f9d": "Blocked",
@@ -1101,6 +1101,8 @@ export const catalogs = {
     "m_2dd2503b3307": "Choose a sound, or use Play to listen before choosing.",
     "m_366e0f21b8af": "Stop ",
     "m_a1e923026def": "Play ",
+    "sound_preview_play": "Play {sound} preview",
+    "sound_preview_stop": "Stop {sound} preview",
     "m_522cc5477bfb": "Preview ends after five seconds. A ringing alarm takes priority.",
     "m_a222609354f5": "UTC{arg0}{arg1}:{arg2}",
     "m_44f3ead26a0c": "Search cities or regions",
@@ -1687,6 +1689,7 @@ export const catalogs = {
     "postpone_stale": "These reminders changed. Close and choose again.",
     "postpone_saved_times_locked": "Saved times are available after unlocking.",
     "postpone_all_plain": "Postpone all",
+    "postpone_member_accessibility": "Postpone {title}, {state}",
     "postpone_submitting": "Postponing…",
     "postpone_submitting_group": "Postponing {count} reminders…",
     "postpone_failed_time": "Could not resolve this time. Choose again.",
@@ -1994,7 +1997,7 @@ export const catalogs = {
     "m_51c8035f3e90": "其他操作记录",
     "m_52102940fe58": "稍后提醒",
     "m_63fb48d94634": "推迟提醒",
-    "m_a6e6d7148c57": "提醒已移至",
+    "m_a6e6d7148c57": "提醒已改到{targetTime}",
     "m_aea4a04a8042": "已拒绝",
     "m_36ef6cf2c46c": "无法创建测试闹钟。",
     "m_18f2a0947f9d": "受阻",
@@ -2015,7 +2018,7 @@ export const catalogs = {
     "m_0dfe1d63c9d8": "检查中",
     "m_1bb201d18835": "已允许",
     "m_e5125d9f63d2": "受限",
-    "m_b7902c54f3ec": "权限与闹钟检查",
+    "m_b7902c54f3ec": "闹钟与权限",
     "m_a5562ad3cf7a": "请在 Android 应用中检查权限并测试闹钟。",
     "m_9f70c8e0c9ba": "上次检查：{arg0}；无法刷新权限。",
     "m_9461fb5601f6": "无法检查权限。",
@@ -2832,6 +2835,8 @@ export const catalogs = {
     "m_2dd2503b3307": "选择声音，或点击“试听”先听一听。",
     "m_366e0f21b8af": "停止试听",
     "m_a1e923026def": "试听",
+    "sound_preview_play": "试听{sound}",
+    "sound_preview_stop": "停止试听{sound}",
     "m_522cc5477bfb": "试听在五秒后结束。响铃中的闹钟优先。",
     "m_a222609354f5": "UTC{arg0}{arg1}:{arg2}",
     "m_44f3ead26a0c": "搜索城市或地区",
@@ -3391,7 +3396,7 @@ export const catalogs = {
     "mark_all_done_count": "全部标记为完成（{count}）",
     "repeat_interval_label": "重复间隔（{unit}）",
     "postpone_action": "推迟",
-    "postpone_all_action": "全部推迟（{count}）",
+    "postpone_all_action": "全部推迟（{count} 项）",
     "postpone_one_day": "1 天",
     "postpone_choose_date_time": "选择日期和时间",
     "postpone_scope_single": "仅更改下次提醒时间，此提醒仍未完成。",
@@ -3412,6 +3417,7 @@ export const catalogs = {
     "postpone_stale": "这些提醒已更改，请关闭后重新选择。",
     "postpone_saved_times_locked": "解锁后可使用已保存的时间。",
     "postpone_all_plain": "全部推迟",
+    "postpone_member_accessibility": "推迟提醒，{title}，{state}",
     "postpone_submitting": "正在推迟…",
     "postpone_submitting_group": "正在推迟 {count} 个提醒…",
     "postpone_failed_time": "无法确定此时间，请重新选择。",
@@ -3703,7 +3709,7 @@ export interface MessageArguments {
   m_51c8035f3e90: Record<string, never>;
   m_52102940fe58: Record<string, never>;
   m_63fb48d94634: Record<string, never>;
-  m_a6e6d7148c57: Record<string, never>;
+  m_a6e6d7148c57: { targetTime: string };
   m_aea4a04a8042: Record<string, never>;
   m_36ef6cf2c46c: Record<string, never>;
   m_18f2a0947f9d: Record<string, never>;
@@ -4541,6 +4547,8 @@ export interface MessageArguments {
   m_2dd2503b3307: Record<string, never>;
   m_366e0f21b8af: Record<string, never>;
   m_a1e923026def: Record<string, never>;
+  sound_preview_play: { sound: string };
+  sound_preview_stop: { sound: string };
   m_522cc5477bfb: Record<string, never>;
   m_a222609354f5: { arg0: string | number; arg1: string | number; arg2: string | number };
   m_44f3ead26a0c: Record<string, never>;
@@ -5109,6 +5117,7 @@ export interface MessageArguments {
   postpone_stale: Record<string, never>;
   postpone_saved_times_locked: Record<string, never>;
   postpone_all_plain: Record<string, never>;
+  postpone_member_accessibility: { title: string; state: string };
   postpone_submitting: Record<string, never>;
   postpone_submitting_group: { count: number };
   postpone_failed_time: Record<string, never>;

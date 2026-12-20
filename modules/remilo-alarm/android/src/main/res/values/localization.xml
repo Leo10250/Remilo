@@ -263,7 +263,7 @@
   <string name="l10n_m_51c8035f3e90">Other recorded action</string>
   <string name="l10n_m_52102940fe58">Snooze</string>
   <string name="l10n_m_63fb48d94634">Postpone</string>
-  <string name="l10n_m_a6e6d7148c57">Alert moved to</string>
+  <string name="l10n_m_a6e6d7148c57">Alert moved to %1$s</string>
   <string name="l10n_m_aea4a04a8042">Rejected</string>
   <string name="l10n_m_36ef6cf2c46c">Test alarm could not be created.</string>
   <string name="l10n_m_18f2a0947f9d">Blocked</string>
@@ -1101,6 +1101,8 @@
   <string name="l10n_m_2dd2503b3307">Choose a sound, or use Play to listen before choosing.</string>
   <string name="l10n_m_366e0f21b8af">Stop </string>
   <string name="l10n_m_a1e923026def">Play </string>
+  <string name="l10n_sound_preview_play">Play %1$s preview</string>
+  <string name="l10n_sound_preview_stop">Stop %1$s preview</string>
   <string name="l10n_m_522cc5477bfb">Preview ends after five seconds. A ringing alarm takes priority.</string>
   <string name="l10n_m_a222609354f5">UTC%1$s%2$s:%3$s</string>
   <string name="l10n_m_44f3ead26a0c">Search cities or regions</string>
@@ -1687,6 +1689,7 @@
   <string name="l10n_postpone_stale">These reminders changed. Close and choose again.</string>
   <string name="l10n_postpone_saved_times_locked">Saved times are available after unlocking.</string>
   <string name="l10n_postpone_all_plain">Postpone all</string>
+  <string name="l10n_postpone_member_accessibility">Postpone %1$s, %2$s</string>
   <string name="l10n_postpone_submitting">Postponing…</string>
   <string name="l10n_postpone_submitting_group">Postponing %1$s reminders…</string>
   <string name="l10n_postpone_failed_time">Could not resolve this time. Choose again.</string>

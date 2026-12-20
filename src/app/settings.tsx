@@ -32,7 +32,6 @@ import {
   ConnectedGroup,
   Copy,
   Field,
-  Page,
   QueryState,
   RowSupport,
   SectionStack,
@@ -46,6 +45,11 @@ import { PreferenceFeedback } from '../ui/preference-feedback';
 import { SoundPicker } from '../ui/sound-picker';
 import { BackupContentsDisclosure } from '../ui/backup-contents';
 import { usePageHandoff } from '../ui/handoff';
+import { useChildRouteReturnFocus } from '../ui/route-focus';
+import { SecondaryPage } from '../ui/secondary-page';
+
+type SettingsChild =
+  '/alarm-check' | '/appearance' | '/backup' | '/diagnostics' | '/tomorrow-shortcuts';
 
 type Feedback = { message: string; tone: Tone };
 function appearanceSummary(settings: AppSettings) {
@@ -66,6 +70,15 @@ export default function Settings() {
     [snoozePicker, setSnoozePicker] = useState(false);
   const languageTrigger = useRef<View>(null),
     snoozeTrigger = useRef<View>(null);
+  const returnTrigger = useRef<View | null>(null);
+  const triggers = useRef<Partial<Record<SettingsChild, View | null>>>({});
+  const returnFromChild = useChildRouteReturnFocus(returnTrigger);
+  const openChild = (pathname: SettingsChild) => {
+    if (running.current) return;
+    returnTrigger.current = triggers.current[pathname] ?? null;
+    returnFromChild();
+    router.push({ pathname, params: routeParams });
+  };
   const [minutes, setMinutes] = useState('10'),
     [feedback, setFeedback] = useLocalizedState<Feedback>(),
     [pending, setPending] = useState(false);
@@ -134,15 +147,12 @@ export default function Settings() {
       <PreferenceFeedback fields={[...preferenceOwner[1]]} />
     ) : undefined;
   const permission = permissionSummary(caps.data, !!caps.error);
-  const openAlarmCheck = () => {
-    if (!running.current) router.push({ pathname: '/alarm-check', params: routeParams });
-  };
   const permissionRefreshError =
     caps.data && caps.error
       ? t('m_9f70c8e0c9ba', { arg0: String(shortDateTime(caps.data.observedAtMs)) })
       : undefined;
   return (
-    <Page
+    <SecondaryPage
       title={t('m_74a883a037bc')}
       scrollKey={`settings:${rootKey(origin)}`}
       scrollReady={!!settings || !query.isLoading}
@@ -173,6 +183,7 @@ export default function Settings() {
             >
               <SoundPicker
                 key="sound"
+                contained
                 value={settings.sound}
                 onChange={(sound) => save({ sound })}
                 disabled={pending}
@@ -213,9 +224,10 @@ export default function Settings() {
                   .map((value) => clockPreferenceLabel(value))
                   .join(' · ')}
                 disabled={pending}
-                onPress={() =>
-                  router.push({ pathname: '/tomorrow-shortcuts', params: routeParams })
-                }
+                buttonRef={(view) => {
+                  triggers.current['/tomorrow-shortcuts'] = view;
+                }}
+                onPress={() => openChild('/tomorrow-shortcuts')}
               />
             </ConnectedGroup>
             <ConnectedGroup
@@ -229,7 +241,10 @@ export default function Settings() {
                 label={t('m_3907fa7f8072')}
                 value={appearanceSummary(settings)}
                 disabled={pending}
-                onPress={() => router.push({ pathname: '/appearance', params: routeParams })}
+                buttonRef={(view) => {
+                  triggers.current['/appearance'] = view;
+                }}
+                onPress={() => openChild('/appearance')}
               />
               <SettingRow
                 intent="picker"
@@ -268,7 +283,10 @@ export default function Settings() {
               )
             }
             disabled={pending}
-            onPress={openAlarmCheck}
+            buttonRef={(view) => {
+              triggers.current['/alarm-check'] = view;
+            }}
+            onPress={() => openChild('/alarm-check')}
           />
           <WidgetSetupRow
             key="widget"
@@ -314,7 +332,10 @@ export default function Settings() {
             label={t('m_6da1c554212c')}
             description={t('ui_restore_backup_description')}
             disabled={pending}
-            onPress={() => router.push({ pathname: '/backup', params: routeParams })}
+            buttonRef={(view) => {
+              triggers.current['/backup'] = view;
+            }}
+            onPress={() => openChild('/backup')}
           />
           <BackupContentsDisclosure key="contents" />
         </ConnectedGroup>
@@ -335,10 +356,14 @@ export default function Settings() {
             icon="info"
             label={t('m_268f14bbfe11')}
             disabled={pending}
-            onPress={() => router.push({ pathname: '/diagnostics', params: routeParams })}
+            buttonRef={(view) => {
+              triggers.current['/diagnostics'] = view;
+            }}
+            onPress={() => openChild('/diagnostics')}
           />
         </ConnectedGroup>
         <Sheet
+          contained
           title={t('m_a4fe65264ef7')}
           visible={languagePicker}
           returnFocusRef={languageTrigger}
@@ -380,6 +405,7 @@ export default function Settings() {
           />
         </Sheet>
         <Sheet
+          contained
           title={t('m_3f030a6921b9')}
           visible={snoozePicker}
           returnFocusRef={snoozeTrigger}
@@ -423,6 +449,6 @@ export default function Settings() {
           />
         </Sheet>
       </SectionStack>
-    </Page>
+    </SecondaryPage>
   );
 }

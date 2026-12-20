@@ -14,6 +14,48 @@ object AtmosphereTokens {
       "night-dark" -> Roles(0xFF121B2AL, 0xFF1F2B3CL, 0xFFECF1FCL, 0xFFB8C5DDL, 0xFFB2C3FFL, 0xFF182B53L, 0xFF2B3A53L, 0xFF869ABCL, 0xFFFFB4ABL, 0xFFF3CC83L, 0xFF87D5A3L, 0xFF363D48L, 0xFFC5C9D2L, 0xFFE8EDF5L, 0xFF202A39L, 0xFF244D9AL, 0xFFB2C3FFL, 0xFF2B3A53L, 0xFFB2C3FFL, 0xFFB2C3FFL, 0xFF182B53L, 0xFF2B3A53L, 0xFFB2C3FFL, 0xFFFFB4ABL, 0xFF690005L, 0xFFF0A29AL, 0xFFFFFFFFL, 0xFF000000L, 0.54f, "remilo_scene_night_dark_v2", 0.5f, 0.500534f, 0.5f, 0.43016f)
       else -> colors("night", "light")
   }
+  fun containedColors(scene: String, brightness: String): Roles {
+    val base = colors(scene, brightness)
+    return when ("$scene-$brightness") {
+      "sunrise-light" -> base.copy(
+        canvas = 0xFFfff0dfL,
+        surface = 0xFFffffffL,
+        onSurface = 0xFF382437L,
+        onSurfaceVariant = 0xFF705864L,
+        primary = 0xFF743265L,
+        onPrimary = 0xFFffffffL,
+        container = 0xFFf2dfd2L,
+        outline = 0xFF917583L,
+        error = 0xFFa81932L,
+        warning = 0xFFb12e40L,
+        success = 0xFF126853L,
+        disabledSurface = 0xFFeee8e8L,
+        disabledInk = 0xFF71606aL,
+        focus = 0xFF743265L,
+        selectedSurface = 0xFFf4e1efL,
+        selectedInk = 0xFF702c60L,
+      )
+      "sunrise-dark" -> base.copy(
+        canvas = 0xFF281d29L,
+        surface = 0xFF3b2a39L,
+        onSurface = 0xFFfff1f7L,
+        onSurfaceVariant = 0xFFdfc6d5L,
+        primary = 0xFFf2b2dcL,
+        onPrimary = 0xFF341d32L,
+        container = 0xFF4b3548L,
+        outline = 0xFFbf9fb6L,
+        error = 0xFFffa4acL,
+        warning = 0xFFffadb3L,
+        success = 0xFF87e4c0L,
+        disabledSurface = 0xFF4c3d48L,
+        disabledInk = 0xFFcdb9c4L,
+        focus = 0xFFffc2e3L,
+        selectedSurface = 0xFF643c5bL,
+        selectedInk = 0xFFffd3ecL,
+      )
+      else -> base
+    }
+  }
   const val chineseDisplaySize = 32
   const val chineseDisplayLineHeight = 42
   const val chineseDisplayWeight = 600

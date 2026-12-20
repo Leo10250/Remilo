@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -75,6 +74,7 @@ internal fun AlarmControlsScreen(
   unconfirmed: Boolean = false,
 ) {
   val density = LocalDensity.current
+  val scroll = rememberScrollState()
   var footerHeight by remember { mutableIntStateOf(0) }
   val members = current?.members.orEmpty()
   val single = members.size == 1
@@ -110,13 +110,13 @@ internal fun AlarmControlsScreen(
         )
       }
       if (footerOverflows) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
           body()
           footer()
         }
       } else {
         Column(Modifier.fillMaxSize()) {
-          Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+          Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
             body()
           }
           footer()
@@ -141,8 +141,8 @@ private fun AlarmBody(
   Column(Modifier.fillMaxWidth()) {
     val stateHeading =
       if (members.size > 1)
-        if (current?.state == "Active") L10n.text("${members.size} alarms ringing")
-        else L10n.text("Starting ${members.size} alarms…")
+        if (current?.state == "Active") L10n.text(NativeMessages.m_a4a311697a61(members.size))
+        else L10n.text(NativeMessages.m_66ddb200ef99(members.size))
       else null
     AlarmHeader(stateHeading, roles, artHeight)
     Column(
@@ -174,22 +174,6 @@ private fun AlarmBody(
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(roles.onSurfaceVariant),
                   )
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
-                ) {
-                  ReminderGlyph(Color(roles.onSurfaceVariant))
-                  Text(
-                    title,
-                    style =
-                      if (members.size == 1) MaterialTheme.typography.headlineLarge
-                      else if (PresentationLanguage.language == "zh-Hans")
-                        MaterialTheme.typography.headlineMedium
-                      else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                  )
-                }
                 val time = timeFormat.format(Date(record.targetMs))
                 if (members.size == 1) {
                   Text(
@@ -207,13 +191,21 @@ private fun AlarmBody(
                         .sp,
                     fontWeight = FontWeight.SemiBold,
                   )
-                } else {
+                } else TimingRow(L10n.text(NativeMessages.m_eaf9eb2fb8f9()), time, roles)
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
+                ) {
+                  ReminderGlyph(Color(roles.onSurfaceVariant))
                   Text(
-                    state,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(roles.onSurfaceVariant),
+                    title,
+                    style =
+                      if (members.size == 1 || PresentationLanguage.language == "zh-Hans")
+                        MaterialTheme.typography.headlineMedium
+                      else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f).semantics { heading() },
                   )
-                  TimingRow(L10n.text(NativeMessages.m_eaf9eb2fb8f9()), time, roles)
                 }
                 current.content[record.occurrenceId]?.let { TimingContext(it, roles) }
                 if (members.size > 1)
@@ -241,11 +233,18 @@ private fun AlarmHeader(
   roles: AtmosphereTokens.Roles,
   artHeight: androidx.compose.ui.unit.Dp,
 ) {
-  val hasArt = artHeight > 0.dp
+  val bitmap =
+    rememberAlarmArtwork(if (artHeight > 0.dp) sceneResource(roles.drawableName) else null)
+  val hasArt = bitmap != null
   var textHeight by remember { mutableIntStateOf(0) }
   Box(Modifier.fillMaxWidth().heightIn(min = artHeight)) {
-    if (hasArt) {
-      SceneArtwork(roles, artHeight <= AtmosphereTokens.secondary.dp, Modifier.matchParentSize())
+    if (bitmap != null) {
+      SceneArtwork(
+        bitmap,
+        roles,
+        artHeight <= AtmosphereTokens.secondary.dp,
+        Modifier.matchParentSize(),
+      )
       if (roles.headerScrimAlpha > 0f)
         Canvas(Modifier.matchParentSize()) {
           // Protect the actual label area, then fade back to unobscured scenery.
@@ -365,8 +364,8 @@ private fun AlarmFooter(
         )
       } else if (AlarmPresentationPolicy.canShowOrdinaryBulk(members.map { it.first.profile })) {
         FilledAlarmButton(
-          L10n.text("Mark all as done (${members.size})"),
-          L10n.text("Mark all ${members.size} shown reminders as done"),
+          L10n.text(NativeMessages.m_47a6585d63ac(members.size)),
+          L10n.text(NativeMessages.m_befa490a5b8a(members.size)),
           busy || unconfirmed,
           roles,
           AtmosphereTokens.nativeSingle,
@@ -378,23 +377,21 @@ private fun AlarmFooter(
           onAction(AlarmControlAction.PostponeAll, null)
         }
       }
-      // Reserve one scalable status line so starting an action cannot move its
-      // targets. The full member remains readable in the retained information card.
+      // Reserve a scalable status line before progress arrives. Longer feedback can wrap.
       Text(
         progress?.let(L10n::text) ?: " ",
         color = Color(roles.onSurfaceVariant),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         modifier =
           Modifier.fillMaxWidth().semantics {
-            if (progress != null) {
-              contentDescription = L10n.text(progress)
-              liveRegion = LiveRegionMode.Polite
-            }
+            if (progress != null) liveRegion = LiveRegionMode.Polite
           },
       )
       error?.let {
-        Text(L10n.text(it), color = Color(roles.error))
+        Text(
+          L10n.text(it),
+          color = Color(roles.error),
+          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         OutlinedButton(
           onClick = onRetry,
           enabled = !busy,
@@ -428,8 +425,8 @@ private fun AlarmActions(
       verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
     ) {
       FilledAlarmButton(
-        L10n.text("Start routine"),
-        L10n.text("Start routine"),
+        L10n.text(NativeMessages.routine_alarm_start()),
+        L10n.text(NativeMessages.routine_alarm_start()),
         busy,
         roles,
         minimum,
@@ -440,14 +437,14 @@ private fun AlarmActions(
       OutlinedButton(
         onClick = { onAction(AlarmControlAction.RoutineSnooze, record) },
         enabled = !busy && snoozeAllowed,
-        shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+        shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = minimum.dp),
       ) {
-        Text(L10n.text("Snooze · ${record.snoozeMinutes} min"))
+        Text(L10n.text(NativeMessages.m_ba743825e921(record.snoozeMinutes)))
       }
       if (!snoozeAllowed)
         Text(
-          L10n.text("Snooze would pass the end of today."),
+          L10n.text(NativeMessages.routine_snooze_day_end()),
           color = Color(roles.onSurfaceVariant),
           style = MaterialTheme.typography.bodyMedium,
         )
@@ -456,7 +453,7 @@ private fun AlarmActions(
         enabled = !busy,
         modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp),
       ) {
-        Text(L10n.text("Dismiss alarm"))
+        Text(L10n.text(NativeMessages.routine_alarm_dismiss()))
       }
     }
     return
@@ -477,7 +474,7 @@ private fun AlarmActions(
       ) {
         FilledAlarmButton(
           L10n.text(NativeMessages.m_62aa4b87cc52()),
-          L10n.text("Mark as done, $title, $stateLabel"),
+          L10n.text(NativeMessages.m_f86d3dead362(title, stateLabel)),
           busy,
           roles,
           minimum,
@@ -506,7 +503,7 @@ private fun AlarmActions(
       ) {
         FilledAlarmButton(
           L10n.text(NativeMessages.m_62aa4b87cc52()),
-          L10n.text("Mark as done, $title, $stateLabel"),
+          L10n.text(NativeMessages.m_f86d3dead362(title, stateLabel)),
           busy,
           roles,
           minimum,
@@ -534,7 +531,7 @@ private fun PostponeAlarmButton(
   OutlinedButton(
     onClick = { onAction(AlarmControlAction.Postpone, record) },
     enabled = !busy,
-    shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+    shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
     colors =
       ButtonDefaults.outlinedButtonColors(
         contentColor = Color(roles.primary),
@@ -552,7 +549,8 @@ private fun PostponeAlarmButton(
       ),
     modifier =
       modifier.fillMaxWidth().heightIn(min = minimum.dp).semantics {
-        contentDescription = L10n.text(NativeMessages.postpone_action()) + ", $title, $stateLabel"
+        contentDescription =
+          L10n.text(NativeMessages.postpone_member_accessibility(title, stateLabel))
       },
   ) {
     Text(
@@ -573,7 +571,7 @@ private fun PostponeGroupButton(
   OutlinedButton(
     onClick = onClick,
     enabled = !busy,
-    shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+    shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
     colors =
       ButtonDefaults.outlinedButtonColors(
         contentColor = Color(roles.primary),
@@ -595,7 +593,7 @@ private fun PostponeGroupButton(
       },
   ) {
     Text(
-      L10n.text(NativeMessages.postpone_all_plain()),
+      L10n.text(NativeMessages.postpone_all_action(count)),
       fontSize = AtmosphereTokens.typeBody.sp,
       lineHeight = AtmosphereTokens.spaceLg.sp,
     )
@@ -617,7 +615,7 @@ private fun FilledAlarmButton(
   Button(
     onClick = onClick,
     enabled = !busy,
-    shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+    shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
     contentPadding =
       PaddingValues(
         horizontal = (if (compact) AtmosphereTokens.spaceSm else AtmosphereTokens.spaceGutter).dp,
@@ -749,22 +747,33 @@ private fun sceneResource(name: String): Int? =
   }
 
 @Composable
-private fun SceneArtwork(roles: AtmosphereTokens.Roles, compact: Boolean, modifier: Modifier) {
+private fun rememberAlarmArtwork(resource: Int?): ImageBitmap? {
+  if (resource == null) return null
   val resources = LocalContext.current.resources
-  val resource = sceneResource(roles.drawableName)
-  val bitmap by
-    produceState<ImageBitmap?>(null, resource) {
-      value =
-        withContext(Dispatchers.IO) {
-          try {
-            resource?.let { BitmapFactory.decodeResource(resources, it)?.asImageBitmap() }
-          } catch (_: Exception) {
-            null
-          } catch (_: OutOfMemoryError) {
-            null
+  return key(resources, resource) {
+    produceState<ImageBitmap?>(null) {
+        value =
+          withContext(Dispatchers.IO) {
+            try {
+              BitmapFactory.decodeResource(resources, resource)?.asImageBitmap()
+            } catch (_: Exception) {
+              null
+            } catch (_: OutOfMemoryError) {
+              null
+            }
           }
-        }
-    }
+      }
+      .value
+  }
+}
+
+@Composable
+private fun SceneArtwork(
+  bitmap: ImageBitmap,
+  roles: AtmosphereTokens.Roles,
+  compact: Boolean,
+  modifier: Modifier,
+) {
   val focalX = if (compact) roles.compactX else roles.heroX
   val focalY = if (compact) roles.compactY else roles.heroY
   val cropAlignment =
@@ -789,17 +798,13 @@ private fun SceneArtwork(roles: AtmosphereTokens.Roles, compact: Boolean, modifi
         }
       }
     }
-  Box(modifier) {
-    bitmap?.let {
-      Image(
-        bitmap = it,
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop,
-        alignment = cropAlignment,
-      )
-    }
-  }
+  Image(
+    bitmap = bitmap,
+    contentDescription = null,
+    modifier = modifier,
+    contentScale = ContentScale.Crop,
+    alignment = cropAlignment,
+  )
 }
 
 /** Observer follows this rendering owner, including Direct Boot without private reads. */

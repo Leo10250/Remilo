@@ -10,16 +10,25 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +37,7 @@ import androidx.glance.appwidget.compose
 import androidx.lifecycle.lifecycleScope
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
+import com.remilo.alarm.presentation.NativeMessages
 import kotlinx.coroutines.launch
 
 class WidgetConfigureActivity : ComponentActivity() {
@@ -76,6 +86,7 @@ class WidgetConfigureActivity : ComponentActivity() {
       /* Save retains its captured configuration until acknowledged. */
     }
     fun text(value: String) = L10n.text(this, value)
+    fun text(message: L10n.Message) = L10n.text(this, message)
     fun chooseMode(value: String) {
       if (busy) return
       routineId = WidgetSetup.routineSelection(value, routineId, plans)
@@ -156,9 +167,9 @@ class WidgetConfigureActivity : ComponentActivity() {
     }
     val roles =
       (preview?.appearance ?: appearance)?.let {
-        AtmosphereTokens.colors(it.atmosphere, it.brightness)
+        AtmosphereTokens.containedColors(it.atmosphere, it.brightness)
       }
-        ?: AtmosphereTokens.colors(
+        ?: AtmosphereTokens.containedColors(
           "sky",
           if ((resources.configuration.uiMode and 48) == 32) "dark" else "light",
         )
@@ -178,8 +189,8 @@ class WidgetConfigureActivity : ComponentActivity() {
           surfaceVariant = Color(roles.container),
           outline = Color(roles.outline),
           error = Color(roles.error),
-          secondaryContainer = Color(roles.container),
-          onSecondaryContainer = Color(roles.primary),
+          secondaryContainer = Color(roles.selectedSurface),
+          onSecondaryContainer = Color(roles.selectedInk),
         )
       else
         lightColorScheme(
@@ -193,8 +204,8 @@ class WidgetConfigureActivity : ComponentActivity() {
           surfaceVariant = Color(roles.container),
           outline = Color(roles.outline),
           error = Color(roles.error),
-          secondaryContainer = Color(roles.container),
-          onSecondaryContainer = Color(roles.primary),
+          secondaryContainer = Color(roles.selectedSurface),
+          onSecondaryContainer = Color(roles.selectedInk),
         )
     val chinese = com.remilo.alarm.system.PresentationLanguage.language == "zh-Hans"
     val type =
@@ -218,25 +229,27 @@ class WidgetConfigureActivity : ComponentActivity() {
       }
     }
     MaterialTheme(colorScheme = colors, typography = type) {
+      val missingRoutine = loaded && routineId != null && plans.none { it["id"] == routineId }
       Scaffold(
         containerColor = Color(roles.canvas),
         bottomBar = {
           Column(
             Modifier.fillMaxWidth()
-              .background(Color(roles.canvas))
+              .background(Color(roles.surface))
               .navigationBarsPadding()
               .imePadding()
-              .padding(16.dp)
+              .padding(AtmosphereTokens.spaceGutter.dp)
           ) {
-            if (error != null) Text(text(error!!), color = colors.error, fontSize = 14.sp)
             Button(
               enabled =
-                loaded &&
-                  !busy &&
-                  (mode == "Today" || routineId != null) &&
-                  (routineId == null || plans.any { it["id"] == routineId }),
-              modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-              shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                loaded && !busy && (mode == "Today" || routineId != null) && !missingRoutine,
+              modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.action.dp),
+              shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
+              colors =
+                ButtonDefaults.buttonColors(
+                  disabledContainerColor = Color(roles.disabledSurface),
+                  disabledContentColor = Color(roles.disabledInk),
+                ),
               onClick = {
                 busy = true
                 error = null
@@ -294,8 +307,8 @@ class WidgetConfigureActivity : ComponentActivity() {
             ) {
               Text(
                 text(
-                  if (number == AppWidgetManager.INVALID_APPWIDGET_ID) "Add to Home screen"
-                  else "Save"
+                  if (number == AppWidgetManager.INVALID_APPWIDGET_ID) NativeMessages.widget_add()
+                  else NativeMessages.m_1509f561f241()
                 ),
                 fontSize = 16.sp,
               )
@@ -305,7 +318,7 @@ class WidgetConfigureActivity : ComponentActivity() {
               onClick = { finish() },
               modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
-              Text(text("Cancel"))
+              Text(text(NativeMessages.m_19766ed6ccb2()))
             }
           }
         },
@@ -314,11 +327,22 @@ class WidgetConfigureActivity : ComponentActivity() {
           Modifier.padding(insets)
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(AtmosphereTokens.spaceGutter.dp),
+          verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
         ) {
-          Text(text("Home-screen widget"), fontSize = 24.sp)
-          if (error != null && !busy)
+          Text(
+            text(NativeMessages.widget_name()),
+            fontSize = AtmosphereTokens.typeTitle.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+          )
+          error?.let { problem ->
+            Text(
+              text(problem),
+              color = colors.error,
+              style = MaterialTheme.typography.bodyMedium,
+              modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
             TextButton(
               onClick = {
                 lifecycleScope.launch {
@@ -331,104 +355,102 @@ class WidgetConfigureActivity : ComponentActivity() {
                   }
                 }
               },
+              enabled = !busy,
               modifier = Modifier.heightIn(min = 48.dp),
             ) {
-              Text(text("Refresh"))
+              Text(text(NativeMessages.widget_refresh()))
             }
-          Text(text("Choose what to show"), fontSize = 16.sp)
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          }
+          SetupHeading(text(NativeMessages.widget_choose()))
+          Column(
+            Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceConnected.dp),
+          ) {
             listOf(
-                "Today" to "Today's and overdue reminders, with an optional routine.",
-                "Routine" to "One routine's exercise and daily progress.",
+                Triple(
+                  "Today",
+                  NativeMessages.m_2b065c7c9ce4(),
+                  NativeMessages.widget_today_hint(),
+                ),
+                Triple(
+                  "Routine",
+                  NativeMessages.widget_focus(),
+                  NativeMessages.widget_routine_hint(),
+                ),
               )
-              .forEachIndexed { index, (value, description) ->
-                Surface(
+              .forEachIndexed { index, (value, label, description) ->
+                SetupChoice(
+                  label = text(label),
+                  detail = text(description),
+                  selected = mode == value,
+                  enabled = !busy,
                   shape = connectedShape(index, 2),
-                  color = Color(roles.surface),
+                  roles = roles,
                   onClick = { chooseMode(value) },
-                ) {
-                  Row(Modifier.fillMaxWidth().padding(12.dp)) {
-                    RadioButton(
-                      selected = mode == value,
-                      onClick = { chooseMode(value) },
-                      enabled = !busy,
-                    )
-                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                      Text(
-                        text(if (value == "Routine") "Routine Focus" else "Today"),
-                        fontSize = 16.sp,
-                      )
-                      Text(
-                        text(description),
-                        fontSize = 14.sp,
-                        color = Color(roles.onSurfaceVariant),
-                      )
-                    }
-                  }
-                }
+                )
               }
           }
-          Text(text("Routine"), fontSize = 16.sp)
-          if (loaded && plans.isEmpty())
-            Text(text("Create a routine in Remilo to show its progress."))
+          SetupHeading(text(NativeMessages.routine_title()))
+          if (missingRoutine) {
+            Text(text(NativeMessages.widget_unavailable()), color = colors.error)
+            if (plans.isNotEmpty()) Text(text(NativeMessages.widget_choose_routine_help()))
+          }
+          if (loaded && plans.isEmpty()) Text(text(NativeMessages.widget_create_hint()))
           val sources =
-            (if (mode == "Today") listOf(null to text("No routine")) else emptyList()) +
-              plans.map { (it["id"] as String?) to (it["title"] as String) }
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            (if (mode == "Today") listOf(null to text(NativeMessages.widget_no_routine()))
+            else emptyList()) + plans.map { (it["id"] as String?) to (it["title"] as String) }
+          Column(
+            Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceConnected.dp),
+          ) {
             sources.forEachIndexed { index, (sourceId, name) ->
-              Surface(
+              SetupChoice(
+                label = name,
+                selected = routineId == sourceId,
+                enabled = !busy,
+                roles = roles,
                 onClick = { if (!busy) routineId = sourceId },
                 shape = connectedShape(index, sources.size),
-              ) {
-                Row(Modifier.fillMaxWidth().padding(12.dp)) {
-                  RadioButton(
-                    selected = routineId == sourceId,
-                    onClick = { if (!busy) routineId = sourceId },
-                    enabled = !busy,
-                  )
-                  Text(name, Modifier.weight(1f).padding(12.dp), fontSize = 16.sp)
-                }
-              }
+              )
             }
           }
-          Text(text("Preview"), fontSize = 16.sp)
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          SetupHeading(text(NativeMessages.m_324b134f57c7()))
+          Column(verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceConnected.dp)) {
             FilterChip(
               selected = !expandedPreview,
               onClick = { expandedPreview = false },
               enabled = !busy,
-              label = { Text(text("Compact")) },
-              shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+              label = { Text(text(NativeMessages.widget_preview_compact())) },
+              shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
               modifier = Modifier.heightIn(min = 48.dp),
             )
             FilterChip(
               selected = expandedPreview,
               onClick = { expandedPreview = true },
               enabled = !busy,
-              label = { Text(text("Expanded")) },
-              shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+              label = { Text(text(NativeMessages.widget_preview_expanded())) },
+              shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
               modifier = Modifier.heightIn(min = 48.dp),
             )
           }
           Text(
-            text("Example preview · Sample content only"),
+            text(NativeMessages.widget_example_label()),
             fontSize = 14.sp,
             color = Color(roles.onSurfaceVariant),
           )
           Box(
-            Modifier.fillMaxWidth()
-              .height(previewHeight.dp)
-              .onSizeChanged { previewWidth = with(previewDensity) { it.width.toDp() } }
-              .semantics {
-                contentDescription =
-                  text("Preview") +
-                    ": " +
-                    (preview?.session?.get("title") as? String ?: text("Today's reminders"))
-              }
+            Modifier.fillMaxWidth().height(previewHeight.dp).onSizeChanged {
+              previewWidth = with(previewDensity) { it.width.toDp() }
+            }
           ) {
             renderedPreview?.let { remote ->
               AndroidView(
-                modifier = Modifier.fillMaxSize(),
+                modifier =
+                  Modifier.fillMaxSize().semantics {
+                    contentDescription =
+                      preview?.session?.get("title") as? String
+                        ?: text(NativeMessages.widget_today_reminders())
+                  },
                 factory = {
                   android.widget.FrameLayout(it).apply {
                     isEnabled = false
@@ -464,20 +486,20 @@ class WidgetConfigureActivity : ComponentActivity() {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                   Text(
                     text(
-                      if (previewFailed || error != null) "Could not load the preview."
-                      else "Loading preview…"
+                      if (previewFailed || error != null) NativeMessages.widget_preview_error()
+                      else NativeMessages.widget_preview_loading()
                     ),
                     fontSize = 16.sp,
                   )
                   if (previewFailed)
-                    TextButton(onClick = { previewAttempt++ }) { Text(text("Refresh")) }
+                    TextButton(onClick = { previewAttempt++ }) {
+                      Text(text(NativeMessages.widget_refresh()))
+                    }
                 }
               }
           }
           Text(
-            text(
-              "The size and text settings determine how much fits. Smaller widgets open Remilo for actions."
-            ),
+            text(NativeMessages.widget_size_hint()),
             fontSize = 14.sp,
           )
         }
@@ -486,10 +508,71 @@ class WidgetConfigureActivity : ComponentActivity() {
   }
 
   private fun connectedShape(index: Int, count: Int) =
-    androidx.compose.foundation.shape.RoundedCornerShape(
-      topStart = if (index == 0) 16.dp else 4.dp,
-      topEnd = if (index == 0) 16.dp else 4.dp,
-      bottomStart = if (index == count - 1) 16.dp else 4.dp,
-      bottomEnd = if (index == count - 1) 16.dp else 4.dp,
+    RoundedCornerShape(
+      topStart =
+        (if (index == 0) AtmosphereTokens.shapeGroup else AtmosphereTokens.shapeConnectedInner).dp,
+      topEnd =
+        (if (index == 0) AtmosphereTokens.shapeGroup else AtmosphereTokens.shapeConnectedInner).dp,
+      bottomStart =
+        (if (index == count - 1) AtmosphereTokens.shapeGroup
+          else AtmosphereTokens.shapeConnectedInner)
+          .dp,
+      bottomEnd =
+        (if (index == count - 1) AtmosphereTokens.shapeGroup
+          else AtmosphereTokens.shapeConnectedInner)
+          .dp,
     )
+}
+
+@Composable
+private fun SetupHeading(label: String) {
+  Text(
+    label,
+    fontSize = AtmosphereTokens.typeHeading.sp,
+    fontWeight = FontWeight.SemiBold,
+    modifier = Modifier.semantics { heading() },
+  )
+}
+
+@Composable
+private fun SetupChoice(
+  label: String,
+  selected: Boolean,
+  enabled: Boolean,
+  shape: RoundedCornerShape,
+  roles: AtmosphereTokens.Roles,
+  onClick: () -> Unit,
+  detail: String? = null,
+) {
+  val ink = if (selected) roles.selectedInk else roles.onSurface
+  Surface(shape = shape, color = Color(if (selected) roles.selectedSurface else roles.surface)) {
+    Row(
+      Modifier.fillMaxWidth()
+        .heightIn(min = AtmosphereTokens.target.dp)
+        .selectable(
+          selected = selected,
+          enabled = enabled,
+          role = Role.RadioButton,
+          onClick = onClick,
+        )
+        .padding(AtmosphereTokens.spaceMd.dp),
+      horizontalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      RadioButton(selected = selected, onClick = null, enabled = enabled)
+      Column(
+        Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceXs.dp),
+      ) {
+        Text(label, color = Color(ink), style = MaterialTheme.typography.bodyLarge)
+        detail?.let {
+          Text(
+            it,
+            color = Color(if (selected) ink else roles.onSurfaceVariant),
+            style = MaterialTheme.typography.bodyMedium,
+          )
+        }
+      }
+    }
+  }
 }

@@ -16,7 +16,6 @@ import {
   ConnectedGroup,
   Copy,
   Disclosure,
-  Page,
   QueryState,
   ReadOnlyRow,
   RowSupport,
@@ -25,6 +24,7 @@ import {
   Status,
 } from '../ui/components';
 import { useAppearanceConfirmation } from '../ui/confirmation';
+import { SecondaryPage } from '../ui/secondary-page';
 import { engine, nativeAvailable, useCapabilities } from '../ui/native';
 import { useAppearanceHold } from '../ui/theme';
 import { space } from '../ui/tokens';
@@ -171,14 +171,14 @@ export default function AlarmCheck() {
       !caps.data.channelEnabled ||
       !caps.data.notificationChannelEnabled);
   return (
-    <Page title={t('m_b7902c54f3ec')} compact onBack={back}>
+    <SecondaryPage title={t('m_b7902c54f3ec')} onBack={back}>
       <SectionStack>
         {!nativeAvailable && (
           <QueryState loading={false} empty emptyMessage={t('m_a5562ad3cf7a')} />
         )}
         {nativeAvailable && (
           <>
-            {summary.needsAttention && !caps.error && (
+            {caps.data && !caps.error && (
               <ActionFeedback message={summary.message} tone={summary.tone} />
             )}
             {caps.error && (
@@ -350,6 +350,6 @@ export default function AlarmCheck() {
           )}
         </ConnectedGroup>
       </SectionStack>
-    </Page>
+    </SecondaryPage>
   );
 }

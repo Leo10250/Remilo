@@ -255,7 +255,7 @@
   <string name="l10n_m_51c8035f3e90">其他操作记录</string>
   <string name="l10n_m_52102940fe58">稍后提醒</string>
   <string name="l10n_m_63fb48d94634">推迟提醒</string>
-  <string name="l10n_m_a6e6d7148c57">提醒已移至</string>
+  <string name="l10n_m_a6e6d7148c57">提醒已改到%1$s</string>
   <string name="l10n_m_aea4a04a8042">已拒绝</string>
   <string name="l10n_m_36ef6cf2c46c">无法创建测试闹钟。</string>
   <string name="l10n_m_18f2a0947f9d">受阻</string>
@@ -276,7 +276,7 @@
   <string name="l10n_m_0dfe1d63c9d8">检查中</string>
   <string name="l10n_m_1bb201d18835">已允许</string>
   <string name="l10n_m_e5125d9f63d2">受限</string>
-  <string name="l10n_m_b7902c54f3ec">权限与闹钟检查</string>
+  <string name="l10n_m_b7902c54f3ec">闹钟与权限</string>
   <string name="l10n_m_a5562ad3cf7a">请在 Android 应用中检查权限并测试闹钟。</string>
   <string name="l10n_m_9f70c8e0c9ba">上次检查：%1$s；无法刷新权限。</string>
   <string name="l10n_m_9461fb5601f6">无法检查权限。</string>
@@ -1093,6 +1093,8 @@
   <string name="l10n_m_2dd2503b3307">选择声音，或点击“试听”先听一听。</string>
   <string name="l10n_m_366e0f21b8af">停止试听</string>
   <string name="l10n_m_a1e923026def">试听</string>
+  <string name="l10n_sound_preview_play">试听%1$s</string>
+  <string name="l10n_sound_preview_stop">停止试听%1$s</string>
   <string name="l10n_m_522cc5477bfb">试听在五秒后结束。响铃中的闹钟优先。</string>
   <string name="l10n_m_a222609354f5">UTC%1$s%2$s:%3$s</string>
   <string name="l10n_m_44f3ead26a0c">搜索城市或地区</string>
@@ -1652,7 +1654,7 @@
   <string name="l10n_mark_all_done_count">全部标记为完成（%1$s）</string>
   <string name="l10n_repeat_interval_label">重复间隔（%1$s）</string>
   <string name="l10n_postpone_action">推迟</string>
-  <string name="l10n_postpone_all_action">全部推迟（%1$s）</string>
+  <string name="l10n_postpone_all_action">全部推迟（%1$s 项）</string>
   <string name="l10n_postpone_one_day">1 天</string>
   <string name="l10n_postpone_choose_date_time">选择日期和时间</string>
   <string name="l10n_postpone_scope_single">仅更改下次提醒时间，此提醒仍未完成。</string>
@@ -1673,6 +1675,7 @@
   <string name="l10n_postpone_stale">这些提醒已更改，请关闭后重新选择。</string>
   <string name="l10n_postpone_saved_times_locked">解锁后可使用已保存的时间。</string>
   <string name="l10n_postpone_all_plain">全部推迟</string>
+  <string name="l10n_postpone_member_accessibility">推迟提醒，%1$s，%2$s</string>
   <string name="l10n_postpone_submitting">正在推迟…</string>
   <string name="l10n_postpone_submitting_group">正在推迟 %1$s 个提醒…</string>
   <string name="l10n_postpone_failed_time">无法确定此时间，请重新选择。</string>

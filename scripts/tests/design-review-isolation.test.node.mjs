@@ -970,7 +970,7 @@ test('native atmosphere rendering leaves observation, guarded actions and confir
   const sessionGuard = readKotlin(
     'modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/SessionPresentation.kt',
   );
-  assert.match(activity, /AtmosphereTokens\.colors\(current\?\.atmosphere/);
+  assert.match(activity, /AtmosphereTokens\.containedColors\(current\?\.atmosphere/);
   const refreshStart = activity.indexOf('private fun refresh()');
   const refreshEnd = activity.indexOf('private fun act(', refreshStart);
   assert.ok(

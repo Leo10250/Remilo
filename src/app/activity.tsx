@@ -4,9 +4,8 @@ import { t, live } from '../localization';
 import { useTimeFormatting } from '../ui/time-display';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import type { Tone } from '../domain/actions';
-import { calendarDate } from '../domain/presentation';
 import { deviceZone } from '../domain/time';
 import {
   retainedOriginParams,
@@ -16,17 +15,18 @@ import {
 import {
   ActionFeedback,
   Button,
+  ConnectedGroup,
   Copy,
-  Group,
   Icon,
-  Page,
   QueryState,
+  SectionStack,
   type IconName,
 } from '../ui/components';
 import { engine, nativeAvailable } from '../ui/native';
 import { ZoneSummary } from '../ui/schedule';
-import { useFontScaleOverride, useTheme } from '../ui/theme';
-import { typography } from '../ui/tokens';
+import { useContainedColors } from '../ui/contained-style';
+import { SecondaryPage } from '../ui/secondary-page';
+import { space, typography } from '../ui/tokens';
 
 const events: Record<string, { label: string; icon: IconName; tone: Tone }> = live(() => ({
   Done: { label: t('m_22a970d2e5b1'), icon: 'check_circle', tone: 'success' },
@@ -52,7 +52,7 @@ const events: Record<string, { label: string; icon: IconName; tone: Tone }> = li
 export default function Activity() {
   'use no memo';
   const t = useTranslation();
-  const { shortTime } = useTimeFormatting();
+  const { formatDate, formatTime, shortTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams & { id: string }>(),
     { id } = params;
   const { focused } = useRouteFocus();
@@ -61,14 +61,18 @@ export default function Activity() {
     queryFn: () => engine().getOccurrence(id),
     enabled: focused && nativeAvailable,
   });
-  const colors = useTheme(),
-    zone = deviceZone(),
-    scale = useFontScaleOverride();
-  const { fontScale } = useWindowDimensions();
-  const labelHeight = Math.max(24, typography.body * scale * fontScale * 1.4);
+  const colors = useContainedColors();
+  const zone = deviceZone();
   const entries = [...(query.data?.history ?? [])].sort((a, b) => b.atMs - a.atMs);
+  const days = new Map<string, typeof entries>();
+  for (const entry of entries) {
+    const date = formatDate(entry.atMs, zone);
+    const day = days.get(date);
+    if (day) day.push(entry);
+    else days.set(date, [entry]);
+  }
   return (
-    <Page
+    <SecondaryPage
       title={t('m_38da1505ca83')}
       onBack={() =>
         router.canGoBack()
@@ -81,12 +85,20 @@ export default function Activity() {
       <QueryState
         loading={query.isLoading && nativeAvailable && !query.data}
         error={!query.data ? query.error : undefined}
-        empty={!query.data && !query.isLoading}
+        empty={!query.data && (!query.isLoading || !nativeAvailable)}
         emptyMessage={t('m_7f00c5392527')}
-        onRetry={() => void query.refetch()}
+        onRetry={nativeAvailable ? () => void query.refetch() : undefined}
       />
       {query.data && (
-        <>
+        <SectionStack>
+          <View style={{ gap: space.xs }}>
+            <Copy heading size={typography.title}>
+              {query.data.title}
+            </Copy>
+            {!!entries.length && (
+              <ZoneSummary zoneId={zone} atMs={entries[0].atMs} prefix={t('m_8ddf33c9aaba')} />
+            )}
+          </View>
           {query.error && (
             <>
               <ActionFeedback message={t('m_602e5e5f720f')} tone="warning" />
@@ -97,75 +109,46 @@ export default function Activity() {
               />
             </>
           )}
-          <Copy heading size={typography.title}>
-            {query.data.title}
-          </Copy>
-          <Copy muted size={typography.supporting}>
-            {t('m_b4c4124aa85a')}
-          </Copy>
-          {!!entries.length && (
-            <ZoneSummary zoneId={zone} atMs={entries[0].atMs} prefix={t('m_8ddf33c9aaba')} />
-          )}
           {!entries.length && <Copy muted>{t('m_aac7fb21009b')}</Copy>}
-          {!!entries.length && (
-            <Group>
-              {entries.map((entry, index) => {
-                const event = events[entry.kind] ?? {
-                  label: t('m_51c8035f3e90'),
-                  icon: 'history' as const,
-                  tone: 'muted' as const,
-                };
-                const day = calendarDate(entry.atMs, zone),
-                  previousDay = index ? calendarDate(entries[index - 1].atMs, zone) : null;
+          {Array.from(days, ([day, history]) => (
+            <ConnectedGroup key={day} title={day}>
+              {history.map((entry, index) => {
+                const event = Object.hasOwn(events, entry.kind)
+                  ? events[entry.kind]
+                  : {
+                      label: t('m_51c8035f3e90'),
+                      icon: 'history' as const,
+                      tone: 'muted' as const,
+                    };
                 return (
                   <View
                     key={`${entry.atMs}:${entry.kind}:${index}`}
-                    style={{ gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}
+                    style={{
+                      flexDirection: 'row',
+                      gap: space.md,
+                      paddingHorizontal: space.gutter,
+                      paddingVertical: space.md,
+                    }}
                   >
-                    {day !== previousDay && (
-                      <Copy heading size={typography.supporting}>
-                        {day}
+                    <Icon name={event.icon} size={24} color={colors[event.tone]} />
+                    <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+                      <Copy>{event.label}</Copy>
+                      <Copy muted size={typography.supporting}>
+                        {shortTime(entry.atMs, zone)}
                       </Copy>
-                    )}
-                    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 8 }}>
-                      <View style={{ width: 24, alignItems: 'center', gap: 8 }}>
-                        <View style={{ height: labelHeight, justifyContent: 'center' }}>
-                          <Icon name={event.icon} size={24} color={colors[event.tone]} />
-                        </View>
-                        {index < entries.length - 1 && (
-                          <View
-                            aria-hidden
-                            style={{
-                              width: 1,
-                              flex: 1,
-                              minHeight: 12,
-                              backgroundColor: colors.border,
-                            }}
-                          />
-                        )}
-                      </View>
-                      <View style={{ flex: 1, gap: 4 }}>
-                        <View style={{ minHeight: labelHeight, justifyContent: 'center' }}>
-                          <Copy>{event.label}</Copy>
-                        </View>
-                        <Copy muted size={typography.label}>
-                          {shortTime(entry.atMs, zone)}
+                      {entry.targetMs != null && ['Snooze', 'Postpone'].includes(entry.kind) && (
+                        <Copy muted size={typography.supporting}>
+                          {t('m_a6e6d7148c57', { targetTime: formatTime(entry.targetMs, zone) })}
                         </Copy>
-                        {entry.targetMs != null && ['Snooze', 'Postpone'].includes(entry.kind) && (
-                          <Copy muted size={typography.supporting}>
-                            {t('m_a6e6d7148c57')}
-                            {calendarDate(entry.targetMs, zone)} · {shortTime(entry.targetMs, zone)}
-                          </Copy>
-                        )}
-                      </View>
+                      )}
                     </View>
                   </View>
                 );
               })}
-            </Group>
-          )}
-        </>
+            </ConnectedGroup>
+          ))}
+        </SectionStack>
       )}
-    </Page>
+    </SecondaryPage>
   );
 }

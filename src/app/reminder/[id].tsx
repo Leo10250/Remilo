@@ -150,6 +150,7 @@ export default function ReminderDetails() {
     postponeTrigger = useRef<View>(null),
     menuTrigger = useRef<View>(null);
   const restoreEditTrigger = useChildRouteReturnFocus(scopeTrigger);
+  const restoreActivityTrigger = useChildRouteReturnFocus(menuTrigger);
   const postponeAction = usePostponeController();
   const [scope, setScope] = useState(action === 'edit'),
     [menu, setMenu] = useState(false);
@@ -659,6 +660,7 @@ export default function ReminderDetails() {
           label={t('m_38da1505ca83')}
           disabled={command.isPending || uncertain}
           onPress={() => {
+            restoreActivityTrigger();
             setMenu(false);
             router.push({
               pathname: '/activity',

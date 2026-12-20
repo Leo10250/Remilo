@@ -11,13 +11,16 @@ import {
   Copy,
   Disclosure,
   Group,
-  Page,
   QueryState,
+  SceneArt,
   SectionStack,
 } from '../ui/components';
 import { nativeAvailable, preferences, useSettings } from '../ui/native';
 import { PreferenceFeedback } from '../ui/preference-feedback';
 import { AtmospherePicker } from '../ui/settings-controls';
+import { SecondaryPage } from '../ui/secondary-page';
+import { presentation } from '../ui/atmosphere.generated';
+import { shape } from '../ui/tokens';
 
 export default function Appearance() {
   'use no memo';
@@ -28,7 +31,7 @@ export default function Appearance() {
     settings = query.data;
   const automatic = normalizeAtmosphere(settings?.atmosphere) === 'automatic';
   return (
-    <Page
+    <SecondaryPage
       title={t('m_3907fa7f8072')}
       onBack={() =>
         router.canGoBack()
@@ -46,7 +49,16 @@ export default function Appearance() {
         />
         {settings && (
           <>
-            <Group title={t('m_9f1e7d7d98b2')}>
+            <View
+              style={{
+                height: presentation.geometry.secondary,
+                borderRadius: shape.group,
+                overflow: 'hidden',
+              }}
+            >
+              <SceneArt />
+            </View>
+            <ConnectedGroup title={t('m_9f1e7d7d98b2')}>
               {(
                 [
                   ['system', t('m_5e4aca65d4a4')],
@@ -61,7 +73,7 @@ export default function Appearance() {
                   onPress={() => preferences.change({ theme: value })}
                 />
               ))}
-            </Group>
+            </ConnectedGroup>
             <ConnectedGroup>
               <AtmospherePicker
                 key="atmosphere"
@@ -108,6 +120,6 @@ export default function Appearance() {
           </>
         )}
       </SectionStack>
-    </Page>
+    </SecondaryPage>
   );
 }

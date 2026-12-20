@@ -1410,10 +1410,10 @@
       "context": "src\\app\\activity.tsx, src\\app\\index.tsx, src\\app\\reminder\\[id].tsx, src\\domain\\quick-reminder.ts"
     },
     "m_a6e6d7148c57": {
-      "en": "Alert moved to",
-      "zh-Hans": "提醒已移至",
-      "args": {},
-      "context": "src\\app\\activity.tsx"
+      "en": "Alert moved to {targetTime}",
+      "zh-Hans": "提醒已改到{targetTime}",
+      "args": { "targetTime": "string" },
+      "context": "In Activity after Snooze or Postpone. The date and time are the recorded new alert target, separate from when the action was taken."
     },
     "m_aea4a04a8042": {
       "en": "Rejected",
@@ -1539,7 +1539,7 @@
     },
     "m_b7902c54f3ec": {
       "en": "Permissions & alarm check",
-      "zh-Hans": "权限与闹钟检查",
+      "zh-Hans": "闹钟与权限",
       "args": {},
       "context": "src\\app\\alarm-check.tsx, src\\app\\settings.tsx"
     },
@@ -6530,6 +6530,18 @@
       "args": {},
       "context": "src\\ui\\sound-picker.tsx"
     },
+    "sound_preview_play": {
+      "en": "Play {sound} preview",
+      "zh-Hans": "试听{sound}",
+      "args": { "sound": "string" },
+      "context": "Accessible name for the button that plays the named alarm sound in the sound picker without selecting it."
+    },
+    "sound_preview_stop": {
+      "en": "Stop {sound} preview",
+      "zh-Hans": "停止试听{sound}",
+      "args": { "sound": "string" },
+      "context": "Accessible name for the button that ends only the named sound preview. It does not stop real alarms."
+    },
     "m_522cc5477bfb": {
       "en": "Preview ends after five seconds. A ringing alarm takes priority.",
       "zh-Hans": "试听在五秒后结束。响铃中的闹钟优先。",
@@ -10024,7 +10036,7 @@
     },
     "postpone_all_action": {
       "en": "Postpone all ({count})",
-      "zh-Hans": "全部推迟（{count}）",
+      "zh-Hans": "全部推迟（{count} 项）",
       "args": {
         "count": "number"
       },
@@ -10153,6 +10165,12 @@
       "zh-Hans": "全部推迟",
       "args": {},
       "context": "Uniform Postpone chooser"
+    },
+    "postpone_member_accessibility": {
+      "en": "Postpone {title}, {state}",
+      "zh-Hans": "推迟提醒，{title}，{state}",
+      "args": { "title": "string", "state": "string" },
+      "context": "Accessible name for a per-reminder Postpone button in native ringing controls. The title is authored content and the state states whether the alarm is starting or ringing."
     },
     "postpone_submitting": {
       "en": "Postponing…",

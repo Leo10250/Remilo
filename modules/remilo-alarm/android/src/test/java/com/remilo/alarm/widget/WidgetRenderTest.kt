@@ -859,7 +859,7 @@ class WidgetRenderTest {
     for (scene in listOf("sunrise", "sky", "evening", "night")) for (brightness in
       listOf("light", "dark")) for (scale in listOf(1f, 1.5f)) {
       val ctx = context("en", scale)
-      val roles = AtmosphereTokens.colors(scene, brightness)
+      val roles = AtmosphereTokens.containedColors(scene, brightness)
       val sample =
         previewSnapshot()
           .copy(
@@ -950,7 +950,7 @@ class WidgetRenderTest {
   fun everyProgressSegmentSurvivesAndUsesTheAppColorsAcrossAllEightPairs() {
     for (scene in listOf("sunrise", "sky", "evening", "night")) for (brightness in
       listOf("light", "dark")) {
-      val roles = AtmosphereTokens.colors(scene, brightness)
+      val roles = AtmosphereTokens.containedColors(scene, brightness)
       fun luminance(color: Long): Double {
         fun channel(shift: Int): Double {
           val s = ((color shr shift) and 255) / 255.0

@@ -114,10 +114,12 @@ export function SoundPicker({
   value,
   onChange,
   disabled = false,
+  contained = false,
 }: {
   value: Sound;
   onChange: (sound: Sound) => void;
   disabled?: boolean;
+  contained?: boolean;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -163,7 +165,13 @@ export function SoundPicker({
         buttonRef={trigger}
         onPress={() => setOpen(true)}
       />
-      <Sheet title={t('m_0fb95a89117b')} visible={open} returnFocusRef={trigger} onClose={close}>
+      <Sheet
+        contained={contained}
+        title={t('m_0fb95a89117b')}
+        visible={open}
+        returnFocusRef={trigger}
+        onClose={close}
+      >
         <Copy muted>{t('m_2dd2503b3307')}</Copy>
         {(['remilo', 'system'] as const).map((sound) => {
           const active = playing && preview?.sound === sound;
@@ -181,11 +189,9 @@ export function SoundPicker({
               </View>
               <IconButton
                 icon={active ? 'stop' : 'play_arrow'}
-                label={
-                  (active ? t('m_366e0f21b8af') : t('m_a1e923026def')) +
-                  label(sound) +
-                  t('m_0025da04e552')
-                }
+                label={t(active ? 'sound_preview_stop' : 'sound_preview_play', {
+                  sound: label(sound),
+                })}
                 disabled={!nativeAvailable || playback.stopping}
                 onPress={() => void (active ? playback.stop() : playback.play(sound))}
               />

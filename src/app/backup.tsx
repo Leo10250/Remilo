@@ -20,7 +20,6 @@ import {
   Choice,
   ConnectedGroup,
   Copy,
-  Page,
   ReadOnlyRow,
   RowSupport,
   SectionStack,
@@ -29,6 +28,7 @@ import {
 import { engine, nativeAvailable } from '../ui/native';
 import { useAppearanceHold } from '../ui/theme';
 import { useAppearanceConfirmation } from '../ui/confirmation';
+import { SecondaryPage } from '../ui/secondary-page';
 import { space } from '../ui/tokens';
 
 type PreparedPreview = ImportPreview & { imageCount: number; fileName: string };
@@ -46,6 +46,7 @@ export default function Backup() {
   const [copies, setCopies] = useState<string[]>([]);
   const [previewLimit, setPreviewLimit] = useState(25);
   const [uncertain, setUncertain] = useState(false);
+  const [fileError, setFileError] = useLocalizedState('');
   const [feedback, setFeedback] = useLocalizedState<{
     message: string;
     tone: 'success' | 'warning' | 'danger';
@@ -82,7 +83,7 @@ export default function Backup() {
     if (working.current || operation.pending) return;
     working.current = true;
     setPhase('reading');
-    setFeedback(undefined);
+    setFileError('');
     try {
       const selected = await DocumentPicker.getDocumentAsync({
         copyToCacheDirectory: true,
@@ -92,12 +93,13 @@ export default function Backup() {
       const asset = selected.assets[0];
       const next = await engine().prepareBackupImport(asset.uri);
       if (json) void engine().releasePreparedImport(json);
+      setFeedback(undefined);
       setJson(next.handle);
       setPreview({ ...next, fileName: asset.name });
       setCopies([]);
       setPreviewLimit(25);
     } catch {
-      setFeedback({ message: preview ? t('m_8244869b563b') : t('m_3370f7ef5943'), tone: 'danger' });
+      setFileError(preview ? t('m_8244869b563b') : t('m_3370f7ef5943'));
     } finally {
       working.current = false;
       setPhase('idle');
@@ -107,6 +109,7 @@ export default function Backup() {
     if (working.current || !preview) return;
     working.current = true;
     setPhase('restoring');
+    setFileError('');
     setFeedback(undefined);
     try {
       const result = await operation.run(json, copies);
@@ -139,8 +142,7 @@ export default function Backup() {
     }
   };
   return (
-    <Page
-      compact
+    <SecondaryPage
       title={t('m_6da1c554212c')}
       onBack={() =>
         router.canGoBack()
@@ -180,6 +182,7 @@ export default function Backup() {
                     setJson('');
                     setCopies([]);
                     setFeedback(undefined);
+                    setFileError('');
                   }}
                 />
               </ActionPair>
@@ -195,29 +198,27 @@ export default function Backup() {
           {!nativeAvailable && <Copy muted>{t('m_fd7ada1a6f59')}</Copy>}
         </View>
         <ConnectedGroup title={t('ui_backup_file')}>
-          <SettingRow
-            key="choose"
-            intent="action"
-            label={
-              phase === 'reading'
-                ? t('m_e72fbb36b74a')
-                : preview
-                  ? t('m_3d56dc86536d')
-                  : t('m_5eba2dbd12f9')
-            }
-            icon="download"
-            disabled={!nativeAvailable || busy || uncertain}
-            onPress={() => void choose()}
-          />
+          <View key="choose">
+            <SettingRow
+              intent="action"
+              label={preview ? t('m_3d56dc86536d') : t('m_5eba2dbd12f9')}
+              icon="download"
+              disabled={!nativeAvailable || busy || uncertain}
+              onPress={() => void choose()}
+            />
+            {(phase === 'reading' || fileError) && (
+              <RowSupport>
+                <ActionFeedback
+                  loading={phase === 'reading'}
+                  message={phase === 'reading' ? t('m_e72fbb36b74a') : fileError}
+                  tone={fileError ? 'danger' : 'muted'}
+                />
+              </RowSupport>
+            )}
+          </View>
           <BackupContentsDisclosure key="contents" />
         </ConnectedGroup>
-        {(!preview || phase === 'reading') && (
-          <ActionFeedback
-            loading={phase === 'reading'}
-            message={phase === 'reading' ? t('m_e72fbb36b74a') : feedback?.message}
-            tone={phase === 'reading' ? 'muted' : feedback?.tone}
-          />
-        )}
+        {!preview && feedback && <ActionFeedback message={feedback.message} tone={feedback.tone} />}
         {preview && (
           <>
             <ConnectedGroup title={t('ui_backup_restore_review')}>
@@ -328,6 +329,6 @@ export default function Backup() {
           </>
         )}
       </SectionStack>
-    </Page>
+    </SecondaryPage>
   );
 }

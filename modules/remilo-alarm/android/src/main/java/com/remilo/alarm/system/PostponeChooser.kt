@@ -176,6 +176,7 @@ internal fun PostponeChooser(
     else L10n.text(NativeMessages.m_a5200499d443())
   val cancelFocus = remember { FocusRequester() }
   val actionFocus = remember { FocusRequester() }
+  val scroll = rememberScrollState()
   LaunchedEffect(Unit) { if (canDismiss) runCatching { cancelFocus.requestFocus() } }
   LaunchedEffect(unconfirmed) { if (unconfirmed) runCatching { actionFocus.requestFocus() } }
   AlarmPostponeSheet(canDismiss, custom, title, roles, onClose, onBackChoices) {
@@ -215,11 +216,17 @@ internal fun PostponeChooser(
       val tileHeight =
         with(density) { tallest.toDp() + 24.dp }.coerceAtLeast(AtmosphereTokens.postponeTile.dp)
       var footerHeight by remember { mutableIntStateOf(0) }
+      var headerHeight by remember { mutableIntStateOf(0) }
       val footerOverflows =
-        with(density) { footerHeight.toDp() } > maxHeight - AtmosphereTokens.nativeSingle.dp
+        density.fontScale >= 1.8f ||
+          maxHeight < 440.dp ||
+          with(density) { (headerHeight + footerHeight).toDp() } >
+            maxHeight - AtmosphereTokens.nativeSingle.dp
       val header: @Composable () -> Unit = {
         Row(
-          Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+          Modifier.fillMaxWidth()
+            .onSizeChanged { headerHeight = it.height }
+            .padding(start = 16.dp, end = 8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Text(
@@ -357,7 +364,10 @@ internal fun PostponeChooser(
           Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height }.padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          Surface(color = Color(roles.canvas), shape = RoundedCornerShape(16.dp)) {
+          Surface(
+            color = Color(roles.container),
+            shape = RoundedCornerShape(AtmosphereTokens.shapeGroup.dp),
+          ) {
             Column(
               Modifier.fillMaxWidth().padding(12.dp).semantics {
                 liveRegion = LiveRegionMode.Polite
@@ -397,8 +407,11 @@ internal fun PostponeChooser(
               !busy &&
                 (unconfirmed ||
                   (ready && !draft.stale && future && (!custom || draft.picker?.step == "custom"))),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).focusRequester(actionFocus),
+            shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
+            modifier =
+              Modifier.fillMaxWidth()
+                .heightIn(min = AtmosphereTokens.nativeSingle.dp)
+                .focusRequester(actionFocus),
             contentPadding = PaddingValues(16.dp),
             colors =
               ButtonDefaults.buttonColors(
@@ -423,8 +436,8 @@ internal fun PostponeChooser(
             OutlinedButton(
               onClick = onBackChoices,
               enabled = canDismiss,
-              modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-              shape = RoundedCornerShape(16.dp),
+              modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.nativeSingle.dp),
+              shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
               colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(roles.primary)),
               border = BorderStroke(1.dp, Color(roles.primary)),
             ) {
@@ -436,7 +449,7 @@ internal fun PostponeChooser(
         }
       }
       if (footerOverflows)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
           header()
           content()
           footer()
@@ -444,7 +457,7 @@ internal fun PostponeChooser(
       else
         Column(Modifier.fillMaxSize()) {
           header()
-          Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+          Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
             content()
           }
           footer()
@@ -464,9 +477,9 @@ private fun PostponeTile(
   modifier: Modifier,
   onClick: () -> Unit,
 ) {
-  val shape = RoundedCornerShape(16.dp)
+  val shape = RoundedCornerShape(AtmosphereTokens.shapeField.dp)
   val ink =
-    Color(if (!enabled) roles.disabledInk else if (selected) roles.primary else roles.onSurface)
+    Color(if (!enabled) roles.disabledInk else if (selected) roles.selectedInk else roles.onSurface)
   val interaction =
     if (custom) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     else
@@ -480,7 +493,12 @@ private fun PostponeTile(
     modifier
       .heightIn(min = AtmosphereTokens.postponeTile.dp)
       .clip(shape)
-      .background(Color(if (selected) roles.container else roles.canvas))
+      .background(
+        Color(
+          if (!enabled) roles.disabledSurface
+          else if (selected) roles.selectedSurface else roles.surface
+        )
+      )
       .border(
         BorderStroke(
           if (selected) 2.dp else 1.dp,
@@ -507,7 +525,7 @@ private fun PostponeTile(
       supporting?.let {
         Text(
           it,
-          color = Color(if (enabled) roles.onSurfaceVariant else roles.disabledInk),
+          color = if (selected || !enabled) ink else Color(roles.onSurfaceVariant),
           style = MaterialTheme.typography.bodyMedium,
         )
       }

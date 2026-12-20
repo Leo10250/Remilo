@@ -48,8 +48,9 @@ switches. See [brand maintenance](../assets/brand/README.md) for faithful export
 The Agenda root uses the Peach × Alba L / 02 Contained presentation for its
 header, date range, section headings, ordinary scheduling cards and filter sheet.
 The shared shell uses a raised dock and a separate circular Agenda creation
-control in a reserved footer. Agenda, Lists, Completed and Trash remain peer
-destinations. Scoped lists and other scenic openings retain their toolbar cover
+control in a reserved footer. Agenda, Lists and History are peer destinations.
+History retains Completed and Trash as independently browsable views. Scoped
+lists and other scenic openings retain their toolbar cover
 and opaque reading plane. Sheets restore ordinary surface roles.
 
 The contained roles are part of the canonical presentation configuration.
@@ -123,10 +124,20 @@ do not acquire generic navigation chevrons. Reuse the neutral reminder/list glyp
 use the numbered-list glyph for routines. In split destinations, a separate overflow
 target has an item-specific accessible label and its own visible boundary.
 
-Agenda, Lists, Completed and Trash share destination controls. Constrained widths
+Agenda, Lists and History share destination controls. Constrained widths
 or large text may use the existing compact destination menu; preserve labels,
 selected state and origin navigation. Creation, completion, selection and destructive
 actions have distinct roles rather than interchangeable floating controls.
+
+Settings, its child screens and Activity use a compact Contained toolbar with
+Back, an opaque reading plane and connected sections. Appearance shows the
+current scene with its brightness and atmosphere choices. Locale, sound and
+Snooze choices use the shared Contained sheet. Activity groups recorded actions
+by local date and shows the action time separately from a recorded alert target.
+Native alarm controls, Postpone, notifications and widgets use the shared role
+pairs where Android supports them. Widget configuration uses single radio
+targets and an inert sample preview. The launcher still determines the space
+available to the live widget.
 
 ## Language, accessibility and platform boundaries
 

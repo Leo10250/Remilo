@@ -2,26 +2,29 @@ import { useLocalizedState, useLocale, useTranslation } from '../localization/re
 
 import { useTimeDisplay, useTimeFormatting } from './time-display';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import type { Atmosphere, AtmosphereSelection, Brightness } from '../domain/appearance';
 import { clockPreferenceDate, clockPreferenceFromPicker } from '../domain/clock-preferences';
 import { atmosphereNames } from '../domain/settings-presentation';
 import { ActionFeedback, Choice, Copy, Icon, RowSupport, SettingRow, Sheet } from './components';
 import { atmosphereColors } from './colors';
+import { contained } from './contained-style';
+import { useReducedMotion } from './motion';
 import { nativeAvailable } from './native';
+import { restoreControlFocus, useRouteFocus } from './route-focus';
 import { useAppearanceHold, useAtmosphere, useTheme } from './theme';
 
 export function ClockPreferenceRow({
   label,
   minutes,
   onChange,
-  disabled = false,
+  pickerOwnerRef,
 }: {
   label: string;
   minutes: number;
   onChange: (minutes: number) => void;
-  disabled?: boolean;
+  pickerOwnerRef: RefObject<symbol | null>;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -30,34 +33,55 @@ export function ClockPreferenceRow({
   const [picking, setPicking] = useState(false),
     [error, setError] = useLocalizedState('');
   const trigger = useRef<View>(null);
-  const mounted = useRef(true),
-    request = useRef(0);
+  const request = useRef<symbol | null>(null);
+  const focusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { isFocused } = useRouteFocus();
+  const reduced = useReducedMotion();
   // The native module is only available on web through the opt-in fixture resolver.
   const preview = Platform.OS === 'web' && nativeAvailable;
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  useEffect(
+    () => () => {
+      clearTimeout(focusTimer.current);
+      if (request.current && pickerOwnerRef.current === request.current) {
+        pickerOwnerRef.current = null;
+        if (Platform.OS === 'android') void DateTimePickerAndroid.dismiss('time').catch(() => {});
+      }
+    },
+    [pickerOwnerRef],
+  );
   useAppearanceHold(picking);
+  const release = () => {
+    pickerOwnerRef.current = null;
+    setPicking(false);
+  };
   const pick = () => {
-    if (disabled || picking) return;
+    if (pickerOwnerRef.current || !isFocused() || (!preview && Platform.OS !== 'android')) return;
+    const current = Symbol();
+    request.current = current;
+    pickerOwnerRef.current = current;
+    setError('');
+    setPicking(true);
     if (preview) {
-      setPicking(true);
       return;
     }
-    if (Platform.OS !== 'android') return;
-    const current = ++request.current;
-    const active = () => mounted.current && request.current === current;
+    const active = () => pickerOwnerRef.current === current;
+    const finish = () => {
+      release();
+      clearTimeout(focusTimer.current);
+      focusTimer.current = setTimeout(
+        () => {
+          const target = trigger.current;
+          if (target && !pickerOwnerRef.current && isFocused()) restoreControlFocus(target);
+        },
+        reduced ? 0 : contained.motion.focusReturnMs,
+      );
+    };
     const fail = () => {
       if (active()) {
-        setPicking(false);
+        finish();
         setError(t('m_67a437769493'));
       }
     };
-    setError('');
-    setPicking(true);
     try {
       DateTimePickerAndroid.open({
         value: clockPreferenceDate(minutes),
@@ -65,7 +89,7 @@ export function ClockPreferenceRow({
         mode: 'time',
         ...(timeDisplay.uses24HourClock == null ? {} : { is24Hour: timeDisplay.uses24HourClock }),
         onDismiss: () => {
-          if (active()) setPicking(false);
+          if (active()) finish();
         },
         onError: fail,
         onValueChange: (event) => {
@@ -75,8 +99,8 @@ export function ClockPreferenceRow({
               event.nativeEvent.timestamp,
               event.nativeEvent.utcOffset,
             );
-            setPicking(false);
-            onChange(next);
+            finish();
+            if (isFocused()) onChange(next);
           } catch {
             fail();
           }
@@ -94,7 +118,7 @@ export function ClockPreferenceRow({
         label={label}
         value={clockPreferenceLabel(minutes)}
         buttonRef={trigger}
-        disabled={disabled || picking || (!preview && Platform.OS !== 'android')}
+        disabled={picking || (!preview && Platform.OS !== 'android')}
         onPress={pick}
       />
       {!!error && (
@@ -103,20 +127,15 @@ export function ClockPreferenceRow({
         </RowSupport>
       )}
       {preview && (
-        <Sheet
-          title={label}
-          visible={picking}
-          returnFocusRef={trigger}
-          onClose={() => setPicking(false)}
-        >
+        <Sheet contained title={label} visible={picking} returnFocusRef={trigger} onClose={release}>
           {[...new Set([minutes, 480, 600, 840, 1020])].map((value) => (
             <Choice
               key={value}
               label={clockPreferenceLabel(value)}
               selected={value === minutes}
               onPress={() => {
-                setPicking(false);
-                if (value !== minutes) onChange(value);
+                release();
+                onChange(value);
               }}
             />
           ))}
@@ -261,6 +280,7 @@ export function AtmospherePicker({
         {value !== 'automatic' && <AtmosphereSwatch scene={value} brightness={brightness} />}
       </SettingRow>
       <Sheet
+        contained
         title={t('m_402b3d52f2b5')}
         visible={open}
         returnFocusRef={trigger}

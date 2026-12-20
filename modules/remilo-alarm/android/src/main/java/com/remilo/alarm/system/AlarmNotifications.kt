@@ -116,11 +116,13 @@ class AlarmNotifications(private val context: Context) {
         .setContentTitle(
           if (members.size == 1)
             if (public) L10n.text(NativeMessages.m_31757bbfa17e()) else members.first().second
-          else L10n.text("${members.size} reminders ringing")
+          else L10n.text(NativeMessages.m_1a0163c0e909(members.size))
         )
         .setContentText(L10n.text(NativeMessages.m_924db4369164()))
         .setColor(
-          AtmosphereTokens.colors(appearance.atmosphere, appearance.brightness).primary.toInt()
+          AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
+            .primary
+            .toInt()
         )
         .setCategory(Notification.CATEGORY_ALARM)
         .setOngoing(true)
@@ -149,13 +151,14 @@ class AlarmNotifications(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
           )
         builder.addAction(
-          Notification.Action.Builder(null, L10n.text("Start routine"), start).build()
+          Notification.Action.Builder(null, L10n.text(NativeMessages.routine_alarm_start()), start)
+            .build()
         )
         if (atMs + record.snoozeMinutes * 60_000L < record.expiresAtMs)
           builder.addAction(
             Notification.Action.Builder(
                 null,
-                L10n.text("Snooze · ${record.snoozeMinutes} min"),
+                L10n.text(NativeMessages.m_ba743825e921(record.snoozeMinutes)),
                 AlarmScheduler.capturedAction(context, "routinesnooze", record),
               )
               .build()
@@ -163,7 +166,7 @@ class AlarmNotifications(private val context: Context) {
         builder.addAction(
           Notification.Action.Builder(
               null,
-              L10n.text("Dismiss alarm"),
+              L10n.text(NativeMessages.routine_alarm_dismiss()),
               AlarmScheduler.capturedAction(context, "routinedismiss", record),
             )
             .build()
@@ -191,7 +194,7 @@ class AlarmNotifications(private val context: Context) {
       builder.addAction(
         Notification.Action.Builder(
             null,
-            L10n.text("Mark all as done (${members.size})"),
+            L10n.text(NativeMessages.m_47a6585d63ac(members.size)),
             AlarmScheduler.capturedGroup(context, "doneall", sessionId, records),
           )
           .build()
@@ -270,7 +273,9 @@ class AlarmNotifications(private val context: Context) {
     val public =
       Notification.Builder(context, NOTIFICATION_CHANNEL)
         .setColor(
-          AtmosphereTokens.colors(appearance.atmosphere, appearance.brightness).primary.toInt()
+          AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
+            .primary
+            .toInt()
         )
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setContentTitle(L10n.text(NativeMessages.m_31757bbfa17e()))
@@ -297,7 +302,9 @@ class AlarmNotifications(private val context: Context) {
       1,
       Notification.Builder(context, NOTIFICATION_CHANNEL)
         .setColor(
-          AtmosphereTokens.colors(appearance.atmosphere, appearance.brightness).primary.toInt()
+          AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
+            .primary
+            .toInt()
         )
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setContentTitle(title)
@@ -335,10 +342,15 @@ class AlarmNotifications(private val context: Context) {
       Notification.Builder(context, ROUTINE_CHANNEL)
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setColor(
-          AtmosphereTokens.colors(appearance.atmosphere, appearance.brightness).primary.toInt()
+          AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
+            .primary
+            .toInt()
         )
-        .setContentTitle(if (public || title == null) L10n.text("Today's routine") else title)
-        .setContentText(L10n.text("Your routine is ready for today."))
+        .setContentTitle(
+          if (public || title == null) L10n.text(NativeMessages.routine_notification_title())
+          else title
+        )
+        .setContentText(L10n.text(NativeMessages.routine_notification_body()))
         .setCategory(Notification.CATEGORY_REMINDER)
         .setOnlyAlertOnce(onlyAlertOnce)
         .setVisibility(

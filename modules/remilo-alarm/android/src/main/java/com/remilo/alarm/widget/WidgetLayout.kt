@@ -33,7 +33,7 @@ internal fun WidgetContent(
   val context = LocalContext.current
   val size = LocalSize.current
   val roles =
-    AtmosphereTokens.colors(snapshot.appearance.atmosphere, snapshot.appearance.brightness)
+    AtmosphereTokens.containedColors(snapshot.appearance.atmosphere, snapshot.appearance.brightness)
   val ink = ColorProvider(Color(roles.onSurface))
   val muted = ColorProvider(Color(roles.onSurfaceVariant))
   val accent = ColorProvider(Color(roles.primary))

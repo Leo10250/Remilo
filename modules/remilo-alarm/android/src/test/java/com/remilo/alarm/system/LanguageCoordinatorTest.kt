@@ -89,7 +89,7 @@ class LanguageCoordinatorTest {
       L10n.text(context, com.remilo.alarm.presentation.NativeMessages.postpone_action()),
     )
     assertEquals(
-      "全部推迟（3）",
+      "全部推迟（3 项）",
       L10n.text(context, com.remilo.alarm.presentation.NativeMessages.postpone_all_action(3)),
     )
   }
