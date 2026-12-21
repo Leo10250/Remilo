@@ -27,6 +27,7 @@ import {
   contained as containedPresentation,
   ContainedButton,
   ContainedIcon,
+  containedLayout,
   ContainedText,
   useContainedColors,
 } from './contained-style';
@@ -106,13 +107,21 @@ export function AgendaSearchBar({
           ...chineseTextMetrics(typography.body, scale),
         }}
       />
-      <ContainedButton
-        accessibilityLabel={t('m_48a1982ccf79')}
-        disabled={disabled || !query}
-        onPress={() => onChangeQuery('')}
-      >
-        <ContainedIcon name="close" color={colors.ink} size={containedPresentation.icon.header} />
-      </ContainedButton>
+      {query ? (
+        <ContainedButton
+          accessibilityLabel={t('m_48a1982ccf79')}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={() => {
+            onChangeQuery('');
+            inputRef.current?.focus();
+          }}
+        >
+          <ContainedIcon name="close" color={colors.ink} size={containedPresentation.icon.header} />
+        </ContainedButton>
+      ) : (
+        <View style={{ width: containedLayout.control }} />
+      )}
       {filter}
       <IconButton
         icon="settings"

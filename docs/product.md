@@ -156,7 +156,9 @@ Notification sent and Updating. Draft filters require Apply; Cancel preserves th
 applied query. Active Agenda search uses a compact Back, query, Clear and Filters
 toolbar with the applied list/range and confirmed full-query match count below.
 Date range moves into the filter draft while searching; the dock is absent while
-the search keyboard is open. Clearing and leaving search are separate actions.
+the search keyboard is open. Opening search focuses the field. Clear empties the
+field and keeps it editable. The toolbar Back arrow closes search and dismisses
+the keyboard in one action. Android system Back dismisses the keyboard first.
 Results scroll independently while the fixed search field has focus, including
 with a docked keyboard and enlarged text.
 A quiet automatic refresh is distinct from deliberate pull-to-refresh.
@@ -172,9 +174,9 @@ Routine progress and Activity glyphs are informational. Structural reminder/list
 icons use the shared neutral event/checklist roles; categories remain deferred.
 A genuine unconstrained empty All Agenda offers creation without duplicate actions.
 Dock Add opens an ordinary draft directly, and scoped Agenda creation retains its
-fixed list. Keyboard dismissal leaves the applied query editable. Clear removes only the
-query. Exit restores browsing with the selected range and filters. A search with
-no matches uses the same field and scope controls. Add retains the list and
+fixed list. Keyboard dismissal leaves the applied query editable. Exit clears the
+query and restores the browsing position for the selected range and filters. A
+search with no matches uses the same field and scope controls. Add retains the list and
 never copies the query into a draft. In collection selection mode, the entire row
 toggles its checkbox instead of opening details.
 Retained query errors keep known content and contextual recovery.

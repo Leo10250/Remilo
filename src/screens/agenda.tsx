@@ -415,18 +415,13 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     return () => cancelAnimationFrame(frame);
   }, [searching, guarded]);
   const closeSearch = useCallback(() => {
-    if (imeVisible) {
-      searchInput.current?.blur();
-      Keyboard.dismiss();
-      return;
-    }
     setSearch('');
     animate();
     searchFocusRequested.current = false;
     searchInput.current?.blur();
     Keyboard.dismiss();
     setSearching(false);
-  }, [animate, setSearching, imeVisible, setSearch]);
+  }, [animate, setSearching, setSearch]);
   const beforeBack = useCallback(() => {
     if (trashItem) {
       setTrashItem(null);

@@ -155,7 +155,9 @@ export function RecordsContent({
     key + ':filters',
     resetBrowseFilters(view, fixedListId),
   );
-  const scrollKey = browseScrollKey(key, view, appliedFilters);
+  const browseKey = browseScrollKey(key, view, appliedFilters);
+  const resultsKey = browseKey + ':results';
+  const scrollKey = searching || search.trim() ? resultsKey : browseKey;
   const [selecting, setSelecting] = useState(false),
     [selection, setSelection] = useState<ReadonlyMap<string, Occurrence>>(new Map());
   const selectingRef = useRef(selecting);
@@ -247,7 +249,6 @@ export function RecordsContent({
     searchFocusRequested.current = false;
     searchInput.current?.blur();
     Keyboard.dismiss();
-    if (imeVisible) return;
     setSearch('');
     setSearching(false);
   };
@@ -289,6 +290,11 @@ export function RecordsContent({
     scoped ? origin : undefined,
   );
   const guardedBack = () => isGuarded() || back();
+  const changeSearch = (value: string) => {
+    if (isGuarded() || selectingRef.current || !active.current || value === search) return;
+    setSearch(value);
+    setScrollResetToken((token) => token + 1);
+  };
   const lists = useQuery({
     queryKey: ['lists'],
     queryFn: () => engine().queryLists(),
@@ -539,10 +545,10 @@ export function RecordsContent({
             }}
             query={search}
             inputRef={searchInput}
-            onChangeQuery={(value) => {
-              if (!isGuarded() && !selectingRef.current && active.current) setSearch(value);
+            onChangeQuery={changeSearch}
+            onExitSearch={() => {
+              if (!isGuarded() && active.current) closeSearch();
             }}
-            onExitSearch={guardedBack}
             measureToolbar
             disabled={guarded}
             filter={
@@ -573,6 +579,7 @@ export function RecordsContent({
                     disabled={guarded}
                     onPress={() => {
                       if (isGuarded() || selectingRef.current || !active.current) return;
+                      if (!search.trim()) writeRootSnapshot(resultsKey + ':scroll', 0);
                       searchFocusRequested.current = true;
                       setSearching(true);
                     }}
@@ -654,9 +661,7 @@ export function RecordsContent({
                   query={search}
                   inputRef={searchInput}
                   disabled={guarded}
-                  onChangeQuery={(value) => {
-                    if (!isGuarded() && !selectingRef.current && active.current) setSearch(value);
-                  }}
+                  onChangeQuery={changeSearch}
                   onExitSearch={guardedBack}
                   filter={
                     <BrowseFilterButton
