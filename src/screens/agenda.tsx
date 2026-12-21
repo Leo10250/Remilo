@@ -40,7 +40,10 @@ import { commandFeedback, editDestination, reopenCompleted } from '../domain/act
 import { useTimeDisplay } from '../ui/time-display';
 import { groupTitle } from '../domain/presentation';
 import {
+  spokenReminderTitle,
+  duplicateTitlePositions,
   agendaNextProjection,
+  completionSuperseded,
   agendaSections,
   groupAgendaPages,
 } from '../domain/browse-projection';
@@ -140,6 +143,7 @@ function ContainedSeparator() {
 }
 
 const AgendaRow = memo(function AgendaRow({
+  spokenTitle,
   item,
   groupKey,
   nowMs,
@@ -149,6 +153,7 @@ const AgendaRow = memo(function AgendaRow({
   fit,
 }: {
   item: Occurrence;
+  spokenTitle: string;
   groupKey: string;
   nowMs: number;
   next: boolean;
@@ -160,6 +165,7 @@ const AgendaRow = memo(function AgendaRow({
   if (fit && canUseContainedRow(item)) {
     return (
       <ContainedReminder
+        spokenTitle={spokenTitle}
         item={item}
         group={groupKey}
         now={nowMs}
@@ -178,6 +184,7 @@ const AgendaRow = memo(function AgendaRow({
   }
   return (
     <ReminderRow
+      spokenTitle={spokenTitle}
       item={item}
       context={{ groupKey }}
       nowMs={nowMs}
@@ -284,7 +291,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     filterTrigger = useRef<View>(null),
     searchFocusRequested = useRef(false);
   const [selected, setSelected] = useState<Occurrence | null>(null),
-    [toast, setToast] = useLocalizedState<Toast | null>(null);
+    [localToast, setToast] = useLocalizedState<Toast | null>(null);
   const [routineMenu, setRoutineMenu] = useState<RoutineActionTarget | null>(null);
   const [refreshing, setRefreshing] = useState(false),
     refreshRunning = useRef(false);
@@ -408,12 +415,18 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     return () => cancelAnimationFrame(frame);
   }, [searching, guarded]);
   const closeSearch = useCallback(() => {
+    if (imeVisible) {
+      searchInput.current?.blur();
+      Keyboard.dismiss();
+      return;
+    }
+    setSearch('');
     animate();
     searchFocusRequested.current = false;
     searchInput.current?.blur();
     Keyboard.dismiss();
     setSearching(false);
-  }, [animate, setSearching]);
+  }, [animate, setSearching, imeVisible, setSearch]);
   const beforeBack = useCallback(() => {
     if (trashItem) {
       setTrashItem(null);
@@ -549,6 +562,10 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const sections = useMemo(
     () => agendaSections(groups, totals?.groups, resultScope ? [] : collapsed),
     [groups, totals?.groups, collapsed, resultScope],
+  );
+  const titlePositions = useMemo(
+    () => duplicateTitlePositions(sections.flatMap((section) => section.data)),
+    [sections],
   );
   const schedule = useContainedSchedule(
     sections,
@@ -826,6 +843,17 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     setToast(null);
     postpone.controller.open(request, scoped ? 'details' : 'home');
   };
+  // A retained Agenda can outlive a later Reopen in History. Keep the exact
+  // Undo while refresh is pending, and retire it once that reversal is visible.
+  const obsoleteOperation =
+    localToast?.undo && !localToast.persistent && completionSuperseded(localToast.undo, pages)
+      ? localToast.undo.operationId
+      : undefined;
+  const toast = obsoleteOperation ? null : localToast;
+  useLayoutEffect(() => {
+    if (obsoleteOperation)
+      setToast((current) => (current?.undo?.operationId === obsoleteOperation ? null : current));
+  }, [obsoleteOperation, setToast]);
   const activeToast = !focused
     ? null
     : (toast ?? (notice ? { message: notice.message, persistent: notice.persistent } : null));
@@ -883,7 +911,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     reminders.isSuccess && !reminders.isFetching && !reminders.error && !reminders.isPlaceholderData
       ? totals?.total
       : undefined;
-  const noMatches = resultScope && confirmedTotal === 0;
+
   const filterButton = (
     <BrowseFilterButton
       buttonRef={filterTrigger}
@@ -903,6 +931,12 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
         <ContainedRegion onWidth={setRegionWidth}>
           {searching && (
             <AgendaSearchBar
+              onSettings={() => {
+                if (!isGuarded()) {
+                  Keyboard.dismiss();
+                  router.push({ pathname: '/settings', params: originParams(destination) });
+                }
+              }}
               query={search}
               inputRef={searchInput}
               onChangeQuery={changeSearch}
@@ -1233,6 +1267,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   )}
                   renderItem={({ item, section }) => (
                     <AgendaRow
+                      spokenTitle={spokenReminderTitle(item, titlePositions, t)}
                       item={item}
                       groupKey={section.key}
                       nowMs={(item.overdue ? caps?.observedAtMs : observedAt) ?? initialNow}
@@ -1274,31 +1309,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                             onPress={create}
                           />
                         )}
-                        {noMatches && (
-                          <>
-                            {!!search && (
-                              <Button
-                                label={t(searching ? 'm_48a1982ccf79' : 'm_3b7ea51793e9')}
-                                variant="secondary"
-                                disabled={guarded}
-                                onPress={() => changeSearch('')}
-                              />
-                            )}
-                            <Button
-                              label={t('m_546ebb8eb993')}
-                              variant="secondary"
-                              disabled={guarded}
-                              onPress={openFilters}
-                            />
-                            {nativeAvailable && (!scoped || listId === null || !!currentList) && (
-                              <Button
-                                label={t('m_cd566803bf39')}
-                                disabled={guarded}
-                                onPress={create}
-                              />
-                            )}
-                          </>
-                        )}
                       </View>
                     ) : null
                   }
@@ -1315,7 +1325,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   }
                 />
               </AgendaViewport>
-              {scoped && !searchKeyboard && !noMatches && (
+              {scoped && !searchKeyboard && (listId === null || !!currentList) && !emptyCreate && (
                 <View
                   style={{
                     paddingHorizontal: containedLayout.gutter,

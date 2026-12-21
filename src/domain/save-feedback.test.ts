@@ -5,6 +5,8 @@ import type {
   Occurrence,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { saveFeedback } from './save-feedback';
+import { scheduleDateTime } from './presentation';
+import { captureFeedback, confirmLanguage, presentFeedback } from '../localization';
 const now = Date.parse('2026-10-10T12:00:00Z');
 const item = {
   mode: 'Alarm',
@@ -25,6 +27,35 @@ const access: Capabilities = {
   activeSessionActions: null,
 };
 describe('captured save outcomes', () => {
+  it.each(['Create', 'Edit'] as const)(
+    'retains the approximate %s notice across a language change',
+    (kind) => {
+      const occurrence = { ...item, mode: 'Notification' as const, approximateNotification: true };
+      const feedback = saveFeedback({ kind }, { status: 'Scheduled', occurrence }, {}, now);
+      const captured = captureFeedback(feedback);
+      const time = scheduleDateTime(item.alarmAtMs, item.zoneId, now);
+      try {
+        confirmLanguage('zh-Hans');
+        expect(presentFeedback<typeof feedback>(captured).message).toBe(
+          (kind === 'Create' ? '通知已设置' : '通知已更新') + ' · ' + time + ' · 可能延迟送达',
+        );
+      } finally {
+        confirmLanguage('en');
+      }
+    },
+  );
+  it('discloses approximate notifications from the returned schedule, independent of cached access', () => {
+    const notification = { ...item, mode: 'Notification' as const };
+    const message = (approximateNotification: boolean) =>
+      saveFeedback(
+        { kind: 'Create' },
+        { status: 'Scheduled', occurrence: { ...notification, approximateNotification } },
+        { access: { ...access, exactAlarms: approximateNotification } },
+        now,
+      ).message;
+    expect(message(true)).toBe(message(false) + ' · May arrive late');
+    expect(message(false)).toContain('Notification set');
+  });
   it('distinguishes captured creation and edit while retaining actual confirmed timing', () => {
     const result: CommandResult = { status: 'Scheduled', occurrence: item };
     expect(saveFeedback({ kind: 'Create', mode: 'Alarm' }, result, {}, now).message).toContain(

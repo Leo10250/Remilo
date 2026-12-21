@@ -176,7 +176,10 @@ internal fun PostponeChooser(
     else L10n.text(NativeMessages.m_a5200499d443())
   val cancelFocus = remember { FocusRequester() }
   val actionFocus = remember { FocusRequester() }
-  val scroll = rememberScrollState()
+  val choicesScroll = rememberScrollState()
+  val customScroll = rememberScrollState()
+  val scroll = if (custom) customScroll else choicesScroll
+  LaunchedEffect(custom) { if (custom) customScroll.scrollTo(0) }
   LaunchedEffect(Unit) { if (canDismiss) runCatching { cancelFocus.requestFocus() } }
   LaunchedEffect(unconfirmed) { if (unconfirmed) runCatching { actionFocus.requestFocus() } }
   AlarmPostponeSheet(canDismiss, custom, title, roles, onClose, onBackChoices) {

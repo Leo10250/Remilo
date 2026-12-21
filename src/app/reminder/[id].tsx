@@ -1,3 +1,4 @@
+import { keepClockTogether } from '../../domain/time-display';
 import { errorText, t, live } from '../../localization';
 import { useLocalizedState, useTranslation } from '../../localization/react';
 import { RootNotice, notifyTrash } from '../../ui/navigation';
@@ -25,6 +26,7 @@ import {
   modeLabel,
   canAdjustAlert,
   deliveryExplanation,
+  usesApproximateNotification,
   overduePresentation,
   recordedCompletionTime,
   repeatSummary,
@@ -50,7 +52,8 @@ import {
 
 import { CommandError, engine, nativeAvailable, useCommand, useSettings } from '../../ui/native';
 import { shape, space, typography } from '../../ui/tokens';
-import { DetailLine, ScheduleDetails, SchedulePrimary, ZoneSummary } from '../../ui/schedule';
+import { AdditionalDetailsSheet, hasInformation } from '../../ui/additional-details';
+import { deviceZone, civilAt } from '../../domain/time';
 import { RouteSheet } from '../../ui/route-sheet';
 import { useChildRouteReturnFocus } from '../../ui/route-focus';
 import { useAppearanceHold, useFontScaleOverride, useTheme } from '../../ui/theme';
@@ -84,7 +87,7 @@ export default function ReminderDetails() {
   'use no memo';
   const focused = useIsFocused();
   const t = useTranslation();
-  const { eventRange, formatDate, formatTime, scheduleDateTime } = useTimeFormatting();
+  const { formatDate, formatTime, pinnedDateTime, scheduleDateTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams & { id: string; action?: string }>(),
     { id, action } = params;
   const origin = useMemo(
@@ -146,6 +149,9 @@ export default function ReminderDetails() {
     enabled: focused && nativeAvailable && !!item?.segmentId,
   });
   const family = families.data?.find((candidate) => candidate.seriesId === series.data?.seriesId);
+  const [factsOpen, setFactsOpen] = useState(false);
+  const factsTrigger = useRef<View>(null);
+  const editFacts = useRef(false);
   const scopeTrigger = useRef<View>(null),
     postponeTrigger = useRef<View>(null),
     menuTrigger = useRef<View>(null);
@@ -289,13 +295,23 @@ export default function ReminderDetails() {
     };
     await runPending();
   };
-  const edit = () => {
+  const edit = (information = false) => {
+    editFacts.current = information;
+    setFactsOpen(false);
     if (command.isPending || uncertain) return;
     setMenu(false);
     if (item?.segmentId) setScope(true);
     else {
       restoreEditTrigger();
-      router.push({ pathname: '/edit', params: { id, ...routeParams, originReminderId: id } });
+      router.push({
+        pathname: '/edit',
+        params: {
+          id,
+          ...routeParams,
+          originReminderId: id,
+          information: editFacts.current ? '1' : undefined,
+        },
+      });
     }
   };
   const openPostpone = () => {
@@ -319,6 +335,15 @@ export default function ReminderDetails() {
   const explanation = item ? deliveryExplanation(item) : null;
   const overdueStatus = item ? overduePresentation(item) : null;
   const recovery = recoveryPresentation(recoveryKind);
+  const effective = item
+    ? item.mode === 'None'
+      ? item.eventStartMs
+      : active
+        ? (item.nextAlertMs ?? item.agendaAtMs ?? item.alarmAtMs)
+        : item.alarmAtMs
+    : 0;
+  const converted =
+    item?.zoneId && civilAt(effective, item.zoneId) !== civilAt(effective, deviceZone());
   const unavailable = command.isPending || uncertain || postponeAction.guarded;
   return (
     <RouteSheet
@@ -330,18 +355,38 @@ export default function ReminderDetails() {
       }
       actions={
         item ? (
-          <IconButton
-            icon="more_vert"
-            label={t('m_3ddd2c824c07')}
-            buttonRef={menuTrigger}
-            disabled={unavailable}
-            onPress={() => setMenu(true)}
-          />
+          <>
+            {!item.deleted && (
+              <>
+                <IconButton
+                  icon="edit"
+                  label={t('reminder_edit')}
+                  buttonRef={scopeTrigger}
+                  disabled={unavailable}
+                  onPress={() => edit()}
+                />
+                <IconButton
+                  icon="delete"
+                  label={t('m_9adcdf33dce1')}
+                  destructive
+                  disabled={unavailable}
+                  onPress={moveToTrash}
+                />
+              </>
+            )}
+            <IconButton
+              icon="more_vert"
+              label={t('reminder_more')}
+              buttonRef={menuTrigger}
+              disabled={unavailable}
+              onPress={() => setMenu(true)}
+            />
+          </>
         ) : undefined
       }
       footer={
         <>
-          <RootNotice disabled={command.isPending || uncertain} />
+          <RootNotice currentReminderId={id} disabled={command.isPending || uncertain} />
           {item && (active || item.completed || item.skipped || item.deleted) ? (
             <BottomActionBar>
               {active && (
@@ -351,7 +396,7 @@ export default function ReminderDetails() {
                       {t('m_1ce1890d9f80')}
                     </Copy>
                   )}
-                  <ActionPair>
+                  <ActionPair primaryLast>
                     {postponeEligible && (
                       <Button
                         buttonRef={postponeTrigger}
@@ -388,7 +433,6 @@ export default function ReminderDetails() {
                     <Button
                       icon="undo"
                       label={item.skipped ? t('m_3d2391eae496') : t('m_a1dceb5971c8')}
-                      variant="secondary"
                       disabled={command.isPending || uncertain}
                       onPress={() => void content('Reopen')}
                     />
@@ -451,7 +495,7 @@ export default function ReminderDetails() {
                   justifyContent: 'center',
                 }}
               >
-                <Icon name={item.segmentId ? 'repeat' : 'event'} color={colors.accent} size={24} />
+                <Icon name={item.segmentId ? 'repeat' : 'event'} color={colors.muted} size={24} />
               </View>
             )}
             <View style={{ flex: 1, alignSelf: 'center' }}>
@@ -478,9 +522,7 @@ export default function ReminderDetails() {
               <View accessible accessibilityLabel={overdueStatus.spokenLabel}>
                 <Status icon="warning" label={overdueStatus.label} tone="warning" />
               </View>
-            ) : (
-              <Status icon="radio_button_unchecked" label={t('ui_reminder_unfinished')} />
-            )}
+            ) : null}
             {item.deleted && (
               <>
                 <Status
@@ -509,71 +551,64 @@ export default function ReminderDetails() {
               paddingVertical: space.sm,
             }}
           >
-            <SchedulePrimary item={item}>
-              {!item.deleted &&
-                (explanation || (active && item.mode !== 'None' && stateLabel(item))) && (
-                  <Status
-                    icon={stateIcon(item)}
-                    label={explanation || stateLabel(item)}
-                    tone={stateTone(item)}
-                  />
-                )}
-            </SchedulePrimary>
-            {item.mode !== 'None' && (
-              <DetailLine label={t('m_cf9c7aa24a26')} value={eventRange(item)} />
-            )}
-            <DetailLine
-              label={t('m_9071738f1459')}
-              value={scheduleDateTime(item.dueAtMs, item.zoneId)}
-            />
-            {item.segmentId && (
-              <DetailLine
-                label={t('m_b6b7a0065808')}
-                value={repeatSummary(item) ?? t('m_544d9e42216c')}
+            <Copy heading size={typography.title}>
+              {item.allDay && item.mode === 'None'
+                ? formatDate(effective, item.zoneId)
+                : keepClockTogether(scheduleDateTime(effective, deviceZone()))}
+            </Copy>
+            {active && (
+              <Status
+                icon={stateIcon(item)}
+                label={
+                  explanation ||
+                  stateLabel(item) ||
+                  (item.deliveryState === 'Scheduled' && item.nextAlertMs != null && !overdueStatus
+                    ? t(
+                        item.mode === 'Notification'
+                          ? 'notification_registered'
+                          : 'reminder_registered',
+                      )
+                    : modeLabel(item.mode))
+                }
+                tone={stateTone(item)}
               />
             )}
-            {!!item.zoneId && (
-              <DetailLine label={t('m_b9fe1464783e')}>
-                <ZoneSummary zoneId={item.zoneId} atMs={item.eventStartMs} />
-              </DetailLine>
+            {usesApproximateNotification(item) && (
+              <Copy muted>{t('notification_timing_detail')}</Copy>
             )}
-            <DetailLine label={t('m_6f202f54a7b2')} value={item.listName || t('m_eacd31d849f9')} />
+            {item.segmentId && <Copy muted>{repeatSummary(item) ?? t('m_544d9e42216c')}</Copy>}
+            {active && item.details?.deadlineMs != null && effective > item.details.deadlineMs && (
+              <Status
+                icon="warning"
+                tone="warning"
+                label={t('deadline_risk', {
+                  time: scheduleDateTime(item.details.deadlineMs, item.zoneId),
+                })}
+              />
+            )}
+            {converted && (
+              <Copy muted>
+                {t('details_fixed_zone', {
+                  time: pinnedDateTime(effective, item.zoneId) + ' · ' + item.zoneId,
+                })}
+              </Copy>
+            )}
+            {item.deliveryState === 'Blocked' && active && (
+              <Button
+                icon="settings"
+                label={t('m_0146bbb12bf3')}
+                variant="secondary"
+                disabled={command.isPending || uncertain}
+                onPress={() => {
+                  if (!pendingOperation.current && !runningOperation.current)
+                    router.push({
+                      pathname: '/alarm-check',
+                      params: { ...routeParams, originReminderId: id },
+                    });
+                }}
+              />
+            )}
           </View>
-          {!item.deleted && (
-            <>
-              <SettingRow
-                label={t('m_464c4ffd019e')}
-                icon="edit"
-                intent="navigation"
-                buttonRef={scopeTrigger}
-                disabled={unavailable}
-                onPress={edit}
-              />
-              <SettingRow
-                label={t('m_9adcdf33dce1')}
-                icon="delete"
-                intent="action"
-                destructive
-                disabled={unavailable}
-                onPress={moveToTrash}
-              />
-            </>
-          )}
-          {item.deliveryState === 'Blocked' && active && (
-            <Button
-              icon="settings"
-              label={t('m_0146bbb12bf3')}
-              variant="secondary"
-              disabled={command.isPending || uncertain}
-              onPress={() => {
-                if (!pendingOperation.current && !runningOperation.current)
-                  router.push({
-                    pathname: '/alarm-check',
-                    params: { ...routeParams, originReminderId: id },
-                  });
-              }}
-            />
-          )}
           {item.segmentId && (
             <>
               <QueryState
@@ -626,6 +661,7 @@ export default function ReminderDetails() {
           <SettingRow
             intent="navigation"
             icon="checklist"
+            value={item.listName || t('m_eacd31d849f9')}
             label={t('m_6f202f54a7b2')}
             disabled={unavailable}
             onPress={() => {
@@ -633,8 +669,27 @@ export default function ReminderDetails() {
                 router.push(reminderListRoute(item.listId ?? null, id, routeParams));
             }}
           />
-          {!!item.notes && <DetailLine label={t('m_8a7525b1492f')} value={item.notes} />}
-          <ScheduleDetails item={item} occurrence />
+          {hasInformation(item) && (
+            <>
+              <SettingRow
+                intent="navigation"
+                label={t('additional_details')}
+                icon="info"
+                buttonRef={factsTrigger}
+                disabled={unavailable}
+                onPress={() => setFactsOpen(true)}
+              />
+              <AdditionalDetailsSheet
+                visible={factsOpen}
+                onClose={() => setFactsOpen(false)}
+                record={item}
+                target={effective}
+                returnFocusRef={factsTrigger}
+                edit={item.deleted ? undefined : () => edit(true)}
+                disabled={unavailable}
+              />
+            </>
+          )}
         </>
       )}
       <Sheet
@@ -645,17 +700,7 @@ export default function ReminderDetails() {
         returnFocusWhen={() => focused && !!item}
       >
         <SettingRow
-          intent="action"
-          icon="content_copy"
-          label={t('m_02cdaabfca80')}
-          disabled={command.isPending || uncertain}
-          onPress={() => {
-            setMenu(false);
-            router.push({ pathname: '/edit', params: { duplicate: id, ...routeParams } });
-          }}
-        />
-        <SettingRow
-          intent="action"
+          intent="navigation"
           icon="history"
           label={t('m_38da1505ca83')}
           disabled={command.isPending || uncertain}
@@ -668,11 +713,21 @@ export default function ReminderDetails() {
             });
           }}
         />
+        <SettingRow
+          intent="navigation"
+          icon="content_copy"
+          label={t('m_02cdaabfca80')}
+          disabled={command.isPending || uncertain}
+          onPress={() => {
+            setMenu(false);
+            router.push({ pathname: '/edit', params: { duplicate: id, ...routeParams } });
+          }}
+        />
         {adjust && item?.deliveryState !== 'Alerting' && (
           <SettingRow
             intent="action"
             icon="snooze"
-            label={t('m_44f91ee971e4') + item.quickSnoozeMinutes + t('m_2e75737a6b58')}
+            label={t('m_ba743825e921', { arg0: item.quickSnoozeMinutes })}
             disabled={command.isPending || uncertain}
             onPress={() => {
               setMenu(false);
@@ -695,6 +750,7 @@ export default function ReminderDetails() {
           <SettingRow
             intent="action"
             icon="delete_forever"
+            destructive
             label={t('m_280b10c89cc4')}
             description={t('m_a3e8748f021d')}
             disabled={command.isPending || uncertain}
@@ -769,7 +825,12 @@ export default function ReminderDetails() {
             restoreEditTrigger();
             router.push({
               pathname: '/edit',
-              params: { id, ...routeParams, originReminderId: id },
+              params: {
+                id,
+                ...routeParams,
+                originReminderId: id,
+                information: editFacts.current ? '1' : undefined,
+              },
             });
           }}
         />
@@ -793,6 +854,7 @@ export default function ReminderDetails() {
                     params: {
                       segmentId: item.segmentId!,
                       following: item.nominalSlot!,
+                      information: editFacts.current ? '1' : undefined,
                       ...routeParams,
                       originReminderId: id,
                     },
@@ -809,7 +871,12 @@ export default function ReminderDetails() {
                 restoreEditTrigger();
                 router.push({
                   pathname: '/edit',
-                  params: { segmentId: item.segmentId!, ...routeParams, originReminderId: id },
+                  params: {
+                    segmentId: item.segmentId!,
+                    information: editFacts.current ? '1' : undefined,
+                    ...routeParams,
+                    originReminderId: id,
+                  },
                 });
               }}
             />

@@ -27,6 +27,16 @@ const nativeScopes = new Set([
   'time-zones',
 ]);
 
+// Forms copy their seed once. A later visit must not initialize from an earlier
+// mount's cached snapshot, even while a read for that record is still in flight.
+export function editorSourceKey(
+  mount: string,
+  scope: 'editor-source' | 'routine-editor-source',
+  ...target: (string | undefined)[]
+) {
+  return [scope, mount, ...target] as const;
+}
+
 const nativeQuery: QueryMatches = ({ queryKey }) => nativeScopes.has(String(queryKey[0]));
 
 function projectionDue(query: Query | undefined, now: number) {

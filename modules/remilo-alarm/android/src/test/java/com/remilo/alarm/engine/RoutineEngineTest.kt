@@ -172,7 +172,7 @@ class RoutineEngineTest {
     assertEquals("Applied", command(edit)["status"])
     assertEquals(confirmed, read(id))
     val json = request { engine.exportBackup() }
-    assertEquals(9, JSONObject(json).getInt("version"))
+    assertEquals(10, JSONObject(json).getInt("version"))
     val beforeImport = read(id)
     val malformed = JSONObject(json)
     malformed
@@ -392,7 +392,7 @@ class RoutineEngineTest {
     assertEquals("General", read(id, "2026-10-12")["presentationPreset"])
     assertEquals(1, read(id, "2026-10-12")["completedCount"])
     val backup = request { engine.exportBackup() }
-    assertEquals(9, JSONObject(backup).getInt("version"))
+    assertEquals(10, JSONObject(backup).getInt("version"))
     val bundle = BackupCodec.decode(backup)
     assertEquals(
       setOf("General", "Exercise"),
@@ -676,33 +676,152 @@ class RoutineEngineTest {
     assertNotEquals(id, request { engine.queryRoutines() }.single()["id"])
   }
 
+  private fun image(color: Int, lease: String): ExerciseImage {
+    val source = java.io.File(context.cacheDir, "$lease.png")
+    val bitmap =
+      android.graphics.Bitmap.createBitmap(80, 120, android.graphics.Bitmap.Config.ARGB_8888)
+    bitmap.eraseColor(color)
+    source.outputStream().use {
+      bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    }
+    bitmap.recycle()
+    val photo = ExerciseImages(context).normalize(android.net.Uri.fromFile(source))
+    request { engine.stageExerciseImage(photo, lease) }
+    return photo
+  }
+
+  private fun days(photo: ExerciseImage) =
+    week().map { day ->
+      day +
+        ("exercises" to
+          (day["exercises"] as List<Map<String, Any?>>).map {
+            it + ("customImageId" to photo.id)
+          })
+    }
+
+  @Test
+  @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+  fun mixedArchiveRestoresIntoSeparateStorageAndReexportsWithMediaAndChecks() {
+    val photo = image(android.graphics.Color.BLUE, "plan-photo")
+    val list =
+      (command(mapOf("kind" to "CreateList", "name" to "Training", "operationId" to "list"))["list"]
+        as Map<*, *>)["id"]
+    val routine =
+      command(
+        draft() +
+          mapOf(
+            "kind" to "CreateRoutine",
+            "operationId" to "family",
+            "startsOn" to "2026-10-12",
+            "listId" to list,
+            "days" to days(photo),
+          )
+      )
+    val id = (routine["routine"] as Map<*, *>)["id"] as String
+    command(action(read(id)))
+    val progress = steps(read(id))
+    fun add(op: String): String {
+      val result =
+        command(
+          mapOf(
+            "kind" to "Create",
+            "operationId" to op,
+            "mode" to "None",
+            "title" to op,
+            "alarmAtMs" to now + 60000,
+            "zoneId" to "UTC",
+            "listId" to list,
+            "details" to mapOf("deadlineMs" to now),
+          )
+        )
+      return (result["occurrence"] as Map<*, *>)["id"] as String
+    }
+    val keep = add("Independent")
+    val discard = add("Excluded")
+    command(
+      mapOf(
+        "kind" to "Delete",
+        "operationId" to "delete",
+        "expectedRevision" to 1,
+        "occurrenceId" to discard,
+      )
+    )
+    val (json, images) = request { engine.captureBackupFile("export") }
+    val original = BackupCodec.decode(json)
+    assertEquals(listOf(photo), images)
+    assertEquals(listOf(keep), original.records.filter { it.segmentId == null }.map { it.id })
+    for (key in
+      listOf(
+        "settings",
+        "language",
+        "operationId",
+        "generation",
+        "sessionId",
+        "Excluded",
+        "credentials",
+      )) assertFalse(json.contains(key))
+    val archive = PortableFiles(context).export(json, images)
+    request { engine.releaseBackupFile("export", images) }
+    engine.close()
+    class Destination(base: Context) : android.content.ContextWrapper(base) {
+      override fun getApplicationContext(): Context = this
+
+      override fun getDatabasePath(name: String) = super.getDatabasePath("target-$name")
+
+      override fun getFilesDir() = java.io.File(super.getFilesDir(), "target").apply { mkdirs() }
+
+      override fun createDeviceProtectedStorageContext(): Context =
+        Destination(super.createDeviceProtectedStorageContext())
+    }
+    context = Destination(context)
+    engine = newEngine()
+    assertTrue(BackupCodec.decode(request { engine.exportBackup() }).records.isEmpty())
+    val files = PortableFiles(context)
+    val handle = files.prepare(android.net.Uri.parse(archive["uri"] as String))
+    val bundle = files.validate(handle)
+    assertEquals(original, bundle)
+    assertFalse(ExerciseImages(context).file(photo.id).exists())
+    files.install(handle, bundle)
+    val prepared = java.io.File(files.directory(handle), "content.json").readText()
+    val status = request { engine.importBackup(prepared, emptyList(), "fresh", "original") }
+    assertEquals(2, status["added"])
+    files.discard(handle)
+    repeat(2) {
+      restart()
+      assertEquals(true, request { engine.preparedImportReplay("fresh", "original") }!!["retry"])
+      assertEquals(progress, steps(read(id)))
+      val restored = BackupCodec.decode(request { engine.exportBackup() })
+      assertEquals(original.records.associateBy { it.id }, restored.records.associateBy { it.id })
+      assertEquals(original.lists, restored.lists)
+      assertEquals(original.routineVersions, restored.routineVersions)
+      assertEquals(original.routineSessions, restored.routineSessions)
+      assertEquals(original.images, restored.images)
+      assertEquals(
+        original.history.map { it.copy(operationId = "") }.groupingBy { it }.eachCount(),
+        restored.history.map { it.copy(operationId = "") }.groupingBy { it }.eachCount(),
+      )
+      assertEquals(photo.id, ExerciseImages.hash(ExerciseImages(context).file(photo.id)))
+    }
+    val copied = request { engine.importBackup(prepared, listOf(id), "copy", "copy-family") }
+    assertEquals(1, copied["added"])
+    assertEquals(1, copied["preserved"])
+    restart()
+    val both = BackupCodec.decode(request { engine.exportBackup() })
+    val other = both.routines.single { it.id != id }
+    assertEquals(progress, steps(read(other.id)))
+    assertEquals(progress, steps(read(id)))
+    assertEquals(1, both.images.size)
+    assertEquals(setOf(list), both.routineVersions.map { it.listId }.toSet())
+    assertEquals(1, both.records.count { it.segmentId == null })
+    assertTrue(registrations.isEmpty())
+  }
+
   @Test
   @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
   fun customPhotoRevisionsAndBackupPreserveHistoryAndReferencedAssets() {
     val store = ExerciseImages(context)
-    fun image(color: Int, lease: String): ExerciseImage {
-      val source = java.io.File(context.cacheDir, "$lease.png")
-      val bitmap =
-        android.graphics.Bitmap.createBitmap(80, 120, android.graphics.Bitmap.Config.ARGB_8888)
-      bitmap.eraseColor(color)
-      source.outputStream().use {
-        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-      }
-      bitmap.recycle()
-      val photo = store.normalize(android.net.Uri.fromFile(source))
-      request { engine.stageExerciseImage(photo, lease) }
-      return photo
-    }
     val old = image(android.graphics.Color.BLUE, "old-photo")
     val replacement = image(android.graphics.Color.GREEN, "new-photo")
-    fun days(photo: ExerciseImage) =
-      week().map { day ->
-        day +
-          ("exercises" to
-            (day["exercises"] as List<Map<String, Any?>>).map {
-              it + ("customImageId" to photo.id)
-            })
-      }
     val created =
       command(
         draft() +
@@ -1561,7 +1680,7 @@ class RoutineEngineTest {
     )
     val json = request { engine.exportBackup() }
     val decoded = BackupCodec.decode(json)
-    assertEquals(9, JSONObject(json).getInt("version"))
+    assertEquals(10, JSONObject(json).getInt("version"))
     assertEquals(3, decoded.routineVersions.size)
     assertEquals(
       "Applied",
@@ -1784,7 +1903,7 @@ class RoutineEngineTest {
     command(action(read(id)))
     val json = request { engine.exportBackup() }
     val decoded = BackupCodec.decode(json)
-    assertEquals(9, JSONObject(json).getInt("version"))
+    assertEquals(10, JSONObject(json).getInt("version"))
     assertEquals(1, decoded.routineSessions.size)
     val restore = request { engine.importBackup(json, listOf(id), "restore-copy") }
     assertEquals("Applied", restore["status"])
@@ -2273,7 +2392,7 @@ class RoutineEngineTest {
     assertEquals("Notification", read(id)["mode"])
     val backup = request { engine.exportBackup() }
     val decoded = BackupCodec.decode(backup)
-    assertEquals(9, JSONObject(backup).getInt("version"))
+    assertEquals(10, JSONObject(backup).getInt("version"))
     assertEquals("Original instructions", decoded.routineVersions.first().notes)
     now = instant("2026-10-13T08:00:00Z")
     assertEquals("Tomorrow instructions", read(id)["notes"])

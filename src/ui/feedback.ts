@@ -6,6 +6,7 @@ export type Notice = {
   message: string;
   tone?: Tone;
   persistent?: boolean;
+  scheduledOccurrenceId?: string;
   action?: {
     label: string;
     occurrenceId?: string;

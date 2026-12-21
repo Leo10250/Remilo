@@ -59,20 +59,6 @@ internal class RoutineCoordinator(
   private fun strings(value: String): Set<String> =
     JSONArray(value).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
 
-  private fun fingerprint(value: Any?): String =
-    when (value) {
-      is Map<*, *> ->
-        value.entries
-          .sortedBy { it.key.toString() }
-          .joinToString(",", "{", "}") {
-            JSONObject.quote(it.key.toString()) + ":" + fingerprint(it.value)
-          }
-      is List<*> -> value.joinToString(",", "[", "]") { fingerprint(it) }
-      null -> "null"
-      is String -> JSONObject.quote(value)
-      else -> value.toString()
-    }
-
   private fun version(id: String, date: String) =
     dao.versions(id).filter { it.effectiveDate <= date }.maxByOrNull { it.revision }
 
@@ -485,7 +471,7 @@ internal class RoutineCoordinator(
   fun command(command: Map<String, Any?>): Map<String, Any?> {
     val operation = command["operationId"] as String
     val kind = command["kind"] as String
-    val fingerprint = fingerprint(command)
+    val fingerprint = canonicalCommand(command)
     dao.operation(operation)?.let { saved ->
       require(saved.fingerprint == fingerprint) {
         "This operation was already used. Refresh and try again."

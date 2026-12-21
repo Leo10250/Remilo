@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agendaClock,
+  keepClockTogether,
   agendaClockSamples,
   agendaClockText,
   agendaUses12HourClock,
@@ -226,4 +227,10 @@ describe('device presentation observation lifetime', () => {
     await owner.refresh(async () => ({ localeTag: 'en-US', uses24HourClock: true }));
     expect(values).toEqual([false, true, false]);
   });
+});
+
+it('keeps the entire day period attached at either end of a clock', () => {
+  expect(keepClockTogether('Today · 1:30 PM')).toBe('Today · 1:30\u00a0PM');
+  expect(keepClockTogether('今天 · 下午1:30')).toBe('今天 · 下\u2060午\u20601:30');
+  expect(keepClockTogether('13:30')).toBe('13:30');
 });

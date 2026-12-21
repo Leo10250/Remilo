@@ -41,6 +41,16 @@ export function displayClock(value: number, zoneId?: string, options: TimeDispla
   }).format(value);
 }
 
+/** Keep the period with the clock in narrow date/clock groups, including Chinese prefixes. */
+export function keepClockTogether(text: string) {
+  return text
+    .replace(/(\d)[ \u202f]+(AM|PM)\b/gi, '$1\u00a0$2')
+    .replace(
+      /(上午|下午|凌晨|中午|晚上|早上)(?=\d)/g,
+      (period) => [...period].join('\u2060') + '\u2060',
+    );
+}
+
 export type AgendaClockPart = {
   kind: 'clock' | 'period' | 'periodGap';
   text: string;

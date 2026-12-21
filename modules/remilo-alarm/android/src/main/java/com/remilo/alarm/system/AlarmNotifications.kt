@@ -112,6 +112,10 @@ class AlarmNotifications(private val context: Context) {
       )
     val builder =
       Notification.Builder(context, RINGING_CHANNEL)
+        .apply {
+          members.singleOrNull()?.let { setWhen(it.first.targetMs).setShowWhen(true) }
+            ?: setShowWhen(false)
+        }
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setContentTitle(
           if (members.size == 1)
@@ -227,6 +231,8 @@ class AlarmNotifications(private val context: Context) {
       record.occurrenceId,
       1,
       Notification.Builder(context, ATTENTION_CHANNEL)
+        .setWhen(record.targetMs)
+        .setShowWhen(true)
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setContentTitle(L10n.text(NativeMessages.m_a59e55ab8cc8()))
         .setContentText(
@@ -272,6 +278,8 @@ class AlarmNotifications(private val context: Context) {
     val postpone = NotificationPostponeIntent.single(context, record)
     val public =
       Notification.Builder(context, NOTIFICATION_CHANNEL)
+        .setWhen(record.targetMs)
+        .setShowWhen(true)
         .setColor(
           AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
             .primary
@@ -301,6 +309,8 @@ class AlarmNotifications(private val context: Context) {
       record.occurrenceId,
       1,
       Notification.Builder(context, NOTIFICATION_CHANNEL)
+        .setWhen(record.targetMs)
+        .setShowWhen(true)
         .setColor(
           AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
             .primary
@@ -340,6 +350,8 @@ class AlarmNotifications(private val context: Context) {
     if (!allowed() || record.expiresAtMs <= atMs) return
     fun variant(public: Boolean): Notification =
       Notification.Builder(context, ROUTINE_CHANNEL)
+        .setWhen(record.targetMs)
+        .setShowWhen(true)
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setColor(
           AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)

@@ -50,13 +50,17 @@
     "p7_separate_alert": {
       "en": "Separate alert: {time}",
       "zh-Hans": "单独设置的提醒时间：{time}",
-      "args": { "time": "string" },
+      "args": {
+        "time": "string"
+      },
       "context": "Indicates that the alert no longer follows the linked due or all-day default."
     },
     "p7_alert_summary": {
       "en": "Alert: {time}",
       "zh-Hans": "提醒：{time}",
-      "args": { "time": "string" },
+      "args": {
+        "time": "string"
+      },
       "context": "Time of the linked all-day alert in the collapsed schedule summary."
     },
     "p7_timing_links": {
@@ -164,19 +168,31 @@
     "ui_search_scope": {
       "en": "{scope} · {range}",
       "zh-Hans": "{scope} · {range}",
-      "args": { "scope": "string", "range": "string" },
+      "args": {
+        "scope": "string",
+        "range": "string"
+      },
       "context": "Compact applied list scope and date range below the active search field. Scope may be an authored list name; preserve it unchanged."
     },
     "ui_search_count": {
-      "en": { "one": "{count} result", "other": "{count} results" },
-      "zh-Hans": { "other": "{count} 条结果" },
-      "args": { "count": "number" },
+      "en": {
+        "one": "{count} result",
+        "other": "{count} results"
+      },
+      "zh-Hans": {
+        "other": "{count} 条结果"
+      },
+      "args": {
+        "count": "number"
+      },
       "context": "Confirmed total number of matches for the current search and applied filters, not the loaded page count. Not shown while unconfirmed."
     },
     "ui_agenda_zone": {
       "en": "Reminder time zone: {zone}",
       "zh-Hans": "提醒时区：{zone}",
-      "args": { "zone": "string" },
+      "args": {
+        "zone": "string"
+      },
       "context": "Agenda card metadata identifies the saved reminder time zone, which can differ from the device-local clock shown in the schedule column."
     },
     "ui_your_routines": {
@@ -186,15 +202,20 @@
       "context": "Heading for the saved routine rows on the Routines screen."
     },
     "ui_routine_days_opens_today": {
-      "en": "{days} · Opens today",
-      "zh-Hans": "{days} · 打开今日计划",
-      "args": { "days": "string" },
+      "en": "{days} · View today’s plan",
+      "zh-Hans": "{days} · 查看今日计划",
+      "args": {
+        "days": "string"
+      },
       "context": "A routine row shows its scheduled weekdays and opens the view for today's date, including rest days."
     },
     "ui_routine_day_range": {
       "en": "{first}–{last}",
       "zh-Hans": "{first}至{last}",
-      "args": { "first": "string", "last": "string" },
+      "args": {
+        "first": "string",
+        "last": "string"
+      },
       "context": "Inclusive run of consecutive weekdays scheduled for a routine."
     },
     "ui_app_preferences": {
@@ -327,7 +348,9 @@
       "zh-Hans": {
         "other": "{count} 项提醒未完成"
       },
-      "args": { "count": "number" },
+      "args": {
+        "count": "number"
+      },
       "context": "Unfinished occurrence count in a repeating reminder family."
     },
     "ui_search_chip": {
@@ -360,7 +383,9 @@
       "zh-Hans": {
         "other": "已完成 {count} 项正在响铃的提醒。"
       },
-      "args": { "count": "number" },
+      "args": {
+        "count": "number"
+      },
       "context": "Feedback after the captured ringing group is marked done."
     },
     "ui_ringing_loading": {
@@ -398,7 +423,9 @@
     "ui_list_overdue_count": {
       "en": "{count} overdue",
       "zh-Hans": "{count} 项逾期",
-      "args": { "count": "number" },
+      "args": {
+        "count": "number"
+      },
       "context": "Compact list summary of overdue reminder occurrences."
     },
     "ui_list_overdue_spoken_count": {
@@ -409,7 +436,9 @@
       "zh-Hans": {
         "other": "{count} 项逾期提醒"
       },
-      "args": { "count": "number" },
+      "args": {
+        "count": "number"
+      },
       "context": "Spoken list summary of overdue reminder occurrences."
     },
     "ui_reminder_task_status": {
@@ -437,6 +466,18 @@
       "zh-Hans": "下次闹钟",
       "args": {},
       "context": "Future registered alarm shown in Reminder Details."
+    },
+    "notification_timing_warning": {
+      "en": "May arrive late",
+      "zh-Hans": "可能延迟送达",
+      "args": {},
+      "context": "After the scheduled notification mode or time in Agenda, save feedback and accessible labels. Android can delay delivery when exact alarm access is unavailable."
+    },
+    "notification_timing_detail": {
+      "en": "Exact alarm access is off. This notification may arrive late.",
+      "zh-Hans": "未开启精确闹钟权限，此通知可能延迟送达。",
+      "args": {},
+      "context": "Reminder Details for a scheduled notification without exact alarm access. The chosen time is unchanged and Android still schedules the notification."
     },
     "ui_next_notification": {
       "en": "Next notification",
@@ -1412,7 +1453,9 @@
     "m_a6e6d7148c57": {
       "en": "Alert moved to {targetTime}",
       "zh-Hans": "提醒已改到{targetTime}",
-      "args": { "targetTime": "string" },
+      "args": {
+        "targetTime": "string"
+      },
       "context": "In Activity after Snooze or Postpone. The date and time are the recorded new alert target, separate from when the action was taken."
     },
     "m_aea4a04a8042": {
@@ -1680,8 +1723,8 @@
       "context": "src\\app\\alarm-check.tsx"
     },
     "m_a16e4f038ad7": {
-      "en": "Test alarm",
-      "zh-Hans": "测试闹钟",
+      "en": "Test alarm in 15 seconds",
+      "zh-Hans": "15 秒后测试闹钟",
       "args": {},
       "context": "src\\app\\alarm-check.tsx"
     },
@@ -6533,13 +6576,17 @@
     "sound_preview_play": {
       "en": "Play {sound} preview",
       "zh-Hans": "试听{sound}",
-      "args": { "sound": "string" },
+      "args": {
+        "sound": "string"
+      },
       "context": "Accessible name for the button that plays the named alarm sound in the sound picker without selecting it."
     },
     "sound_preview_stop": {
       "en": "Stop {sound} preview",
       "zh-Hans": "停止试听{sound}",
-      "args": { "sound": "string" },
+      "args": {
+        "sound": "string"
+      },
       "context": "Accessible name for the button that ends only the named sound preview. It does not stop real alarms."
     },
     "m_522cc5477bfb": {
@@ -7477,7 +7524,7 @@
     },
     "m_4de0046f02ad": {
       "en": "Snooze is saved; scheduling is pending. Retry the same action.",
-      "zh-Hans": "稍后提醒已保存，安排仍待处理。请重试此次操作。",
+      "zh-Hans": "已保存稍后提醒，正在等待安排。请重试此次操作。",
       "args": {},
       "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmActivity.kt"
     },
@@ -7882,11 +7929,16 @@
       "context": "Complete recurrence summaries; no English suffix construction in Chinese"
     },
     "repeat_end_count": {
-      "en": "{rule} · {count} occurrences",
-      "zh-Hans": "{rule} · 共 {count} 次",
+      "en": {
+        "one": "{rule} · {count} occurrence",
+        "other": "{rule} · {count} occurrences"
+      },
+      "zh-Hans": {
+        "other": "{rule} · 共 {count} 次"
+      },
       "args": {
         "rule": "string | number",
-        "count": "string | number"
+        "count": "number"
       },
       "context": "Complete recurrence summaries; no English suffix construction in Chinese"
     },
@@ -7989,6 +8041,22 @@
         "count": "number"
       },
       "context": "Complete app-generated status; dates and authored values are supplied as named arguments"
+    },
+    "save_notification_inexact_created": {
+      "en": "Notification set · {time} · May arrive late",
+      "zh-Hans": "通知已设置 · {time} · 可能延迟送达",
+      "args": {
+        "time": "string"
+      },
+      "context": "Creation confirmation for a notification with approximate delivery. The time is the scheduled target."
+    },
+    "save_notification_inexact_updated": {
+      "en": "Notification updated · {time} · May arrive late",
+      "zh-Hans": "通知已更新 · {time} · 可能延迟送达",
+      "args": {
+        "time": "string"
+      },
+      "context": "Edit confirmation for a notification with approximate delivery. The time is the scheduled target."
     },
     "save_alert_created": {
       "en": "{mode} set · {time}",
@@ -8403,8 +8471,8 @@
       "context": "Weekly routines"
     },
     "routine_open_today": {
-      "en": "Open today",
-      "zh-Hans": "打开今日计划",
+      "en": "View today’s plan",
+      "zh-Hans": "查看今日计划",
       "args": {},
       "context": "Weekly routines"
     },
@@ -8913,8 +8981,13 @@
       "context": "Android widget and setup"
     },
     "widget_reminder_count": {
-      "en": "{count} reminders",
-      "zh-Hans": "{count} 项提醒",
+      "en": {
+        "one": "{count} reminder",
+        "other": "{count} reminders"
+      },
+      "zh-Hans": {
+        "other": "{count} 项提醒"
+      },
       "args": {
         "count": "number"
       },
@@ -9171,6 +9244,15 @@
       "zh-Hans": "动作",
       "args": {},
       "context": "Routine editor and dated Focus presentation"
+    },
+    "routine_alarm_member_action": {
+      "en": "{action}, {title}",
+      "zh-Hans": "{action}，{title}",
+      "args": {
+        "action": "string",
+        "title": "string"
+      },
+      "context": "Spoken label for one routine in a group of ringing reminders. Use the visible localized start, snooze (with minutes) or dismiss action and the supplied display-safe member title."
     },
     "routine_alarm_start": {
       "en": "Start routine",
@@ -9711,8 +9793,13 @@
       "context": "Routine UI refinement"
     },
     "routine_trash_days": {
-      "en": { "one": "{count} recorded day", "other": "{count} recorded days" },
-      "zh-Hans": { "other": "已记录 {count} 天" },
+      "en": {
+        "one": "{count} recorded day",
+        "other": "{count} recorded days"
+      },
+      "zh-Hans": {
+        "other": "已记录 {count} 天"
+      },
       "args": {
         "count": "number"
       },
@@ -9987,8 +10074,8 @@
       "context": "Generic routines"
     },
     "routine_title_example": {
-      "en": "Morning routine",
-      "zh-Hans": "晨间计划",
+      "en": "e.g. Morning routine",
+      "zh-Hans": "例如，晨间计划",
       "args": {},
       "context": "Generic routines"
     },
@@ -10169,7 +10256,10 @@
     "postpone_member_accessibility": {
       "en": "Postpone {title}, {state}",
       "zh-Hans": "推迟提醒，{title}，{state}",
-      "args": { "title": "string", "state": "string" },
+      "args": {
+        "title": "string",
+        "state": "string"
+      },
       "context": "Accessible name for a per-reminder Postpone button in native ringing controls. The title is authored content and the state states whether the alarm is starting or ringing."
     },
     "postpone_submitting": {
@@ -10253,10 +10343,21 @@
       "args": {},
       "context": "Notification Postpone chooser"
     },
+    "repeated_reminder_title": {
+      "en": "{title}, item {position}",
+      "zh-Hans": "{title}，第 {position} 项",
+      "args": {
+        "title": "string",
+        "position": "number"
+      },
+      "context": "Spoken identification only. If several reminders share a title, append the one-based position in the current result list or ringing group. Preserve the supplied title, including a privacy-safe replacement."
+    },
     "agenda_complete_occurrence": {
       "en": "Mark as done: {summary}",
       "zh-Hans": "标记为完成：{summary}",
-      "args": { "summary": "string" },
+      "args": {
+        "summary": "string"
+      },
       "context": "Separate Agenda checkbox. Summary includes the authored title, absolute schedule and list when assigned, to distinguish occurrences."
     },
     "agenda_complete_only": {
@@ -10266,9 +10367,17 @@
       "context": "Completion hint when there is no pending alert to cancel, including all-day reminders without alerts."
     },
     "agenda_group_count": {
-      "en": { "one": "{title}, {count} reminder", "other": "{title}, {count} reminders" },
-      "zh-Hans": { "other": "{title}，{count} 项提醒" },
-      "args": { "title": "string", "count": "number" },
+      "en": {
+        "one": "{title}, {count} reminder",
+        "other": "{title}, {count} reminders"
+      },
+      "zh-Hans": {
+        "other": "{title}，{count} 项提醒"
+      },
+      "args": {
+        "title": "string",
+        "count": "number"
+      },
       "context": "Agenda disclosure announces the total group count. The control separately exposes its expanded state."
     },
     "ui_agenda_next": {
@@ -10298,7 +10407,11 @@
     "p8_waiting_item": {
       "en": "Waiting for item {position} of {total}: {name}",
       "zh-Hans": "正在等待第 {position} 项的结果（共 {total} 项）：{name}",
-      "args": { "position": "number", "total": "number", "name": "string" },
+      "args": {
+        "position": "number",
+        "total": "number",
+        "name": "string"
+      },
       "context": "One unknown result stops a batch. The ordinal identifies the unresolved item even when titles match."
     },
     "p8_retry_item": {
@@ -10352,7 +10465,9 @@
     "p8_trash_routine_title": {
       "en": "Move “{name}” to Trash?",
       "zh-Hans": "要将“{name}”移入回收站吗？",
-      "args": { "name": "string" },
+      "args": {
+        "name": "string"
+      },
       "context": "Confirmation for moving a whole named routine plan and its days to Trash."
     },
     "p8_whole_routine": {
@@ -10475,6 +10590,434 @@
         "days": "number"
       },
       "context": "Whole-plan impact for routine families in permanent deletion."
+    },
+    "additional_details": {
+      "en": "Additional details",
+      "zh-Hans": "更多信息",
+      "args": {},
+      "context": "Read or edit optional facts and notes. No change to the reminder time."
+    },
+    "fact_start": {
+      "en": "Event start",
+      "zh-Hans": "日程开始",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "fact_end": {
+      "en": "Event end",
+      "zh-Hans": "日程结束",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "fact_duration": {
+      "en": "Duration",
+      "zh-Hans": "时长",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "fact_deadline": {
+      "en": "Deadline",
+      "zh-Hans": "截止时间",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "saved_schedule": {
+      "en": "Saved schedule",
+      "zh-Hans": "原有时间设置",
+      "args": {},
+      "context": "Legacy values of unknown origin, preserved for inspection."
+    },
+    "legacy_hint": {
+      "en": "Some times may have been set automatically.",
+      "zh-Hans": "部分时间可能由系统自动设置。",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_edit": {
+      "en": "Edit additional details",
+      "zh-Hans": "编辑更多信息",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_done": {
+      "en": "Done",
+      "zh-Hans": "完成",
+      "args": {},
+      "context": "Return to the parent draft without saving or completing a reminder."
+    },
+    "deadline_risk": {
+      "en": "After deadline · {time}",
+      "zh-Hans": "晚于截止时间 · {time}",
+      "args": {
+        "time": "string"
+      },
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_remove": {
+      "en": "Remove {field}",
+      "zh-Hans": "清除{field}",
+      "args": {
+        "field": "string"
+      },
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_add": {
+      "en": "Add {field}",
+      "zh-Hans": "添加{field}",
+      "args": {
+        "field": "string"
+      },
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_fixed_zone": {
+      "en": "{time} · Fixed time zone",
+      "zh-Hans": "{time} · 固定时区",
+      "args": {
+        "time": "string"
+      },
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_minutes": {
+      "en": "{minutes} min",
+      "zh-Hans": "{minutes} 分钟",
+      "args": {
+        "minutes": "string"
+      },
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_header_time": {
+      "en": "Reminder · {time}",
+      "zh-Hans": "提醒时间 · {time}",
+      "args": {
+        "time": "string"
+      },
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_linked": {
+      "en": "Linked",
+      "zh-Hans": "已关联",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_unlinked": {
+      "en": "Independent",
+      "zh-Hans": "单独设置",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "additional_add": {
+      "en": "Add",
+      "zh-Hans": "添加",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "additional_present": {
+      "en": "Added",
+      "zh-Hans": "已添加",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "reminder_edit": {
+      "en": "Edit reminder",
+      "zh-Hans": "编辑提醒",
+      "args": {},
+      "context": "Reminder header or More actions"
+    },
+    "reminder_more": {
+      "en": "More actions",
+      "zh-Hans": "更多操作",
+      "args": {},
+      "context": "Reminder header or More actions"
+    },
+    "reminder_registered": {
+      "en": "Alarm scheduled",
+      "zh-Hans": "闹钟已设置",
+      "args": {},
+      "context": "Registration confirmed, audibility unknown."
+    },
+    "notification_registered": {
+      "en": "Notification scheduled",
+      "zh-Hans": "已安排通知",
+      "args": {},
+      "context": "Delivery status for a scheduled notification"
+    },
+    "repeat_next": {
+      "en": "Next reminder",
+      "zh-Hans": "下次提醒",
+      "args": {},
+      "context": "Recurring reminder details"
+    },
+    "repeat_details": {
+      "en": "Details",
+      "zh-Hans": "详细信息",
+      "args": {},
+      "context": "Recurring reminder details"
+    },
+    "saved_due_link": {
+      "en": "Due time and event",
+      "zh-Hans": "截止时间与日程",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "saved_alarm_link": {
+      "en": "Alert and due time",
+      "zh-Hans": "提醒时间与截止时间",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_invalid": {
+      "en": "Event end must follow event start.",
+      "zh-Hans": "日程结束时间须晚于开始时间。",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "details_empty": {
+      "en": "No additional details",
+      "zh-Hans": "无更多信息",
+      "args": {},
+      "context": "Reminder editor and read-only Additional details. Independent of alert scheduling."
+    },
+    "repeat_after_count": {
+      "en": {
+        "one": "After {count} occurrence",
+        "other": "After {count} occurrences"
+      },
+      "zh-Hans": {
+        "other": "共 {count} 次"
+      },
+      "args": {
+        "count": "number"
+      },
+      "context": "End of a finite reminder series, including its initial occurrence."
+    },
+    "select_loaded": {
+      "en": "Select {count} loaded",
+      "zh-Hans": "全选已加载的 {count} 项",
+      "args": {
+        "count": "string"
+      },
+      "context": "Only currently loaded History results, never later pages."
+    },
+    "select_all_results": {
+      "en": "Select all",
+      "zh-Hans": "全选",
+      "args": {},
+      "context": "Available when all current results have loaded."
+    },
+    "retry_remaining": {
+      "en": "Retry this item, then continue with the remaining {count}.",
+      "zh-Hans": "重试此项，再继续处理剩余 {count} 项。",
+      "args": {
+        "count": "string"
+      },
+      "context": "The uncertain operation must finish before any waiting actions."
+    },
+    "retry_continue": {
+      "en": "Retry and continue",
+      "zh-Hans": "重试并继续",
+      "args": {},
+      "context": "Frozen bulk operation resolving an uncertain reply before continuing"
+    },
+    "pending_confirmation": {
+      "en": "Item {position} is unconfirmed · {name}",
+      "zh-Hans": "第 {position} 项尚未确认 · {name}",
+      "args": {
+        "position": "string",
+        "name": "string"
+      },
+      "context": "Unknown reply, not a confirmed action."
+    },
+    "file_failed": {
+      "en": "Couldn’t open the new file",
+      "zh-Hans": "无法打开新文件",
+      "args": {},
+      "context": "Restore preview, current prepared file"
+    },
+    "file_retained": {
+      "en": "Still reviewing {name}. Your copy choices are unchanged.",
+      "zh-Hans": "仍在预览“{name}”。创建副本的选择未变。",
+      "args": {
+        "name": "string"
+      },
+      "context": "Retain the previous prepared backup on replacement failure."
+    },
+    "file_current": {
+      "en": "Selected backup · {name}",
+      "zh-Hans": "当前备份 · {name}",
+      "args": {
+        "name": "string"
+      },
+      "context": "Restore preview, current prepared file"
+    },
+    "restore_confirm": {
+      "en": "Restore from {name} with the choices shown? Existing reminders will be kept.",
+      "zh-Hans": "按当前选择从“{name}”恢复？现有提醒会保留。",
+      "args": {
+        "name": "string"
+      },
+      "context": "Restore confirmation"
+    },
+    "startup_retry": {
+      "en": "Retry",
+      "zh-Hans": "重试",
+      "args": {},
+      "context": "Before initial language resolution, display in both languages."
+    },
+    "select_loaded_spoken": {
+      "en": {
+        "one": "Select {count} loaded reminder",
+        "other": "Select all {count} loaded reminders"
+      },
+      "zh-Hans": {
+        "other": "全选已加载的 {count} 项提醒"
+      },
+      "args": {
+        "count": "number"
+      },
+      "context": "Spoken partial selection scope for History."
+    },
+    "permission_partial": {
+      "en": "Some notification channels are off",
+      "zh-Hans": "部分通知渠道已关闭",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_routines": {
+      "en": "Routine notifications are off",
+      "zh-Hans": "日常计划通知已关闭",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_unknown": {
+      "en": "Unknown",
+      "zh-Hans": "未知",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_incomplete": {
+      "en": "Some permission settings are unknown",
+      "zh-Hans": "部分权限状态未知",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_previous": {
+      "en": "Last known · {state}",
+      "zh-Hans": "上次检查 · {state}",
+      "args": {
+        "state": "string"
+      },
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_previous_channels": {
+      "en": "Channel preferences if notifications are enabled",
+      "zh-Hans": "开启通知后将使用以下渠道设置",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_request": {
+      "en": "Allow notifications",
+      "zh-Hans": "允许通知",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_exact": {
+      "en": "Open on-time alarm settings",
+      "zh-Hans": "打开精确闹钟设置",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_full": {
+      "en": "Open lock-screen alarm settings",
+      "zh-Hans": "打开锁屏闹钟设置",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_full_help": {
+      "en": "Android controls whether alarms can fill the lock screen.",
+      "zh-Hans": "闹钟能否在锁屏时全屏显示取决于系统设置。",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_notification_help": {
+      "en": "Choose whether Android can show alerts from Remilo.",
+      "zh-Hans": "选择是否允许 Android 显示 Remilo 的通知。",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_channel_routine": {
+      "en": "Routines",
+      "zh-Hans": "日常计划",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "permission_unsupported": {
+      "en": "Managed by Android on this version.",
+      "zh-Hans": "此版本由 Android 管理。",
+      "args": {},
+      "context": "Alarm check, Android access and channel state"
+    },
+    "test_another": {
+      "en": "Schedule another test",
+      "zh-Hans": "再安排一次测试",
+      "args": {},
+      "context": "Alarm check following a confirmed test"
+    },
+    "widget_completed_today": {
+      "en": "Completed today",
+      "zh-Hans": "今天已完成",
+      "args": {},
+      "context": "Routine status on today's widget"
+    },
+    "widget_skipped_today": {
+      "en": "Skipped today",
+      "zh-Hans": "今天已跳过",
+      "args": {},
+      "context": "Routine status on today's widget"
+    },
+    "widget_open_setup": {
+      "en": "Open widget setup",
+      "zh-Hans": "打开小组件设置",
+      "args": {},
+      "context": "Actual constrained widget destination"
+    },
+    "widget_open_agenda": {
+      "en": "Open Agenda",
+      "zh-Hans": "打开日程",
+      "args": {},
+      "context": "Actual constrained widget destination"
+    },
+    "widget_open_progress": {
+      "en": "Open today’s progress",
+      "zh-Hans": "查看今天的进度",
+      "args": {},
+      "context": "Actual constrained widget destination"
+    },
+    "details_hours": {
+      "en": {
+        "one": "{count} hour",
+        "other": "{count} hours"
+      },
+      "args": {
+        "count": "number"
+      },
+      "context": "Elapsed appointment duration for whole hours",
+      "zh-Hans": {
+        "other": "{count} 小时"
+      }
+    },
+    "details_under_minute": {
+      "en": "Less than a minute",
+      "args": {},
+      "context": "Appointment duration for an imported sub-minute interval",
+      "zh-Hans": "不到 1 分钟"
+    },
+    "details_task": {
+      "en": "Task · {time}",
+      "args": {
+        "time": "string"
+      },
+      "context": "Date or time of a task without an alert",
+      "zh-Hans": "任务时间 · {time}"
     }
   }
 }

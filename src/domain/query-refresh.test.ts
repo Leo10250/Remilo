@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { QueryRefresh, timeDependentQuery } from './query-refresh';
+import { editorSourceKey, QueryRefresh, timeDependentQuery } from './query-refresh';
 
 describe('native query refresh', () => {
   it('checks visible list counts even after another read has advanced the No list clock', async () => {
@@ -80,6 +80,84 @@ describe('native query refresh', () => {
       client.clear();
     }
   });
+
+  it.each([
+    [
+      ['reminders', { view: 'agenda', search: 'A' }],
+      ['reminders', { view: 'agenda', search: 'B' }],
+    ],
+    [
+      ['occurrence', 'A'],
+      ['occurrence', 'B'],
+    ],
+  ])('isolates a late retry for %j from the new scope', async (a, b) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    let finish!: (value: string) => void;
+    const read = vi
+      .fn(async () => 'fresh A')
+      .mockRejectedValueOnce(new Error('initial'))
+      .mockResolvedValueOnce('cached A')
+      .mockRejectedValueOnce(new Error('refresh'))
+      .mockImplementationOnce(
+        () =>
+          new Promise<string>((resolve) => {
+            finish = resolve;
+          }),
+      );
+    const observer = new QueryObserver(client, { queryKey: a, queryFn: read, enabled: false });
+    const stop = observer.subscribe(() => {});
+    try {
+      const initial = await observer.refetch();
+      expect(initial.isError).toBe(true);
+      expect(initial.data).toBeUndefined();
+      expect((await observer.refetch()).data).toBe('cached A');
+      const retained = await observer.refetch();
+      expect(retained.isRefetchError).toBe(true);
+      expect(retained.data).toBe('cached A');
+      const late = observer.refetch();
+      observer.setOptions({ queryKey: b, queryFn: async () => 'active B' });
+      await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe('active B'));
+      finish('late A');
+      await late;
+      expect(observer.getCurrentResult().data).toBe('active B');
+      expect(client.getQueryData(a)).toBe('late A');
+    } finally {
+      stop();
+      client.clear();
+    }
+  });
+
+  it.each(['editor-source', 'routine-editor-source'] as const)(
+    'opens a fresh %s draft even while an older mount is refreshing the same item',
+    async (scope) => {
+      const client = new QueryClient();
+      const first = editorSourceKey('first', scope, 'same');
+      const second = editorSourceKey('second', scope, 'same');
+      let finish!: (value: number) => void;
+      try {
+        client.setQueryData(first, 1);
+        const late = client.fetchQuery({
+          queryKey: first,
+          queryFn: () =>
+            new Promise<number>((resolve) => {
+              finish = resolve;
+            }),
+        });
+        expect(client.getQueryData(second)).toBeUndefined();
+        await client.fetchQuery({ queryKey: second, queryFn: async () => 2 });
+        finish(1);
+        await late;
+        expect(client.getQueryData(second)).toBe(2);
+        expect(
+          client.getQueryData(editorSourceKey('second', scope, undefined, 'same')),
+        ).toBeUndefined();
+      } finally {
+        client.clear();
+      }
+    },
+  );
 
   it('defers background refresh and rereads projections only at their reported clock boundary', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });

@@ -3,6 +3,12 @@ import type { RecurrenceDraft } from '../../modules/remilo-alarm/src/RemiloAlarm
 import { cleanRepeat, repeatErrors, repeatLabel } from './repeat';
 const base: RecurrenceDraft = { frequency: 'daily', interval: 1, zoneMode: 'floating' };
 describe('repeat summaries', () => {
+  it('inflects the complete count including zero', () => {
+    for (const count of [0, 1, 2])
+      expect(repeatLabel({ ...base, count })).toBe(
+        'Every day · ' + count + (count === 1 ? ' occurrence' : ' occurrences'),
+      );
+  });
   it('names monthly ordinal, weekday and interval together', () => {
     expect(
       repeatLabel({ ...base, frequency: 'monthlyOrdinal', interval: 2, ordinal: 3, weekday: 2 }),

@@ -64,7 +64,7 @@ import {
   useTheme,
 } from './theme';
 import { civilAt, deviceZone, mergeCivil, pickerCivil } from '../domain/time';
-import { engine } from './native';
+import { engine, nativeAvailable } from './native';
 import type { Tone } from '../domain/actions';
 import { useReducedMotion } from './motion';
 import { FormViewport, useRevealInput, type ViewportListProps } from './form-viewport';
@@ -244,6 +244,7 @@ export function IconButton({
   onPress,
   disabled = false,
   variant = 'standard',
+  destructive = false,
   expanded,
   buttonRef,
 }: {
@@ -252,6 +253,7 @@ export function IconButton({
   onPress: () => void;
   disabled?: boolean;
   variant?: 'standard' | 'outlined';
+  destructive?: boolean;
   expanded?: boolean;
   buttonRef?: Ref<View>;
 }) {
@@ -313,7 +315,10 @@ export function IconButton({
         opacity: scenic ? (disabled ? 0.4 : 1) : c ? 1 : disabled ? 0.4 : 1,
       })}
     >
-      <Icon name={icon} color={!scenic && c && disabled ? c.disabledInk : colors.ink} />
+      <Icon
+        name={icon}
+        color={!scenic && c && disabled ? c.disabledInk : destructive ? colors.danger : colors.ink}
+      />
     </Pressable>
   );
 }
@@ -377,7 +382,7 @@ export function Button({
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'neutral' | 'danger' | 'outlined';
+  variant?: 'primary' | 'secondary' | 'neutral' | 'danger' | 'outlined' | 'dangerOutline';
   icon?: IconName;
   busy?: boolean;
   accessibilityLabel?: string;
@@ -395,25 +400,28 @@ export function Button({
     [focused, setFocused] = useState(false);
   const c = foundation?.colors,
     blocked = disabled || busy;
-  const foreground = c
-    ? blocked
-      ? c.disabledInk
-      : variant === 'primary'
-        ? state === 'pressed'
-          ? c.onPrimaryPressed
-          : c.accentInk
-        : variant === 'danger'
-          ? c.dangerInk
-          : variant === 'secondary'
-            ? c.accent
-            : c.ink
-    : variant === 'primary'
-      ? colors.accentInk
-      : variant === 'danger'
-        ? colors.dangerInk
-        : variant === 'secondary'
-          ? colors.accent
-          : colors.ink;
+  const foreground =
+    variant === 'dangerOutline' && !blocked
+      ? colors.danger
+      : c
+        ? blocked
+          ? c.disabledInk
+          : variant === 'primary'
+            ? state === 'pressed'
+              ? c.onPrimaryPressed
+              : c.accentInk
+            : variant === 'danger'
+              ? c.dangerInk
+              : variant === 'secondary'
+                ? c.accent
+                : c.ink
+        : variant === 'primary'
+          ? colors.accentInk
+          : variant === 'danger'
+            ? colors.dangerInk
+            : variant === 'secondary'
+              ? colors.accent
+              : colors.ink;
   const button = (
     <Pressable
       ref={buttonRef}
@@ -441,7 +449,7 @@ export function Button({
               ? active
                 ? colors.dangerPressed
                 : (c?.dangerSurface ?? colors.danger)
-              : variant === 'outlined'
+              : variant === 'dangerOutline' || variant === 'outlined'
                 ? active
                   ? (c?.secondaryPressed ?? colors.soft)
                   : 'transparent'
@@ -452,7 +460,9 @@ export function Button({
                       : c.accent
                     : active
                       ? c.secondaryPressed
-                      : c.soft
+                      : variant === 'secondary'
+                        ? c.surface
+                        : c.soft
                   : variant === 'primary'
                     ? colors.accent
                     : colors.soft;
@@ -460,16 +470,20 @@ export function Button({
           !blocked && (focused || state === 'focused')
             ? variant === 'danger'
               ? foreground
-              : (c?.focus ?? colors.accent)
-            : variant === 'outlined'
-              ? blocked
-                ? (c?.disabledInk ?? colors.muted)
-                : (c?.outline ?? colors.border)
-              : c && variant === 'secondary'
+              : variant === 'primary'
+                ? foreground
+                : (c?.focus ?? colors.accent)
+            : variant === 'dangerOutline'
+              ? foreground
+              : variant === 'outlined'
                 ? blocked
-                  ? c.disabledInk
-                  : c.accent
-                : 'transparent';
+                  ? (c?.disabledInk ?? colors.muted)
+                  : (c?.outline ?? colors.border)
+                : c && variant === 'secondary'
+                  ? blocked
+                    ? c.disabledInk
+                    : c.accent
+                  : 'transparent';
         return [
           styles.button,
           {
@@ -480,6 +494,7 @@ export function Button({
                 ? shape.roundAction
                 : (foundation?.tokens.shape.action ?? shape.action),
             borderWidth: c || round ? 2 : 0,
+            transform: active ? [{ scale: 0.98 }] : undefined,
             flexGrow: stretch ? 1 : undefined,
             flexDirection: 'row',
             alignItems: 'center',
@@ -636,16 +651,22 @@ export function Field({
         ]}
       />
       {!!error && (
-        <Text
-          accessibilityRole="alert"
-          style={{
-            color: colors.danger,
-            fontSize: foundation ? typography.supporting * scale : undefined,
-            lineHeight: foundation ? lineHeightFor(typography.supporting, 1.4) * scale : undefined,
-          }}
-        >
-          {ownedMessage(error)}
-        </Text>
+        <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
+          <Icon name="error" color={colors.danger} size={20} />
+          <Text
+            accessibilityRole="alert"
+            style={{
+              flex: 1,
+              color: colors.danger,
+              fontSize: foundation ? typography.supporting * scale : undefined,
+              lineHeight: foundation
+                ? lineHeightFor(typography.supporting, 1.4) * scale
+                : undefined,
+            }}
+          >
+            {ownedMessage(error)}
+          </Text>
+        </View>
       )}
     </View>
   );
@@ -682,9 +703,11 @@ export function PickerField({
   const ink = disabled ? (foundation?.colors.disabledInk ?? colors.muted) : colors.ink;
   return (
     <View style={{ gap: space.xs }}>
-      <Copy muted size={typography.supporting}>
-        {label}
-      </Copy>
+      <View aria-hidden importantForAccessibility="no-hide-descendants">
+        <Copy muted size={typography.supporting}>
+          {label}
+        </Copy>
+      </View>
       <Pressable
         ref={buttonRef}
         accessibilityRole="button"
@@ -908,7 +931,12 @@ export function SplitDestinationRow({
           icon={largeText && width < 400 ? undefined : row.icon}
         />
       </View>
-      <View style={{ borderStartWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
+      <View
+        aria-hidden
+        pointerEvents="none"
+        style={{ width: StyleSheet.hairlineWidth, height: 24, backgroundColor: colors.border }}
+      />
+      <View>
         <IconButton
           icon="more_vert"
           label={overflowLabel}
@@ -940,7 +968,7 @@ export function ReadOnlyRow({
     <View
       style={{
         flexDirection: stacked ? 'column' : 'row',
-        alignItems: stacked ? 'flex-start' : 'baseline',
+        alignItems: stacked ? 'flex-start' : 'center',
         gap: stacked ? space.xs : space.md,
         minHeight: 48,
         paddingHorizontal: compact ? space.xs : space.gutter,
@@ -958,7 +986,10 @@ export function ReadOnlyRow({
 }
 
 /** Pair primary and secondary actions without squeezing long localized labels. */
-export function ActionPair({ children }: PropsWithChildren) {
+export function ActionPair({
+  children,
+  primaryLast = false,
+}: PropsWithChildren<{ primaryLast?: boolean }>) {
   const { width, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
   const [measuredWidth, setWidth] = useState<number>();
@@ -975,7 +1006,7 @@ export function ActionPair({ children }: PropsWithChildren) {
           gap: space.sm,
         }}
       >
-        {items.map((item, index) => (
+        {(stacked && primaryLast ? items.reverse() : items).map((item, index) => (
           <View
             key={isValidElement(item) ? item.key : index}
             style={stacked ? undefined : { flex: 1 }}
@@ -1228,6 +1259,8 @@ export function Toggle({
   const colors = useTheme();
   const foundation = useFoundationStyle(),
     [focused, setFocused] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const stack = width < 245 * Math.max(fontScale, useFontScaleOverride());
   const corners = useContext(ConnectedRowContext);
   const disabledInk = foundation?.colors.disabledInk ?? colors.muted;
   return (
@@ -1244,8 +1277,8 @@ export function Toggle({
         minHeight: 56,
         paddingVertical: space.md,
         paddingHorizontal: space.gutter,
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: stack ? 'column' : 'row',
+        alignItems: stack ? 'stretch' : 'center',
         gap: space.md,
         ...(corners ?? { borderRadius: shape.field }),
         borderWidth: corners ? 0 : 2,
@@ -1260,22 +1293,31 @@ export function Toggle({
                 : colors.surface,
       })}
     >
-      {icon && (
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 16,
-            backgroundColor: colors.soft,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name={icon} />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          flex: stack ? undefined : 1,
+        }}
+      >
+        {icon && (
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 16,
+              backgroundColor: colors.soft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name={icon} />
+          </View>
+        )}
+        <View style={{ flex: 1 }}>
+          <Copy>{label}</Copy>
         </View>
-      )}
-      <View style={{ flex: 1 }}>
-        <Copy>{label}</Copy>
       </View>
       <View
         pointerEvents="none"
@@ -1317,6 +1359,7 @@ export function DateField({
   value,
   onChange,
   timeOnly = false,
+  emptyLabel,
   dateOnly = false,
   zoneId = deviceZone(),
   onError,
@@ -1330,6 +1373,7 @@ export function DateField({
   value: number;
   onChange: (value: number) => void | Promise<void>;
   timeOnly?: boolean;
+  emptyLabel?: string;
   dateOnly?: boolean;
   zoneId?: string;
   onError?: (message: string) => void;
@@ -1358,7 +1402,7 @@ export function DateField({
     };
   }, []);
   const pick = () => {
-    if (Platform.OS !== 'android' || disabled || picking) return;
+    if (!nativeAvailable || !DateTimePickerAndroid?.open || disabled || picking) return;
     const current = ++ticket.current;
     setPicking(true);
     setMessage('');
@@ -1425,16 +1469,17 @@ export function DateField({
       fail();
     }
   };
-  const formatted = timeOnly
-    ? shortTime(value, zoneId)
-    : dateOnly
-      ? shortDate(value, zoneId)
-      : shortDateTime(value, zoneId);
+  const formatted =
+    emptyLabel ??
+    (timeOnly
+      ? shortTime(value, zoneId)
+      : dateOnly
+        ? shortDate(value, zoneId)
+        : shortDateTime(value, zoneId));
   return (
     <>
       {composer ? (
         <PickerField
-          tonal
           label={label}
           value={formatted}
           accessibilityLabel={accessibilityLabel ?? label}
@@ -1451,7 +1496,11 @@ export function DateField({
           compact={compact}
           value={formatted}
           accessibilityLabel={
-            accessibilityLabel ? accessibilityLabel + ', ' + formatted : undefined
+            emptyLabel
+              ? accessibilityLabel
+              : accessibilityLabel
+                ? accessibilityLabel + ', ' + formatted
+                : undefined
           }
           onPress={pick}
         />
@@ -1826,6 +1875,7 @@ export function Sheet<Item>({
   fullHeight = false,
   actions,
   contained: containedSheet = false,
+  scrollResetToken,
   virtualList,
 }: PropsWithChildren<{
   title: string;
@@ -1837,6 +1887,7 @@ export function Sheet<Item>({
   returnFocusWhen?: () => boolean;
   fullHeight?: boolean;
   actions?: ReactNode;
+  scrollResetToken?: number;
   contained?: boolean;
   virtualList?: ViewportListProps<Item>;
 }>) {
@@ -1991,6 +2042,7 @@ export function Sheet<Item>({
                         {title}
                       </Text>
                     )}
+                    {!fullHeight && actions}
                     {fullHeight ? (
                       actions
                     ) : containedSheet ? (
@@ -2015,6 +2067,7 @@ export function Sheet<Item>({
                   <FormViewport
                     fill={fullHeight}
                     footer={footer}
+                    scrollResetToken={scrollResetToken}
                     contentStyle={{ padding: 16, gap: 12 }}
                     virtualList={virtualList}
                   >
@@ -2218,6 +2271,7 @@ export function SelectRow<T extends string | number>({
 }
 export function Disclosure({
   title,
+  status,
   summary,
   value,
   children,
@@ -2231,6 +2285,7 @@ export function Disclosure({
   icon,
 }: PropsWithChildren<{
   title: string;
+  status?: ReactNode;
   summary?: string;
   value?: string;
   initial?: boolean;
@@ -2245,6 +2300,8 @@ export function Disclosure({
   'use no memo';
   useLocale();
   const colors = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stackStatus = width < 375 * Math.max(fontScale, useFontScaleOverride());
   const connected = useContext(ConnectedRowContext);
   const corners = inset ? null : connected;
   const [visibility, setVisibility] = useState({ autoOpen, open: initial || autoOpen });
@@ -2311,12 +2368,14 @@ export function Disclosure({
           <Copy heading={inset || prominent || forceOpen}>{title}</Copy>
           {!!value && <Copy>{value}</Copy>}
         </View>
+        {stackStatus && status}
         {!!summary && (corners || !open) && (
           <Copy muted size={typography.supporting}>
             {summary}
           </Copy>
         )}
       </View>
+      {!stackStatus && status}
     </>
   );
   return (
@@ -2370,35 +2429,55 @@ export function Status({
   label,
   tone = 'muted',
   icon,
+  firstLine = false,
 }: {
   label: string;
   tone?: Tone;
   icon?: IconName;
+  firstLine?: boolean;
 }) {
   'use no memo';
   useLocale();
   const colors = useTheme(),
     scale = useFontScaleOverride();
+  const { fontScale } = useWindowDimensions();
+  const line = lineHeightFor(typography.supporting, 1.4);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
-      <Icon
-        name={
-          icon ??
-          (tone === 'success'
-            ? 'check_circle'
-            : tone === 'danger'
-              ? 'error'
-              : tone === 'warning'
-                ? 'warning'
-                : 'info')
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: firstLine ? 'flex-start' : 'center',
+        gap: 5,
+        flexShrink: 1,
+      }}
+    >
+      <View
+        style={
+          firstLine
+            ? { height: line * Math.max(scale, fontScale), justifyContent: 'center' }
+            : undefined
         }
-        color={colors[tone]}
-        size={16}
-      />
+      >
+        <Icon
+          name={
+            icon ??
+            (tone === 'success'
+              ? 'check_circle'
+              : tone === 'danger'
+                ? 'error'
+                : tone === 'warning'
+                  ? 'warning'
+                  : 'info')
+          }
+          color={colors[tone]}
+          size={16}
+        />
+      </View>
       <Text
         style={{
           color: colors[tone],
           fontSize: typography.supporting * scale,
+          lineHeight: line * scale,
           flexShrink: 1,
           ...chineseTextMetrics(typography.supporting, scale),
         }}
@@ -2539,7 +2618,7 @@ export function ActionFeedback({
       {loading && <ActivityIndicator color={colors.accent} />}
       {message && (
         <View style={{ flex: 1 }}>
-          <Status label={ownedMessage(message)} tone={tone} />
+          <Status firstLine label={ownedMessage(message)} tone={tone} />
         </View>
       )}
     </View>
@@ -2574,7 +2653,10 @@ export function QueryState({
     </View>
   ) : null;
 }
-export function BottomActionBar({ children }: PropsWithChildren) {
+export function BottomActionBar({
+  children,
+  integrated = false,
+}: PropsWithChildren<{ integrated?: boolean }>) {
   'use no memo';
   useLocale();
   const colors = useTheme();
@@ -2586,7 +2668,7 @@ export function BottomActionBar({ children }: PropsWithChildren) {
         gap: space.sm,
         flexDirection: 'row',
         flexWrap: 'wrap',
-        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopWidth: integrated ? 0 : StyleSheet.hairlineWidth,
         borderColor: colors.border,
         backgroundColor: colors.surface,
       }}

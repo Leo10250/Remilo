@@ -5,8 +5,17 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, View, type TextInput } from 'react-native';
-import { canBulkAct, sameBulkTarget, type BulkKind } from '../domain/bulk-actions';
-import { loadedRecords } from '../domain/browse-projection';
+import {
+  canBulkAct,
+  sameBulkTarget,
+  settledBulkRemovals,
+  type BulkKind,
+} from '../domain/bulk-actions';
+import {
+  spokenReminderTitle,
+  duplicateTitlePositions,
+  loadedRecords,
+} from '../domain/browse-projection';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
   collectionKey,
@@ -21,6 +30,7 @@ import { BulkRecovery, useBulkActions } from '../ui/bulk-actions';
 import {
   ActionFeedback,
   BottomActionBar,
+  ActionPair,
   Button,
   Copy,
   IconButton,
@@ -75,12 +85,14 @@ type RecordActions = {
 };
 
 const RecordRow = memo(function RecordRow({
+  spokenTitle,
   item,
   busy,
   selecting,
   selected,
   actions,
 }: {
+  spokenTitle: string;
   item: Occurrence;
   busy: boolean;
   selecting: boolean;
@@ -89,6 +101,7 @@ const RecordRow = memo(function RecordRow({
 }) {
   return (
     <HistoryRecord
+      spokenTitle={spokenTitle}
       item={item}
       bodyRef={(node) => actions.current.remember(item.id, node)}
       checked={selecting ? selected : undefined}
@@ -125,6 +138,17 @@ export function RecordsContent({
     }, [docked, view]),
   );
   const key = collectionKey(view, fixedListId);
+  const [imeVisible, setImeVisible] = useState(false);
+  useEffect(() => {
+    if (!focused) return;
+    const show = Keyboard.addListener('keyboardDidShow', () => setImeVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setImeVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+      setImeVisible(false);
+    };
+  }, [focused]);
   const [search, setSearch] = useRootState(key + ':search', ''),
     [searching, setSearching] = useRootState(key + ':searching', false);
   const [appliedFilters, setAppliedFilters] = useRootState(
@@ -186,14 +210,18 @@ export function RecordsContent({
     )
       return t('m_67e536f2210c');
   });
-  const bulk = useBulkActions(),
+  const bulk = useBulkActions(() => {
+      selectingRef.current = false;
+      setSelecting(false);
+      setSelection(new Map());
+    }),
     guarded = action.guarded || bulk.guarded;
   const isGuarded = () => singleRunning.current || action.isGuarded() || bulk.isGuarded();
   useTabControls(
     docked ? (view === 'deleted' ? 'trash' : 'completed') : undefined,
     guarded,
     () => isGuarded() || selectingRef.current,
-    selecting || searching,
+    selecting || (searching && imeVisible),
   );
   useAppearanceHold(focused && (searching || guarded));
   useEffect(() => {
@@ -219,6 +247,8 @@ export function RecordsContent({
     searchFocusRequested.current = false;
     searchInput.current?.blur();
     Keyboard.dismiss();
+    if (imeVisible) return;
+    setSearch('');
     setSearching(false);
   };
   const back = useDestinationNavigation(
@@ -278,6 +308,7 @@ export function RecordsContent({
     getNextPageParam: (page) => page.nextCursor,
   });
   const items = useMemo(() => loadedRecords(query.data?.pages), [query.data?.pages]);
+  const titlePositions = useMemo(() => duplicateTitlePositions(items), [items]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const selectedItems = [...selection.values()];
   const selectionChanged = selectedItems.some((item) => !sameBulkTarget(item, byId.get(item.id)));
@@ -288,6 +319,12 @@ export function RecordsContent({
     !lists.data.some((list) => list.id === fixedListId);
   const confirmedTotal =
     !query.isPlaceholderData && !missingList ? query.data?.pages[0]?.total : undefined;
+  const completeResults =
+    confirmedTotal !== undefined &&
+    items.length === confirmedTotal &&
+    !query.hasNextPage &&
+    !query.isFetching &&
+    !query.error;
   const eligible = (kind: BulkKind) =>
     !!selectedItems.length &&
     !selectionChanged &&
@@ -295,21 +332,11 @@ export function RecordsContent({
     !(bulk.job && bulk.progress.rejected) &&
     selectedItems.every((item) => canBulkAct(kind, item));
   useEffect(() => {
-    if (
-      !focused ||
-      !bulk.job ||
-      bulk.busy ||
-      bulk.guarded ||
-      bulk.progress.pending ||
-      bulk.progress.rejected ||
-      completedBulk.current === bulk.job.id
-    )
+    if (!focused || !bulk.job || bulk.busy || bulk.guarded || completedBulk.current === bulk.job.id)
       return;
+    const removed = settledBulkRemovals(bulk.job, bulk.outcomes);
+    if (!removed) return;
     completedBulk.current = bulk.job.id;
-    selectingRef.current = false;
-    setSelecting(false);
-    setSelection(new Map());
-    const removed = new Set(bulk.job.entries.map((entry) => entry.id));
     const first = items.findIndex((item) => removed.has(item.id));
     const candidates = [
       ...items.slice(Math.max(0, first)),
@@ -324,15 +351,7 @@ export function RecordsContent({
       const target = neighbor ?? searchTrigger.current;
       if (target) restoreControlFocus(target);
     });
-  }, [
-    focused,
-    items,
-    bulk.job,
-    bulk.busy,
-    bulk.guarded,
-    bulk.progress.pending,
-    bulk.progress.rejected,
-  ]);
+  }, [focused, items, bulk.job, bulk.busy, bulk.guarded, bulk.outcomes]);
   const update = (item: Occurrence, kind: 'UndoDelete' | 'Reopen' | 'Delete' | 'Purge') => {
     if (isGuarded() || !canBulkAct(kind, item)) return;
     const operationId = engine().createOperationId();
@@ -421,7 +440,6 @@ export function RecordsContent({
     searchFocusRequested.current = false;
     searchInput.current?.blur();
     Keyboard.dismiss();
-    setSearching(false);
     setFilterDraft(null);
     setSelected(null);
     setSelection(new Map());
@@ -506,13 +524,19 @@ export function RecordsContent({
       scrollKey={scrollKey}
       scrollReady={!query.isLoading}
       scrollResetToken={scrollResetToken}
-      docked={docked && !selecting && !searching}
+      docked={docked && !selecting && !(searching && imeVisible)}
       viewportTestID={
         docked ? dockViewportId(view === 'deleted' ? 'trash' : 'completed') : undefined
       }
       header={
         searching && !selecting ? (
           <AgendaSearchBar
+            onSettings={() => {
+              if (!isGuarded()) {
+                Keyboard.dismiss();
+                router.push({ pathname: '/settings', params: originParams(destination) });
+              }
+            }}
             query={search}
             inputRef={searchInput}
             onChangeQuery={(value) => {
@@ -579,193 +603,207 @@ export function RecordsContent({
         <>
           <CommandRecovery action={action} />
           {!!(bulk.job || bulk.feedback) && (
-            <View style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
-              <BulkRecovery action={bulk} />
-            </View>
+            <BottomActionBar>
+              <View style={{ flex: 1, gap: space.sm }}>
+                <BulkRecovery action={bulk} />
+              </View>
+            </BottomActionBar>
           )}
           {selecting && !bulk.guarded && (
             <BottomActionBar>
-              <View style={{ flexGrow: 1, flexBasis: 128 }}>
+              <ActionPair>
                 <Button
                   label={view === 'deleted' ? t('m_a76e13b98392') : t('m_a886d1dc4f12')}
                   pill
                   disabled={guarded || !eligible(view === 'deleted' ? 'UndoDelete' : 'Reopen')}
                   onPress={() => runBulk(view === 'deleted' ? 'UndoDelete' : 'Reopen')}
                 />
-              </View>
-              <View style={{ flexGrow: 1, flexBasis: 128 }}>
+
                 <Button
                   buttonRef={purgeButton}
                   label={view === 'deleted' ? t('m_280b10c89cc4') : t('m_9adcdf33dce1')}
-                  variant={view === 'deleted' ? 'danger' : 'secondary'}
+                  variant="dangerOutline"
                   pill
                   disabled={guarded || !eligible(view === 'deleted' ? 'Purge' : 'Delete')}
                   onPress={() =>
                     view === 'deleted' ? requestPurge(selectedItems, true) : runBulk('Delete')
                   }
                 />
-              </View>
+              </ActionPair>
             </BottomActionBar>
           )}
           <RootNotice disabled={guarded || selecting} />
         </>
       }
       virtualList={{
-        data: missingList ? [] : items,
+        data: missingList || bulk.guarded ? [] : items,
         keyExtractor: (item) => item.id,
         ItemSeparatorComponent: RecordSeparator,
         initialNumToRender: 8,
         maxToRenderPerBatch: 8,
         windowSize: 5,
         removeClippedSubviews: false,
-        ListHeaderComponent: (
-          <View style={{ gap: space.gutter, paddingBottom: space.gutter }}>
-            {!selecting && !searching && (
-              <BrowseControls
-                searching={false}
-                query={search}
-                inputRef={searchInput}
-                disabled={guarded}
-                onChangeQuery={(value) => {
-                  if (!isGuarded() && !selectingRef.current && active.current) setSearch(value);
-                }}
-                onExitSearch={guardedBack}
-                filter={
-                  <BrowseFilterButton
-                    contained
-                    buttonRef={filterTrigger}
-                    count={chips.length}
-                    disabled={guarded}
-                    expanded={filterOpen}
-                    onPress={openFilters}
-                  />
-                }
-              >
-                <ContainedSegments
-                  inline
-                  entries={
-                    [
-                      { value: 'completed', label: t('m_22a970d2e5b1') },
-                      { value: 'deleted', label: t('m_c560122ac470') },
-                    ] as const
-                  }
-                  value={view}
+        ListHeaderComponent:
+          bulk.guarded && bulk.job ? (
+            <BulkRecovery action={bulk} body />
+          ) : (
+            <View style={{ gap: space.gutter, paddingBottom: space.gutter }}>
+              {!selecting && !searching && (
+                <BrowseControls
+                  searching={false}
+                  query={search}
+                  inputRef={searchInput}
                   disabled={guarded}
-                  onChange={(next) => {
-                    if (next === view || isGuarded() || selectingRef.current) return;
-                    Keyboard.dismiss();
-                    if (scoped)
-                      router.replace({
-                        pathname: '/records',
-                        params: { ...originParams(origin), view: next },
-                      });
-                    else
-                      router.navigate(
-                        rootRoute({ kind: next === 'deleted' ? 'trash' : 'completed' }),
-                      );
+                  onChangeQuery={(value) => {
+                    if (!isGuarded() && !selectingRef.current && active.current) setSearch(value);
                   }}
-                />
-              </BrowseControls>
-            )}
-            {(selecting || listId !== undefined) && (
-              <Copy muted>
-                {[
-                  selecting && title,
-                  listId !== undefined && scopeName,
-                  selecting && search.trim() && t('ui_search_chip', { query: search }),
-                ]
-                  .filter(Boolean)
-                  .join(' ' + String.fromCharCode(183) + ' ')}
-              </Copy>
-            )}
-            {!selecting && (
-              <BrowseFilterChips
-                chips={chips}
-                disabled={guarded}
-                onRemove={removeFilter}
-                onReset={resetFilters}
-              />
-            )}
-            {selecting ? (
-              <>
-                <View
-                  style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
+                  onExitSearch={guardedBack}
+                  filter={
+                    <BrowseFilterButton
+                      contained
+                      buttonRef={filterTrigger}
+                      count={chips.length}
+                      disabled={guarded}
+                      expanded={filterOpen}
+                      onPress={openFilters}
+                    />
+                  }
                 >
-                  <Button
-                    label={t('m_b67fb40d381e')}
-                    variant="secondary"
-                    pill
-                    disabled={guarded || !items.length || missingList || selectionChanged}
-                    onPress={() => {
-                      if (isGuarded() || !selectingRef.current || selectionChanged) return;
-                      setSelection(
-                        (current) =>
-                          new Map([...current, ...items.map((item) => [item.id, item] as const)]),
-                      );
+                  <ContainedSegments
+                    inline
+                    entries={
+                      [
+                        { value: 'completed', label: t('m_22a970d2e5b1') },
+                        { value: 'deleted', label: t('m_c560122ac470') },
+                      ] as const
+                    }
+                    value={view}
+                    disabled={guarded}
+                    onChange={(next) => {
+                      if (next === view || isGuarded() || selectingRef.current) return;
+                      Keyboard.dismiss();
+                      if (scoped)
+                        router.replace({
+                          pathname: '/records',
+                          params: { ...originParams(origin), view: next },
+                        });
+                      else
+                        router.navigate(
+                          rootRoute({ kind: next === 'deleted' ? 'trash' : 'completed' }),
+                        );
                     }}
                   />
-                  {!!selection.size && (
+                </BrowseControls>
+              )}
+              {(selecting || listId !== undefined) && (
+                <Copy muted>
+                  {[
+                    selecting && title,
+                    listId !== undefined && scopeName,
+                    selecting && search.trim() && t('ui_search_chip', { query: search }),
+                  ]
+                    .filter(Boolean)
+                    .join(' ' + String.fromCharCode(183) + ' ')}
+                </Copy>
+              )}
+              {!selecting && (
+                <BrowseFilterChips
+                  chips={chips}
+                  disabled={guarded}
+                  onRemove={removeFilter}
+                  onReset={resetFilters}
+                />
+              )}
+              {selecting ? (
+                <>
+                  <View
+                    style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
+                  >
                     <Button
-                      label={t('m_cea4d2e010b8')}
-                      variant="outlined"
+                      label={
+                        completeResults
+                          ? t('select_all_results')
+                          : t('select_loaded', { count: String(items.length) })
+                      }
+                      accessibilityLabel={
+                        completeResults
+                          ? t('select_all_results')
+                          : t('select_loaded_spoken', { count: items.length })
+                      }
+                      variant="secondary"
                       pill
-                      disabled={guarded}
+                      disabled={guarded || !items.length || missingList || selectionChanged}
                       onPress={() => {
-                        if (!isGuarded()) setSelection(new Map());
+                        if (isGuarded() || !selectingRef.current || selectionChanged) return;
+                        setSelection(
+                          (current) =>
+                            new Map([...current, ...items.map((item) => [item.id, item] as const)]),
+                        );
                       }}
+                    />
+                    {!!selection.size && (
+                      <Button
+                        label={t('m_cea4d2e010b8')}
+                        variant="outlined"
+                        pill
+                        disabled={guarded}
+                        onPress={() => {
+                          if (!isGuarded()) setSelection(new Map());
+                        }}
+                      />
+                    )}
+                  </View>
+                  {confirmedTotal !== undefined && (
+                    <Copy muted>
+                      {t('p8_loaded', { loaded: items.length, total: confirmedTotal })}
+                    </Copy>
+                  )}
+                  {selectionChanged && !bulk.guarded && (
+                    <ActionFeedback message={t('p8_selection_changed')} tone="warning" />
+                  )}
+                  {view === 'completed' && selectedItems.some((item) => !!item.routine) && (
+                    <Copy muted>{t('p8_routine_reopen_unavailable')}</Copy>
+                  )}
+                </>
+              ) : (
+                <Copy muted>{view === 'deleted' ? t('m_8d95dd748021') : t('p8_reopen_hint')}</Copy>
+              )}
+              {!selecting && searching && (
+                <View
+                  style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
+                >
+                  <Copy heading size={typography.heading}>
+                    {title} ·{' '}
+                    {confirmedTotal === undefined
+                      ? t('ui_search_results')
+                      : t('p8_matches', { count: confirmedTotal })}
+                  </Copy>
+                  {searching && (
+                    <Button
+                      label={t('ui_history_select')}
+                      variant="secondary"
+                      disabled={guarded || missingList || confirmedTotal === undefined}
+                      onPress={startSelection}
                     />
                   )}
                 </View>
-                {confirmedTotal !== undefined && (
-                  <Copy muted>
-                    {t('p8_loaded', { loaded: items.length, total: confirmedTotal })}
-                  </Copy>
-                )}
-                {selectionChanged && !bulk.guarded && (
-                  <ActionFeedback message={t('p8_selection_changed')} tone="warning" />
-                )}
-                {view === 'completed' && selectedItems.some((item) => !!item.routine) && (
-                  <Copy muted>{t('p8_routine_reopen_unavailable')}</Copy>
-                )}
-              </>
-            ) : (
-              <Copy muted>{view === 'deleted' ? t('m_8d95dd748021') : t('p8_reopen_hint')}</Copy>
-            )}
-            {(searching || !!search.trim()) && (
-              <View
-                style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
-              >
-                <Copy heading size={typography.heading}>
-                  {confirmedTotal === undefined
-                    ? t('ui_search_results')
-                    : t('p8_matches', { count: confirmedTotal })}
-                </Copy>
-                {searching && (
+              )}
+              {query.isRefetchError && !!items.length && !query.isFetchNextPageError ? (
+                <View style={{ gap: 8 }}>
+                  <ActionFeedback message={t('m_3d982a3fc277')} tone="danger" />
                   <Button
-                    label={t('ui_history_select')}
+                    label={t('m_942087cc2d41')}
                     variant="secondary"
-                    disabled={guarded || missingList || confirmedTotal === undefined}
-                    onPress={startSelection}
+                    disabled={guarded}
+                    onPress={() => {
+                      if (!isGuarded()) void query.refetch();
+                    }}
                   />
-                )}
-              </View>
-            )}
-            {query.isRefetchError && !!items.length && !query.isFetchNextPageError ? (
-              <View style={{ gap: 8 }}>
-                <ActionFeedback message={t('m_3d982a3fc277')} tone="danger" />
-                <Button
-                  label={t('m_942087cc2d41')}
-                  variant="secondary"
-                  disabled={guarded}
-                  onPress={() => {
-                    if (!isGuarded()) void query.refetch();
-                  }}
-                />
-              </View>
-            ) : null}
-          </View>
-        ),
-        ListEmptyComponent: (
+                </View>
+              ) : null}
+            </View>
+          ),
+        ListEmptyComponent: bulk.guarded ? null : (
           <QueryState
             loading={query.isLoading && nativeAvailable}
             error={query.error}
@@ -778,6 +816,7 @@ export function RecordsContent({
         ),
         renderItem: ({ item }) => (
           <RecordRow
+            spokenTitle={spokenReminderTitle(item, titlePositions, t)}
             item={item}
             actions={currentRowActions}
             busy={guarded}
@@ -787,7 +826,7 @@ export function RecordsContent({
         ),
         ListFooterComponentStyle: { paddingTop: query.hasNextPage ? space.gutter : 0 },
         ListFooterComponent:
-          query.hasNextPage && !missingList ? (
+          query.hasNextPage && !missingList && !bulk.guarded ? (
             <Button
               label={
                 query.isFetchingNextPage

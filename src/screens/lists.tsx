@@ -21,6 +21,7 @@ import {
   QueryState,
   SectionStack,
   SettingRow,
+  Icon,
   Sheet,
   SplitDestinationRow,
   Status,
@@ -215,6 +216,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
         viewportTestID={management ? undefined : dockViewportId('lists')}
         header={
           <ContainedBrowseHeader
+            singleMenu={!management}
             title={management ? t('m_ab81e9366bfe') : t('m_308d5a0903f2')}
             back={management}
             onBack={back}
@@ -263,7 +265,9 @@ function ListLibrary({ management = false }: { management?: boolean }) {
                   disabled={guarded}
                   buttonRef={(node) => rememberMenuButton(list.id, node)}
                   onPress={() => showMenu(list)}
-                />
+                >
+                  <Icon name="more_vert" />
+                </SettingRow>
               ))}
             </ConnectedGroup>
           ) : (

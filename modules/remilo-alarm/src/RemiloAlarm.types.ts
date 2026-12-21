@@ -39,7 +39,25 @@ export type Capabilities = {
   routineChannelEnabled?: boolean;
   routineChannelQuiet?: boolean;
 };
+export type SavedSchedule = {
+  eventStartMs: number;
+  eventEndMs: number;
+  dueAtMs: number;
+  alarmAtMs: number;
+  zoneId: string;
+  dueLinked: boolean;
+  alarmLinked: boolean;
+  allDay: boolean;
+};
+export type AdditionalDetails = {
+  startMs?: number;
+  endMs?: number;
+  deadlineMs?: number;
+  legacy?: SavedSchedule;
+};
 export type ReminderDraft = {
+  details?: AdditionalDetails | null;
+  scheduleIntent?: 'preserve' | 'set';
   title: string;
   alarmAtMs?: number;
   eventStartMs?: number;
@@ -61,8 +79,11 @@ export type HistoryEntry = {
   atMs: number;
   targetMs: number | null;
 };
-export type ResolvedReminderDraft = Omit<Required<ReminderDraft>, 'listId'> &
-  Pick<ReminderDraft, 'listId'>;
+export type ResolvedReminderDraft = Omit<
+  Required<ReminderDraft>,
+  'listId' | 'details' | 'scheduleIntent'
+> &
+  Pick<ReminderDraft, 'listId' | 'details'>;
 export type Occurrence = ResolvedReminderDraft & {
   kind?: 'RoutineFamily';
   routineFamily?: RoutinePlan & { recordedDays: number; trashedAtMs: number };
@@ -75,6 +96,8 @@ export type Occurrence = ResolvedReminderDraft & {
   isNext?: boolean;
   generation: number;
   deliveryState: string;
+  /** Scheduled notification under the current inexact delivery policy. */
+  approximateNotification?: boolean;
   overdue: boolean;
   history?: HistoryEntry[];
   segmentId: string | null;

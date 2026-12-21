@@ -104,6 +104,25 @@ screens can contain the same text as the selected screen. Scope automation to
 the active route or a visible locator. `reviewWidth` and `reviewScale` accept
 intermediate viewport and type settings for the browser fixture.
 
+In the web preview, `reviewPicker=13:30,2026-12-19,14:00,cancel` supplies
+successive civil time, date, time and dismissal responses. The draft and
+validation still run in the app. An empty queue dismisses the picker.
+Use `reviewSaving=1` to hold a command pending briefly, `reviewTrashCount=52`
+to cross a page boundary and `reviewBackup=replacement` to choose a valid file,
+a rejected replacement and a different valid file in sequence.
+Combine with `reviewBackupPages=1` to exceed one page of conflicts.
+For deterministic read races, register a `remilo-preview` event listener before
+the fixture loads and use `reviewControlled=1`. Its detail exposes the memory
+adapter (`preview`) and invalidation signal (`changed`). Hold or fail individual
+promises there. Check the active result, IDs, cursor and retries after releasing
+each response.
+`reviewStartup=retry` fails the initial language read. On the alarm check page,
+`reviewPermissions=retry` fails the initial query and its automatic retry.
+Both let the user retry successfully.
+For time and naming checks, use `reviewTimeEdges=1` on Agenda, optionally with
+`reviewTie=1` for repeated titles. Use `reviewText=unbroken` for wrapping and
+`reviewReminderState=zone` or `deadline` on `/reminder/review` for date boundaries.
+
 Inspect affected empty/loading/error/recovery states. Cover atmosphere/brightness
 variants for shared theme changes and larger text/narrow widths for layout/copy.
 Keep temporary captures ignored. Screenshots do not establish focus, Back, keyboard,

@@ -2,10 +2,11 @@ import { useChildRouteReturnFocus, useRouteFocus } from '../ui/route-focus';
 import { errorText, t as currentText, t } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
 import { useTimeFormatting, useTimeDisplay } from '../ui/time-display';
+import { editorSourceKey } from '../domain/query-refresh';
 import { useQuery } from '@tanstack/react-query';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { Redirect, router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import type {
   Command,
@@ -19,12 +20,9 @@ import {
   chooseConflict,
   editorDraft,
   editorPreviewPayload,
-  hasSeparateEvent,
+  editorSavePayload,
   moveDraftAlert,
-  moveIndependentEvent,
-  moveDraftDue,
   moveDraftEvent,
-  relinkTimedSnapshot,
   reviewedTimedSnapshot,
   reviewChoicesComplete,
   reviewEditorDraft,
@@ -44,6 +42,7 @@ import {
 } from '../domain/navigation';
 import { modeLabel } from '../domain/presentation';
 import { deviceZone } from '../domain/time';
+import { keepClockTogether } from '../domain/time-display';
 import {
   ActionFeedback,
   BottomActionBar,
@@ -51,6 +50,7 @@ import {
   Choice,
   ConnectedGroup,
   Copy,
+  SettingRow,
   DateField,
   Disclosure,
   Field,
@@ -79,6 +79,7 @@ import { ListPicker, RootNotice, returnToOrigin } from '../ui/navigation';
 import { SoundPicker } from '../ui/sound-picker';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { space } from '../ui/tokens';
+import { AdditionalDetailsSheet, hasInformation } from '../ui/additional-details';
 import { RouteSheet } from '../ui/route-sheet';
 
 type Seed = {
@@ -147,8 +148,17 @@ function ReminderEditor() {
   const editing = !!id || !!params.segmentId;
   const duplicate = !!params.duplicate;
   const { focused } = useRouteFocus();
+  const mount = useId();
   const source = useQuery({
-    queryKey: ['editor-source', id, params.segmentId, params.following],
+    queryKey: editorSourceKey(
+      mount,
+      'editor-source',
+      params.id,
+      params.duplicate,
+      params.segmentId,
+      params.following,
+    ),
+    gcTime: 0,
     enabled: focused && nativeAvailable && editing,
     queryFn: () => readSeed(id, params.segmentId, params.following),
   });
@@ -198,7 +208,7 @@ function ReminderEditor() {
   };
   return (
     <EditorForm
-      key={id ?? params.segmentId ?? 'new'}
+      key={JSON.stringify([params.id, params.duplicate, params.segmentId, params.following])}
       seed={seed}
       id={params.id}
       duplicate={duplicate}
@@ -228,7 +238,7 @@ function EditorForm({
 }) {
   'use no memo';
   const t = useTranslation();
-  const { formatTime, eventRange, scheduleDateTime } = useTimeFormatting();
+  const { formatTime, scheduleDateTime, formatDate } = useTimeFormatting();
   const { focused } = useRouteFocus();
   const settings = useSettings(),
     command = useCommand(),
@@ -267,8 +277,14 @@ function EditorForm({
     timeDisplay = useTimeDisplay();
   const timingWork = useRef(false);
   const timedSnapshot = useRef<TimedDraftSnapshot | null>(null);
-  const titleInput = useRef<TextInput>(null),
-    notesInput = useRef<TextInput>(null);
+  const titleInput = useRef<TextInput>(null);
+  const factsTrigger = useRef<View>(null);
+  const { information } = useLocalSearchParams<{ information?: string }>();
+  const [factsOpen, setFactsOpen] = useState(information === '1');
+  const invalidInterval =
+    draft.details?.startMs != null &&
+    draft.details.endMs != null &&
+    draft.details.endMs <= draft.details.startMs;
   const routineTrigger = useRef<View>(null);
   const restoreRoutineTrigger = useChildRouteReturnFocus(routineTrigger);
   const [initialTitleFocus] = useState(
@@ -276,7 +292,7 @@ function EditorForm({
   );
   const finishEditing = useCallback(() => {
     titleInput.current?.blur();
-    notesInput.current?.blur();
+
     Keyboard.dismiss();
   }, []);
   const [retrySave, setRetrySave] = useState(false),
@@ -436,18 +452,6 @@ function EditorForm({
       'alarmAtMs',
     ).catch(() => {});
   };
-  const moveEventStart = (value: number) => {
-    return updateTiming(
-      () => moveIndependentEvent(draft, value, (input) => engine().convertTime(input)),
-      'eventStartMs',
-    ).catch(() => {});
-  };
-  const changeDue = (value: number) => {
-    return updateTiming(
-      () => moveDraftDue(draft, value, (input) => engine().convertTime(input)),
-      'dueAtMs',
-    ).catch(() => {});
-  };
   const changeZone = (nextZone: string, nextRepeat: RecurrenceDraft | undefined) =>
     updateTiming(
       () => changeDraftZone(draft, nextZone, (input) => engine().convertTime(input)),
@@ -468,14 +472,7 @@ function EditorForm({
     if (nextZone && nextZone !== zone) await changeZone(nextZone, next);
     else setState((current) => ({ ...current, recurrence: next }));
   };
-  const payload = Object.fromEntries(
-    Object.entries({
-      ...draft,
-      ...(recurrence ? { recurrence: cleanRepeat(recurrence) } : {}),
-      ...(draft.allDay && draft.dueLinked ? { dueAtMs: undefined } : {}),
-      ...(draft.allDay && draft.alarmLinked ? { alarmAtMs: undefined } : {}),
-    }).filter(([key, value]) => key !== 'listName' && value !== undefined),
-  );
+  const payload = editorSavePayload(state, editingId || editingSeries ? baseline : undefined);
   const previewPayload = editorPreviewPayload(state);
   const preview = useQuery({
     queryKey: ['schedule-preview', previewPayload],
@@ -574,8 +571,17 @@ function EditorForm({
     setFieldError(undefined);
     try {
       if (!pendingSave.current) {
+        if (invalidInterval) {
+          setFactsOpen(true);
+          return;
+        }
         const resolved = preview.data;
-        if (recurrence && resolved && !resolved.upcoming.length) {
+        if (
+          payload.scheduleIntent === 'set' &&
+          recurrence &&
+          resolved &&
+          !resolved.upcoming.length
+        ) {
           setMessage(t('m_dfe0e46b0c94'));
           setFieldError('recurrence');
           return;
@@ -652,30 +658,61 @@ function EditorForm({
   const dateError = (text: string) => {
     setMessage(text);
   };
+  const reviewDetails = (info: EditorDraft['details'], zoneId?: string) =>
+    [
+      [t('fact_start'), info?.startMs],
+      [t('fact_end'), info?.endMs],
+      [t('fact_deadline'), info?.deadlineMs],
+    ]
+      .map(([label, at]) =>
+        typeof at === 'number'
+          ? label + ' · ' + keepClockTogether(scheduleDateTime(at, zoneId))
+          : null,
+      )
+      .filter(Boolean)
+      .join('\n');
+  const reviewTiming = (timing: EditorDraft) => {
+    const task = timing.mode === 'None';
+    const when = timing.allDay
+      ? formatDate(timing.eventStartMs, timing.zoneId) + t('m_b3d544d5d55c')
+      : formatTime(task ? timing.eventStartMs : timing.alarmAtMs, timing.zoneId);
+    return keepClockTogether(
+      [
+        task ? t('details_task', { time: when }) : when,
+        modeLabel(timing.mode),
+        timing.allDay && !task && formatTime(timing.alarmAtMs, timing.zoneId),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    );
+  };
   const conflictValue = (conflict: DraftConflict, side: 'yours' | 'latest') => {
     const value = conflict[side];
+    if (conflict.key === 'details')
+      return reviewDetails(value as EditorDraft['details'], zone) || t('details_empty');
     if (conflict.key === 'schedule') {
       const timing = value as EditorDraft & { recurrence?: RecurrenceDraft };
+      const other = conflict[side === 'yours' ? 'latest' : 'yours'] as typeof timing;
+      const describe = (item: typeof timing) =>
+        [reviewTiming(item), repeatLabel(item.recurrence), item.zoneId].join(' · ');
+      const summary = describe(timing);
+      // Keep older, independently anchored schedules distinguishable even if the clocks match.
+      if (summary !== describe(other)) return summary;
       return (
+        summary +
+        ' · ' +
         t('m_133a152e6e79') +
         formatTime(timing.eventStartMs, timing.zoneId) +
-        (timing.allDay
-          ? t('m_b3d544d5d55c')
-          : t('m_b9831a000bec') + formatTime(timing.eventEndMs, timing.zoneId)) +
+        t('m_b9831a000bec') +
+        formatTime(timing.eventEndMs, timing.zoneId) +
         t('m_7b882799eb7b') +
         formatTime(timing.dueAtMs, timing.zoneId) +
         (timing.dueLinked ? t('m_ff97751a740a') : t('m_f35ccd40f211')) +
         ' · ' +
-        (timing.mode === 'None'
-          ? t('m_d1af410eb4d0')
-          : modeLabel(timing.mode) +
-            ' ' +
-            formatTime(timing.alarmAtMs, timing.zoneId) +
-            (timing.alarmLinked ? t('m_ff97751a740a') : t('m_f35ccd40f211'))) +
-        ' · ' +
-        repeatLabel(timing.recurrence) +
-        ' · ' +
-        timing.zoneId
+        t('p7_alert_time') +
+        ' ' +
+        formatTime(timing.alarmAtMs, timing.zoneId) +
+        (timing.alarmLinked ? t('m_ff97751a740a') : t('m_f35ccd40f211'))
       );
     }
     if (conflict.key === 'vibration') return value ? t('m_130011756125') : t('m_ca7981b46ecf');
@@ -707,14 +744,7 @@ function EditorForm({
     recurrence && repeatLabel(recurrence),
     listName,
     draft.allDay && t('m_5770b00a6ef5'),
-    hasSeparateEvent(resolvedDraft) && t('p7_event_summary', { time: eventRange(resolvedDraft) }),
-    draft.dueLinked === false &&
-      t('p7_due_summary', { time: formatTime(resolvedDraft.dueAtMs, zone) }),
-    !noAlert &&
-      (draft.allDay || draft.alarmLinked === false) &&
-      t(draft.alarmLinked === false ? 'p7_separate_alert' : 'p7_alert_summary', {
-        time: scheduleDateTime(resolvedDraft.alarmAtMs, zone),
-      }),
+    hasInformation(draft) && t('additional_details'),
     differentZone && t('ui_agenda_zone', { zone }),
     draft.mode === 'Alarm' &&
       (draft.sound !== baseline.draft.sound ||
@@ -722,7 +752,6 @@ function EditorForm({
         !!draft.sound ||
         draft.vibration != null) &&
       t('m_8c648567f73c'),
-    draft.notes && t('m_8a7525b1492f'),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -889,7 +918,6 @@ function EditorForm({
         />
         <DateTimeFields
           composer
-          timeLabel={noAlert ? undefined : t('p7_alert_time')}
           value={noAlert ? resolvedDraft.eventStartMs : resolvedDraft.alarmAtMs}
           dateValue={draft.allDay ? resolvedDraft.eventStartMs : undefined}
           onDateChange={draft.allDay ? moveEvent : undefined}
@@ -900,6 +928,18 @@ function EditorForm({
           onChange={noAlert ? moveEvent : moveAlert}
           disabled={frozen}
         />
+        {draft.allDay && !noAlert && (
+          <DateField
+            value={draft.alarmAtMs}
+            composer
+            zoneId={zone}
+            label={t('p7_alert_time')}
+            onChange={moveAlert}
+            disabled={frozen}
+            onError={dateError}
+            onResolvingChange={trackPickerWork}
+          />
+        )}
         {invalid(['alarmAtMs']) && <ActionFeedback message={message} tone="danger" />}
         {noAlert && invalid(['eventStartMs']) && <ActionFeedback message={message} tone="danger" />}
         <ComposerAlertModes
@@ -940,6 +980,13 @@ function EditorForm({
           }
         >
           <ConnectedGroup>
+            <Toggle
+              key="all-day"
+              label={t('m_5770b00a6ef5')}
+              value={!!draft.allDay}
+              disabled={frozen}
+              onChange={changeAllDay}
+            />
             {!editingId && (
               <View key="repeat">
                 <RepeatForm
@@ -969,188 +1016,36 @@ function EditorForm({
                 </RowSupport>
               )}
             </View>
-            <Toggle
-              key="all-day"
-              label={t('m_5770b00a6ef5')}
-              value={draft.allDay ?? false}
+            {!recurrence && (
+              <TimeZoneField
+                key="zone"
+                value={zone}
+                atMs={draft.eventStartMs}
+                disabled={frozen}
+                onChange={(next) => {
+                  void changeZone(next, undefined).catch(() => {});
+                }}
+                error={invalid(['zoneId'])}
+              />
+            )}
+            <SettingRow
+              key="information"
+              intent="navigation"
+              icon="info"
+              buttonRef={factsTrigger}
+              label={t('additional_details')}
+              value={t(hasInformation(draft) ? 'additional_present' : 'additional_add')}
               disabled={frozen}
-              onChange={changeAllDay}
+              onPress={() => {
+                Keyboard.dismiss();
+                setFactsOpen(true);
+              }}
             />
-            {invalid(['allDay']) && <ActionFeedback message={message} tone="danger" />}
           </ConnectedGroup>
-          <Disclosure
-            title={t('m_6239b93e96e9')}
-            initial={!!draft.notes}
-            forceOpen={!!invalid(['notes'])}
-          >
-            <Field
-              label={t('m_8a7525b1492f')}
-              inputRef={notesInput}
-              value={draft.notes}
-              onChangeText={(notes) => patch({ notes })}
-              multiline
-              maxLength={10_000}
-              error={invalid(['notes'])}
-            />
-          </Disclosure>
-          <Disclosure
-            title={t('m_22609ce661b0')}
-            icon="event"
-            summary={hasSeparateEvent(resolvedDraft) ? eventRange(resolvedDraft) : undefined}
-            forceOpen={
-              (!noAlert && !!invalid(['eventStartMs', 'allDay', 'eventEndMs'])) ||
-              !!invalid(['eventEndMs'])
-            }
-          >
-            <ConnectedGroup
-              footer={
-                invalid(['eventStartMs', 'allDay', 'eventEndMs']) ? (
-                  <Status label={message} tone="danger" />
-                ) : undefined
-              }
-            >
-              {!noAlert && !draft.allDay && (
-                <View key="start">
-                  <RowSupport>
-                    <Copy muted size={14}>
-                      {t('m_1d7fc661c9ce')}
-                    </Copy>
-                  </RowSupport>
-                  <DateTimeFields
-                    labelPrefix={t('m_4e1f49a9c8ae')}
-                    value={resolvedDraft.eventStartMs}
-                    zoneId={zone}
-                    allDay={!!draft.allDay}
-                    onError={dateError}
-                    onResolvingChange={trackPickerWork}
-                    onChange={moveEventStart}
-                    disabled={frozen}
-                  />
-                </View>
-              )}
-              {!draft.allDay && (
-                <DateField
-                  key="ends"
-                  label={t('m_e98982c9f2ba')}
-                  value={draft.eventEndMs}
-                  zoneId={zone}
-                  onError={dateError}
-                  onResolvingChange={trackPickerWork}
-                  onChange={(eventEndMs) => {
-                    if (eventEndMs !== draft.eventEndMs)
-                      patch({ eventEndMs, ...(!noAlert ? { alarmLinked: false } : {}) });
-                  }}
-                  disabled={frozen}
-                />
-              )}
-            </ConnectedGroup>
-          </Disclosure>
-          <Disclosure
-            title={t('m_fd7a9893f84d')}
-            icon="settings"
-            forceOpen={!!invalid(['dueAtMs', 'zoneId']) || (noAlert && !!invalid(['allDay']))}
-          >
-            <View style={{ gap: space.md }}>
-              <Copy muted size={14}>
-                {t(draft.allDay ? 'p7_all_day_links' : 'p7_timing_links')}
-              </Copy>
-              <ConnectedGroup
-                footer={invalid(['dueAtMs']) ? <Status label={message} tone="danger" /> : undefined}
-              >
-                <Toggle
-                  key="due-link"
-                  label={t('m_507753221ac2')}
-                  value={draft.dueLinked ?? true}
-                  disabled={frozen}
-                  onChange={(dueLinked) => {
-                    if (dueLinked && !pendingSave.current && !timingWork.current)
-                      timedSnapshot.current = relinkTimedSnapshot(timedSnapshot.current, 'due');
-                    const dueAtMs = dueLinked
-                      ? draft.allDay
-                        ? (preview.data?.eventEndMs ?? draft.eventEndMs)
-                        : draft.eventStartMs
-                      : (preview.data?.dueAtMs ?? draft.dueAtMs);
-                    patch({
-                      dueLinked,
-                      dueAtMs,
-                      ...(dueLinked && draft.alarmLinked && !draft.allDay
-                        ? { alarmAtMs: dueAtMs }
-                        : {}),
-                    });
-                  }}
-                />
-                {!draft.dueLinked && (
-                  <DateField
-                    key="due"
-                    label={t('m_9071738f1459')}
-                    value={draft.dueAtMs}
-                    zoneId={zone}
-                    onError={dateError}
-                    onResolvingChange={trackPickerWork}
-                    onChange={changeDue}
-                    disabled={frozen}
-                  />
-                )}
-              </ConnectedGroup>
-              {draft.mode !== 'None' && (
-                <ConnectedGroup>
-                  <Toggle
-                    key="alert-link"
-                    label={
-                      draft.allDay
-                        ? modeLabel(draft.mode) + t('m_292c0d004ff0')
-                        : modeLabel(draft.mode) + t('m_5be8b201f432')
-                    }
-                    value={draft.alarmLinked ?? true}
-                    disabled={frozen}
-                    onChange={(alarmLinked) => {
-                      if (alarmLinked && !pendingSave.current && !timingWork.current)
-                        timedSnapshot.current = relinkTimedSnapshot(timedSnapshot.current, 'alarm');
-                      patch({
-                        alarmLinked,
-                        alarmAtMs:
-                          alarmLinked && !draft.allDay
-                            ? (preview.data?.dueAtMs ?? draft.dueAtMs)
-                            : (preview.data?.alarmAtMs ?? draft.alarmAtMs),
-                      });
-                    }}
-                  />
-                  {draft.allDay && (
-                    <DateField
-                      key="alert-time"
-                      label={t('p7_alert_date_time')}
-                      value={resolvedDraft.alarmAtMs}
-                      zoneId={zone}
-                      onChange={moveAlert}
-                      onError={dateError}
-                      onResolvingChange={trackPickerWork}
-                      disabled={frozen || (draft.alarmLinked !== false && !preview.data)}
-                    />
-                  )}
-                </ConnectedGroup>
-              )}
-              {!recurrence && (
-                <ConnectedGroup
-                  footer={
-                    <Copy muted size={13}>
-                      {t('m_a367dcc89451')}
-                    </Copy>
-                  }
-                >
-                  <TimeZoneField
-                    key="zone"
-                    value={zone}
-                    atMs={draft.eventStartMs}
-                    disabled={frozen}
-                    onChange={(next) => {
-                      void changeZone(next, undefined).catch(() => {});
-                    }}
-                    error={invalid(['zoneId'])}
-                  />
-                </ConnectedGroup>
-              )}
-            </View>
-          </Disclosure>
+          {invalidInterval && <ActionFeedback tone="danger" message={t('details_invalid')} />}
+          {invalid(['notes', 'eventEndMs', 'dueAtMs', 'allDay']) && (
+            <ActionFeedback message={message} tone="danger" />
+          )}
           {draft.mode === 'Alarm' && (
             <Disclosure title={t('m_8c648567f73c')} forceOpen={!!invalid(['sound', 'vibration'])}>
               <ConnectedGroup>
@@ -1206,6 +1101,18 @@ function EditorForm({
           </Copy>
         )}
       </View>
+      <AdditionalDetailsSheet
+        visible={factsOpen}
+        onClose={() => {
+          if (!pickerWork.current) setFactsOpen(false);
+        }}
+        record={draft}
+        target={noAlert ? draft.eventStartMs : draft.alarmAtMs}
+        update={patch}
+        disabled={frozen || resolvingPicker}
+        onResolvingChange={trackPickerWork}
+        returnFocusRef={factsTrigger}
+      />
       {command.error instanceof CommandError &&
         command.error.code?.startsWith('STALE') &&
         !review &&
@@ -1258,22 +1165,12 @@ function EditorForm({
           <Group title={t('m_a7af60ac4952')}>
             <View style={{ padding: 14, gap: 8 }}>
               <Copy>{reviewed.draft.title}</Copy>
-              <Copy size={14}>
-                {t('m_81e3da2d16a6')}
-                {formatTime(reviewed.draft.eventStartMs, reviewed.draft.zoneId)}
-                {reviewed.draft.allDay ? t('m_b3d544d5d55c') : ''}
-              </Copy>
-              <Copy size={14}>
-                {t('m_df5b477708b5')}
-                {formatTime(reviewed.draft.dueAtMs, reviewed.draft.zoneId)}
-              </Copy>
-              <Copy size={14}>
-                {reviewed.draft.mode === 'None'
-                  ? t('m_d1af410eb4d0')
-                  : modeLabel(reviewed.draft.mode) +
-                    ': ' +
-                    formatTime(reviewed.draft.alarmAtMs, reviewed.draft.zoneId)}
-              </Copy>
+              <Copy size={14}>{reviewTiming(reviewed.draft)}</Copy>
+              {!!reviewDetails(reviewed.draft.details, reviewed.draft.zoneId) && (
+                <Copy size={14}>
+                  {reviewDetails(reviewed.draft.details, reviewed.draft.zoneId)}
+                </Copy>
+              )}
               <Copy size={14}>{repeatLabel(reviewed.recurrence)}</Copy>
               <Copy muted size={13}>
                 {reviewed.draft.zoneId} ·{' '}

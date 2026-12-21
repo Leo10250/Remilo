@@ -33,7 +33,7 @@ export const catalogs = {
     },
     "ui_agenda_zone": "Reminder time zone: {zone}",
     "ui_your_routines": "Your routines",
-    "ui_routine_days_opens_today": "{days} · Opens today",
+    "ui_routine_days_opens_today": "{days} · View today’s plan",
     "ui_routine_day_range": "{first}–{last}",
     "ui_app_preferences": "App preferences",
     "ui_settings_tools": "Tools",
@@ -80,6 +80,8 @@ export const catalogs = {
     "ui_reminder_unfinished": "Unfinished",
     "ui_reminder_completed_at": "Completed · {time}",
     "ui_next_alarm": "Next alarm",
+    "notification_timing_warning": "May arrive late",
+    "notification_timing_detail": "Exact alarm access is off. This notification may arrive late.",
     "ui_next_notification": "Next notification",
     "ui_notification_time": "Notification time",
     "ui_backup_review_count": {
@@ -307,7 +309,7 @@ export const catalogs = {
     "m_94ff0d164e2e": "Alarm check",
     "m_cf04d66fee50": "Permissions alone don’t confirm sound. A test creates a real reminder.",
     "m_95e37a41ce17": "Schedule a new test alarm",
-    "m_a16e4f038ad7": "Test alarm",
+    "m_a16e4f038ad7": "Test alarm in 15 seconds",
     "m_076475e48b36": "In 15 seconds",
     "m_617e1821a820": "Scheduling test alarm…",
     "m_1a57cd6677a5": "Retry same test",
@@ -1315,7 +1317,10 @@ export const catalogs = {
     "repeat_month_ordinal": "{ordinal} {weekday} every {count} month(s)",
     "repeat_last_weekday": "Last weekday every {count} month(s)",
     "repeat_year": "Every {count} year(s) · {month}/{day}",
-    "repeat_end_count": "{rule} · {count} occurrences",
+    "repeat_end_count": {
+      "one": "{rule} · {count} occurrence",
+      "other": "{rule} · {count} occurrences"
+    },
     "repeat_end_date": "{rule} · until {date}",
     "m_815117e98a1c": ", required",
     "m_1903a435f2a5": "<1 min",
@@ -1337,6 +1342,8 @@ export const catalogs = {
     },
     "overdue_short_minutes": "{count} min",
     "overdue_short_hours": "{count} hr",
+    "save_notification_inexact_created": "Notification set · {time} · May arrive late",
+    "save_notification_inexact_updated": "Notification updated · {time} · May arrive late",
     "save_alert_created": "{mode} set · {time}",
     "save_alert_updated": "{mode} updated · {time}",
     "m_9add6a759fe0": "Active ringing alarms and their controls.",
@@ -1405,7 +1412,7 @@ export const catalogs = {
     "routine_progress_saved": "Progress saved",
     "routine_skipped_saved": "Today skipped",
     "routine_skip_undone": "Today restored",
-    "routine_open_today": "Open today",
+    "routine_open_today": "View today’s plan",
     "routine_empty_history": "No routine history yet",
     "routine_edit": "Edit routine",
     "routine_duplicate": "Duplicate routine",
@@ -1489,7 +1496,10 @@ export const catalogs = {
     "widget_not_started": "Not started yet",
     "widget_today_reminders": "Today's reminders",
     "widget_empty": "No reminders for today.",
-    "widget_reminder_count": "{count} reminders",
+    "widget_reminder_count": {
+      "one": "{count} reminder",
+      "other": "{count} reminders"
+    },
     "widget_agenda": "View Agenda",
     "widget_agenda_count": "View Agenda ({count})",
     "widget_undo": "Undo {name}",
@@ -1528,6 +1538,7 @@ export const catalogs = {
     "routine_no_illustration": "No image",
     "routine_illustration_unavailable": "Illustration unavailable",
     "routine_exercise_editor_title": "Exercise",
+    "routine_alarm_member_action": "{action}, {title}",
     "routine_alarm_start": "Start routine",
     "routine_alarm_dismiss": "Dismiss alarm",
     "routine_snooze_day_end": "Snooze would pass the end of today.",
@@ -1661,7 +1672,7 @@ export const catalogs = {
     "routine_native_authoring": "Choose valid routine fields and step arrangement.",
     "routine_native_links": "Routine step links are invalid.",
     "routine_native_shared": "Shared steps must match on every scheduled day.",
-    "routine_title_example": "Morning routine",
+    "routine_title_example": "e.g. Morning routine",
     "routine_remove_step": "Remove step",
     "routine_day_steps": "{day} · Steps",
     "routine_preview_next": "Next: Plan the day",
@@ -1702,6 +1713,7 @@ export const catalogs = {
     "postpone_invalid_request": "This Postpone request is invalid. Close and choose the reminder again.",
     "postpone_request_waiting": "Finish the current postponement before opening another.",
     "postpone_load_failed": "Could not load these reminders. Try again.",
+    "repeated_reminder_title": "{title}, item {position}",
     "agenda_complete_occurrence": "Mark as done: {summary}",
     "agenda_complete_only": "Marks only this occurrence as done.",
     "agenda_group_count": {
@@ -1740,7 +1752,79 @@ export const catalogs = {
     "p8_missing_list": "This list is unavailable. Go back to Lists to choose another list.",
     "p8_purge_count": "Permanently delete {count} items?",
     "p8_purge_selected": "This permanently deletes the selected items and their activity. You can’t restore them from Trash.",
-    "p8_purge_families": "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days})."
+    "p8_purge_families": "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days}).",
+    "additional_details": "Additional details",
+    "fact_start": "Event start",
+    "fact_end": "Event end",
+    "fact_duration": "Duration",
+    "fact_deadline": "Deadline",
+    "saved_schedule": "Saved schedule",
+    "legacy_hint": "Some times may have been set automatically.",
+    "details_edit": "Edit additional details",
+    "details_done": "Done",
+    "deadline_risk": "After deadline · {time}",
+    "details_remove": "Remove {field}",
+    "details_add": "Add {field}",
+    "details_fixed_zone": "{time} · Fixed time zone",
+    "details_minutes": "{minutes} min",
+    "details_header_time": "Reminder · {time}",
+    "details_linked": "Linked",
+    "details_unlinked": "Independent",
+    "additional_add": "Add",
+    "additional_present": "Added",
+    "reminder_edit": "Edit reminder",
+    "reminder_more": "More actions",
+    "reminder_registered": "Alarm scheduled",
+    "notification_registered": "Notification scheduled",
+    "repeat_next": "Next reminder",
+    "repeat_details": "Details",
+    "saved_due_link": "Due time and event",
+    "saved_alarm_link": "Alert and due time",
+    "details_invalid": "Event end must follow event start.",
+    "details_empty": "No additional details",
+    "repeat_after_count": {
+      "one": "After {count} occurrence",
+      "other": "After {count} occurrences"
+    },
+    "select_loaded": "Select {count} loaded",
+    "select_all_results": "Select all",
+    "retry_remaining": "Retry this item, then continue with the remaining {count}.",
+    "retry_continue": "Retry and continue",
+    "pending_confirmation": "Item {position} is unconfirmed · {name}",
+    "file_failed": "Couldn’t open the new file",
+    "file_retained": "Still reviewing {name}. Your copy choices are unchanged.",
+    "file_current": "Selected backup · {name}",
+    "restore_confirm": "Restore from {name} with the choices shown? Existing reminders will be kept.",
+    "startup_retry": "Retry",
+    "select_loaded_spoken": {
+      "one": "Select {count} loaded reminder",
+      "other": "Select all {count} loaded reminders"
+    },
+    "permission_partial": "Some notification channels are off",
+    "permission_routines": "Routine notifications are off",
+    "permission_unknown": "Unknown",
+    "permission_incomplete": "Some permission settings are unknown",
+    "permission_previous": "Last known · {state}",
+    "permission_previous_channels": "Channel preferences if notifications are enabled",
+    "permission_request": "Allow notifications",
+    "permission_exact": "Open on-time alarm settings",
+    "permission_full": "Open lock-screen alarm settings",
+    "permission_full_help": "Android controls whether alarms can fill the lock screen.",
+    "permission_notification_help": "Choose whether Android can show alerts from Remilo.",
+    "permission_channel_routine": "Routines",
+    "permission_unsupported": "Managed by Android on this version.",
+    "test_another": "Schedule another test",
+    "widget_completed_today": "Completed today",
+    "widget_skipped_today": "Skipped today",
+    "widget_open_setup": "Open widget setup",
+    "widget_open_agenda": "Open Agenda",
+    "widget_open_progress": "Open today’s progress",
+    "details_hours": {
+      "one": "{count} hour",
+      "other": "{count} hours"
+    },
+    "details_under_minute": "Less than a minute",
+    "details_task": "Task · {time}"
   },
   "zh-Hans": {
     "p7_close_sheet": "关闭",
@@ -1774,7 +1858,7 @@ export const catalogs = {
     },
     "ui_agenda_zone": "提醒时区：{zone}",
     "ui_your_routines": "你的日常计划",
-    "ui_routine_days_opens_today": "{days} · 打开今日计划",
+    "ui_routine_days_opens_today": "{days} · 查看今日计划",
     "ui_routine_day_range": "{first}至{last}",
     "ui_app_preferences": "应用偏好设置",
     "ui_settings_tools": "工具",
@@ -1818,6 +1902,8 @@ export const catalogs = {
     "ui_reminder_unfinished": "未完成",
     "ui_reminder_completed_at": "已完成 · {time}",
     "ui_next_alarm": "下次闹钟",
+    "notification_timing_warning": "可能延迟送达",
+    "notification_timing_detail": "未开启精确闹钟权限，此通知可能延迟送达。",
     "ui_next_notification": "下次通知",
     "ui_notification_time": "通知时间",
     "ui_backup_review_count": {
@@ -2041,7 +2127,7 @@ export const catalogs = {
     "m_94ff0d164e2e": "闹钟检查",
     "m_cf04d66fee50": "拥有权限不代表一定有声音。测试会创建真实提醒。",
     "m_95e37a41ce17": "安排新的测试闹钟",
-    "m_a16e4f038ad7": "测试闹钟",
+    "m_a16e4f038ad7": "15 秒后测试闹钟",
     "m_076475e48b36": "15 秒后",
     "m_617e1821a820": "正在安排测试闹钟…",
     "m_1a57cd6677a5": "重试此次测试",
@@ -2988,7 +3074,7 @@ export const catalogs = {
     "m_234f4e0a40b5": "无法应用此操作，请重试。",
     "m_aa2de3469575": "已将 {arg0}/{arg1} 项设为稍后提醒。请在 Remilo 中检查提醒问题。",
     "m_bd679baf1212": "无法安排稍后提醒，请在 Remilo 中检查提醒问题。",
-    "m_4de0046f02ad": "稍后提醒已保存，安排仍待处理。请重试此次操作。",
+    "m_4de0046f02ad": "已保存稍后提醒，正在等待安排。请重试此次操作。",
     "m_7e963429aff3": "{arg0} 项提醒已完成",
     "m_42b2d47f19d9": "振动不可用",
     "m_3d34ae99a3be": "系统提示音不可用，改用内置闹钟声音",
@@ -3048,7 +3134,9 @@ export const catalogs = {
     "repeat_month_ordinal": "每 {count} 个月的{ordinal}{weekday}",
     "repeat_last_weekday": "每 {count} 个月的最后一个工作日",
     "repeat_year": "每 {count} 年 {month} 月 {day} 日",
-    "repeat_end_count": "{rule} · 共 {count} 次",
+    "repeat_end_count": {
+      "other": "{rule} · 共 {count} 次"
+    },
     "repeat_end_date": "{rule} · 截至{date}",
     "m_815117e98a1c": "，必填",
     "m_1903a435f2a5": "不足 1 分钟",
@@ -3067,6 +3155,8 @@ export const catalogs = {
     },
     "overdue_short_minutes": "{count} 分钟",
     "overdue_short_hours": "{count} 小时",
+    "save_notification_inexact_created": "通知已设置 · {time} · 可能延迟送达",
+    "save_notification_inexact_updated": "通知已更新 · {time} · 可能延迟送达",
     "save_alert_created": "{mode}已设置 · {time}",
     "save_alert_updated": "{mode}已更新 · {time}",
     "m_9add6a759fe0": "正在响铃的闹钟及其操作按钮。",
@@ -3134,7 +3224,7 @@ export const catalogs = {
     "routine_progress_saved": "已保存进度",
     "routine_skipped_saved": "已跳过今天",
     "routine_skip_undone": "已恢复今日计划",
-    "routine_open_today": "打开今日计划",
+    "routine_open_today": "查看今日计划",
     "routine_empty_history": "暂无日常计划历史记录",
     "routine_edit": "编辑日常计划",
     "routine_duplicate": "复制日常计划",
@@ -3218,7 +3308,9 @@ export const catalogs = {
     "widget_not_started": "尚未开始",
     "widget_today_reminders": "今天的提醒",
     "widget_empty": "今天没有提醒。",
-    "widget_reminder_count": "{count} 项提醒",
+    "widget_reminder_count": {
+      "other": "{count} 项提醒"
+    },
     "widget_agenda": "查看日程",
     "widget_agenda_count": "查看日程（{count}）",
     "widget_undo": "撤销 {name}",
@@ -3257,6 +3349,7 @@ export const catalogs = {
     "routine_no_illustration": "无图片",
     "routine_illustration_unavailable": "示意图不可用",
     "routine_exercise_editor_title": "动作",
+    "routine_alarm_member_action": "{action}，{title}",
     "routine_alarm_start": "开始计划",
     "routine_alarm_dismiss": "关闭闹钟",
     "routine_snooze_day_end": "稍后提醒的时间不能晚于今天结束。",
@@ -3389,7 +3482,7 @@ export const catalogs = {
     "routine_native_authoring": "请选择有效的用途和步骤安排。",
     "routine_native_links": "日常计划步骤关联无效。",
     "routine_native_shared": "每个安排日的共享步骤及顺序必须一致。",
-    "routine_title_example": "晨间计划",
+    "routine_title_example": "例如，晨间计划",
     "routine_remove_step": "移除步骤",
     "routine_day_steps": "{day} · 步骤",
     "routine_preview_next": "下一项：规划今天",
@@ -3430,6 +3523,7 @@ export const catalogs = {
     "postpone_invalid_request": "此推迟请求无效。请关闭后重新选择提醒。",
     "postpone_request_waiting": "请先完成当前推迟操作，再打开其他提醒。",
     "postpone_load_failed": "无法加载这些提醒，请重试。",
+    "repeated_reminder_title": "{title}，第 {position} 项",
     "agenda_complete_occurrence": "标记为完成：{summary}",
     "agenda_complete_only": "仅将本次标记为完成。",
     "agenda_group_count": {
@@ -3466,7 +3560,76 @@ export const catalogs = {
     "p8_missing_list": "此清单已无法查看。请返回清单页面，选择其他清单。",
     "p8_purge_count": "要永久删除这 {count} 项吗？",
     "p8_purge_selected": "所选项目及其操作记录将被永久删除，之后无法从回收站恢复。",
-    "p8_purge_families": "这会永久删除 {families} 个日常计划及其中全部 {days} 天的记录。"
+    "p8_purge_families": "这会永久删除 {families} 个日常计划及其中全部 {days} 天的记录。",
+    "additional_details": "更多信息",
+    "fact_start": "日程开始",
+    "fact_end": "日程结束",
+    "fact_duration": "时长",
+    "fact_deadline": "截止时间",
+    "saved_schedule": "原有时间设置",
+    "legacy_hint": "部分时间可能由系统自动设置。",
+    "details_edit": "编辑更多信息",
+    "details_done": "完成",
+    "deadline_risk": "晚于截止时间 · {time}",
+    "details_remove": "清除{field}",
+    "details_add": "添加{field}",
+    "details_fixed_zone": "{time} · 固定时区",
+    "details_minutes": "{minutes} 分钟",
+    "details_header_time": "提醒时间 · {time}",
+    "details_linked": "已关联",
+    "details_unlinked": "单独设置",
+    "additional_add": "添加",
+    "additional_present": "已添加",
+    "reminder_edit": "编辑提醒",
+    "reminder_more": "更多操作",
+    "reminder_registered": "闹钟已设置",
+    "notification_registered": "已安排通知",
+    "repeat_next": "下次提醒",
+    "repeat_details": "详细信息",
+    "saved_due_link": "截止时间与日程",
+    "saved_alarm_link": "提醒时间与截止时间",
+    "details_invalid": "日程结束时间须晚于开始时间。",
+    "details_empty": "无更多信息",
+    "repeat_after_count": {
+      "other": "共 {count} 次"
+    },
+    "select_loaded": "全选已加载的 {count} 项",
+    "select_all_results": "全选",
+    "retry_remaining": "重试此项，再继续处理剩余 {count} 项。",
+    "retry_continue": "重试并继续",
+    "pending_confirmation": "第 {position} 项尚未确认 · {name}",
+    "file_failed": "无法打开新文件",
+    "file_retained": "仍在预览“{name}”。创建副本的选择未变。",
+    "file_current": "当前备份 · {name}",
+    "restore_confirm": "按当前选择从“{name}”恢复？现有提醒会保留。",
+    "startup_retry": "重试",
+    "select_loaded_spoken": {
+      "other": "全选已加载的 {count} 项提醒"
+    },
+    "permission_partial": "部分通知渠道已关闭",
+    "permission_routines": "日常计划通知已关闭",
+    "permission_unknown": "未知",
+    "permission_incomplete": "部分权限状态未知",
+    "permission_previous": "上次检查 · {state}",
+    "permission_previous_channels": "开启通知后将使用以下渠道设置",
+    "permission_request": "允许通知",
+    "permission_exact": "打开精确闹钟设置",
+    "permission_full": "打开锁屏闹钟设置",
+    "permission_full_help": "闹钟能否在锁屏时全屏显示取决于系统设置。",
+    "permission_notification_help": "选择是否允许 Android 显示 Remilo 的通知。",
+    "permission_channel_routine": "日常计划",
+    "permission_unsupported": "此版本由 Android 管理。",
+    "test_another": "再安排一次测试",
+    "widget_completed_today": "今天已完成",
+    "widget_skipped_today": "今天已跳过",
+    "widget_open_setup": "打开小组件设置",
+    "widget_open_agenda": "打开日程",
+    "widget_open_progress": "查看今天的进度",
+    "details_hours": {
+      "other": "{count} 小时"
+    },
+    "details_under_minute": "不到 1 分钟",
+    "details_task": "任务时间 · {time}"
   }
 } as const;
 export type MessageKey = keyof typeof catalogs.en;
@@ -3538,6 +3701,8 @@ export interface MessageArguments {
   ui_reminder_unfinished: Record<string, never>;
   ui_reminder_completed_at: { time: string };
   ui_next_alarm: Record<string, never>;
+  notification_timing_warning: Record<string, never>;
+  notification_timing_detail: Record<string, never>;
   ui_next_notification: Record<string, never>;
   ui_notification_time: Record<string, never>;
   ui_backup_review_count: { count: number };
@@ -4758,7 +4923,7 @@ export interface MessageArguments {
   repeat_month_ordinal: { ordinal: string | number; weekday: string | number; count: string | number };
   repeat_last_weekday: { count: string | number };
   repeat_year: { count: string | number; month: string | number; day: string | number };
-  repeat_end_count: { rule: string | number; count: string | number };
+  repeat_end_count: { rule: string | number; count: number };
   repeat_end_date: { rule: string | number; date: string | number };
   m_815117e98a1c: Record<string, never>;
   m_1903a435f2a5: Record<string, never>;
@@ -4771,6 +4936,8 @@ export interface MessageArguments {
   overdue_days: { count: number };
   overdue_short_minutes: { count: number };
   overdue_short_hours: { count: number };
+  save_notification_inexact_created: { time: string };
+  save_notification_inexact_updated: { time: string };
   save_alert_created: { mode: string; time: string };
   save_alert_updated: { mode: string; time: string };
   m_9add6a759fe0: Record<string, never>;
@@ -4959,6 +5126,7 @@ export interface MessageArguments {
   routine_no_illustration: Record<string, never>;
   routine_illustration_unavailable: Record<string, never>;
   routine_exercise_editor_title: Record<string, never>;
+  routine_alarm_member_action: { action: string; title: string };
   routine_alarm_start: Record<string, never>;
   routine_alarm_dismiss: Record<string, never>;
   routine_snooze_day_end: Record<string, never>;
@@ -5130,6 +5298,7 @@ export interface MessageArguments {
   postpone_invalid_request: Record<string, never>;
   postpone_request_waiting: Record<string, never>;
   postpone_load_failed: Record<string, never>;
+  repeated_reminder_title: { title: string; position: number };
   agenda_complete_occurrence: { summary: string };
   agenda_complete_only: Record<string, never>;
   agenda_group_count: { title: string; count: number };
@@ -5163,4 +5332,67 @@ export interface MessageArguments {
   p8_purge_count: { count: number };
   p8_purge_selected: Record<string, never>;
   p8_purge_families: { families: number; days: number };
+  additional_details: Record<string, never>;
+  fact_start: Record<string, never>;
+  fact_end: Record<string, never>;
+  fact_duration: Record<string, never>;
+  fact_deadline: Record<string, never>;
+  saved_schedule: Record<string, never>;
+  legacy_hint: Record<string, never>;
+  details_edit: Record<string, never>;
+  details_done: Record<string, never>;
+  deadline_risk: { time: string };
+  details_remove: { field: string };
+  details_add: { field: string };
+  details_fixed_zone: { time: string };
+  details_minutes: { minutes: string };
+  details_header_time: { time: string };
+  details_linked: Record<string, never>;
+  details_unlinked: Record<string, never>;
+  additional_add: Record<string, never>;
+  additional_present: Record<string, never>;
+  reminder_edit: Record<string, never>;
+  reminder_more: Record<string, never>;
+  reminder_registered: Record<string, never>;
+  notification_registered: Record<string, never>;
+  repeat_next: Record<string, never>;
+  repeat_details: Record<string, never>;
+  saved_due_link: Record<string, never>;
+  saved_alarm_link: Record<string, never>;
+  details_invalid: Record<string, never>;
+  details_empty: Record<string, never>;
+  repeat_after_count: { count: number };
+  select_loaded: { count: string };
+  select_all_results: Record<string, never>;
+  retry_remaining: { count: string };
+  retry_continue: Record<string, never>;
+  pending_confirmation: { position: string; name: string };
+  file_failed: Record<string, never>;
+  file_retained: { name: string };
+  file_current: { name: string };
+  restore_confirm: { name: string };
+  startup_retry: Record<string, never>;
+  select_loaded_spoken: { count: number };
+  permission_partial: Record<string, never>;
+  permission_routines: Record<string, never>;
+  permission_unknown: Record<string, never>;
+  permission_incomplete: Record<string, never>;
+  permission_previous: { state: string };
+  permission_previous_channels: Record<string, never>;
+  permission_request: Record<string, never>;
+  permission_exact: Record<string, never>;
+  permission_full: Record<string, never>;
+  permission_full_help: Record<string, never>;
+  permission_notification_help: Record<string, never>;
+  permission_channel_routine: Record<string, never>;
+  permission_unsupported: Record<string, never>;
+  test_another: Record<string, never>;
+  widget_completed_today: Record<string, never>;
+  widget_skipped_today: Record<string, never>;
+  widget_open_setup: Record<string, never>;
+  widget_open_agenda: Record<string, never>;
+  widget_open_progress: Record<string, never>;
+  details_hours: { count: number };
+  details_under_minute: Record<string, never>;
+  details_task: { time: string };
 }

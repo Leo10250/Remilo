@@ -100,6 +100,479 @@ class AlarmEngineTest {
   }
 
   @Test
+  fun privateChangesDoNotTouchDeliveryEvenForSentBlockedSilentAllDayOrRingingReminders() {
+    val fold = java.time.Instant.parse("2027-11-07T09:30:00Z").toEpochMilli()
+    fun check(id: String) {
+      val prior = readOccurrence(id)
+      val before = protectedRows().first { it.occurrenceId == id }
+      val active = os.active.toMap()
+      val calls = os.registered.size
+      val facts = mapOf("startMs" to fold, "endMs" to fold + 1800000, "deadlineMs" to now - 60000)
+      val fields =
+        arrayOf(
+          "kind" to "Edit",
+          "occurrenceId" to id,
+          "expectedRevision" to prior["revision"],
+          "scheduleIntent" to "preserve",
+          "details" to facts,
+          "notes" to "private",
+        )
+      val saved = reviewCommand(*fields)["occurrence"] as Map<*, *>
+      assertEquals(facts, saved["details"])
+      assertEquals(before, protectedRows().first { it.occurrenceId == id })
+      assertEquals(calls, os.registered.size)
+      assertEquals(active, os.active)
+      for (key in
+        listOf(
+          "nextAlertMs",
+          "alarmAtMs",
+          "eventStartMs",
+          "eventEndMs",
+          "overdueAtMs",
+          "overdue",
+          "deliveryState",
+          "generation",
+          "mode",
+        )) assertEquals(key, prior[key], saved[key])
+      assertEquals("STALE_REVISION", reviewCommand(*fields)["errorCode"])
+      assertEquals(facts, readOccurrence(id)["details"])
+    }
+    fun make(mode: String, allDay: Boolean = false, at: Long = fold): String {
+      val row =
+        reviewCommand(
+          "kind" to "Create",
+          "mode" to mode,
+          "title" to "Private",
+          "zoneId" to "America/Los_Angeles",
+          "allDay" to allDay,
+          "alarmAtMs" to at,
+          "details" to emptyMap<String, Long>(),
+        )["occurrence"]
+          as Map<*, *>
+      return row["id"] as String
+    }
+    check(make("Alarm"))
+    check(make("Alarm", true))
+    check(make("None"))
+    check(make("None", true))
+    os.fail = true
+    val blocked = make("Notification")
+    assertEquals("Blocked", readOccurrence(blocked)["deliveryState"])
+    check(blocked)
+    os.fail = false
+    val sent = make("Notification", at = now + 60000)
+    now += 60000
+    fire(sent)
+    assertEquals("Notified", readOccurrence(sent)["deliveryState"])
+    check(sent)
+    val ringing = make("Alarm", at = now + 60000)
+    now += 60000
+    fire(ringing)
+    assertEquals("Alerting", readOccurrence(ringing)["deliveryState"])
+    check(ringing)
+  }
+
+  @Test
+  fun occurrenceOnlyAppointmentPreservesOriginalSlotAndOtherRegistrationsAcrossRecovery() {
+    seriesCommand()
+    val before = protectedRows().sortedBy { it.targetMs }
+    val row = before.first()
+    val facts = mapOf("startMs" to row.targetMs + 1800000, "endMs" to row.targetMs + 5400000)
+    reviewCommand(
+      "kind" to "Edit",
+      "expectedRevision" to 1,
+      "occurrenceId" to row.occurrenceId,
+      "scheduleIntent" to "preserve",
+      "details" to facts,
+    )
+    for (original in before) {
+      val saved = protectedRows().first { it.occurrenceId == original.occurrenceId }
+      assertEquals(original.copy(exception = saved.exception), saved)
+      assertEquals(1, os.registered.count { it.occurrenceId == original.occurrenceId })
+    }
+    recoverNow()
+    val restored = readOccurrence(row.occurrenceId)
+    assertEquals(row.nominalSlot, restored["nominalSlot"])
+    assertEquals(row.targetMs, restored["nextAlertMs"])
+    val info = restored["details"] as Map<*, *>
+    assertEquals(facts["startMs"], info["startMs"])
+    assertTrue(info.containsKey("legacy"))
+    assertNull(readOccurrence(before.last().occurrenceId)["details"])
+  }
+
+  @Test
+  fun appointmentEditReloadAndCopyPreservePostponement() {
+    val at = java.time.Instant.parse("2027-03-19T13:30:00Z").toEpochMilli()
+    fun send(vararg fields: Pair<String, Any?>) =
+      request { engine.apply(mapOf(*fields)) } as Map<*, *>
+    val first =
+      send(
+        "kind" to "Create",
+        "operationId" to "dentist",
+        "title" to "Dentist",
+        "alarmAtMs" to at,
+        "zoneId" to "UTC",
+        "details" to mapOf("startMs" to at + 1800000, "endMs" to at + 5400000),
+      )
+    val id = (first["occurrence"] as Map<*, *>)["id"] as String
+    val later = at + 6300000
+    send(
+      "kind" to "Postpone",
+      "operationId" to "later",
+      "occurrenceId" to id,
+      "expectedGeneration" to 1,
+      "alarmAtMs" to later,
+    )
+    val before = protectedRows().single()
+    val details =
+      mapOf("startMs" to at + 9000000, "endMs" to at + 12600000, "deadlineMs" to at + 3600000)
+    repeat(2) {
+      send(
+        "kind" to "Edit",
+        "operationId" to "facts",
+        "expectedRevision" to 1,
+        "occurrenceId" to id,
+        "scheduleIntent" to "preserve",
+        "details" to details,
+        "notes" to "X-ray",
+        "dueAtMs" to at + 9000000,
+      )
+    }
+    assertEquals(before, protectedRows().single())
+    engine.close()
+    engine = AlarmEngine(context, os, { now }, { 10000L })
+    val item = request { engine.occurrence(id) } as Map<*, *>
+    assertEquals(at, item["alarmAtMs"])
+    assertEquals(later, item["nextAlertMs"])
+    assertEquals(later, item["overdueAtMs"])
+    assertEquals(details, item["details"])
+    assertEquals(2L, item["revision"])
+    val json = request { engine.exportBackup() } as String
+    request { engine.previewImport(json) }
+    request { engine.importBackup(json, listOf(id), "copies") }
+    val records =
+      org.json.JSONObject(request { engine.exportBackup() } as String).getJSONArray("reminders")
+    assertEquals(2, records.length())
+    repeat(2) {
+      assertEquals(
+        at + 9000000,
+        records.getJSONObject(it).getJSONObject("details").getLong("startMs"),
+      )
+    }
+    send(
+      "kind" to "Edit",
+      "operationId" to "move",
+      "expectedRevision" to 2,
+      "occurrenceId" to id,
+      "scheduleIntent" to "set",
+      "alarmAtMs" to at + 900000,
+    )
+    val moved = request { engine.occurrence(id) } as Map<*, *>
+    assertEquals(at + 900000, moved["nextAlertMs"])
+    assertEquals(details, moved["details"])
+    assertEquals(at + 900000, moved["overdueAtMs"])
+    assertEquals(at + 900000, moved["alarmAtMs"])
+    assertNull(moved["alertAdjustment"])
+    assertEquals(before.generation + 1, moved["generation"])
+  }
+
+  @Test
+  fun factualFollowingEditKeepsSegmentRegistrationsAndEarlierOccurrences() {
+    val segment = seriesCommand()["segmentId"] as String
+    val before = protectedRows().sortedBy { it.targetMs }
+    val selected = before.last()
+    val result =
+      request {
+        engine.apply(
+          mapOf(
+            "kind" to "EditFollowing",
+            "operationId" to "facts",
+            "expectedRevision" to 1,
+            "segmentId" to segment,
+            "nominalSlot" to selected.nominalSlot,
+            "scheduleIntent" to "preserve",
+            "notes" to "later only",
+            "details" to mapOf("deadlineMs" to selected.targetMs + 1000),
+            "recurrence" to
+              mapOf("frequency" to "daily", "interval" to 1, "count" to 5, "zoneMode" to "pinned"),
+          )
+        )
+      }
+        as Map<*, *>
+    assertEquals(segment, result["segmentId"])
+    assertEquals(before, protectedRows().sortedBy { it.targetMs })
+    recoverNow()
+    assertEquals(
+      "Secret notes",
+      (request { engine.occurrence(before.first().occurrenceId) } as Map<*, *>)["notes"],
+    )
+    assertEquals(
+      "later only",
+      (request { engine.occurrence(selected.occurrenceId) } as Map<*, *>)["notes"],
+    )
+    assertEquals(1, BackupCodec.decode(request { engine.exportBackup() } as String).series.size)
+  }
+
+  @Test
+  fun factualEditsRespectOneFollowingAndWholeAcrossIdenticalFamilies() {
+    val scopes = listOf("Edit", "EditFollowing", "EditSeries")
+    val segments = scopes.associateWith { seriesCommand(it)["segmentId"] as String }
+    val before =
+      protectedRows()
+        .groupBy { it.segmentId }
+        .mapValues { (_, rows) ->
+          rows.sortedBy { it.targetMs }
+        }
+    assertEquals(3, before.size)
+    assertEquals(1, before.values.map { rows -> rows.map { it.nominalSlot } }.distinct().size)
+    val expected = mutableMapOf<String, String>()
+    segments.forEach { (scope, segment) ->
+      val dates = before.getValue(segment)
+      assertEquals(2, dates.size)
+      val selected = dates.last()
+      val result =
+        if (scope == "Edit") {
+          reviewCommand(
+            "kind" to scope,
+            "occurrenceId" to selected.occurrenceId,
+            "expectedRevision" to 1,
+            "scheduleIntent" to "preserve",
+            "notes" to scope,
+          )
+        } else {
+          reviewCommand(
+            "kind" to scope,
+            "segmentId" to segment,
+            "nominalSlot" to if (scope == "EditFollowing") selected.nominalSlot else null,
+            "expectedRevision" to 1,
+            "scheduleIntent" to "preserve",
+            "notes" to scope,
+            "recurrence" to
+              mapOf("frequency" to "daily", "interval" to 1, "count" to 6, "zoneMode" to "pinned"),
+          )
+        }
+      assertNotEquals("Rejected", result["status"])
+      expected[selected.occurrenceId] = scope
+      if (scope == "EditSeries") expected[dates.first().occurrenceId] = scope
+      before.values.flatten().forEach { row ->
+        assertEquals(
+          expected[row.occurrenceId] ?: "Secret notes",
+          readOccurrence(row.occurrenceId)["notes"],
+        )
+      }
+    }
+    engine.close()
+    engine = AlarmEngine(context, os, { now }, { 10000L })
+    recoverNow()
+    val after = protectedRows().associateBy { it.occurrenceId }
+    val original = before.values.flatten()
+    // Editing a single date makes it an exception outside ordinary two-slot coverage.
+    val single = segments.getValue("Edit")
+    val extra = (after.keys - original.map { it.occurrenceId }.toSet()).single()
+    val third = after.getValue(extra)
+    assertEquals(single, third.segmentId)
+    assertFalse(third.exception)
+    assertEquals(before.getValue(single).last().targetMs + 86400000L, third.targetMs)
+    assertEquals("Secret notes", readOccurrence(extra)["notes"])
+    assertEquals(original.map { it.occurrenceId }.toSet() + extra, after.keys)
+    original.forEach { row ->
+      val saved = after.getValue(row.occurrenceId)
+      assertEquals(row.copy(exception = expected[row.occurrenceId] == "Edit"), saved)
+      assertEquals(
+        expected[row.occurrenceId] ?: "Secret notes",
+        readOccurrence(row.occurrenceId)["notes"],
+      )
+    }
+    val backup = BackupCodec.decode(request { engine.exportBackup() } as String)
+    assertEquals(segments.values.toSet(), backup.series.map { it.id }.toSet())
+  }
+
+  @Test
+  fun fiftyDeletesReplayOnlyTheUncertainChildWithoutTakingTheNextPage() {
+    val records =
+      (1..51).map {
+        ReminderRecord(
+          "row-$it",
+          "Same",
+          now,
+          now + 1000,
+          now,
+          now,
+          completed = true,
+          mode = "None",
+          definedAlarmAtMs = now,
+          zoneId = "UTC",
+        )
+      }
+    val json = BackupCodec.encode(records, emptyMap(), emptyList(), now)
+    request { engine.importBackup(json, emptyList(), "seed") }
+    val control = readOccurrence("row-51")
+    fun child(index: Int, revision: Int = 1) =
+      reviewCommand(
+        "kind" to "Delete",
+        "occurrenceId" to "row-$index",
+        "expectedRevision" to revision,
+        "operationId" to "child-$index",
+      )
+    for (index in 1..17) assertEquals("Applied", child(index)["status"])
+    engine.close()
+    engine = AlarmEngine(context, os, { now }, { 10000L })
+    recoverNow()
+    assertEquals(17, protectedRows().count { readOccurrence(it.occurrenceId)["deleted"] == true })
+    assertEquals("Rejected", child(17, 2)["status"])
+    for (index in 17..50) assertEquals("Applied", child(index)["status"])
+    recoverNow()
+    request {
+      val db = ContentDatabase.open(context)
+      try {
+        val dao = db.records()
+        assertEquals(50, dao.all().count { it.deleted && it.completed && it.revision == 2L })
+        assertEquals(
+          50,
+          dao.all().sumOf { row -> dao.history(row.id).count { it.kind == "Delete" } },
+        )
+        assertTrue(dao.pending().isEmpty())
+      } finally {
+        db.close()
+      }
+    }
+    assertEquals(control, readOccurrence("row-51"))
+    assertTrue(os.active.isEmpty())
+  }
+
+  @Test
+  fun sameClockSiblingsRejectStaleUndoAfterReopenAndNewCompletion() {
+    val list = createList("Scope")
+    val chosen = id(create())
+    val sibling =
+      (reviewCommand(
+        "kind" to "Create",
+        "title" to "Private title",
+        "alarmAtMs" to now + 60000,
+        "listId" to list,
+      )["occurrence"]
+        as Map<*, *>)["id"]
+        as String
+    val control = readOccurrence(sibling)
+    fun change(kind: String, revision: Int, op: String) =
+      reviewCommand(
+        "kind" to kind,
+        "occurrenceId" to chosen,
+        "expectedRevision" to revision,
+        "operationId" to op,
+      )
+    change("Done", 1, "first")
+    change("Reopen", 2, "reopened")
+    change("Done", 3, "again")
+    assertEquals("Rejected", change("Reopen", 2, "stale")["status"])
+    change("Reopen", 2, "reopened")
+    recoverNow()
+    assertEquals(4L, readOccurrence(chosen)["revision"])
+    assertEquals(true, readOccurrence(chosen)["completed"])
+    assertEquals(control, readOccurrence(sibling))
+    assertEquals(setOf(sibling), os.active.keys)
+  }
+
+  @Test
+  fun lostChildReplyBindsRevisionAndTargetEvenAfterReopeningTwice() {
+    val chosen = id(create("chosen"))
+    val sibling = id(create("sibling"))
+    val control = readOccurrence(sibling)
+    val command =
+      mapOf(
+        "kind" to "Done",
+        "operationId" to "child17",
+        "occurrenceId" to chosen,
+        "expectedRevision" to 1,
+      )
+    fun send(input: Map<String, Any?>) = request { engine.apply(input) } as Map<*, *>
+    send(command)
+    repeat(2) {
+      engine.close()
+      engine = AlarmEngine(context, os, { now }, { 10000L })
+      recoverNow()
+      assertEquals("Applied", send(command)["status"])
+      assertEquals("Rejected", send(command + ("occurrenceId" to sibling))["status"])
+      assertEquals("Rejected", send(command + ("expectedRevision" to 2))["status"])
+      assertEquals(2L, readOccurrence(chosen)["revision"])
+      assertEquals(
+        1,
+        (readOccurrence(chosen)["history"] as List<*>).count {
+          (it as Map<*, *>)["kind"] == "Done"
+        },
+      )
+      assertEquals(control, readOccurrence(sibling))
+    }
+  }
+
+  @Test
+  fun changedDraftCannotBorrowAnAcknowledgement() {
+    val id = id(create())
+    val input =
+      mapOf(
+        "kind" to "Edit",
+        "operationId" to "edit",
+        "occurrenceId" to id,
+        "scheduleIntent" to "preserve",
+        "expectedRevision" to 1,
+        "notes" to "private",
+        "details" to mapOf("startMs" to now),
+      )
+    fun send(command: Map<String, Any?>) = request { engine.apply(command) } as Map<*, *>
+    assertEquals("Scheduled", send(input)["status"])
+    val before = protectedRows()
+    assertEquals("Scheduled", send(input.entries.reversed().associate { it.toPair() })["status"])
+    assertEquals("Rejected", send(input + ("details" to mapOf("startMs" to now + 1)))["status"])
+    assertEquals("Rejected", send(input + ("notes" to "another"))["status"])
+    assertEquals("Rejected", create(delayMs = 120000)["status"])
+    assertEquals("private", readOccurrence(id)["notes"])
+    assertEquals(before, protectedRows())
+  }
+
+  @Test
+  fun listAndSettingsReceiptsRejectReplacementIntent() {
+    val list = mapOf("kind" to "CreateList", "name" to "A", "operationId" to "list")
+    fun send(command: Map<String, Any?>) = request { engine.apply(command) } as Map<*, *>
+    assertEquals("Applied", send(list)["status"])
+    assertEquals("Rejected", send(list + ("name" to "B"))["status"])
+    val first =
+      mapOf(
+        "kind" to "Settings",
+        "expectedRevision" to 1,
+        "snoozeMinutes" to 8,
+        "operationId" to "prefs",
+      )
+    assertEquals("Applied", send(first)["status"])
+    assertEquals("Rejected", send(first + ("snoozeMinutes" to 9))["status"])
+    assertEquals(
+      "Applied",
+      send(first + mapOf("operationId" to "newer", "expectedRevision" to 2, "snoozeMinutes" to 12))[
+        "status"],
+    )
+    assertEquals("Applied", send(first)["status"])
+    assertEquals(12, (request { engine.settings() } as Map<*, *>)["snoozeMinutes"])
+    assertEquals("Rejected", send(list + ("operationId" to "prefs"))["status"])
+  }
+
+  @Test
+  fun seriesReceiptsAreBoundToRuleAndRevision() {
+    val segment = seriesCommand()["segmentId"] as String
+    val before = protectedRows()
+    assertEquals("Rejected", seriesCommand(count = 8)["status"])
+    assertEquals(before, protectedRows())
+    seriesMutation(segment, "PauseSeries")
+    assertEquals(
+      "Rejected",
+      reviewCommand(
+        "kind" to "PauseSeries",
+        "operationId" to "PauseSeries:1",
+        "segmentId" to segment,
+        "expectedRevision" to 2,
+      )["status"],
+    )
+  }
+
+  @Test
   fun retryingCreationNeverDuplicatesTheReminder() {
     val first = create()
     val retry = create()
@@ -681,6 +1154,167 @@ class AlarmEngineTest {
     assertEquals(false, after["deleted"])
     assertEquals(4L, after["generation"])
     assertEquals(4L, os.active[id]!!.generation)
+  }
+
+  @Test
+  fun ambiguousFamilyAndStandaloneCopyKeyIsRejectedBeforeRestore() {
+    val segment = seriesCommand()["segmentId"] as String
+    val source = BackupCodec.decode(request { engine.exportBackup() } as String)
+    val ambiguous =
+      ReminderRecord(
+        segment,
+        "Standalone",
+        now,
+        now + 1000,
+        now,
+        now,
+        mode = "None",
+        definedAlarmAtMs = now,
+        zoneId = "UTC",
+      )
+    val invalid =
+      BackupCodec.encode(
+        source.records + ambiguous,
+        source.nextAlerts,
+        source.history,
+        now,
+        source.series,
+      )
+    val before = protectedRows()
+    val result = request { engine.importBackup(invalid, listOf(segment), "ambiguous") } as Map<*, *>
+    assertEquals("Rejected", result["status"])
+    assertEquals(before, protectedRows())
+    assertEquals(source, BackupCodec.decode(request { engine.exportBackup() } as String))
+  }
+
+  @Test
+  fun legacyJsonBridgeBindsTheFileAndChoicesAndRejectsIncompleteHistory() {
+    val id = id(create())
+    val json = request { engine.exportBackup() } as String
+    val invalid = org.json.JSONObject(json).apply { remove("history") }.toString()
+    fun apply(input: String, choices: List<String>) =
+      request { engine.importJson(input, choices, "restore") } as Map<*, *>
+    assertEquals("Rejected", apply(invalid, listOf(id))["status"])
+    assertEquals(1, protectedRows().size)
+    assertEquals(1, apply(json, listOf(id))["added"])
+    assertEquals("Rejected", apply(json, emptyList())["status"])
+    assertEquals("Rejected", apply(json + " ", listOf(id))["status"])
+    assertEquals(true, apply(json, listOf(id))["retry"])
+    assertEquals(2, protectedRows().size)
+  }
+
+  @Test
+  fun preparedReceiptRejectsAnotherHandleOrCopySetAfterProcessLoss() {
+    val id = id(create())
+    val json = request { engine.exportBackup() } as String
+    val fingerprint = org.json.JSONArray(listOf("handle", listOf(id))).toString()
+    os.fail = true
+    val result =
+      request { engine.importBackup(json, listOf(id), "prepare", fingerprint) } as Map<*, *>
+    assertEquals("Blocked", result["status"])
+    assertEquals(1, result["added"])
+    assertEquals(1, result["blocked"])
+    engine.close()
+    engine = AlarmEngine(context, os, { now }, { 10000L })
+    repeat(2) {
+      val replay = request { engine.preparedImportReplay("prepare", fingerprint) } as Map<*, *>
+      assertEquals(mapOf("status" to "Applied", "retry" to true), replay)
+      for (other in
+        listOf(
+          org.json.JSONArray(listOf("handle", emptyList<String>())).toString(),
+          fingerprint.replace("handle", "other"),
+        )) {
+        assertEquals(
+          "Rejected",
+          (request { engine.preparedImportReplay("prepare", other) } as Map<*, *>)["status"],
+        )
+      }
+      assertEquals(2, protectedRows().size)
+    }
+  }
+
+  @Test
+  fun restoreRollsBackBeforeReceiptAndRepairsCommittedProjectionExactlyOnce() {
+    val control = id(create("control"))
+    val before = readOccurrence(control)
+    val records =
+      (1..31).map {
+        ReminderRecord(
+          "batch-$it",
+          "Item $it",
+          now,
+          now + 1000,
+          now,
+          now,
+          mode = "None",
+          definedAlarmAtMs = now,
+          zoneId = "UTC",
+          listId = "incoming",
+        )
+      }
+    val json =
+      BackupCodec.encode(
+        records,
+        emptyMap(),
+        emptyList(),
+        now,
+        lists = listOf(ListRecord("incoming", "Work", "work", createdAtMs = now)),
+      )
+    fun dbFault(protected: Boolean, sql: String) {
+      request {
+        val db = if (protected) OperationalDatabase.open(context) else ContentDatabase.open(context)
+        try {
+          db.openHelper.writableDatabase.execSQL(sql)
+        } finally {
+          db.close()
+        }
+      }
+    }
+    fun apply() = request { engine.importBackup(json, emptyList(), "transaction") } as Map<*, *>
+    fun counts(rows: Int, lists: Int, pending: Int) {
+      request {
+        val db = ContentDatabase.open(context)
+        try {
+          val dao = db.records()
+          assertEquals(rows, dao.all().size)
+          assertEquals(lists, dao.lists().size)
+          assertEquals(pending, dao.pending().size)
+          assertEquals(rows > 1, dao.receipt("transaction") != null)
+        } finally {
+          db.close()
+        }
+      }
+    }
+    dbFault(
+      false,
+      "CREATE TRIGGER interrupt BEFORE INSERT ON creation_receipts BEGIN SELECT RAISE(ABORT,'before commit'); END",
+    )
+    assertThrows(java.util.concurrent.ExecutionException::class.java) { apply() }
+    counts(1, 0, 0)
+    dbFault(false, "DROP TRIGGER interrupt")
+    dbFault(
+      true,
+      "CREATE TRIGGER interrupt BEFORE INSERT ON alerts WHEN NEW.occurrenceId LIKE 'batch-%' BEGIN SELECT RAISE(ABORT,'projection'); END",
+    )
+    assertThrows(java.util.concurrent.ExecutionException::class.java) { apply() }
+    counts(32, 1, 31)
+    dbFault(true, "DROP TRIGGER interrupt")
+    repeat(2) {
+      engine.close()
+      engine = AlarmEngine(context, os, { now }, { 10000L })
+      recoverNow()
+      assertEquals(true, apply()["retry"])
+      counts(32, 1, 0)
+      assertEquals(before, readOccurrence(control))
+      assertEquals(setOf(control), os.active.keys)
+      assertEquals(31, protectedRows().count { it.state == "NoAlert" })
+    }
+    val preview = request { engine.previewImport(json) } as Map<*, *>
+    assertEquals(31, (preview["items"] as List<*>).count { (it as Map<*, *>)["conflict"] == true })
+    val copy = request { engine.importBackup(json, listOf("batch-31"), "second-page") } as Map<*, *>
+    assertEquals(1, copy["added"])
+    assertEquals(30, copy["preserved"])
+    counts(33, 1, 0)
   }
 
   @Test
@@ -2826,6 +3460,44 @@ class AlarmEngineTest {
         as Map<*, *>
     assertEquals("Rejected", invalid["status"])
     assertEquals("atmosphere", invalid["errorField"])
+  }
+
+  @Test
+  fun keyguardAfterFirstUnlockRedactsRingingMembersWithoutChangingActions() {
+    val first = id(create("locked-first"))
+    val second = id(create("locked-second"))
+    now += 60_000
+    fire(first)
+    val session = activeSession()
+    val visible = snapshot(session)
+    assertEquals("Private title", visible.members.single().second)
+    val cached = visible.redacted("Reminder")
+    assertEquals("Reminder", cached.members.single().second)
+    assertTrue(cached.content.isEmpty())
+    assertEquals(visible.members.single().first, cached.members.single().first)
+    val keyguard = shadowOf(context.getSystemService(android.app.KeyguardManager::class.java))
+    keyguard.setKeyguardLocked(true)
+    try {
+      assertTrue(context.getSystemService(UserManager::class.java).isUserUnlocked)
+      fire(second)
+      val hidden = snapshot(session)
+      assertTrue(hidden.content.isEmpty())
+      assertEquals(listOf("Reminder", "Reminder"), hidden.members.map { it.second })
+      assertEquals(setOf(first, second), hidden.members.map { it.first.occurrenceId }.toSet())
+      assertTrue(hidden.members.all { it.first.generation == 1L && it.first.sessionId == session })
+      action(first, "Stop", 1, "locked-stop")
+      assertEquals(second, snapshot(session).members.single().first.occurrenceId)
+    } finally {
+      keyguard.setKeyguardLocked(false)
+    }
+    keyguard.setIsDeviceLocked(true)
+    try {
+      assertTrue(snapshot(session).content.isEmpty())
+    } finally {
+      keyguard.setIsDeviceLocked(false)
+    }
+    assertEquals("Private title", snapshot(session).members.single().second)
+    assertEquals("Completed", protectedRows().single { it.occurrenceId == first }.state)
   }
 
   @Test

@@ -1,6 +1,7 @@
 package com.remilo.alarm.engine
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
@@ -20,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -600,6 +602,147 @@ class AlertExperienceTest {
     assertEquals(now + 1_800_000, resolved["instantMs"])
     assertEquals(before, records())
     assertEquals(registrationCount, registrations.size)
+  }
+
+  @Test
+  fun notificationFallbackIsDisclosedWithoutChangingTiesOrDowngradingAlarms() {
+    engine.close()
+    val manager = shadowOf(context.getSystemService(AlarmManager::class.java))
+    ShadowAlarmManager.setCanScheduleExactAlarms(false)
+    engine = AlarmEngine(context, AlarmScheduler(context), { now }, { 10_000L })
+    val alarm = create("blocked")
+    val silent = create("quiet", "None")
+    val ties = setOf(create("a", "Notification"), create("b", "Notification"))
+    fun scheduled() =
+      manager.scheduledAlarms.filter {
+        shadowOf(it.operation).savedIntent.action == "com.remilo.alarm.fire"
+      }
+    assertEquals(
+      ties,
+      scheduled().map { shadowOf(it.operation).savedIntent.getStringExtra("occurrenceId") }.toSet(),
+    )
+    assertTrue(
+      scheduled().all {
+        it.isAllowWhileIdle &&
+          it.triggerAtMs == now + 60_000 &&
+          it.windowLengthMs == ShadowAlarmManager.WINDOW_HEURISTIC
+      }
+    )
+    assertEquals("Blocked", occurrence(alarm)["deliveryState"])
+    assertEquals("NoAlert", occurrence(silent)["deliveryState"])
+    val page = request { engine.query("agenda", null) } as Map<*, *>
+    val rows = (page["items"] as List<*>).filterIsInstance<Map<*, *>>()
+    assertEquals(ties, rows.filter { it["isNext"] == true }.map { it["id"] }.toSet())
+    assertEquals(
+      ties,
+      rows.filter { it["approximateNotification"] == true }.map { it["id"] }.toSet(),
+    )
+    assertTrue(ties.all { occurrence(it)["approximateNotification"] == true })
+    ShadowAlarmManager.setCanScheduleExactAlarms(true)
+    val exact = create("exact", "Notification")
+    assertEquals(false, occurrence(exact)["approximateNotification"])
+    assertEquals(
+      ShadowAlarmManager.WINDOW_EXACT,
+      scheduled()
+        .single {
+          shadowOf(it.operation).savedIntent.getStringExtra("occurrenceId") == exact
+        }
+        .windowLengthMs,
+    )
+  }
+
+  @Test
+  fun staleSingleDeliverySessionCannotResolveACurrentMember() {
+    val id = create("current")
+    now += 60_000
+    fire(id)
+    val before = records()
+    for (kind in listOf("CompleteDelivery", "Stop", "Snooze")) {
+      val command =
+        mapOf(
+          "kind" to kind,
+          "operationId" to "stale-$kind",
+          "occurrenceId" to id,
+          "expectedGeneration" to 1L,
+          "expectedSessionId" to "older",
+        )
+      assertEquals("STALE_SESSION", apply(command)["errorCode"])
+      assertEquals(before, records())
+    }
+  }
+
+  @Test
+  fun singlePostponeBindsSessionAcrossLockedRetryProjectionAndLaterAction() {
+    val id = create("captured")
+    val sibling = create("untouched")
+    now += 60_000
+    fire(id)
+    fire(sibling)
+    val command =
+      mapOf(
+        "kind" to "Postpone",
+        "operationId" to "single",
+        "occurrenceId" to id,
+        "expectedGeneration" to 1L,
+        "alarmAtMs" to now + 120_000,
+        "expectedSessionId" to actions()["sessionId"],
+      )
+    val siblingBefore = records().single { it.occurrenceId == sibling }
+    val user = shadowOf(context.getSystemService(UserManager::class.java))
+    user.setUserUnlocked(false)
+    assertEquals(2L, apply(command)["generation"])
+    fun verifyRetry() {
+      val before = records()
+      assertEquals(2L, apply(command)["generation"])
+      assertEquals("OPERATION_REUSED", apply(command - "expectedSessionId")["errorCode"])
+      assertEquals(
+        "OPERATION_REUSED",
+        apply(command + ("expectedSessionId" to "another"))["errorCode"],
+      )
+      assertEquals(before, records())
+    }
+    verifyRetry()
+    assertEquals(siblingBefore, records().single { it.occurrenceId == sibling })
+    user.setUserUnlocked(true)
+    occurrence(id)
+    val later =
+      command - "expectedSessionId" +
+        mapOf("operationId" to "later", "expectedGeneration" to 2L, "alarmAtMs" to now + 600_000)
+    assertEquals(3L, apply(later)["generation"])
+    engine.close()
+    now += 180_000
+    engine = newEngine()
+    occurrence(id)
+    verifyRetry()
+    assertEquals(3L, occurrence(id)["generation"])
+    assertEquals(later["alarmAtMs"], occurrence(id)["nextAlertMs"])
+    assertEquals(
+      2,
+      (occurrence(id)["history"] as List<*>).count { (it as Map<*, *>)["kind"] == "Postpone" },
+    )
+  }
+
+  @Test
+  fun singleSnoozeAndCompletionRejectChangedScopeAfterAcknowledgement() {
+    for (kind in listOf("Snooze", "CompleteDelivery", "Stop")) {
+      val id = create("new-$kind")
+      now += 60_000
+      fire(id)
+      val command =
+        mapOf(
+          "kind" to kind,
+          "operationId" to "attempt-$kind",
+          "occurrenceId" to id,
+          "expectedGeneration" to 1L,
+          "expectedSessionId" to actions()["sessionId"],
+        ) + if (kind == "Snooze") mapOf("expectedSnoozeMinutes" to 10) else emptyMap()
+      assertEquals(2L, apply(command)["generation"])
+      occurrence(id)
+      assertEquals(2L, apply(command)["generation"])
+      assertEquals("OPERATION_REUSED", apply(command - "expectedSessionId")["errorCode"])
+      if (kind == "Snooze")
+        assertEquals("OPERATION_REUSED", apply(command - "expectedSnoozeMinutes")["errorCode"])
+    }
   }
 
   @Test

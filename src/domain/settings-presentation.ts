@@ -22,8 +22,27 @@ export function preferenceRecoveryOwner(fields: (keyof PreferencePatch)[]) {
 }
 type PermissionAccess = Pick<
   Capabilities,
-  'exactAlarms' | 'notifications' | 'channelEnabled' | 'notificationChannelEnabled' | 'fullScreen'
+  | 'exactAlarms'
+  | 'notifications'
+  | 'channelEnabled'
+  | 'notificationChannelEnabled'
+  | 'fullScreen'
+  | 'routineChannelEnabled'
 >;
+export function notificationAccess(access?: Partial<PermissionAccess>) {
+  if (access?.notifications === false) return 'blocked';
+  if (access?.notifications !== true) return 'unknown';
+  const channels = [
+    access.channelEnabled,
+    access.notificationChannelEnabled,
+    access.routineChannelEnabled,
+  ];
+  if (channels.includes(false)) return 'limited';
+  return channels.every((v) => v === true) ? 'allowed' : 'unknown';
+}
+export function notificationCommand(denied: boolean, runtime: boolean, access?: boolean) {
+  return runtime && !denied && access === false ? 'request' : 'settings';
+}
 export type PermissionSummary = {
   message: string;
   tone: Tone;
@@ -41,22 +60,32 @@ export function permissionSummary(access?: PermissionAccess, failed = false): Pe
       stale: false,
     };
   const issues: string[] = [];
-  if (!access.exactAlarms) issues.push(t('m_f7c1307035cf'));
-  if (!access.notifications) issues.push(t('m_9b91d39d87a6'));
+  if (access.exactAlarms === false) issues.push(t('m_f7c1307035cf'));
+  if (access.notifications === false) issues.push(t('m_9b91d39d87a6'));
   else {
-    if (!access.channelEnabled) issues.push(t('m_1f9695c484ed'));
-    if (!access.notificationChannelEnabled) issues.push(t('m_ed79c85d64e5'));
+    if (access.routineChannelEnabled === false) issues.push(t('permission_routines'));
+    if (access.channelEnabled === false) issues.push(t('m_1f9695c484ed'));
+    if (access.notificationChannelEnabled === false) issues.push(t('m_ed79c85d64e5'));
   }
+  const unknown =
+    notificationAccess(access) === 'unknown' ||
+    access.exactAlarms == null ||
+    access.fullScreen == null;
   const message =
     issues.length > 1
       ? t('m_a363480cd2c7', { arg0: String(issues.length) })
-      : (issues[0] ?? (!access.fullScreen ? t('m_2c9a231165b5') : t('m_cf0a4ebe2cad')));
+      : (issues[0] ??
+        (access.fullScreen === false
+          ? t('m_2c9a231165b5')
+          : unknown
+            ? t('permission_incomplete')
+            : t('m_cf0a4ebe2cad')));
   return {
     message: failed
       ? t('m_69094fed8df9', { arg0: String(message[0].toLowerCase() + message.slice(1)) })
       : message,
-    tone: issues.length ? 'danger' : !access.fullScreen || failed ? 'warning' : 'muted',
-    needsAttention: !!issues.length || !access.fullScreen || failed,
+    tone: issues.length ? 'danger' : unknown || !access.fullScreen || failed ? 'warning' : 'muted',
+    needsAttention: !!issues.length || unknown || !access.fullScreen || failed,
     stale: failed,
   };
 }

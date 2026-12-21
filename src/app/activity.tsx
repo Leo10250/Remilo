@@ -124,18 +124,22 @@ export default function Activity() {
                   <View
                     key={`${entry.atMs}:${entry.kind}:${index}`}
                     style={{
-                      flexDirection: 'row',
+                      flexDirection: 'column',
                       gap: space.md,
                       paddingHorizontal: space.gutter,
                       paddingVertical: space.md,
                     }}
                   >
-                    <Icon name={event.icon} size={24} color={colors[event.tone]} />
-                    <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
-                      <Copy>{event.label}</Copy>
-                      <Copy muted size={typography.supporting}>
-                        {shortTime(entry.atMs, zone)}
-                      </Copy>
+                    <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+                      <Icon name={event.icon} size={24} color={colors[event.tone]} />
+                      <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+                        <Copy>{event.label}</Copy>
+                        <Copy muted size={typography.supporting}>
+                          {shortTime(entry.atMs, zone)}
+                        </Copy>
+                      </View>
+                    </View>
+                    <View style={{ paddingStart: 24 + space.md }}>
                       {entry.targetMs != null && ['Snooze', 'Postpone'].includes(entry.kind) && (
                         <Copy muted size={typography.supporting}>
                           {t('m_a6e6d7148c57', { targetTime: formatTime(entry.targetMs, zone) })}

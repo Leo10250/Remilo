@@ -31,7 +31,12 @@ Commands capture operation identity, complete input and appropriate content revi
 delivery generation, session/date and member scope. Reusing an operation ID with
 different input is rejected. Exact receipt lookup precedes validation against newer
 live state, so a lost reply can acknowledge its original result without repeating
-work. A new action still validates current eligibility. UI uncertainty retains the
+work. New reminder, list, series and settings receipts bind the complete captured
+command in CE, including the expected revision and nested fields. The generated test
+alarm time and localized title are outputs of its operation-only request.
+Legacy receipts retain the identity checks supported by their stored fields.
+No migration can reconstruct an omitted original request.
+A new action still validates current eligibility. UI uncertainty retains the
 same request. An acknowledgement is distinct from successful OS registration.
 Report Scheduled, Blocked, Pending, Partial and rejection
 according to actual native outcomes.
@@ -51,7 +56,7 @@ outcomes never justify an automatically allocated replacement operation.
 | Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files                                                                                                               | No permanent picker URI as authored image identity                                                                                       |
 | Portable backup                  | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images                                                                    | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
 
-Current source declares CE **18**, DP **10** and portable format **9** in the linked
+Current source declares CE **19**, DP **10** and portable format **10** in the linked
 databases and [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt).
 Room schemas/migrations and their tests own exact compatibility. Do not infer
 compatibility from a matching version integer alone. DP10 accepts the two known
@@ -87,13 +92,19 @@ source under `android/` is owned; do not regenerate it with Prebuild.
 Independent registrations carry occurrence/generation identity. Scheduling policies
 are pure Kotlin; Android adapters translate them to supported platform APIs. Alarm
 requires its capabilities without silent mode substitution. Notification may use
-its explicit approximate fallback. Recovery reconciles durable future eligibility;
+its explicit approximate fallback. A scheduled Notification exposes the current
+inexact delivery policy on reads and save results. This warning leaves the
+registered target, generation and global Next eligibility unchanged.
+Recovery reconciles durable future eligibility;
 it never restarts interrupted audio or replays elapsed work.
 
 The engine constructs an actionable notification snapshot before dispatching the
 non-exported service intent. Foreground promotion does not wait for another Room
 query on the main thread or display an actionless placeholder. Public/pre-unlock
-variants use generic text. Refresh updates the same notification with captured
+variants use generic text. Ringing snapshots also withhold private content when
+keyguard returns after first unlock. The alarm window drops cached names and
+title-bearing progress on pause or screen off, preserving operational choices.
+Refresh updates the same notification with captured
 member generations; stale PendingIntents remain harmless through native validation.
 
 Ringing session state owns member identity and first-member presentation/audio.
@@ -117,7 +128,11 @@ transaction. Capture kind, member fingerprint, original action/common target,
 generations and recoverable per-member registration outcomes before detachment.
 PostponeAll is not a UI loop of single commands. Exact retries retain targets/results,
 exclude later arrivals and cannot override newer generations or move elapsed targets.
-Receipt lookup precedes new-action future-time validation.
+Receipt lookup precedes new-action future-time validation. Single delivery
+actions also validate any captured session. New protected single-member Snooze
+and Postpone receipts retain the session constraint, member generation and
+requested duration or target after history projection. They need no group
+worklist. Older receipts can enforce only the fields originally stored.
 
 [PostponeTimePolicy](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/PostponeTimePolicy.kt)
 is the shared read-only elapsed/Tomorrow/custom resolver. Native draft saved state
@@ -150,6 +165,14 @@ offsets are civil values resolved independently. Gap resolution shifts by gap si
 folds choose the earlier offset. Untouched existing instants, including later-fold
 instants, are preserved. Floating travel changes eligible future ordinary work only;
 old unresolved/postponed occurrences retain their resolved identity/timing.
+
+CE 19 adds nullable reminder details and following changes to series. Null retains
+unknown provenance. An empty object has no supplied facts. Saved legacy times,
+link flags and zone stay separately readable. Only scheduling fields feed rule
+offsets. Private values inherited by nominal date never enter the protected rule.
+An editor save explicitly sets the schedule or preserves the committed definition.
+The latter omits schedule inputs, respects the expected revision and records the
+same operation receipt without fencing delivery. Older callers retain their defaults.
 
 Protected plans contain an explicit non-private rule/delivery allowlist. Replenish
 two independently registered future ordinary occurrences before presentation;
@@ -234,9 +257,10 @@ are local and excluded from portable backup.
 ## Portable data and platform handoffs
 
 [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt)
-validates complete portable data before content mutation. Format 9 carries structured
+validates complete portable data before content mutation. Format 10 adds optional private details and nominally scoped metadata changes.
+Older readers reject the version before import. Format 9 introduced structured
 targets in existing immutable version/session JSON, preserving authored legacy text.
-Readers retain formats 1–8. The current .remilo transport is a streaming ZIP containing
+Readers retain formats 1–9. The current .remilo transport is a streaming ZIP containing
 content.json plus exactly its referenced media files; legacy JSON remains readable
 when it requires no missing custom-image payloads.
 
@@ -245,12 +269,15 @@ bounds compressed/expanded archives to 200 MiB and content JSON to 10,000,000 by
 BackupCodec bounds principal collections to 10,000 records and history to 100,000.
 Validate entry paths/uniqueness, references, hashes, dimensions, decodability and
 structured-target/shared-link consistency before installing files and atomic content
-commit. Restore remaps family/segment/occurrence/list/media references consistently,
+commit. Require a complete ZIP directory consistent with the streamed entries and
+a history array in format 10. An independent reminder and a family cannot share a
+restore choice ID. Keep destination identities unambiguous across imports too. Restore remaps family/segment/occurrence/list/media references consistently,
 restores exclusions before replenishment and never imports operational sessions.
 
 The UI holds a prepared native import handle rather than archive/image bytes. An
 uncertain import retains handle, copy choices and operation ID until definitive
-acknowledgement/rejection. Native receipts survive process loss; the UI's process
+acknowledgement/rejection. A mismatched prepared handle or copy set is a definitive
+rejection. The JSON bridge binds the file content and copy set. Native receipts survive process loss; the UI's process
 memory is not a promise to recover every screen draft after process death. A
 confirmed content import with registration warnings is not an unknown import.
 
@@ -282,7 +309,9 @@ focus back. App confirmations use one process-only host with captured owner/requ
 identity and focus return; cancellation/blur invalidates callbacks without mutation.
 Preferences, Postpone, save/restore and bulk controllers retain exact pending commands.
 None is a second durable authority. Route/search/selection guards precede navigation.
-The reminder and routine sheets are secondary routes. Their visual presentation
+The reminder and routine sheets are secondary routes. Each new editor reads
+its own initial revision and draft. Refreshing or returning to an open editor
+does not replace its draft. A new visit cannot borrow a previous visit’s seed. Their visual presentation
 uses the route's form viewport and leaves navigation guards, confirmation ownership
 and exact-command recovery with the editor. Routine creation acknowledgement carries
 the first eligible civil date from Kotlin alongside the saved plan identity.

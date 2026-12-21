@@ -54,7 +54,12 @@ lists and other scenic openings retain their toolbar cover
 and opaque reading plane. Sheets restore ordinary surface roles.
 
 The contained roles are part of the canonical presentation configuration.
-Sunrise uses the approved cream and plum pair in the contained components.
+Sunrise keeps a cream reading plane by day and warm neutrals after dark.
+Use its orange or apricot primary across commitments, selected controls and
+focus. Structural glyphs use neutral ink. Tinted insets distinguish time groups
+and icon surrounds. Paired actions stretch to the taller control and stack
+at narrow widths. Transaction bars stay fixed on the owning surface. Short
+Postpone, ringing and widget actions continue the parent background.
 Sky, Evening and Night use their existing role pairs. The atmosphere resolver,
 independent brightness, native artwork, captured alert appearance and pre-unlock
 presentation continue to use the existing native and shared configurations.
@@ -83,6 +88,9 @@ width at constrained sizes. Use the observed device zone for the header,
 schedule, speech and group dates.
 Root Agenda headings scroll with the rows so focus cannot pass under a pinned
 heading. Identify completion by title, schedule and assigned list in speech.
+For repeated titles, include the item's displayed position in spoken actions.
+When a pinned time falls on a different date from the device time beside it,
+show its calendar date explicitly.
 When the schedule column and a usable title column cannot both fit, move the
 schedule above the title and omit the rail. Keep clock and day period together.
 Date ranges may wrap between complete choices. The dock sizes Agenda, Lists

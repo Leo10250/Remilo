@@ -9,6 +9,8 @@ import android.content.Intent
 import com.remilo.alarm.core.AppearancePolicy
 import com.remilo.alarm.core.RoutinePolicy
 import com.remilo.alarm.data.AlertRecord
+import com.remilo.alarm.presentation.L10n
+import com.remilo.alarm.presentation.NativeMessages
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Before
@@ -54,10 +56,25 @@ class NotificationPostponeIntentTest {
   }
 
   @Test
+  fun completionAndPendingSnoozeUseTheResolvedLanguage() {
+    PresentationLanguage.update(context, "zh-Hans")
+    try {
+      assertEquals("提醒已完成", L10n.text(context, completionFeedback(null)))
+      assertEquals("3 项提醒已完成", L10n.text(context, completionFeedback(3)))
+      assertTrue(L10n.text(context, NativeMessages.m_4de0046f02ad()).contains("稍后提醒"))
+      assertTrue(L10n.text(context, NativeMessages.m_45e526025bd7("Read 今天")).contains("Read 今天"))
+    } finally {
+      PresentationLanguage.update(context, "en")
+    }
+  }
+
+  @Test
   fun ordinaryRingingPrivateAndPublicActionsOpenHomeWithSameCapturedRequest() {
     val notification =
       AlarmNotifications(context)
         .ringing("session", listOf(record() to "Private title"), appearance)
+    assertEquals(1000L, notification.`when`)
+    assertEquals(1000L, notification.publicVersion.`when`)
     assertEquals(
       listOf("Mark as done", "Postpone"),
       notification.actions.map { it.title.toString() },
@@ -94,6 +111,8 @@ class NotificationPostponeIntentTest {
         .activeNotifications
         .single()
         .notification
+    assertEquals(1000L, notification.`when`)
+    assertEquals(1000L, notification.publicVersion.`when`)
     assertEquals(
       listOf("Mark as done", "Postpone"),
       notification.actions.map { it.title.toString() },

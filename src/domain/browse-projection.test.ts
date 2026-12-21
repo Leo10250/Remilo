@@ -1,10 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import {
+  duplicateTitlePositions,
   agendaNextProjection,
+  completionSuperseded,
   agendaSections,
   groupAgendaPages,
   loadedRecords,
 } from './browse-projection';
+
+describe('retained Agenda completion feedback', () => {
+  it('retires Undo only when a later revision of the same reminder returns unfinished', () => {
+    const receipt = { id: 'one', revision: 8 };
+    const reopened = { ...receipt, completed: false, revision: 9 };
+    expect(completionSuperseded(receipt, [{ items: [] }, { items: [reopened] }])).toBe(true);
+    for (const item of [
+      { ...reopened, id: 'two' },
+      { ...reopened, revision: 7 },
+      { ...reopened, completed: true },
+      { ...reopened, revision: 8 },
+    ])
+      expect(completionSuperseded(receipt, [{ items: [item] }])).toBe(false);
+    expect(completionSuperseded(receipt, undefined)).toBe(false);
+  });
+});
+
+describe('duplicateTitlePositions', () => {
+  it('keeps unique titles unchanged and numbers repeated titles by their display position', () => {
+    const records = [
+      { id: 'first', title: '交付' },
+      { id: 'unique', title: 'Other' },
+      { id: 'second', title: '交付' },
+    ];
+    expect([...duplicateTitlePositions(records)]).toEqual([
+      ['first', 1],
+      ['second', 3],
+    ]);
+    expect([...duplicateTitlePositions(records.slice(1))]).toEqual([]);
+    expect([...duplicateTitlePositions([...records].reverse())]).toEqual([
+      ['second', 1],
+      ['first', 3],
+    ]);
+    expect(records[0].title).toBe('交付');
+  });
+});
 
 describe('loaded collection projection', () => {
   it.each([0, 1, 16, 50, 51, 151, 1_001])(

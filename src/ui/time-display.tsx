@@ -6,9 +6,10 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
   type PropsWithChildren,
 } from 'react';
-import { AppState, View, Text, Pressable, ActivityIndicator } from 'react-native';
+import { AppState, ScrollView, Text, Pressable, ActivityIndicator } from 'react-native';
 import Alarm from '../../modules/remilo-alarm/src/RemiloAlarmModule';
 import {
   displayClock,
@@ -22,10 +23,11 @@ import { clockPreferenceLabel } from '../domain/clock-preferences';
 const TimeDisplay = createContext<TimeDisplayOptions>({});
 export function TimeDisplayProvider({ children }: PropsWithChildren) {
   'use no memo';
-  const t = useTranslation();
+  useTranslation();
   const [options, setOptions] = useState<TimeDisplayOptions>({});
   const [ready, setReady] = useState(!Alarm);
   const [failed, setFailed] = useState(false);
+  const retry = useRef<() => void>(() => {});
   useEffect(() => {
     const observation = new TimeDisplayObservation((next) => {
       confirmLanguage(next.resolvedLanguage ?? 'en');
@@ -45,6 +47,7 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
           }
         });
     };
+    retry.current = refresh;
     refresh();
     const native = Alarm?.addListener('onTimeDisplayPreferencesChanged', (next) =>
       observation.update(next),
@@ -60,29 +63,46 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
   }, []);
   if (!ready)
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 24,
+          gap: 16,
+        }}
+      >
         {failed ? (
           <>
-            <Text>{t('m_a74a73feb889')}</Text>
+            <Text accessibilityRole="alert">
+              {t('m_a74a73feb889', undefined, 'en')}
+              {'\n'}
+              {t('m_a74a73feb889', undefined, 'zh-Hans')}
+            </Text>
             <Pressable
+              accessibilityRole="button"
+              style={{
+                minHeight: 48,
+                minWidth: 48,
+                padding: 12,
+                borderWidth: 1,
+                borderRadius: 16,
+                justifyContent: 'center',
+              }}
               onPress={() => {
                 setFailed(false);
-                void Alarm?.getTimeDisplayPreferences()
-                  .then((next) => {
-                    confirmLanguage(next.resolvedLanguage ?? 'en');
-                    setOptions(next);
-                    setReady(true);
-                  })
-                  .catch(() => setFailed(true));
+                retry.current();
               }}
             >
-              <Text>Retry / 重试</Text>
+              <Text>
+                {t('startup_retry', undefined, 'en')} / {t('startup_retry', undefined, 'zh-Hans')}
+              </Text>
             </Pressable>
           </>
         ) : (
           <ActivityIndicator />
         )}
-      </View>
+      </ScrollView>
     );
   return <TimeDisplay.Provider value={options}>{children}</TimeDisplay.Provider>;
 }
@@ -115,6 +135,8 @@ export function useTimeFormatting() {
       shortDateTime: (value: number, zone?: string) => displayDateTime(value, zone, options),
       clockPreferenceLabel: (minutes: number) =>
         clockPreferenceLabel(minutes, options.localeTag, options),
+      pinnedDateTime: (value: number, zone: string) =>
+        presentation.pinnedDateTime(value, zone, undefined, options),
       scheduleDateTime: (value: number, zone?: string, now?: number) =>
         presentation.scheduleDateTime(value, zone, now, options),
       eventRange: (item: presentation.ScheduleItem, now?: number, omitDate?: boolean) =>

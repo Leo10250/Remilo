@@ -51,6 +51,7 @@ import {
 import { CapturedOperation } from '../domain/operation';
 import {
   ActionFeedback,
+  ActionPair,
   Button,
   Choice,
   Field,
@@ -423,7 +424,11 @@ export function useCapturedCommand(
     [busy, setBusy] = useState(false),
     [guarded, setGuarded] = useState(false);
   useAppearanceHold(focused && (busy || guarded));
-  const [feedback, setFeedback] = useLocalizedState<{ message: string; tone: Tone }>();
+  const [feedback, setFeedback] = useLocalizedState<{
+    message: string;
+    tone: Tone;
+    field?: string;
+  }>();
   usePreventRemove(busy || guarded, () => confirm(t('m_62b815b59b7a'), t('m_c4f0744f25b1')));
   const execute = async (job: CapturedJob) => {
     if (running.current) return;
@@ -451,7 +456,11 @@ export function useCapturedCommand(
       // A caller showing a snackbar owns confirmed success; recovery stays here.
       setFeedback(success === false && feedback.tone === 'success' ? undefined : feedback);
     } catch (error) {
-      setFeedback({ message: errorText(error, t('m_a91088bd04e9')), tone: 'danger' });
+      setFeedback({
+        message: errorText(error, t('m_a91088bd04e9')),
+        tone: 'danger',
+        field: error instanceof CommandError ? error.field : undefined,
+      });
     } finally {
       running.current = false;
       setBusy(false);
@@ -599,13 +608,28 @@ export async function activateNotice(notice: Notice) {
     });
   dismissNotice(notice.id);
 }
-export function RootNotice({ disabled = false }: { disabled?: boolean } = {}) {
+export function RootNotice({
+  disabled = false,
+  currentReminderId,
+}: { disabled?: boolean; currentReminderId?: string } = {}) {
   'use no memo';
   useLocale();
   const focused = useIsFocused();
   const notice = useNotice(focused),
     client = useQueryClient();
-  if (!notice || !focused) return null;
+  const redundant =
+    !!notice &&
+    !!currentReminderId &&
+    (notice.scheduledOccurrenceId === currentReminderId ||
+      notice.action?.occurrenceId === currentReminderId) &&
+    !notice.action?.undoDelete &&
+    !notice.action?.undoRoutineTrash &&
+    !notice.action?.alarmCheck &&
+    !notice.persistent;
+  useEffect(() => {
+    if (focused && redundant && notice) dismissNotice(notice.id);
+  }, [notice, focused, redundant]);
+  if (!notice || !focused || redundant) return null;
   return (
     <Snackbar
       key={notice.id}
@@ -741,6 +765,7 @@ export function ListNameSheet({
   const t = useTranslation();
   const navigation = useNavigation();
   const [name, setName] = useState(list?.name ?? '');
+  const [attempted, setAttempted] = useState(false);
   const pendingSave = useRef<string | null>(null);
   const saveCallback = useRef(onSaved);
   useLayoutEffect(() => {
@@ -764,7 +789,9 @@ export function ListNameSheet({
     return () => onGuardChange?.(false);
   }, [action.guarded, onGuardChange]);
   const save = () => {
-    if (action.isGuarded() || !name.trim()) return;
+    if (action.isGuarded()) return;
+    setAttempted(true);
+    if (!name.trim()) return;
     void action.execute({
       command: list
         ? {
@@ -792,31 +819,32 @@ export function ListNameSheet({
         <View style={{ padding: 16, gap: 8 }}>
           <ActionFeedback
             message={
-              action.guarded && !action.busy ? action.recovery.message : action.feedback?.message
+              action.guarded && !action.busy
+                ? action.recovery.message
+                : action.feedback?.field === 'name'
+                  ? undefined
+                  : action.feedback?.message
             }
             tone={action.guarded ? 'warning' : action.feedback?.tone}
           />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <View style={{ flex: 1, flexBasis: 104 }}>
-              <Button
-                label={t('m_19766ed6ccb2')}
-                variant="secondary"
-                pill
-                disabled={action.guarded}
-                onPress={onClose}
-              />
-            </View>
-            <View style={{ flex: 1, flexBasis: 128 }}>
-              <Button
-                label={
-                  action.busy ? t('m_23e39291d613') : action.guarded ? t('m_71fdfa790e50') : title
-                }
-                pill
-                disabled={action.busy || !name.trim()}
-                onPress={action.guarded ? action.retry : save}
-              />
-            </View>
-          </View>
+          <ActionPair>
+            <Button
+              label={t('m_19766ed6ccb2')}
+              variant="secondary"
+              pill
+              disabled={action.guarded}
+              onPress={onClose}
+            />
+
+            <Button
+              label={
+                action.busy ? t('m_23e39291d613') : action.guarded ? t('m_71fdfa790e50') : title
+              }
+              pill
+              disabled={action.busy || !name.trim()}
+              onPress={action.guarded ? action.retry : save}
+            />
+          </ActionPair>
         </View>
       }
     >
@@ -824,7 +852,10 @@ export function ListNameSheet({
         label={t('m_6c1247b5b904')}
         autoFocus
         value={name}
-        onChangeText={setName}
+        onChangeText={(value) => {
+          setName(value);
+          if (action.feedback?.field === 'name') action.clearFeedback();
+        }}
         returnKeyType="done"
         onSubmitEditing={save}
         maxLength={60}
@@ -832,9 +863,11 @@ export function ListNameSheet({
         error={
           action.guarded
             ? undefined
-            : action.feedback?.tone === 'danger'
-              ? action.feedback.message
-              : undefined
+            : attempted && !name.trim()
+              ? t('m_6c19d5fa9c5e')
+              : action.feedback?.field === 'name'
+                ? action.feedback.message
+                : undefined
         }
       />
     </Sheet>

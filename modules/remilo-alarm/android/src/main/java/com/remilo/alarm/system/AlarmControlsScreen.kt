@@ -88,7 +88,7 @@ internal fun AlarmControlsScreen(
       val art =
         when {
           footerOverflows || density.fontScale >= 1.8f || maxHeight < 440.dp -> 0.dp
-          single && density.fontScale < 1.3f && maxHeight >= 640.dp -> AtmosphereTokens.home.dp
+          single && maxHeight < 560.dp -> 0.dp
           single -> AtmosphereTokens.secondary.dp
           density.fontScale < 1.3f -> AtmosphereTokens.secondary.dp
           else -> 0.dp
@@ -154,8 +154,9 @@ private fun AlarmBody(
         CircularProgressIndicator()
         Text(L10n.text(NativeMessages.m_ef3765955e59()))
       } else if (members.isEmpty()) Text(L10n.text(NativeMessages.m_79527b2274c6()))
-      else
-        members.forEach { (record, title) ->
+      else {
+        val titleCounts = members.groupingBy { it.second }.eachCount()
+        members.forEachIndexed { index, (record, title) ->
           key(record.occurrenceId) {
             Surface(
               shape = RoundedCornerShape(AtmosphereTokens.shapeGroup.dp),
@@ -165,10 +166,28 @@ private fun AlarmBody(
                 Modifier.fillMaxWidth().padding(AtmosphereTokens.spaceGutter.dp),
                 verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceSm.dp),
               ) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement =
+                    Arrangement.spacedBy(AtmosphereTokens.spaceSm.dp, Alignment.CenterHorizontally),
+                ) {
+                  ReminderGlyph(Color(roles.onSurfaceVariant))
+                  Text(
+                    title,
+                    style =
+                      if (members.size > 1 && PresentationLanguage.language == "zh-Hans")
+                        MaterialTheme.typography.headlineMedium
+                      else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                  )
+                }
+
                 val state =
                   if (current.state == "Active") L10n.text(NativeMessages.m_1ce1890d9f80())
                   else L10n.text(NativeMessages.m_aa3e565dfaa9())
-                if (members.size == 1)
+                if (members.size == 1 && current.state != "Active")
                   Text(
                     state,
                     style = MaterialTheme.typography.bodyMedium,
@@ -176,53 +195,54 @@ private fun AlarmBody(
                   )
                 val time = timeFormat.format(Date(record.targetMs))
                 if (members.size == 1) {
-                  Text(
-                    L10n.text(NativeMessages.m_eaf9eb2fb8f9()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(roles.onSurfaceVariant),
-                  )
-                  Text(
-                    time,
-                    fontSize = AtmosphereTokens.typeDisplay.sp,
-                    lineHeight =
-                      (if (PresentationLanguage.language == "zh-Hans")
-                          AtmosphereTokens.chineseDisplayLineHeight
-                        else AtmosphereTokens.typeDisplay + AtmosphereTokens.spaceSm)
-                        .sp,
-                    fontWeight = FontWeight.SemiBold,
-                  )
+                  BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val density = LocalDensity.current
+                    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                    val clock = time.replace(' ', '\u00a0')
+                    val style =
+                      MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.SemiBold)
+                    val required =
+                      measurer
+                        .measure(
+                          clock,
+                          style.copy(fontSize = AtmosphereTokens.typeDisplay.sp),
+                          softWrap = false,
+                        )
+                        .size
+                        .width
+                    val fit = with(density) { maxWidth.toPx() } / required.coerceAtLeast(1)
+                    val size =
+                      (AtmosphereTokens.typeDisplay * fit.coerceAtMost(1f)).coerceAtLeast(
+                        AtmosphereTokens.typeBody.toFloat()
+                      )
+                    Text(
+                      clock,
+                      style = style,
+                      fontSize = size.sp,
+                      lineHeight = (size * 1.32f).sp,
+                      color = Color(roles.onSurface),
+                      modifier = Modifier.align(Alignment.Center),
+                    )
+                  }
                 } else TimingRow(L10n.text(NativeMessages.m_eaf9eb2fb8f9()), time, roles)
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
-                ) {
-                  ReminderGlyph(Color(roles.onSurfaceVariant))
-                  Text(
-                    title,
-                    style =
-                      if (members.size == 1 || PresentationLanguage.language == "zh-Hans")
-                        MaterialTheme.typography.headlineMedium
-                      else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                  )
-                }
-                current.content[record.occurrenceId]?.let { TimingContext(it, roles) }
                 if (members.size > 1)
                   AlarmActions(
                     record,
-                    title,
+                    if (titleCounts[title] == 1) title
+                    else L10n.text(NativeMessages.repeated_reminder_title(title, index + 1)),
                     current.state,
                     busy,
                     roles,
                     AtmosphereTokens.nativeMember,
                     onAction,
                     current.observedAtMs,
+                    grouped = true,
                   )
               }
             }
           }
         }
+      }
     }
   }
 }
@@ -344,11 +364,36 @@ private fun AlarmFooter(
   modifier: Modifier,
   unconfirmed: Boolean,
 ) {
-  Surface(color = Color(roles.surface), modifier = modifier.fillMaxWidth()) {
+  Surface(color = Color(roles.canvas), modifier = modifier.fillMaxWidth()) {
     Column(
       Modifier.padding(AtmosphereTokens.spaceGutter.dp),
       verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
     ) {
+      progress?.let { message ->
+        Text(
+          message,
+          color = Color(roles.onSurfaceVariant),
+          modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        )
+      }
+      error?.let {
+        Text(
+          L10n.text(it),
+          color = Color(roles.error),
+          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        OutlinedButton(
+          onClick = onRetry,
+          enabled = !busy,
+          shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+          modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp),
+        ) {
+          Text(
+            if (unconfirmed) L10n.text(NativeMessages.m_94d292cade49())
+            else L10n.text(NativeMessages.m_24873c1de2a9())
+          )
+        }
+      }
       val members = current?.members.orEmpty()
       if (members.size == 1) {
         val (record, title) = members.single()
@@ -377,33 +422,6 @@ private fun AlarmFooter(
           onAction(AlarmControlAction.PostponeAll, null)
         }
       }
-      // Reserve a scalable status line before progress arrives. Longer feedback can wrap.
-      Text(
-        progress?.let(L10n::text) ?: " ",
-        color = Color(roles.onSurfaceVariant),
-        modifier =
-          Modifier.fillMaxWidth().semantics {
-            if (progress != null) liveRegion = LiveRegionMode.Polite
-          },
-      )
-      error?.let {
-        Text(
-          L10n.text(it),
-          color = Color(roles.error),
-          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        OutlinedButton(
-          onClick = onRetry,
-          enabled = !busy,
-          shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
-          modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp),
-        ) {
-          Text(
-            if (unconfirmed) L10n.text(NativeMessages.m_94d292cade49())
-            else L10n.text(NativeMessages.m_24873c1de2a9())
-          )
-        }
-      }
     }
   }
 }
@@ -418,15 +436,22 @@ private fun AlarmActions(
   minimum: Int,
   onAction: (AlarmControlAction, AlertRecord?) -> Unit,
   observedAtMs: Long = System.currentTimeMillis(),
+  grouped: Boolean = false,
 ) {
   if (record.profile == com.remilo.alarm.core.RoutinePolicy.PROFILE) {
+    fun description(action: String) =
+      if (grouped) L10n.text(NativeMessages.routine_alarm_member_action(action, title)) else action
+
+    val start = L10n.text(NativeMessages.routine_alarm_start())
+    val snooze = L10n.text(NativeMessages.m_ba743825e921(record.snoozeMinutes))
+    val dismiss = L10n.text(NativeMessages.routine_alarm_dismiss())
     Column(
       Modifier.fillMaxWidth(),
       verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
     ) {
       FilledAlarmButton(
-        L10n.text(NativeMessages.routine_alarm_start()),
-        L10n.text(NativeMessages.routine_alarm_start()),
+        start,
+        description(start),
         busy,
         roles,
         minimum,
@@ -438,9 +463,12 @@ private fun AlarmActions(
         onClick = { onAction(AlarmControlAction.RoutineSnooze, record) },
         enabled = !busy && snoozeAllowed,
         shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = minimum.dp),
+        modifier =
+          Modifier.fillMaxWidth().heightIn(min = minimum.dp).semantics {
+            if (grouped) contentDescription = description(snooze)
+          },
       ) {
-        Text(L10n.text(NativeMessages.m_ba743825e921(record.snoozeMinutes)))
+        Text(snooze)
       }
       if (!snoozeAllowed)
         Text(
@@ -451,9 +479,12 @@ private fun AlarmActions(
       TextButton(
         onClick = { onAction(AlarmControlAction.DismissRoutine, record) },
         enabled = !busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp),
+        modifier =
+          Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp).semantics {
+            if (grouped) contentDescription = description(dismiss)
+          },
       ) {
-        Text(L10n.text(NativeMessages.routine_alarm_dismiss()))
+        Text(dismiss)
       }
     }
     return
@@ -534,6 +565,7 @@ private fun PostponeAlarmButton(
     shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
     colors =
       ButtonDefaults.outlinedButtonColors(
+        containerColor = Color(roles.surface),
         contentColor = Color(roles.primary),
         disabledContentColor = Color(roles.disabledInk),
       ),
@@ -574,6 +606,7 @@ private fun PostponeGroupButton(
     shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
     colors =
       ButtonDefaults.outlinedButtonColors(
+        containerColor = Color(roles.surface),
         contentColor = Color(roles.primary),
         disabledContentColor = Color(roles.disabledInk),
       ),
@@ -665,40 +698,6 @@ private fun FilledAlarmButton(
           .sp,
     )
   }
-}
-
-@Composable
-private fun TimingContext(
-  content: AlarmEngine.SessionMemberContent,
-  roles: AtmosphereTokens.Roles,
-) {
-  val zone = TimeZone.getTimeZone(content.zoneId.ifEmpty { TimeZone.getDefault().id })
-  val time = rememberDeviceTimeFormat(zone)
-  val date =
-    DateFormat.getDateInstance(
-        DateFormat.MEDIUM,
-        java.util.Locale.forLanguageTag(PresentationLanguage.localeTag),
-      )
-      .apply { timeZone = zone }
-  val shortDate =
-    DateFormat.getDateInstance(
-        DateFormat.SHORT,
-        java.util.Locale.forLanguageTag(PresentationLanguage.localeTag),
-      )
-      .apply { timeZone = zone }
-  val dateTime: (Date) -> String = { shortDate.format(it) + " · " + time.format(it) }
-  val startDate = date.format(Date(content.eventStartMs))
-  val lastDate = date.format(Date(content.eventEndMs - 1)) // All-day end is exclusive.
-  val event =
-    if (content.allDay)
-      L10n.text("All day · $startDate") + if (startDate == lastDate) "" else " – $lastDate"
-    else "${dateTime(Date(content.eventStartMs))} – ${dateTime(Date(content.eventEndMs))}"
-  TimingRow("Event", event, roles)
-  if (
-    !content.dueLinked ||
-      content.dueAtMs != (if (content.allDay) content.eventEndMs else content.eventStartMs)
-  )
-    TimingRow("Due", dateTime(Date(content.dueAtMs)), roles)
 }
 
 @Composable

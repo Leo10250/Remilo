@@ -2,9 +2,10 @@ import { useRouteFocus } from '../ui/route-focus';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Keyboard, TextInput, View } from 'react-native';
 import type { RoutineCommand, RoutinePlan } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import { editorSourceKey } from '../domain/query-refresh';
 import { editorDraft } from '../domain/editor-draft';
 import { creationOrigin, retainedOriginParams, type OriginParams } from '../domain/navigation';
 import {
@@ -50,8 +51,10 @@ export default function RoutineEditor() {
   const id = params.routineId ?? params.copyRoutine;
   const editing = params.routineId !== undefined || params.copyRoutine !== undefined;
   const { focused } = useRouteFocus();
+  const mount = useId();
   const query = useQuery({
-    queryKey: ['routine-editor-source', id],
+    queryKey: editorSourceKey(mount, 'routine-editor-source', params.routineId, params.copyRoutine),
+    gcTime: 0,
     enabled: focused && nativeAvailable && editing,
     queryFn: async () => {
       const plan = (await engine().queryRoutines()).find((value) => value.id === id);
@@ -77,7 +80,7 @@ export default function RoutineEditor() {
     );
   return (
     <RoutineEditorForm
-      key={`${id ?? 'new'}:${epoch}`}
+      key={JSON.stringify([params.routineId, params.copyRoutine, epoch])}
       plan={query.data}
       duplicate={!!params.copyRoutine}
       params={retainedOriginParams(params)}
@@ -373,7 +376,6 @@ function RoutineEditorForm({
         importantForAccessibility={frozen ? 'no-hide-descendants' : 'auto'}
       >
         <Field
-          composer
           label={t('m_7e8cd2056da7')}
           placeholder={t('routine_title_example')}
           required

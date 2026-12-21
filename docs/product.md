@@ -38,10 +38,12 @@ scenes and automatic launcher switching are outside current behavior.
 
 ## Reminder timing and delivery
 
-Event, Due and Alert are separate. New event duration defaults to 30 minutes;
-Due follows Event start and Alert follows Due. Linked edits move those relationships
-together; deliberately independent values remain independent. All-day Due is the
-next local midnight and the default alert clock is 09:00. Choosing a language does
+A reminder has one chosen schedule and delivery method. Optional event start,
+end, deadline and notes are independent information. Neither changing nor clearing
+them changes delivery, postponement, recurrence identity or lateness. Only two
+supplied endpoints establish a duration. Show older unclassified timing separately
+as Saved schedule, including coincident values. All-day silent work uses the next
+local midnight and the default all-day alert clock is 09:00. Choosing a language does
 not change zones, clock preferences, calendar system or scheduling.
 
 Modes are Alarm, Notification and No alert. New ordinary reminders default to Alarm;
@@ -88,7 +90,9 @@ it completed. Native legacy Stop commands retain compatible completion semantics
 old Stopped history is not rewritten. Done selecting and keyboard Done retain their
 own interaction meaning.
 
-Ordinary ringing native controls and Reminder Details offer Mark as done/Postpone.
+Ordinary ringing controls and Reminder Details offer Mark as done and Postpone.
+The ringing clock and individual notification timestamp use the captured target.
+Custom Postpone opens at the chosen time even after scrolling through shortcuts.
 Ordinary Alarm and Notification notifications expose those actions from their first
 post; unresolved notifications retain eligible Postpone. Group actions apply only
 to an ordinary-only captured group. Capture displayed occurrence IDs/generations,
@@ -153,6 +157,8 @@ applied query. Active Agenda search uses a compact Back, query, Clear and Filter
 toolbar with the applied list/range and confirmed full-query match count below.
 Date range moves into the filter draft while searching; the dock is absent while
 the search keyboard is open. Clearing and leaving search are separate actions.
+Results scroll independently while the fixed search field has focus, including
+with a docked keyboard and enlarged text.
 A quiet automatic refresh is distinct from deliberate pull-to-refresh.
 
 Next marks every visible reminder tied at the earliest confirmed future alert
@@ -166,8 +172,10 @@ Routine progress and Activity glyphs are informational. Structural reminder/list
 icons use the shared neutral event/checklist roles; categories remain deferred.
 A genuine unconstrained empty All Agenda offers creation without duplicate actions.
 Dock Add opens an ordinary draft directly, and scoped Agenda creation retains its
-fixed list. Search with no confirmed matches offers Clear, Filters and Add without
-copying the query into the draft. In collection selection mode, the entire row
+fixed list. Keyboard dismissal leaves the applied query editable. Clear removes only the
+query. Exit restores browsing with the selected range and filters. A search with
+no matches uses the same field and scope controls. Add retains the list and
+never copies the query into a draft. In collection selection mode, the entire row
 toggles its checkbox instead of opening details.
 Retained query errors keep known content and contextual recovery.
 
@@ -178,18 +186,22 @@ open independent Android pickers. Cancelling either preserves the draft.
 All-day moves the event by date and keeps any separate alert under schedule details.
 Constrained layouts stack controls without shrinking targets.
 Repeat, list and optional scheduling controls expand within the same draft.
-Collapsed summaries expose the list, repeat and timing overrides. Preserve
-independent Event, Due and Alert times along with untouched instants.
+Additional details contains optional information in both edit and read views.
+The read-only entry appears once when populated, including notes alone. Its Done
+action in the editor returns to the draft. Save submits the parent draft.
+Preserve untouched instants and existing independent timing on duplication.
 An All day round trip preserves the draft's timed values. No alert hides inapplicable
 clock controls without destroying the draft time. Preview describes schedule only.
 
 Creation focuses the empty title. One persistent Save stays above the real IME,
 with focused fields, caret and validation reachable. Nested forms merge only their
 owned draft fields; cancellation leaves the parent intact. Save confirmation follows
-native acknowledgement. Leaving a dirty editor offers Keep editing or Discard.
+native acknowledgement. Opening an editor again starts from the current saved
+values, including a just-saved change to Additional details. Leaving a dirty editor offers Keep editing or Discard.
 An occurrence, this and following occurrences, and an entire series have distinct
 edit scopes that stay visible through Save. Details exposes Edit and Move to Trash
-alongside the schedule, with eligible Postpone and completion in the bottom bar.
+in the header, followed by More and Close. Activity, Duplicate and eligible
+secondary actions live in More. Postpone and completion share the bottom bar.
 Stale content retains the draft for explicit review/reload; a pending or uncertain
 Save holds its exact request and blocks replacement submission and departure until
 definitively confirmed or rejected. A newer
@@ -205,7 +217,8 @@ stale references are rejected. Overdue counts count occurrences, not infinite fu
 Moving unfinished ordinary work to Trash requires confirmation explaining that its
 alert will be cancelled; completed/skipped work moves directly. Completion/Trash
 Undo revalidates the captured resulting revision and eligible state, preserving
-unrelated or newer changes.
+unrelated or newer changes. When a reminder returns to Agenda after reopening,
+retire its earlier completion message and Undo action.
 
 Completed and Trash load on demand and sort by relevant completion/skip/deletion
 history, with search/list filters and optional Show skipped. Rows show the original
@@ -221,8 +234,9 @@ or changes revision, review and select the intended records again.
 Selected operations run existing guarded native commands sequentially, with a
 separate operation ID/revision per item. Results are per item, not an atomic batch.
 Retain acknowledged outcomes; an unknown reply stops at that exact child until its
-original command is resolved. The result stays available after a successful batch
-exits selection. Rejected items remain available for review and require a new deliberate action.
+original command is resolved. Once every item has a definitive result, exit selection
+and keep the summary visible, including mixed outcomes. Rejected items remain
+available for review and require a new deliberate selection.
 Individual and selected permanent Trash deletion requires
 confirmation. Purge removes private logical records and keeps minimal anti-resurrection
 identities. Confirmation distinguishes a dated routine record from a whole
@@ -301,7 +315,9 @@ Routine Trash/Restore/Purge operates on the whole family, retaining prior child
 completion, skip, deletion and ended state. Photos are full-frame authored content,
 not decorative replacement artwork. History and Trash retain referenced images.
 
-Native widgets support independent Routine Focus and Today configurations. Focus
+Native widgets support independent Routine Focus and Today configurations.
+Compact and Expanded select setup previews. A constrained widget names its actual
+destination, including setup if the configured routine is unavailable. Focus
 shows the current unfinished step, intact target and count, direct Done, conditional
 named Undo and next-step context. Undo may reverse that widget's still-valid
 completions newest first within its current dated session, including after final
@@ -328,7 +344,11 @@ A preview error cannot block a real alarm. The Settings permissions tile and the
 alarm check screen keep the last observed permission status visible during routine
 checks and surface failed checks. An accepted Test request is not proof of sound.
 Notification details open when blocking is first observed or returns after access
-was allowed. People can collapse the details while recovery stays visible.
+was allowed. Tapping the row only expands or collapses it. A separate named
+action requests permission when available or opens the appropriate settings.
+Missing observations stay unknown. A master denial overrides remembered channel
+settings. The test receipt shows the accepted clock time including seconds.
+A lost reply retains the same request until its outcome is resolved.
 
 English and Simplified Chinese are required for every new or changed app-owned feature,
 including native/widget/notification/accessibility copy and error/recovery states.
@@ -345,7 +365,9 @@ OS handles, operational generations, running alarm sessions and widget configura
 are excluded. Treat backup files as private; the product provides no encrypted-backup
 or secure-erasure guarantee.
 
-Restore applies the whole selected backup: new entries/lists are included automatically.
+Restore applies the whole selected backup. New entries and lists are included automatically.
+The action names the prepared file even if a replacement fails. The original
+choices stay with that file until cancelled or replaced. Confirm the file before import.
 Conflicts default to Keep existing; Add separate copy is explicit and applies to a
 whole repeating/routine family, with retry-stable remapped identities. Preview
 pagination does not restrict import, and lists-only backups are valid. Validate all

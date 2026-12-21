@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CommandResult } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { TestAlarmOperation } from './test-alarm';
+import { testAlarmClock, TestAlarmOperation } from './test-alarm';
 
 describe('identified native Test alarm', () => {
   it('retains the same identity after a lost reply, then allocates a new deliberate test', async () => {
@@ -34,4 +34,10 @@ describe('identified native Test alarm', () => {
     await first;
     expect(operation.pending).toBe(false);
   });
+});
+
+it('displays the confirmed native target after a minute boundary with seconds', () => {
+  const at = Date.UTC(2027, 0, 1, 13, 29, 54) + 15000;
+  expect(testAlarmClock(at, 'en-US', false, 'UTC')).toMatch(/1:30:09. PM|1:30:09\sPM/);
+  expect(testAlarmClock(at, 'zh-CN', true, 'UTC')).toBe('13:30:09');
 });

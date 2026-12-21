@@ -5,12 +5,11 @@ import {
   calendarDate,
   completionHint,
   modeLabel,
-  ordinaryDue,
+  stateLabel,
   reminderBrowsingPresentation,
   repeatSummary,
   scheduleDateTime,
-  spokenDateTime,
-  scheduleNeedsDetails,
+  usesApproximateNotification,
 } from '../domain/presentation';
 import {
   agendaClock,
@@ -47,6 +46,7 @@ export function ContainedBrowseHeader({
   title,
   back,
   close,
+  singleMenu = false,
   onBack,
   disabled,
   actions,
@@ -54,6 +54,7 @@ export function ContainedBrowseHeader({
   title: string;
   back?: boolean;
   close?: boolean;
+  singleMenu?: boolean;
   onBack?: () => void;
   disabled?: boolean;
   actions?: ReactNode;
@@ -63,7 +64,8 @@ export function ContainedBrowseHeader({
   const chrome = useScrollChrome();
   const { fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
-  const stacked = !!actions && scale >= 1.6;
+
+  const stacked = !!actions && scale >= 1.6 && !singleMenu;
   return (
     <View
       onLayout={(event) => chrome?.measureToolbar(event.nativeEvent.layout.height)}
@@ -82,7 +84,7 @@ export function ContainedBrowseHeader({
           flexDirection: 'row',
           flexGrow: stacked ? 0 : 1,
           flexShrink: stacked ? 0 : 1,
-          flexBasis: stacked ? undefined : Math.ceil((close ? 100 : 118) * scale),
+          flexBasis: stacked ? undefined : singleMenu ? 0 : Math.ceil((close ? 100 : 118) * scale),
           width: stacked ? '100%' : undefined,
           minWidth: 0,
           alignItems: 'center',
@@ -502,6 +504,7 @@ export function ScheduleProbe({ environment }: { environment: ScheduleEnvironmen
 }
 
 export function ContainedReminder({
+  spokenTitle,
   item,
   now,
   group,
@@ -513,6 +516,7 @@ export function ContainedReminder({
   onMore,
   bodyRef,
 }: {
+  spokenTitle: string;
   item: Occurrence;
   now: number;
   group: string;
@@ -532,24 +536,12 @@ export function ContainedReminder({
   const caption = next ? translate('ui_agenda_next') : date;
   const emphasis = next ? colors.next : browsing.overdue ? colors.warning : colors.ink;
   const repeat = repeatSummary(item) || (item.segmentId ? translate('m_c794c2de4bf4') : '');
-  const detailed =
-    scheduleNeedsDetails(item, fit.zone) ||
-    !!item.alertAdjustment ||
-    [
-      'Blocked',
-      'Failed',
-      'Pending',
-      'Changing',
-      'SeriesChanging',
-      'Alerting',
-      'Paused',
-      'Approximate',
-    ].includes(item.deliveryState) ||
-    (item.mode === 'None' && !item.allDay);
-  const due = !ordinaryDue(item)
-    ? translate('m_2d52d03bbb9a') +
-      scheduleDateTime(item.dueAtMs, item.zoneId || fit.zone, now, opts)
-    : '';
+  const due =
+    item.details?.deadlineMs != null && scheduleInstant(item) > item.details.deadlineMs
+      ? translate('deadline_risk', {
+          time: scheduleDateTime(item.details.deadlineMs, item.zoneId || fit.zone, now, opts),
+        })
+      : '';
   const zoneLabel =
     item.zoneId && (item.zoneId !== fit.zone || item.repeatRule?.zoneMode === 'pinned')
       ? new Intl.DateTimeFormat(opts.localeTag, { timeZone: item.zoneId, timeZoneName: 'long' })
@@ -561,23 +553,28 @@ export function ContainedReminder({
     item.listName,
     repeat,
     item.exception && translate('m_57a9b5958b87'),
-    detailed ? browsing.timing : modeLabel(item.mode, opts.resolvedLanguage),
+    modeLabel(item.mode, opts.resolvedLanguage),
+    item.mode !== 'None' &&
+      item.deliveryState !== 'Paused' &&
+      (!browsing.status ||
+        (browsing.overdue && ['Blocked', 'Notified', 'Pending'].includes(item.deliveryState))) &&
+      stateLabel(item),
+    usesApproximateNotification(item) && translate('notification_timing_warning'),
     zoneLabel && translate('ui_agenda_zone', { zone: zoneLabel }),
   ]
     .filter(Boolean)
     .join(' · ');
   const separator = opts.resolvedLanguage === 'zh-Hans' ? '，' : '. ';
-  const completion = [item.title, browsing.spokenTiming, item.listName]
+  const completion = [spokenTitle, browsing.spokenTiming, item.listName]
     .filter(Boolean)
     .join(separator);
   const summary = [
-    item.title,
+    spokenTitle,
     next && translate('m_ac9a908af109'),
     browsing.spokenLabel,
     item.listName,
     repeat,
-    !ordinaryDue(item) &&
-      translate('m_2d52d03bbb9a') + spokenDateTime(item.dueAtMs, item.zoneId || fit.zone, opts),
+    due,
     zoneLabel && translate('ui_agenda_zone', { zone: zoneLabel }),
     item.exception && translate('m_57a9b5958b87'),
     item.routine &&
@@ -764,7 +761,7 @@ export function ContainedReminder({
         </ContainedButton>
       ) : (
         <ContainedButton
-          accessibilityLabel={translate('m_05d82d5eb6ee') + item.title}
+          accessibilityLabel={translate('m_05d82d5eb6ee') + spokenTitle}
           disabled={disabled}
           onPress={onMore}
         >

@@ -32,6 +32,7 @@ data class ReminderRecord(
   @ColumnInfo(defaultValue = "0") val skipped: Boolean = false,
   @ColumnInfo(defaultValue = "NULL") val listId: String? = null,
   @ColumnInfo(defaultValue = "NULL") val routineId: String? = null,
+  @ColumnInfo(defaultValue = "NULL") val details: String? = null,
 )
 
 @Entity(tableName = "lists", indices = [Index(value = ["normalizedName"])])
@@ -52,6 +53,7 @@ data class SeriesRecord(
   val revision: Long = 1,
   val state: String = "Active",
   val createdAtMs: Long,
+  @ColumnInfo(defaultValue = "NULL") val changes: String? = null,
 )
 
 @Entity(tableName = "pending_series")
@@ -214,7 +216,7 @@ abstract class ContentDatabase : RoomDatabase() {
   abstract fun routines(): RoutineDao
 
   companion object {
-    const val VERSION = 18
+    const val VERSION = 19
     internal const val RETIRED_OPERATION = "Retired"
 
     fun open(context: Context): ContentDatabase =
@@ -499,6 +501,12 @@ abstract class ContentDatabase : RoomDatabase() {
         MIGRATION_15_16,
         MIGRATION_16_17,
         MIGRATION_17_18,
+        object : Migration(18, 19) {
+          override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE reminders ADD COLUMN details TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE series ADD COLUMN changes TEXT DEFAULT NULL")
+          }
+        },
         *(6..12).map(::migrateEarlyContentTo18).toTypedArray(),
       )
   }

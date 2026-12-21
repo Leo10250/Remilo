@@ -18,6 +18,99 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class MigrationTest {
   @Test
+  fun upgrading18PreservesEqualUnknownTimesWithoutInventingAuthorship() {
+    val context = RuntimeEnvironment.getApplication()
+    val name = "legacy18.db"
+    legacy(context, "com.remilo.alarm.data.ContentDatabase", name, 18).use {
+      it.execSQL(
+        "INSERT INTO reminders (id,title,eventStartMs,eventEndMs,dueAtMs,createdAtMs,completed,revision,definedAlarmAtMs) VALUES ('legacy','Equal',1000,1801000,1000,500,0,7,1000)"
+      )
+    }
+    val db =
+      Room.databaseBuilder(context, ContentDatabase::class.java, name)
+        .allowMainThreadQueries()
+        .addMigrations(*ContentDatabase.MIGRATIONS)
+        .build()
+    try {
+      assertEquals(19, db.openHelper.readableDatabase.version)
+      val r = db.records().find("legacy")!!
+      assertEquals(1801000L, r.eventEndMs)
+      assertEquals(7L, r.revision)
+      assertNull(BackupCodec.record(r)["details"])
+    } finally {
+      db.close()
+    }
+    context.deleteDatabase(name)
+  }
+
+  @Test
+  fun version18RetainsIndependentSilentAndHistoricalRowsAcrossTwoOpens() {
+    val context = RuntimeEnvironment.getApplication()
+    val name = "p9-mixed.db"
+    legacy(context, "com.remilo.alarm.data.ContentDatabase", name, 18).use { raw ->
+      raw.execSQL(
+        "INSERT INTO reminders (id,title,eventStartMs,eventEndMs,dueAtMs,createdAtMs,completed,revision,definedAlarmAtMs,dueLinked,alarmLinked,mode,zoneId,segmentId,nominalSlot,exception) VALUES " +
+          "('a','Independent',1000,1801000,2000,500,0,7,900,0,0,'None','UTC',NULL,NULL,0)," +
+          "('b','Linked',3000,1803000,3000,500,1,8,3000,1,1,'Alarm','UTC','seg','1970-01-01T00:00:03',1)"
+      )
+      raw.execSQL(
+        "INSERT INTO history (operationId,occurrenceId,kind,occurredAtMs,generation,targetMs) VALUES ('done','b','Done',3500,4,3000)"
+      )
+      val rule =
+        RuleCodec.encode(
+          RecurrenceRule(LocalDateTime.of(1970, 1, 1, 0, 0, 3), "daily", count = 5, zoneId = "UTC")
+        )
+      val template =
+        JSONObject(
+            BackupCodec.record(
+              ReminderRecord(
+                "template",
+                "Linked",
+                3000,
+                1803000,
+                3000,
+                500,
+                definedAlarmAtMs = 3000,
+                zoneId = "UTC",
+              )
+            )
+          )
+          .apply { remove("details") }
+      raw.execSQL(
+        "INSERT INTO series (id,seriesId,template,rule,revision,state,createdAtMs) VALUES ('seg','family',?,?,5,'Paused',500)",
+        arrayOf(template.toString(), rule),
+      )
+    }
+    repeat(2) {
+      val db = openContent(context, name)
+      try {
+        val dao = db.records()
+        val rows = dao.all()
+        assertEquals(listOf("a", "b"), rows.map { it.id })
+        assertTrue(rows.all { it.details == null })
+        val a = rows.first()
+        assertEquals("None", a.mode)
+        assertFalse(a.alarmLinked || a.dueLinked || a.completed)
+        assertEquals(900L, a.definedAlarmAtMs)
+        assertEquals(2000L, a.dueAtMs)
+        val b = rows.last()
+        assertTrue(b.completed && b.exception && b.alarmLinked && b.dueLinked)
+        assertEquals(8L, b.revision)
+        assertEquals("1970-01-01T00:00:03", b.nominalSlot)
+        assertEquals("Paused", dao.series("seg")!!.state)
+        val series = dao.series("seg")!!
+        assertNull(series.changes)
+        assertNull(BackupCodec.decodeRecord(JSONObject(series.template)).details)
+        assertEquals(5, RuleCodec.decode(series.rule).count)
+        assertEquals(3500L, dao.history("b").single().occurredAtMs)
+        assertTrue(dao.pending().isEmpty())
+      } finally {
+        db.close()
+      }
+    }
+  }
+
+  @Test
   fun chooserCredentialVersion13PreservesPostponeHistoryAndAuthoredTimingThroughCurrentUpgrade() {
     val context = RuntimeEnvironment.getApplication()
     val name = "chooser-content-v13.db"

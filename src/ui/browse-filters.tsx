@@ -42,6 +42,7 @@ export function AgendaSearchBar({
   disabled,
   filter,
   measureToolbar = false,
+  onSettings,
 }: {
   query: string;
   inputRef: RefObject<TextInput | null>;
@@ -50,6 +51,7 @@ export function AgendaSearchBar({
   disabled: boolean;
   filter: ReactNode;
   measureToolbar?: boolean;
+  onSettings: () => void;
 }) {
   const t = useTranslation();
   const colors = useContainedColors();
@@ -65,7 +67,7 @@ export function AgendaSearchBar({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        marginHorizontal: 16,
+        marginHorizontal: 12,
         marginVertical: 4,
         borderRadius: 24,
         borderWidth: 1,
@@ -112,6 +114,12 @@ export function AgendaSearchBar({
         <ContainedIcon name="close" color={colors.ink} size={containedPresentation.icon.header} />
       </ContainedButton>
       {filter}
+      <IconButton
+        icon="settings"
+        label={t('m_74a883a037bc')}
+        onPress={onSettings}
+        disabled={disabled}
+      />
     </View>
   );
 }

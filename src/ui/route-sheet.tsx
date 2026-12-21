@@ -28,8 +28,18 @@ export function RouteSheet({
   const t = useTranslation();
   const colors = useContainedColors();
   const inherited = useFoundationStyle();
-  const { height, fontScale } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
+  const stacked = !!actions && width < 224 + 140 * scale;
+  const close = (
+    <ContainedButton
+      accessibilityLabel={t('p7_close_sheet')}
+      onPress={onClose}
+      style={{ backgroundColor: colors.soft }}
+    >
+      <Icon name="close" color={colors.ink} />
+    </ContainedButton>
+  );
   const sheet = (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -59,28 +69,36 @@ export function RouteSheet({
         />
         <View
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
+            flexDirection: stacked ? 'column' : 'row',
+            alignItems: stacked ? 'stretch' : 'center',
             gap: space.sm,
             paddingHorizontal: space.gutter,
             paddingVertical: space.xs,
           }}
         >
-          <ContainedText
-            role="sheet"
-            accessibilityRole="header"
-            style={{ flex: 1, color: colors.ink }}
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', flex: stacked ? undefined : 1 }}
           >
-            {title}
-          </ContainedText>
-          {actions}
-          <ContainedButton
-            accessibilityLabel={t('p7_close_sheet')}
-            onPress={onClose}
-            style={{ backgroundColor: colors.soft }}
+            <ContainedText
+              role="sheet"
+              accessibilityRole="header"
+              style={{ flex: 1, color: colors.ink }}
+            >
+              {title}
+            </ContainedText>
+            {stacked && close}
+          </View>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: space.xs,
+            }}
           >
-            <Icon name="close" color={colors.ink} />
-          </ContainedButton>
+            {actions}
+            {!stacked && close}
+          </View>
         </View>
         <FormViewport
           footer={footer}
@@ -100,7 +118,7 @@ export function RouteSheet({
         colors: {
           ...inherited.colors,
           ...colors,
-          border: colors.rail,
+          border: colors.checkOutline,
           outline: colors.dot,
           primaryPressed: colors.selectedInk,
           onPrimaryPressed: colors.accentInk,

@@ -44,6 +44,7 @@ if (review.get('reviewLanguage') === 'zh-Hans' || review.get('reviewLanguage') =
 const reviewScene = review.get('reviewScene'),
   reviewBrightness = review.get('reviewBrightness');
 let capabilityReads = 0;
+let languageUnavailable = review.get('reviewStartup') === 'retry';
 if (
   reviewScene === 'automatic' ||
   reviewScene === 'sunrise' ||
@@ -173,20 +174,34 @@ const items: Occurrence[] = [
     repeatSummary: 'Every day',
   }),
 ];
-const historyCount = review.get('reviewHistoryCount');
+const trashCount = review.get('reviewTrashCount');
+const historyCount = trashCount ?? review.get('reviewHistoryCount');
 if (historyCount !== null) {
   const base = today.getTime() - dayMs;
-  for (const item of items) if (item.completed) item.completed = false;
+  for (const item of items) {
+    if (trashCount != null) item.deleted = false;
+    else if (item.completed) item.completed = false;
+  }
   for (let index = 1; index <= Math.min(151, Math.max(0, Number(historyCount))); index++) {
     const id = String(index).padStart(3, '0');
     items.push(
       make('history-' + id, index % 2 === 0 ? 'Receipt duplicate' : 'Receipt ' + id, -dayMs, {
-        completed: true,
+        completed: trashCount == null,
+        deleted: trashCount != null,
         allDay: index === 6,
         mode: 'None',
         nextAlertMs: null,
-        deliveryState: 'Completed',
-        history: index === 1 ? [] : [{ kind: 'Done', atMs: base - index * 1000, targetMs: null }],
+        deliveryState: trashCount != null ? 'Deleted' : 'Completed',
+        history:
+          index === 1
+            ? []
+            : [
+                {
+                  kind: trashCount != null ? 'Delete' : 'Done',
+                  atMs: base - index * 1000,
+                  targetMs: null,
+                },
+              ],
       }),
     );
   }
@@ -201,7 +216,36 @@ if (historyCount !== null) {
 const localReminderState = review.get('reviewReminderState');
 if (localReminderState) {
   const item = items.find((item) => item.id === 'review')!;
-  if (localReminderState === 'notification') item.mode = 'Notification';
+  if (localReminderState === 'deadline')
+    item.details = { deadlineMs: item.alarmAtMs - 30 * 60_000 };
+  if (localReminderState === 'zone') item.zoneId = 'Asia/Shanghai';
+  if (localReminderState === 'notification') {
+    item.mode = 'Notification';
+    item.deliveryState = 'Notified';
+  }
+  if (localReminderState === 'plain' || localReminderState === 'note') {
+    item.details = {};
+    item.notes = localReminderState === 'plain' ? '' : 'Bring the X-rays.';
+  }
+  if (localReminderState === 'dentist' || localReminderState === 'dentist-later') {
+    const at = new Date(today).setHours(13, 30, 0, 0);
+    const later = localReminderState === 'dentist-later';
+    Object.assign(item, {
+      title: 'Dentist appointment',
+      notes: 'Bring the X-rays.',
+      alarmAtMs: at,
+      eventStartMs: at,
+      eventEndMs: at + 1800000,
+      dueAtMs: at,
+      details: {
+        startMs: at + (later ? 9000000 : 1800000),
+        endMs: at + (later ? 12600000 : 5400000),
+      },
+      nextAlertMs: later ? at + 6300000 : at,
+      agendaAtMs: later ? at + 6300000 : at,
+      alertAdjustment: later ? 'Postponed' : undefined,
+    });
+  }
   if (localReminderState === 'none') {
     item.mode = 'None';
     item.deliveryState = 'NoAlert';
@@ -532,9 +576,10 @@ function zones(atMs: number): TimeZoneOption[] {
     }))
     .sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
 }
-function draft(input: Partial<ReminderDraft>, old?: Occurrence): Required<ReminderDraft> {
+function draft(input: Partial<ReminderDraft>, old?: Occurrence): ResolvedReminderDraft {
   const event = input.eventStartMs ?? input.alarmAtMs ?? old?.eventStartMs ?? Date.now() + 600_000;
-  const value: Required<ReminderDraft> = {
+  const value: ResolvedReminderDraft = {
+    details: input.details ?? old?.details ?? null,
     title: input.title ?? old?.title ?? '',
     eventStartMs: event,
     eventEndMs: input.eventEndMs ?? old?.eventEndMs ?? event + 1_800_000,
@@ -552,12 +597,12 @@ function draft(input: Partial<ReminderDraft>, old?: Occurrence): Required<Remind
     vibration: input.vibration ?? old?.vibration ?? settings.vibration,
   };
   value.listName = value.listId ? (lists.get(value.listId)?.name ?? '') : '';
-  if (value.allDay) {
+  if (value.allDay && input.scheduleIntent !== 'preserve') {
     const local = civilAt(event, value.zoneId).slice(0, 10) + 'T00:00:00';
     value.eventStartMs = convert({ zoneId: value.zoneId, local }).instantMs;
     value.eventEndMs = convert({ zoneId: value.zoneId, local: localAfterDays(local, 1) }).instantMs;
     if (value.dueLinked) value.dueAtMs = value.eventEndMs;
-    if (value.alarmLinked)
+    if (value.alarmLinked && input.alarmAtMs == null)
       value.alarmAtMs = convert({
         zoneId: value.zoneId,
         local: local.slice(0, 10) + 'T09:00:00',
@@ -1165,7 +1210,14 @@ function apply(command: Command): CommandResult {
           errorField: 'listId',
           errorMessage: 'This list was removed. Choose an existing list or No list.',
         };
-      Object.assign(item, draft(command, item));
+      const edited = draft(command, item);
+      if (edited.alarmAtMs !== item.alarmAtMs || edited.mode !== item.mode) {
+        item.generation++;
+        item.nextAlertMs = edited.mode === 'None' ? null : edited.alarmAtMs;
+        item.alertAdjustment = undefined;
+        item.deliveryState = edited.mode === 'None' ? 'NoAlert' : 'Scheduled';
+      }
+      Object.assign(item, edited);
       item.revision++;
     }
     if (['Done', 'Reopen', 'Delete', 'UndoDelete', 'Skip'].includes(command.kind)) {
@@ -1274,47 +1326,91 @@ function apply(command: Command): CommandResult {
           errorField: 'listId',
           errorMessage: 'This list was removed. Choose an existing list or No list.',
         };
-      const paused = old.state === 'Paused';
-      if (command.kind === 'EditFollowing') {
-        old.rule.endExclusive = command.nominalSlot ?? null;
-        old.revision++;
-      } else
-        family.forEach((member) => {
-          member.state = 'Archived';
+      if (command.scheduleIntent === 'preserve') {
+        const from = command.kind === 'EditFollowing' ? command.nominalSlot : undefined;
+        const fields = {
+          title: command.title,
+          notes: command.notes,
+          listId: command.listId,
+          ...(command.details !== undefined ? { details: command.details } : {}),
+        };
+        for (const member of family) {
+          if (!from || member.rule.anchor >= from) Object.assign(member.template, fields);
           member.revision++;
-        });
-      const next = createSeries(nextId(), draft(command), command.recurrence, old.seriesId);
-      next.state = paused ? 'Paused' : 'Active';
-      items
-        .filter(
-          (item) =>
-            family.some((member) => member.id === item.segmentId) &&
+        }
+        for (const item of items) {
+          if (
             !item.exception &&
             !item.completed &&
             !item.deleted &&
             !item.skipped &&
-            (command.kind !== 'EditFollowing' ||
-              (item.nominalSlot ?? '') >= (command.nominalSlot ?? '')),
-        )
-        .forEach((item) => {
-          retiredOccurrences.add(item.id);
+            family.some((member) => member.id === item.segmentId) &&
+            (!from || (item.nominalSlot ?? '') >= from)
+          ) {
+            Object.assign(item, fields);
+            item.revision++;
+          }
+        }
+        result = { status: 'Applied', segmentId: old.id };
+      } else {
+        const paused = old.state === 'Paused';
+        if (command.kind === 'EditFollowing') {
+          old.rule.endExclusive = command.nominalSlot ?? null;
+          old.revision++;
+        } else
+          family.forEach((member) => {
+            member.state = 'Archived';
+            member.revision++;
+          });
+        const next = createSeries(nextId(), draft(command), command.recurrence, old.seriesId);
+        next.state = paused ? 'Paused' : 'Active';
+        items
+          .filter(
+            (item) =>
+              family.some((member) => member.id === item.segmentId) &&
+              !item.exception &&
+              !item.completed &&
+              !item.deleted &&
+              !item.skipped &&
+              (command.kind !== 'EditFollowing' ||
+                (item.nominalSlot ?? '') >= (command.nominalSlot ?? '')),
+          )
+          .forEach((item) => {
+            retiredOccurrences.add(item.id);
+            item.nextAlertMs = null;
+          });
+        const item = addOccurrence(next.template, next);
+        if (next.state === 'Paused') {
+          item.deliveryState = 'Paused';
           item.nextAlertMs = null;
-        });
-      const item = addOccurrence(next.template, next);
-      if (next.state === 'Paused') {
-        item.deliveryState = 'Paused';
-        item.nextAlertMs = null;
+        }
+        result = {
+          status: next.state === 'Paused' ? 'Applied' : 'Scheduled',
+          segmentId: next.id,
+          occurrence: view(item),
+        };
       }
-      result = {
-        status: next.state === 'Paused' ? 'Applied' : 'Scheduled',
-        segmentId: next.id,
-        occurrence: view(item),
-      };
     }
   }
   receipts.set(command.operationId, clone(result));
   changed();
   return clone(result);
+}
+if (review.get('reviewText') === 'unbroken')
+  items.find((item) => item.id === 'review')!.title = 'P10C' + 'MMMM'.repeat(24);
+if (review.get('reviewTimeEdges') === '1') {
+  const tied = review.get('reviewTie') === '1';
+  const title = 'P10C · 提交';
+  const offset = new Date(today).setHours(23, 59) - today.getTime();
+  items.splice(
+    0,
+    items.length,
+    make('first', title, offset, { listName: 'Work', listId: 'work' }),
+    make('second', tied ? title : 'Midnight', offset + (tied ? 0 : 60_000), {
+      listName: 'Personal',
+      listId: 'personal',
+    }),
+  );
 }
 const nextFixture = review.get('reviewNext');
 if (nextFixture) {
@@ -1365,9 +1461,10 @@ const preview = {
     bytes: 240,
   }),
   prepareBackupImport: async (uri: string) => {
-    if (uri !== 'memory://backup/remilo-backup.zip') throw new Error('Invalid synthetic backup.');
+    if (!['memory://backup/remilo-backup.zip', 'memory://backup/replacement'].includes(uri))
+      throw new Error('Invalid synthetic backup.');
     const items =
-      review.get('reviewBackup') === 'lists'
+      review.get('reviewBackup') === 'lists' || uri === 'memory://backup/replacement'
         ? []
         : [
             {
@@ -1383,6 +1480,9 @@ const preview = {
               futureAlert: false,
             },
           ];
+    if (items.length && review.get('reviewBackupPages') === '1')
+      for (let i = 1; i <= 30; i++)
+        items.push({ ...items[0], id: 'conflict-' + i, title: 'Conflict ' + i });
     const content: ImportPreview = {
       count: items.length,
       items,
@@ -1414,7 +1514,13 @@ const preview = {
   queryRoutineHistory: routines.queryRoutineHistory,
   previewRoutine: routines.previewRoutine,
   createOperationId: () => 'preview-operation-' + nextId(),
-  getTimeDisplayPreferences: async () => timePreferences(),
+  getTimeDisplayPreferences: async () => {
+    if (languageUnavailable) {
+      languageUnavailable = false;
+      throw new Error('Synthetic preview: language unavailable.');
+    }
+    return timePreferences();
+  },
   addListener: (event: string, fn: (() => void) | ((snapshot: SoundPreviewSnapshot) => void)) => {
     if (event === 'onTimeDisplayPreferencesChanged') {
       const callback = fn as (
@@ -1450,6 +1556,7 @@ const preview = {
     capabilityReads++;
     if (
       permissionFixture === 'error' ||
+      (permissionFixture === 'retry' && capabilityReads <= 2) ||
       (permissionFixture === 'refresh-error' && capabilityReads > 1)
     )
       throw new Error('Synthetic preview: permissions could not be checked.');
@@ -1461,7 +1568,10 @@ const preview = {
       channelEnabled: allowed && permissionFixture !== 'alarm-channel',
       notificationChannelEnabled:
         allowed && permissionFixture !== 'reminder-channel' && permissionFixture !== 'mixed',
-      routineChannelEnabled: allowed,
+      routineChannelEnabled:
+        permissionFixture === 'unknown'
+          ? undefined
+          : allowed && permissionFixture !== 'routine-channel',
       routineChannelQuiet: true,
       fullScreen: allowed && permissionFixture !== 'full-screen' && permissionFixture !== 'mixed',
       unlocked: true,
@@ -1542,6 +1652,8 @@ const preview = {
     };
   },
   applyCommand: async (command: Command) => {
+    if (review.get('reviewSaving') === '1')
+      await new Promise((resolve) => setTimeout(resolve, 2600));
     if (review.get('reviewEditorStale') === '1' && !editorRemoteChange && command.kind === 'Edit') {
       const current = items.find((item) => item.id === command.occurrenceId);
       if (current) {
@@ -1620,4 +1732,9 @@ const preview = {
     errorMessage: 'File restoration requires the Android app.',
   }),
 };
+// Let an isolated browser test hold or reject individual reads and trigger a native-style
+// invalidation. This adapter and all its data exist only in the opt-in web fixture.
+if (review.get('reviewControlled') === '1')
+  window.dispatchEvent(new CustomEvent('remilo-preview', { detail: { preview, changed } }));
+
 export default preview;

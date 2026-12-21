@@ -299,7 +299,7 @@ class RemiloAlarmModule : Module() {
       copyIds: List<String>,
       operation: String,
       promise: Promise ->
-      dispatch(promise) { it.importBackup(json, copyIds, operation) }
+      dispatch(promise) { it.importJson(json, copyIds, operation) }
     }
     AsyncFunction("reconcile") { promise: Promise ->
       engine().recover(preserveDueCallbacks = true) { promise.resolve(null) }

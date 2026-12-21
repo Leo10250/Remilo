@@ -1,5 +1,5 @@
 import { t, ownedMessage, currentLanguage, type SupportedLanguage } from '../localization';
-import { displayClock, type TimeDisplayOptions } from './time-display';
+import { displayClock, displayDateTime, type TimeDisplayOptions } from './time-display';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import type { Tone } from './actions';
 import { repeatLabel } from './repeat';
@@ -71,6 +71,7 @@ export type ScheduleItem = Pick<
       | 'zoneId'
       | 'nextAlertMs'
       | 'deliveryState'
+      | 'approximateNotification'
       | 'alertAdjustment'
       | 'completed'
       | 'deleted'
@@ -79,9 +80,20 @@ export type ScheduleItem = Pick<
       | 'exception'
       | 'overdue'
       | 'overdueAtMs'
+      | 'details'
       | 'agendaAtMs'
     >
   >;
+export function usesApproximateNotification(item: ScheduleItem) {
+  return (
+    item.mode === 'Notification' &&
+    item.deliveryState === 'Scheduled' &&
+    item.approximateNotification === true &&
+    !item.completed &&
+    !item.deleted &&
+    !item.skipped
+  );
+}
 export function modeLabel(
   mode: ScheduleItem['mode'],
   language: SupportedLanguage = currentLanguage(),
@@ -279,6 +291,13 @@ export function cardTimingPresentation(
     : scheduleDateTime(instant, zone, now, options);
   const fullTime = spokenDateTime(instant, zone, options);
   if (event) {
+    if (item.details != null && !item.allDay)
+      return {
+        timing: omitDate
+          ? displayClock(item.eventStartMs, zone, options)
+          : scheduleDateTime(item.eventStartMs, zone, now, options),
+        spokenTiming: spokenDateTime(item.eventStartMs, zone, options),
+      };
     const timing =
       t('m_d80384069941', undefined, options.resolvedLanguage) +
       eventRange({ ...item, zoneId: zone }, now, omitDate, options);
@@ -315,9 +334,14 @@ export function cardTimingPresentation(
     (intendedState ?? adjustment)
       ? ownedMessage((intendedState ?? adjustment)!, options.resolvedLanguage)
       : null;
+  const precision = usesApproximateNotification(item)
+    ? t('notification_timing_warning', undefined, options.resolvedLanguage)
+    : null;
   return {
-    timing: [label, time, support].filter(Boolean).join(' · '),
-    spokenTiming: [label, fullTime, support].filter(Boolean).join(speechSeparator(options)),
+    timing: [label, time, support, precision].filter(Boolean).join(' · '),
+    spokenTiming: [label, fullTime, support, precision]
+      .filter(Boolean)
+      .join(speechSeparator(options)),
   };
 }
 
@@ -491,7 +515,7 @@ export function reminderBrowsingPresentation(
     status?.spokenLabel,
     ringing ? overdue?.spokenLabel : null,
     warning,
-    terminal && item.mode !== 'None'
+    terminal && item.mode !== 'None' && item.details == null
       ? t('m_133a152e6e79', undefined, options.resolvedLanguage) + spokenEventRange(item, options)
       : null,
   ]
@@ -581,6 +605,23 @@ export function scheduleDateTime(
 ) {
   return calendarDate(value, zoneId, now, options) + ' · ' + displayClock(value, zoneId, options);
 }
+/** A second clock shown alongside device time needs an unambiguous date. */
+export function pinnedDateTime(
+  value: number,
+  zoneId: string,
+  now = Date.now(),
+  options: TimeDisplayOptions = {},
+) {
+  // Relative dates in two different zones can both read “Today” for different days.
+  const local = options.deviceZoneId ?? deviceZone();
+  if (
+    zoneId !== local &&
+    civilAt(value, zoneId).slice(0, 10) !== civilAt(value, local).slice(0, 10)
+  )
+    return displayDateTime(value, zoneId, options, true);
+  return scheduleDateTime(value, zoneId, now, options);
+}
+
 function speechSeparator(options: TimeDisplayOptions) {
   return (options.resolvedLanguage ?? currentLanguage()) === 'zh-Hans' ? '，' : '. ';
 }

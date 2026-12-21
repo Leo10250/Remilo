@@ -23,6 +23,14 @@ export type BulkProgress = {
   deliveryProblems: number;
 };
 
+/** Only a fully acknowledged job can release the selection. Rejections stay in the results. */
+export function settledBulkRemovals(job: BulkJob, outcomes: readonly BulkOutcome[]) {
+  if (outcomes.length !== job.entries.length) return undefined;
+  return new Set(
+    outcomes.filter(({ result }) => result.status !== 'Rejected').map(({ entry }) => entry.id),
+  );
+}
+
 export function bulkTargetRevision(item: Occurrence) {
   return item.routineFamily?.revision ?? item.revision;
 }

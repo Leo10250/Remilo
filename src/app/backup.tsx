@@ -7,7 +7,7 @@ import { usePreventRemove } from 'expo-router/react-navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import type { ImportPreview } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { RestoreOperation } from '../domain/restore';
 import { retainedOriginParams, type OriginParams } from '../domain/navigation';
@@ -26,7 +26,7 @@ import {
   SettingRow,
 } from '../ui/components';
 import { engine, nativeAvailable } from '../ui/native';
-import { useAppearanceHold } from '../ui/theme';
+import { useAppearanceHold, useFontScaleOverride } from '../ui/theme';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { SecondaryPage } from '../ui/secondary-page';
 import { space } from '../ui/tokens';
@@ -71,6 +71,14 @@ export default function Backup() {
     },
     [operation],
   );
+  const { height, width, fontScale } = useWindowDimensions();
+  const nameBudget = Math.max(
+    10,
+    Math.floor((width - 60) / (10 * Math.max(fontScale, useFontScaleOverride()))),
+  );
+  const fileName = Array.from(preview?.fileName ?? '');
+  const shortName =
+    fileName.length > nameBudget ? '…' + fileName.slice(1 - nameBudget).join('') : undefined;
   const busy = phase !== 'idle';
   useAppearanceHold(busy || uncertain);
   usePreventRemove(busy || uncertain, () => {
@@ -83,7 +91,6 @@ export default function Backup() {
     if (working.current || operation.pending) return;
     working.current = true;
     setPhase('reading');
-    setFileError('');
     try {
       const selected = await DocumentPicker.getDocumentAsync({
         copyToCacheDirectory: true,
@@ -95,6 +102,7 @@ export default function Backup() {
       if (json) void engine().releasePreparedImport(json);
       setFeedback(undefined);
       setJson(next.handle);
+      setFileError('');
       setPreview({ ...next, fileName: asset.name });
       setCopies([]);
       setPreviewLimit(25);
@@ -153,12 +161,29 @@ export default function Backup() {
         preview ? (
           <BottomActionBar>
             <View style={{ flex: 1, gap: space.sm }}>
-              {(phase === 'restoring' || uncertain || feedback) && (
-                <ActionFeedback
-                  loading={phase === 'restoring'}
-                  message={phase === 'restoring' ? t('m_e9156b17f25a') : feedback?.message}
-                  tone={phase === 'restoring' ? 'muted' : feedback?.tone}
-                />
+              <ScrollView
+                key={String(!!fileError) + String(uncertain) + json}
+                style={{ maxHeight: Math.max(64, height * (shortName ? 0.18 : 0.22)) }}
+                keyboardShouldPersistTaps="handled"
+              >
+                {!!fileError && <ActionFeedback tone="danger" message={t('file_failed')} />}
+                <Copy muted>
+                  {t(fileError ? 'file_retained' : 'file_current', { name: preview.fileName })}
+                </Copy>
+                {(phase === 'restoring' || uncertain || feedback) && (
+                  <ActionFeedback
+                    loading={phase === 'restoring'}
+                    message={phase === 'restoring' ? t('m_e9156b17f25a') : feedback?.message}
+                    tone={phase === 'restoring' ? 'muted' : feedback?.tone}
+                  />
+                )}
+              </ScrollView>
+              {shortName && (
+                <View accessible accessibilityLabel={preview.fileName}>
+                  <Copy heading size={14}>
+                    {shortName}
+                  </Copy>
+                </View>
               )}
               <ActionPair>
                 <Button
@@ -170,7 +195,21 @@ export default function Backup() {
                         : t('m_6da1c554212c')
                   }
                   disabled={!nativeAvailable || busy}
-                  onPress={() => void restore()}
+                  onPress={() => {
+                    if (uncertain) {
+                      void restore();
+                      return;
+                    }
+                    confirm(t('m_6da1c554212c'), t('restore_confirm', { name: preview.fileName }), [
+                      { text: t('m_19766ed6ccb2'), style: 'cancel' },
+                      {
+                        text: t('m_6da1c554212c'),
+                        onPress: () => {
+                          if (stagedHandle.current === json) void restore();
+                        },
+                      },
+                    ]);
+                  }}
                 />
                 <Button
                   label={t('m_f657ed08c403')}
@@ -206,7 +245,7 @@ export default function Backup() {
               disabled={!nativeAvailable || busy || uncertain}
               onPress={() => void choose()}
             />
-            {(phase === 'reading' || fileError) && (
+            {(phase === 'reading' || (!preview && fileError)) && (
               <RowSupport>
                 <ActionFeedback
                   loading={phase === 'reading'}

@@ -57,6 +57,7 @@ const names = [
   'expo-file-system',
   'expo-sharing',
   'expo-document-picker',
+  '@react-native-community/datetimepicker',
 ];
 for (const preview of [undefined, '0', 'true', '']) {
   test(`preview environment ${String(preview)} preserves normal web and native resolution`, () => {
@@ -91,6 +92,10 @@ test('only the explicit preview web bundle substitutes the fixture bridge, leavi
   assert.deepEqual(
     { ...resolve(context, names[5], 'web') },
     { type: 'sourceFile', filePath: path.join(root, 'verification/ui/preview-document-picker.ts') },
+  );
+  assert.deepEqual(
+    { ...resolve(context, names[6], 'web') },
+    { type: 'sourceFile', filePath: path.join(root, 'verification/ui/preview-time-picker.ts') },
   );
   for (const platform of ['android', 'ios'])
     for (const name of names) {
@@ -364,6 +369,18 @@ test('fixture language changes emit a confirmed snapshot and preserve authored c
   assert.ok(snapshots.some((value) => value.resolvedLanguage === 'en'));
   assert.deepEqual(await preview.getOccurrence('review'), before);
   listener.remove();
+});
+
+test('startup and permission retry fixtures recover only on the next operation', async () => {
+  const preview = loadPreview(
+    '?reviewStartup=retry&reviewLanguage=zh-Hans&reviewPermissions=retry',
+  );
+  await assert.rejects(preview.getTimeDisplayPreferences(), /language unavailable/);
+  assert.equal((await preview.getTimeDisplayPreferences()).resolvedLanguage, 'zh-Hans');
+  // The first permission query has one automatic retry before the user action.
+  await assert.rejects(preview.getCapabilities(), /could not be checked/);
+  await assert.rejects(preview.getCapabilities(), /could not be checked/);
+  assert.equal((await preview.getCapabilities()).notifications, true);
 });
 
 test('review fixtures cover empty/single lists and unavailable/blocked permission queries', async () => {

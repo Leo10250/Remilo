@@ -1,3 +1,4 @@
+import { keepClockTogether } from '../../domain/time-display';
 import { ContainedBrowseHeader } from '../../ui/contained-agenda';
 import { useChildRouteReturnFocus, useRouteFocus } from '../../ui/route-focus';
 import { useTranslation } from '../../localization/react';
@@ -25,6 +26,8 @@ import {
 } from '../../domain/navigation';
 import {
   ActionFeedback,
+  ActionPair,
+  Card,
   Button,
   Copy,
   Disclosure,
@@ -45,7 +48,7 @@ import { deviceZone } from '../../domain/time';
 export default function SeriesDetails() {
   'use no memo';
   const t = useTranslation();
-  const { eventRange, shortDateTime } = useTimeFormatting();
+  const { shortTime, formatDate, shortDateTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams & { id: string; seriesId?: string }>();
   const { id, seriesId: requestedFamily } = params,
     origin = creationOrigin(params);
@@ -158,16 +161,28 @@ export default function SeriesDetails() {
                 <Copy muted size={typography.supporting}>
                   {repeatLabel(series.rule)}
                 </Copy>
-                {!!upcoming[0] && (
-                  <Copy muted>
-                    {(state === 'Paused' ? t('m_f04891cf0248') : t('m_cd447acb4270')) +
-                      shortDateTime(
+                {state === 'Active' && upcoming[0] && (
+                  <Card>
+                    <Copy muted>{t('repeat_next')}</Copy>
+                    <Copy>
+                      {formatDate(
                         upcoming[0].mode === 'None'
                           ? upcoming[0].eventStartMs
                           : upcoming[0].alarmAtMs,
-                        upcoming[0].zoneId ?? series.rule.zoneId ?? undefined,
                       )}
-                  </Copy>
+                    </Copy>
+                    {!(upcoming[0].mode === 'None' && series.template.allDay) && (
+                      <Copy heading size={typography.title}>
+                        {keepClockTogether(
+                          shortTime(
+                            upcoming[0].mode === 'None'
+                              ? upcoming[0].eventStartMs
+                              : upcoming[0].alarmAtMs,
+                          ),
+                        )}
+                      </Copy>
+                    )}
+                  </Card>
                 )}
                 {state !== 'Active' && (
                   <Copy muted size={typography.supporting}>
@@ -180,119 +195,81 @@ export default function SeriesDetails() {
                   error={families.error}
                   onRetry={() => void families.refetch()}
                 />
-                <ConnectedGroup title={t('m_f4830a1dae29')}>
-                  <SettingRow
-                    intent="action"
-                    icon="event"
-                    label={t('m_4e1f49a9c8ae')}
-                    description={eventRange(series.template)}
-                  />
-                  {(series.template.dueLinked === false ||
-                    series.template.dueAtMs !== series.template.eventStartMs) && (
+                <Disclosure title={t('repeat_details')}>
+                  <ConnectedGroup>
+                    <SettingRow
+                      icon="schedule"
+                      label={modeLabel(series.template.mode)}
+                      description={shortDateTime(
+                        series.template.mode === 'None'
+                          ? series.template.eventStartMs
+                          : series.template.alarmAtMs,
+                        series.rule.zoneId ?? undefined,
+                      )}
+                    />
+                    {series.rule.zoneId ? (
+                      <ZoneSummary
+                        zoneId={series.rule.zoneId}
+                        atMs={series.template.eventStartMs}
+                        prefix={t('m_93cc39bcfd10')}
+                      />
+                    ) : (
+                      <SettingRow
+                        intent="action"
+                        label={t('m_b9fe1464783e')}
+                        value={t('m_394d31d5bfb3')}
+                      />
+                    )}
                     <SettingRow
                       intent="action"
-                      icon="schedule"
-                      label={t('m_9071738f1459')}
-                      description={
-                        series.template.allDay && series.template.dueLinked
-                          ? t('m_6a189ba7d0ac')
-                          : shortDateTime(
-                              series.template.dueAtMs,
-                              series.rule.zoneId ?? undefined,
-                            ) +
-                            (series.template.dueLinked === false
-                              ? t('m_cc458db246e8')
-                              : t('m_6b6f701f5cec'))
+                      icon="repeat"
+                      label={t('m_e98982c9f2ba')}
+                      value={
+                        series.rule.count
+                          ? t('repeat_after_count', { count: series.rule.count })
+                          : (series.rule.until ?? t('m_64d389ab5222'))
                       }
                     />
-                  )}
-                  <SettingRow
-                    intent="action"
-                    icon={
-                      series.template.mode === 'Alarm'
-                        ? 'alarm'
-                        : series.template.mode === 'Notification'
-                          ? 'notifications'
-                          : 'alarm_off'
-                    }
-                    label={modeLabel(series.template.mode)}
-                    description={
-                      series.template.mode === 'None'
-                        ? t('m_d1af410eb4d0')
-                        : shortDateTime(
-                            series.template.alarmAtMs,
-                            series.rule.zoneId ?? undefined,
-                          ) +
-                          (series.template.alarmLinked === false
-                            ? t('m_f443449e9958')
-                            : t('m_1d9f1a6a9399'))
-                    }
-                  />
-                  {series.rule.zoneId ? (
-                    <ZoneSummary
-                      zoneId={series.rule.zoneId}
-                      atMs={series.template.eventStartMs}
-                      prefix={t('m_93cc39bcfd10')}
-                    />
-                  ) : (
-                    <SettingRow
-                      intent="action"
-                      label={t('m_b9fe1464783e')}
-                      value={t('m_394d31d5bfb3')}
-                    />
-                  )}
-                  <SettingRow
-                    intent="action"
-                    icon="repeat"
-                    label={t('m_e98982c9f2ba')}
-                    value={
-                      series.rule.count
-                        ? t('m_76348b77ee9b', { arg0: String(series.rule.count) })
-                        : (series.rule.until ?? t('m_64d389ab5222'))
-                    }
-                  />
-                  {!!series.template.listName && (
-                    <SettingRow
-                      intent="action"
-                      icon="checklist"
-                      label={t('m_6f202f54a7b2')}
-                      value={series.template.listName}
-                    />
-                  )}
-                </ConnectedGroup>
-                {series.state !== 'Archived' && (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {state !== 'Ended' && (
-                      <View style={{ flexGrow: 1, flexBasis: 160 }}>
-                        <Button
-                          icon={state === 'Paused' ? 'play_arrow' : 'pause'}
-                          label={state === 'Paused' ? t('m_89b7b9146715') : t('m_7c5238809996')}
-                          disabled={action.guarded}
-                          onPress={() => void changeState()}
-                        />
-                      </View>
-                    )}
-                    <View style={{ flexGrow: 1, flexBasis: 160 }}>
-                      <Button
-                        icon="edit"
-                        label={t('m_9916d68ae209')}
-                        variant="secondary"
-                        disabled={action.guarded}
-                        buttonRef={editTrigger}
-                        onPress={() => {
-                          if (action.isGuarded()) return;
-                          returnEdit();
-                          router.push({
-                            pathname: '/edit',
-                            params: {
-                              segmentId: series.id,
-                              ...familyOriginParams(params, seriesId ?? series.seriesId, series.id),
-                            },
-                          });
-                        }}
+                    {!!series.template.listName && (
+                      <SettingRow
+                        intent="action"
+                        icon="checklist"
+                        label={t('m_6f202f54a7b2')}
+                        value={series.template.listName}
                       />
-                    </View>
-                  </View>
+                    )}
+                  </ConnectedGroup>
+                </Disclosure>
+                {series.state !== 'Archived' && (
+                  <ActionPair>
+                    {state !== 'Ended' && (
+                      <Button
+                        icon={state === 'Paused' ? 'play_arrow' : 'pause'}
+                        label={state === 'Paused' ? t('m_89b7b9146715') : t('m_7c5238809996')}
+                        disabled={action.guarded}
+                        onPress={() => void changeState()}
+                      />
+                    )}
+
+                    <Button
+                      icon="edit"
+                      label={t('m_9916d68ae209')}
+                      variant="secondary"
+                      disabled={action.guarded}
+                      buttonRef={editTrigger}
+                      onPress={() => {
+                        if (action.isGuarded()) return;
+                        returnEdit();
+                        router.push({
+                          pathname: '/edit',
+                          params: {
+                            segmentId: series.id,
+                            ...familyOriginParams(params, seriesId ?? series.seriesId, series.id),
+                          },
+                        });
+                      }}
+                    />
+                  </ActionPair>
                 )}
                 <ConnectedGroup
                   title={state === 'Paused' ? t('m_9b4aef8693f9') : t('m_2cc2a7090f66')}
@@ -307,21 +284,10 @@ export default function SeriesDetails() {
                         key={slot.segmentId + ':' + slot.nominalSlot}
                         icon="event"
                         label={shortDateTime(
-                          slot.eventStartMs,
-                          slot.zoneId ?? series.rule.zoneId ?? undefined,
+                          mode === 'None' ? slot.eventStartMs : slot.alarmAtMs,
+                          slotZone ?? undefined,
                         )}
-                        description={
-                          mode === 'None'
-                            ? t('m_d1af410eb4d0')
-                            : (paused ? t('m_f04891cf0248') : '') +
-                              modeLabel(mode) +
-                              ' · ' +
-                              shortDateTime(
-                                slot.alarmAtMs,
-                                slot.zoneId ?? series.rule.zoneId ?? undefined,
-                              ) +
-                              (paused ? ' · ' + t('m_e159b06187d3') : '')
-                        }
+                        description={modeLabel(mode) + (paused ? ' · ' + t('m_e159b06187d3') : '')}
                       >
                         {slotZone && slotZone !== deviceZone() ? (
                           <ZoneSummary zoneId={slotZone} atMs={slot.eventStartMs} />

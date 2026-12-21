@@ -47,6 +47,10 @@ class FormGeometryModule : Module() {
   }
 }
 
+// A fixed search field is a sibling of the results. Its caret stays on screen
+// while the list moves and must never cause the list to scroll back to it.
+internal fun ScrollView.focusedCaretField(): EditText? = findFocus() as? EditText
+
 class FormGeometryView(context: Context, appContext: AppContext) :
   ExpoView(context, appContext), ViewTreeObserver.OnPreDrawListener {
   private val onGeometry by EventDispatcher()
@@ -81,7 +85,6 @@ class FormGeometryView(context: Context, appContext: AppContext) :
 
   override fun onPreDraw(): Boolean {
     if (!isShown || !hasWindowFocus() || width == 0 || height == 0) return true
-    val root = rootView
     val insets = ViewCompat.getRootWindowInsets(this) ?: return true
     val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
     val location = IntArray(2)
@@ -100,7 +103,8 @@ class FormGeometryView(context: Context, appContext: AppContext) :
         height,
       )
     val overlap = overlapPx / density
-    val input = root.findFocus() as? EditText
+    val viewport = (parent as? View)?.let(::scrollWithin)
+    val input = viewport?.focusedCaretField()
     val data =
       mutableMapOf<String, Any>(
         "imeVisible" to imeVisible,
@@ -120,7 +124,7 @@ class FormGeometryView(context: Context, appContext: AppContext) :
     var scrollHeightPx = 0
     // Both caret and viewport use screen coordinates; RN window measurements can
     // have a different origin in inset/dialog windows. No text leaves this view.
-    (parent as? View)?.let(::scrollWithin)?.let { scroll ->
+    viewport?.let { scroll ->
       val point = IntArray(2)
       scroll.getLocationOnScreen(point)
       data["hasViewport"] = true

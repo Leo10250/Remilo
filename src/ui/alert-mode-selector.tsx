@@ -81,8 +81,20 @@ export function ComposerAlertModes({
                 justifyContent: 'center',
                 borderRadius: shape.field - 4,
                 borderWidth: 2,
-                borderColor: focused === choice.value ? colors.focus : 'transparent',
-                backgroundColor: checked ? colors.accent : pressed ? colors.soft : 'transparent',
+                borderColor:
+                  focused === choice.value
+                    ? checked
+                      ? colors.accentInk
+                      : colors.focus
+                    : 'transparent',
+                backgroundColor: disabled
+                  ? colors.disabledSurface
+                  : checked
+                    ? colors.accent
+                    : pressed
+                      ? colors.surface
+                      : 'transparent',
+                transform: pressed ? [{ scale: 0.97 }] : undefined,
               })}
             >
               <Text

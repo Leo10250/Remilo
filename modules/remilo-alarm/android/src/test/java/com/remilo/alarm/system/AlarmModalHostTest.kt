@@ -21,7 +21,12 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
 import com.remilo.alarm.core.DeliverySnapshot
 import com.remilo.alarm.core.PostponeDraft
+import com.remilo.alarm.core.RoutinePolicy
+import com.remilo.alarm.data.AlertRecord
+import com.remilo.alarm.engine.AlarmEngine
 import com.remilo.alarm.presentation.AtmosphereTokens
+import com.remilo.alarm.presentation.L10n
+import com.remilo.alarm.presentation.NativeMessages
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -66,6 +71,54 @@ class AlarmModalHostTest {
         assertTrue(requireNotNull(inputMode).requestInputMode(InputMode.Keyboard))
       }
     }
+  }
+
+  @Test
+  fun tiedMembersHaveDistinctActionsAndKeepTheirRecordIdentity() {
+    val first = AlertRecord("first", 1000, 1, "Alerting")
+    val second =
+      first.copy(occurrenceId = "second", profile = RoutinePolicy.PROFILE, expiresAtMs = 900000)
+    val snapshot =
+      AlarmEngine.SessionSnapshot(
+        "session",
+        "Active",
+        listOf(first to "Twin", second to "Twin"),
+        "dark",
+        "sky",
+      )
+    val hits = mutableListOf<Pair<AlarmControlAction, String?>>()
+    host {
+      MaterialTheme {
+        AlarmControlsScreen(
+          snapshot,
+          false,
+          null,
+          { action, record -> hits.add(action to record?.occurrenceId) },
+          {},
+          AtmosphereTokens.containedColors("sky", "dark"),
+        )
+      }
+    }
+    fun checkMember(index: Int, vararg actions: AlarmControlAction) {
+      val title = L10n.text(NativeMessages.repeated_reminder_title("Twin", index))
+      val buttons =
+        compose.onAllNodes(hasClickAction() and hasContentDescription(title, substring = true))
+      buttons.assertCountEquals(actions.size)
+      actions.forEachIndexed { i, action ->
+        buttons[i].performScrollTo().performClick()
+        compose.runOnIdle {
+          assertEquals(action to snapshot.members[index - 1].first.occurrenceId, hits.single())
+          hits.clear()
+        }
+      }
+    }
+    checkMember(1, AlarmControlAction.CompleteDelivery, AlarmControlAction.Postpone)
+    checkMember(
+      2,
+      AlarmControlAction.StartRoutine,
+      AlarmControlAction.RoutineSnooze,
+      AlarmControlAction.DismissRoutine,
+    )
   }
 
   @Test

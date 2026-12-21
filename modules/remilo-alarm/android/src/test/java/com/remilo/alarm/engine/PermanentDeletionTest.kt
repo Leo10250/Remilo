@@ -250,7 +250,7 @@ class PermanentDeletionTest {
     apply(command(id, "Purge", "purge-series"))
     val backup = request { engine.exportBackup() } as String
     val bundle = BackupCodec.decode(backup)
-    assertEquals(9, JSONObject(backup).getInt("version"))
+    assertEquals(10, JSONObject(backup).getInt("version"))
     assertEquals(
       listOf(PurgedOccurrence(id, before["segmentId"] as String, before["nominalSlot"] as String)),
       bundle.purged,

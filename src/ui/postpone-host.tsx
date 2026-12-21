@@ -154,9 +154,14 @@ export function PostponeHost({
       !resultFeedback
     )
       return;
-    notify({ message: resultFeedback.message, tone: resultFeedback.tone });
+    notify({
+      message: resultFeedback.message,
+      tone: resultFeedback.tone,
+      scheduledOccurrenceId:
+        state.request?.kind === 'Single' ? state.request.occurrenceId : undefined,
+    });
     controller.close();
-  }, [visible, state.acknowledged, state.result, resultFeedback, controller]);
+  }, [visible, state.acknowledged, state.request, state.result, resultFeedback, controller]);
   // The exact chosen target is already visible in the persistent chooser preview.
   const feedback = (
     <>

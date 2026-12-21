@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { permissionSummary, preferenceRecoveryOwner } from './settings-presentation';
+import {
+  notificationAccess,
+  notificationCommand,
+  permissionSummary,
+  preferenceRecoveryOwner,
+} from './settings-presentation';
 
 const allowed = {
   exactAlarms: true,
   notifications: true,
   channelEnabled: true,
+  routineChannelEnabled: true,
   notificationChannelEnabled: true,
   fullScreen: true,
 };
@@ -69,4 +75,18 @@ describe('observed permission summaries', () => {
     expect(preferenceRecoveryOwner(['tomorrowEvening'])?.[0]).toBe('postponement');
     expect(preferenceRecoveryOwner([])).toBeUndefined();
   });
+});
+
+it('reports missing observations separately and honors the notification master switch', () => {
+  expect(notificationAccess()).toBe('unknown');
+  expect(notificationAccess(allowed)).toBe('allowed');
+  expect(notificationAccess({ ...allowed, notifications: false })).toBe('blocked');
+  expect(notificationAccess({ ...allowed, routineChannelEnabled: false })).toBe('limited');
+  const missing = { ...allowed, routineChannelEnabled: undefined };
+  expect(notificationAccess(missing)).toBe('unknown');
+  expect(permissionSummary(missing).needsAttention).toBe(true);
+  expect(notificationCommand(false, true, false)).toBe('request');
+  expect(notificationCommand(true, true, false)).toBe('settings');
+  expect(notificationCommand(false, false, false)).toBe('settings');
+  expect(notificationCommand(false, true, undefined)).toBe('settings');
 });

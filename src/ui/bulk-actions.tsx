@@ -10,12 +10,12 @@ import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.type
 import { commandFeedback, type Tone } from '../domain/actions';
 import { BulkOperation, bulkSummary, captureBulk, type BulkKind } from '../domain/bulk-actions';
 import { ActionFeedback, Button, Copy, Sheet } from './components';
-import { ContainedText, useContainedColors } from './contained-style';
+
 import { useAppearanceConfirmation } from './confirmation';
 import { engine } from './native';
 import { useAppearanceHold } from './theme';
 
-export function useBulkActions() {
+export function useBulkActions(onSettled: () => void) {
   const focused = useIsFocused();
   const client = useQueryClient(),
     confirm = useAppearanceConfirmation();
@@ -49,6 +49,7 @@ export function useBulkActions() {
     try {
       await operation.run(captured);
       const progress = operation.progress;
+      if (!progress.pending) onSettled();
       setFeedback({
         message: bulkSummary(captured, progress),
         tone: progress.rejected || progress.deliveryProblems ? 'warning' : 'success',
@@ -91,49 +92,66 @@ export function useBulkActions() {
   };
 }
 
-export function BulkRecovery({ action }: { action: ReturnType<typeof useBulkActions> }) {
+export function BulkRecovery({
+  action,
+  body = false,
+}: {
+  action: ReturnType<typeof useBulkActions>;
+  body?: boolean;
+}) {
   'use no memo';
   const t = useTranslation();
-  const colors = useContainedColors();
+
   const [results, showResults] = useState(false),
     failures = action.outcomes.filter((outcome) => outcome.result.status === 'Rejected');
   const unresolved =
     action.guarded && !action.busy ? action.job?.entries[action.outcomes.length] : undefined;
+  if (body)
+    return (
+      <View style={{ gap: 12 }}>
+        <ActionFeedback
+          message={
+            action.feedback?.message ??
+            t('m_749ef70283cd', {
+              arg0: String(action.outcomes.length),
+              arg1: String(action.progress.total),
+            })
+          }
+          tone={action.feedback?.tone}
+        />
+        {unresolved && (
+          <Copy heading>
+            {t('pending_confirmation', {
+              position: String(action.outcomes.length + 1),
+              name: unresolved.title,
+            })}
+          </Copy>
+        )}
+      </View>
+    );
+  if (action.guarded) {
+    const remaining = action.progress.pending - 1;
+    return (
+      <>
+        {unresolved && remaining > 0 && (
+          <Copy>{t('retry_remaining', { count: String(remaining) })}</Copy>
+        )}
+        <Button
+          label={
+            action.busy
+              ? t('m_23e39291d613')
+              : t(remaining > 0 ? 'retry_continue' : 'p8_retry_item')
+          }
+          busy={action.busy}
+          disabled={!unresolved}
+          onPress={action.retry}
+        />
+      </>
+    );
+  }
   return (
     <>
-      <ActionFeedback
-        loading={action.busy}
-        message={
-          action.busy
-            ? t('m_749ef70283cd', {
-                arg0: String(action.progress.confirmed + action.progress.rejected),
-                arg1: String(action.progress.total),
-              })
-            : action.feedback?.message
-        }
-        tone={action.feedback?.tone}
-      />
-      {unresolved && action.job && (
-        <>
-          <ContainedText
-            role="support"
-            style={{ color: colors.ink }}
-            numberOfLines={2}
-            accessibilityLabel={t('p8_waiting_item', {
-              position: action.outcomes.length + 1,
-              total: action.job.entries.length,
-              name: unresolved.title,
-            })}
-          >
-            {t('p8_waiting_item', {
-              position: action.outcomes.length + 1,
-              total: action.job.entries.length,
-              name: unresolved.title,
-            })}
-          </ContainedText>
-          <Button label={t('p8_retry_item')} onPress={action.retry} />
-        </>
-      )}
+      <ActionFeedback message={action.feedback?.message} tone={action.feedback?.tone} />
       {!action.guarded && !!failures.length && (
         <Button
           label={t('m_0bf454f67353')}

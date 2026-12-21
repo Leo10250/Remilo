@@ -485,9 +485,8 @@ internal constructor(
 
   fun preparedImportReplay(operation: String, fingerprint: String): Map<String, Any?>? {
     val receipt = content().records().receipt(operation) ?: return null
-    require(receipt.kind == "Import" && receipt.sourceId == fingerprint) {
-      "This operation was already used. Refresh and try again."
-    }
+    if (receipt.kind != "Import" || receipt.sourceId != fingerprint)
+      return mapOf("status" to "Rejected", "errorCode" to "OPERATION_REUSED")
     return importBackup("", emptyList(), operation, fingerprint)
   }
 
@@ -767,7 +766,14 @@ internal constructor(
         page.map { record ->
           val alert = projectedAlerts[record.id]
           (if (historical) view(record, queryNow, zone, alert, recordedActions[record.id])
-          else view(record, queryNow, zone, alert)) +
+          else
+            view(
+              record,
+              queryNow,
+              zone,
+              alert,
+              exactAccess = { delivery["exactAlarms"] == true },
+            )) +
             ("isNext" to
               (alert != null &&
                 alert.targetMs == earliestScheduledAlertMs &&
@@ -895,6 +901,7 @@ internal constructor(
     zone: ZoneId = ZoneId.systemDefault(),
     alert: AlertRecord? = alerts.find(record.id),
     recordedActionAtMs: Long? = recordedActionTime(record),
+    exactAccess: () -> Boolean = scheduler::canSchedule,
   ): Map<String, Any?> {
     val adjustment =
       if (
@@ -934,12 +941,15 @@ internal constructor(
       "eventStartMs" to record.eventStartMs,
       "eventEndMs" to record.eventEndMs,
       "dueAtMs" to record.dueAtMs,
+      "details" to record.details?.let(PrivateDetails::decode),
       "agendaAtMs" to agendaAt(record, alert),
       "completed" to record.completed,
       "revision" to record.revision,
       "nextAlertMs" to alert?.targetMs,
       "generation" to (alert?.generation ?: 0L),
       "deliveryState" to (alert?.state ?: "Pending"),
+      "approximateNotification" to
+        (record.mode == "Notification" && alert?.state == "Scheduled" && !exactAccess()),
       "notes" to record.notes,
       "listId" to record.listId,
       "listName" to record.listId?.let { content().records().list(it)?.name }.orEmpty(),
@@ -1055,6 +1065,44 @@ internal constructor(
     val settings = content().records().settings() ?: defaultSettings()
     val title = text(command, "title", old?.title ?: "", 200).trim()
     validate(title.isNotEmpty(), "title", "Enter a title of 1–200 characters.")
+    val intent = command["scheduleIntent"]
+    validate(
+      intent == null || intent == "set" || intent == "preserve" && old != null,
+      "alarmAtMs",
+      "Choose an alert time in the future.",
+    )
+    val details =
+      try {
+        PrivateDetails.edited(old, command)
+      } catch (_: Exception) {
+        throw InputError("details", "Event end must follow event start.")
+      }
+    val listId =
+      if (!command.containsKey("listId")) old?.listId
+      else
+        command["listId"]?.let {
+          validate(
+            it is String && it.isNotBlank() && it.length <= 200,
+            "listId",
+            "Choose an existing list or No list.",
+          )
+          it as String
+        }
+    val list = listId?.let { content().records().list(it) }
+    validate(
+      listId == null || list != null,
+      "listId",
+      "This list was removed. Choose an existing list or No list.",
+    )
+    if (intent == "preserve" && old != null)
+      return old.copy(
+        title = title,
+        notes = text(command, "notes", old.notes, 10000),
+        listId = listId,
+        listName = list?.name.orEmpty(),
+        revision = old.revision + 1,
+        details = details,
+      )
     val mode = text(command, "mode", old?.mode ?: "Alarm", 20)
     validate(mode in setOf("Alarm", "Notification", "None"), "mode", "Choose an alert mode.")
     val zoneName =
@@ -1116,23 +1164,6 @@ internal constructor(
       "sound",
       "Choose Remilo tone or the system alarm tone.",
     )
-    val listId =
-      if (!command.containsKey("listId")) old?.listId
-      else
-        command["listId"]?.let {
-          validate(
-            it is String && it.isNotBlank() && it.length <= 200,
-            "listId",
-            "Choose an existing list or No list.",
-          )
-          it as String
-        }
-    val list = listId?.let { content().records().list(it) }
-    validate(
-      listId == null || list != null,
-      "listId",
-      "This list was removed. Choose an existing list or No list.",
-    )
     return ReminderRecord(
       id,
       title,
@@ -1154,6 +1185,7 @@ internal constructor(
       sound,
       flag(command, "vibration", old?.vibration ?: settings.vibration),
       listId = listId,
+      details = details,
     )
   }
 
@@ -1183,7 +1215,9 @@ internal constructor(
     val id = text(command, "occurrenceId", "", 200)
     db.records().receipt(operation)?.let {
       validate(
-        it.kind == kind && it.occurrenceId == id,
+        it.kind == kind &&
+          it.occurrenceId == id &&
+          (it.sourceId == null || it.sourceId == commandIdentity(command)),
         "operationId",
         "This operation was already used. Refresh and try again.",
       )
@@ -1218,8 +1252,8 @@ internal constructor(
             )
             .also {
               val changedTime =
-                it.definedAlarmAtMs != (old.definedAlarmAtMs ?: old.eventStartMs) ||
-                  it.mode != old.mode
+                (it.definedAlarmAtMs ?: it.eventStartMs) !=
+                  (old.definedAlarmAtMs ?: old.eventStartMs) || it.mode != old.mode
               validate(
                 !changedTime || it.mode == "None" || it.completed || it.definedAlarmAtMs!! > now(),
                 "alarmAtMs",
@@ -1253,8 +1287,8 @@ internal constructor(
       }
     val previous = alerts.find(id)
     val changedDefinition =
-      record.definedAlarmAtMs != (old.definedAlarmAtMs ?: old.eventStartMs) ||
-        record.mode != old.mode
+      (record.definedAlarmAtMs ?: record.eventStartMs) !=
+        (old.definedAlarmAtMs ?: old.eventStartMs) || record.mode != old.mode
     val affectsDelivery =
       kind != "Edit" ||
         changedDefinition ||
@@ -1265,7 +1299,7 @@ internal constructor(
     if (!affectsDelivery) {
       db.runInTransaction {
         db.records().update(record)
-        db.records().receipt(CreationReceipt(operation, id, kind))
+        db.records().receipt(CreationReceipt(operation, id, kind, commandIdentity(command)))
         db.records().history(HistoryRecord(operation, id, kind, now(), previous?.generation ?: 0))
       }
       previous?.sessionId?.let { RingingService.refresh(context, it) }
@@ -1329,7 +1363,7 @@ internal constructor(
                 else previous?.targetMs ?: record.definedAlarmAtMs!!
             )
         )
-      db.records().receipt(CreationReceipt(operation, id, kind))
+      db.records().receipt(CreationReceipt(operation, id, kind, commandIdentity(command)))
       db
         .records()
         .history(HistoryRecord(operation, id, kind, now(), generation, record.definedAlarmAtMs))
@@ -1445,7 +1479,9 @@ internal constructor(
         }
     dao.receipt(operation)?.let {
       validate(
-        it.kind == kind && it.occurrenceId == id,
+        it.kind == kind &&
+          it.occurrenceId == id &&
+          (it.sourceId == null || it.sourceId == commandIdentity(command)),
         "operationId",
         "This operation was already used. Try again.",
       )
@@ -1495,12 +1531,19 @@ internal constructor(
             }
           dao.series().forEach { segment ->
             val template = BackupCodec.decodeRecord(org.json.JSONObject(segment.template))
-            if (template.listId == id)
+            val changes = PrivateDetails.remap(segment.changes) { if (it == id) null else it }
+            if (template.listId == id || changes != segment.changes)
               dao.series(
                 segment.copy(
+                  changes = changes,
                   template =
                     org.json
-                      .JSONObject(BackupCodec.record(template.copy(listId = null, listName = "")))
+                      .JSONObject(
+                        BackupCodec.record(
+                          if (template.listId == id) template.copy(listId = null, listName = "")
+                          else template
+                        )
+                      )
                       .toString(),
                   revision = segment.revision + 1,
                 )
@@ -1509,7 +1552,7 @@ internal constructor(
           dao.removeList(id)
         }
       }
-      dao.receipt(CreationReceipt(operation, id, kind))
+      dao.receipt(CreationReceipt(operation, id, kind, commandIdentity(command)))
     }
     changed()
     return mapOf("status" to "Applied", "list" to next?.let(::listView))
@@ -1561,6 +1604,16 @@ internal constructor(
     val db = content()
     reconcileLanguage()
     val old = db.records().settings() ?: defaultSettings()
+    val receipt = db.records().receipt(operation)
+    if (receipt != null) {
+      validate(
+        receipt.kind == "Settings" && receipt.sourceId == commandIdentity(command),
+        "operationId",
+        "This operation was already used. Try again.",
+      )
+      // A newer confirmed preference must keep ownership of the mirror.
+      if (old.lastOperationId != operation) return mapOf("status" to "Applied")
+    }
     if (old.lastOperationId == operation) {
       syncProtectedSettings(old, command.containsKey("language"))
       if (command.containsKey("language")) presentationChanged() else changed()
@@ -1609,7 +1662,10 @@ internal constructor(
         language = language,
         lastOperationId = operation,
       )
-    db.records().settings(next)
+    db.runInTransaction {
+      db.records().settings(next)
+      db.records().receipt(CreationReceipt(operation, "app", "Settings", commandIdentity(command)))
+    }
     // CE is authority. A failed mirror leaves the same operation retryable; its
     // receipt branch above repairs DP before acknowledging the committed write.
     syncProtectedSettings(next, command.containsKey("language"))
@@ -1858,6 +1914,12 @@ internal constructor(
     return mapping to rows
   }
 
+  /** The legacy JSON bridge has no prepared handle. Bind its bytes and choices at entry. */
+  fun importJson(json: String, copyIds: List<String>, operation: String): Map<String, Any?> {
+    val fingerprint = commandIdentity(mapOf("json" to json, "copies" to copyIds.sorted()))
+    return importBackup(json, copyIds, operation, fingerprint)
+  }
+
   fun importBackup(
     json: String,
     copyIds: List<String>,
@@ -1878,14 +1940,15 @@ internal constructor(
         "This operation was already used.",
       )
       validate(
-        alerts.completionReceipt(operation) == null,
+        alerts.completionReceipt(operation) == null && alerts.bulkSnoozeReceipt(operation) == null,
         "operationId",
         "This operation was already used.",
       )
       db.records().receipt(operation)?.let { receipt ->
         validate(receipt.kind == "Import", "operationId", "This operation was already used.")
         validate(
-          receipt.sourceId == requestFingerprint,
+          receipt.sourceId == requestFingerprint ||
+            (receipt.sourceId == null && requestFingerprint?.startsWith("command-v1:") == true),
           "operationId",
           "This operation was already used.",
         )
@@ -1900,7 +1963,10 @@ internal constructor(
       prepareContentActions()
       val bundle =
         BackupCodec.decode(json) // Entire new import is validated before writing anything.
-      require(requestFingerprint != null || bundle.images.isEmpty()) {
+      require(
+        bundle.images.isEmpty() ||
+          requestFingerprint != null && !requestFingerprint.startsWith("command-v1:")
+      ) {
         "Use a prepared archive to restore exercise photos."
       }
       bundle.images.forEach { image ->
@@ -1919,6 +1985,9 @@ internal constructor(
               segments.any { db.records().series(it.id) != null }
           }
           .keys
+      // The destination must also remain exportable after combining independent archives.
+      require(bundle.records.none { it.segmentId == null && it.id in localFamilies })
+      require(db.records().all().none { it.segmentId == null && it.id in families })
       val recordConflicts =
         bundle.records
           .filter {
@@ -2006,6 +2075,7 @@ internal constructor(
               source.copy(
                 id = id,
                 seriesId = family,
+                changes = PrivateDetails.remap(source.changes) { listMap.getValue(it).id },
                 template =
                   org.json
                     .JSONObject(
@@ -2149,10 +2219,12 @@ internal constructor(
     preview.stop(reason = "AlarmActive", afterStopped = ready)
   }
 
-  fun apply(command: Map<String, Any?>): Map<String, Any?> {
+  fun apply(command: Map<String, Any?>): Map<String, Any?> = apply(command, false)
+
+  private fun apply(command: Map<String, Any?>, testAlarm: Boolean): Map<String, Any?> {
     val result =
       try {
-        applyValidated(command)
+        applyValidated(command, testAlarm)
       } catch (error: InputError) {
         mapOf(
           "status" to "Rejected",
@@ -2167,7 +2239,7 @@ internal constructor(
     else result + mapOf("errorMessageKey" to message.key, "errorMessageArgs" to message.args)
   }
 
-  private fun applyValidated(command: Map<String, Any?>): Map<String, Any?> {
+  private fun applyValidated(command: Map<String, Any?>, testAlarm: Boolean): Map<String, Any?> {
     val operationId =
       command["operationId"] as? String ?: throw InputError("operationId", "Try this action again.")
     validate(
@@ -2243,7 +2315,7 @@ internal constructor(
         changed()
         result
       }
-      "Create" -> create(operationId, command)
+      "Create" -> create(operationId, command, testAlarm)
       "Edit",
       "Done",
       "Reopen",
@@ -2256,6 +2328,21 @@ internal constructor(
       "EditFollowing",
       "PauseSeries",
       "ResumeSeries" -> {
+        content().records().receipt(operationId)?.let { receipt ->
+          val legacySource =
+            if (receipt.kind == "CreateSeries") null else command["segmentId"] as? String
+          validate(
+            receipt.kind == command["kind"] &&
+              (receipt.sourceId == commandIdentity(command) ||
+                (receipt.sourceId == legacySource &&
+                  legacySource?.startsWith("command-v1:") != true)),
+            "operationId",
+            "This operation was already used. Try again.",
+          )
+          // Exact retry can outlive a list or a replaced segment referenced by the draft.
+          series.recover()
+          return series.response(receipt.occurrenceId)
+        }
         if (command["kind"] != "CreateSeries") {
           validate(
             text(command, "segmentId", "", 200).isNotBlank(),
@@ -2286,6 +2373,7 @@ internal constructor(
                   operationId,
                   draft(command, "template"),
                   command["recurrence"] as Map<String, Any?>,
+                  identity = commandIdentity(command),
                 )
               "EditSeries",
               "EditFollowing" -> {
@@ -2372,7 +2460,7 @@ internal constructor(
             integer(command["expectedSnoozeMinutes"], "expectedSnoozeMinutes", 1, 1440)
           else null
         val sessionId =
-          if (command["kind"] == "Postpone" && command.containsKey("expectedSessionId"))
+          if (command.containsKey("expectedSessionId"))
             text(command, "expectedSessionId", "", 200).also {
               validate(it.isNotBlank(), "expectedSessionId", "Choose the current alarm session.")
             }
@@ -2400,17 +2488,22 @@ internal constructor(
         "title" to
           com.remilo.alarm.presentation.L10n.text(context, NativeMessages.m_414c66fb67ec()),
         "alarmAtMs" to now() + 15_000L,
-      )
+        "details" to emptyMap<String, Any>(),
+      ),
+      testAlarm = true,
     )
 
   private fun create(
     operationId: String,
     command: Map<String, Any?>,
+    testAlarm: Boolean,
   ): Map<String, Any?> {
     val db = content()
+    // Test's input is the operation alone. Its localized title and clock are generated here.
+    val identity = if (testAlarm) "test-alarm" else commandIdentity(command)
     db.records().receipt(operationId)?.let {
       validate(
-        it.kind == "Create",
+        it.kind == "Create" && (it.sourceId == null || it.sourceId == identity),
         "operationId",
         "This operation was already used. Refresh and try again.",
       )
@@ -2427,7 +2520,7 @@ internal constructor(
     db.runInTransaction {
       db.records().insert(record)
       db.records().pending(projection(operationId, record, 1))
-      db.records().receipt(CreationReceipt(operationId, id))
+      db.records().receipt(CreationReceipt(operationId, id, sourceId = identity))
     }
     applyPending(db)
     changed()
@@ -2619,7 +2712,7 @@ internal constructor(
   ) = ActionRecord(operationId, id, kind, now(), generation, targetMs)
 
   private fun acknowledgedActionResult(
-    current: AlertRecord,
+    current: AlertRecord?,
     kind: String,
     generation: Long,
     targetMs: Long?,
@@ -2630,7 +2723,7 @@ internal constructor(
     val status =
       if (
         kind in setOf("Snooze", "Postpone") &&
-          current.generation == generation &&
+          current?.generation == generation &&
           targetMs != null &&
           current.targetMs == targetMs &&
           current.state in setOf("Blocked", "Pending")
@@ -2639,7 +2732,7 @@ internal constructor(
       else "Applied"
     return mapOf(
       "status" to status,
-      "generation" to if (kind == "Stop") current.generation else generation,
+      "generation" to if (kind == "Stop" && current != null) current.generation else generation,
     )
   }
 
@@ -2652,17 +2745,28 @@ internal constructor(
     expectedSnoozeMinutes: Int? = null,
     expectedSessionId: String? = null,
   ): Map<String, Any?> {
-    if (
-      alerts.routineAlertReceipt(operationId) != null ||
-        alerts.bulkSnoozeReceipt(operationId) != null
-    )
+    if (alerts.routineAlertReceipt(operationId) != null)
       return mapOf("status" to "Rejected", "errorCode" to "OPERATION_REUSED")
+    alerts.bulkSnoozeReceipt(operationId)?.let { receipt ->
+      if (
+        receipt.kind != kind ||
+          receipt.sessionId != expectedSessionId.orEmpty() ||
+          receipt.snoozeMinutes != expectedSnoozeMinutes ||
+          (kind == "Postpone" && receipt.targetMs != targetMs) ||
+          receipt.snapshotKey != DeliverySnapshot.key(listOf(DeliverySnapshot.Member(id, expected)))
+      )
+        return mapOf("status" to "Rejected", "errorCode" to "OPERATION_REUSED")
+      if (unlocked()) prepareContentActions()
+      val current = alerts.find(id)
+      return acknowledgedActionResult(current, kind, expected + 1, receipt.targetMs)
+    }
     alerts.completionReceipt(operationId)?.let { receipt ->
       if (
         kind !in setOf("Stop", "CompleteDelivery") ||
           receipt.kind != kind ||
           receipt.occurrenceId != id ||
-          receipt.expectedGeneration != expected
+          receipt.expectedGeneration != expected ||
+          (receipt.sessionId != null && receipt.sessionId != expectedSessionId.orEmpty())
       )
         return mapOf("status" to "Rejected", "errorCode" to "OPERATION_REUSED")
       if (unlocked()) prepareContentActions()
@@ -2758,7 +2862,17 @@ internal constructor(
         "errorMessage" to "That delivery has ended. Refresh this reminder.",
       )
     if (kind in setOf("Stop", "CompleteDelivery")) {
-      val receipt = CompletionReceipt(operationId, kind, id, expected, null, old.generation + 1, 1)
+      // Null is reserved for legacy receipts that never recorded the session constraint.
+      val receipt =
+        CompletionReceipt(
+          operationId,
+          kind,
+          id,
+          expected,
+          expectedSessionId.orEmpty(),
+          old.generation + 1,
+          1,
+        )
       completeDeliveries(listOf(old), receipt)
       return completionResult(receipt)
     }
@@ -2790,6 +2904,21 @@ internal constructor(
       )
     operational.runInTransaction {
       alerts.put(next)
+      // The action journal is drained into CE history, which has no session or duration guard.
+      // Keep the single-member intent in the protected snooze table. Only groups need a
+      // registration worklist. Single retries read the matching generation's current status.
+      alerts.bulkSnoozeReceipt(
+        BulkSnoozeReceipt(
+          operationId,
+          expectedSessionId.orEmpty(),
+          DeliverySnapshot.key(listOf(DeliverySnapshot.Member(id, expected))),
+          actionAt,
+          next.targetMs,
+          expectedSnoozeMinutes,
+          settled = true,
+          kind = kind,
+        )
+      )
       alerts.action(ActionRecord(operationId, id, kind, actionAt, next.generation, next.targetMs))
     }
     old.sessionId?.let { refreshOrEndSession(it) }
@@ -3615,7 +3744,20 @@ internal constructor(
     val presentationRevision: Long = 0,
     val observedAtMs: Long = 0,
     val postponePreferences: PostponePreferencesRecord? = null,
-  )
+  ) {
+    fun redacted(label: String): SessionSnapshot =
+      copy(members = members.map { it.first to label }, content = emptyMap())
+  }
+
+  /** Credential storage stays open after the first unlock, including on a later lock screen. */
+  internal fun alarmContentLocked(): Boolean {
+    return try {
+      val keyguard = context.getSystemService(android.app.KeyguardManager::class.java)
+      !unlocked() || keyguard.isKeyguardLocked || keyguard.isDeviceLocked
+    } catch (_: RuntimeException) {
+      true
+    }
+  }
 
   fun sessionSnapshot(
     sessionId: String,
@@ -3631,11 +3773,13 @@ internal constructor(
           AppearancePolicy.captured(session?.resolvedAtmosphere, session?.resolvedBrightness)
         val members = alerts.members(sessionId)
         val content =
-          members
-            .mapNotNull { record ->
-              memberContent(record.occurrenceId)?.let { record.occurrenceId to it }
-            }
-            .toMap()
+          if (alarmContentLocked()) emptyMap()
+          else
+            members
+              .mapNotNull { record ->
+                memberContent(record.occurrenceId)?.let { record.occurrenceId to it }
+              }
+              .toMap()
         SessionSnapshot(
           sessionId,
           session?.state ?: "Ended",
@@ -3659,12 +3803,14 @@ internal constructor(
       failed,
     )
 
-  private fun memberViews(sessionId: String) =
-    alerts.members(sessionId).map {
+  private fun memberViews(sessionId: String): List<Pair<AlertRecord, String>> {
+    val locked = alarmContentLocked()
+    return alerts.members(sessionId).map {
+      val title = if (locked) null else memberContent(it.occurrenceId)?.title
       it to
-        (memberContent(it.occurrenceId)?.title
-          ?: com.remilo.alarm.presentation.L10n.text(context, NativeMessages.m_31757bbfa17e()))
+        (title ?: com.remilo.alarm.presentation.L10n.text(context, NativeMessages.m_31757bbfa17e()))
     }
+  }
 
   private fun memberContent(id: String): SessionMemberContent? {
     if (!unlocked()) return null

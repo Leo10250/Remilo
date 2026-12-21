@@ -32,7 +32,7 @@
   </plurals>
   <string name="l10n_ui_agenda_zone">提醒时区：%1$s</string>
   <string name="l10n_ui_your_routines">你的日常计划</string>
-  <string name="l10n_ui_routine_days_opens_today">%1$s · 打开今日计划</string>
+  <string name="l10n_ui_routine_days_opens_today">%1$s · 查看今日计划</string>
   <string name="l10n_ui_routine_day_range">%1$s至%2$s</string>
   <string name="l10n_ui_app_preferences">应用偏好设置</string>
   <string name="l10n_ui_settings_tools">工具</string>
@@ -76,6 +76,8 @@
   <string name="l10n_ui_reminder_unfinished">未完成</string>
   <string name="l10n_ui_reminder_completed_at">已完成 · %1$s</string>
   <string name="l10n_ui_next_alarm">下次闹钟</string>
+  <string name="l10n_notification_timing_warning">可能延迟送达</string>
+  <string name="l10n_notification_timing_detail">未开启精确闹钟权限，此通知可能延迟送达。</string>
   <string name="l10n_ui_next_notification">下次通知</string>
   <string name="l10n_ui_notification_time">通知时间</string>
   <plurals name="l10n_ui_backup_review_count">
@@ -299,7 +301,7 @@
   <string name="l10n_m_94ff0d164e2e">闹钟检查</string>
   <string name="l10n_m_cf04d66fee50">拥有权限不代表一定有声音。测试会创建真实提醒。</string>
   <string name="l10n_m_95e37a41ce17">安排新的测试闹钟</string>
-  <string name="l10n_m_a16e4f038ad7">测试闹钟</string>
+  <string name="l10n_m_a16e4f038ad7">15 秒后测试闹钟</string>
   <string name="l10n_m_076475e48b36">15 秒后</string>
   <string name="l10n_m_617e1821a820">正在安排测试闹钟…</string>
   <string name="l10n_m_1a57cd6677a5">重试此次测试</string>
@@ -1246,7 +1248,7 @@
   <string name="l10n_m_234f4e0a40b5">无法应用此操作，请重试。</string>
   <string name="l10n_m_aa2de3469575">已将 %1$s/%2$s 项设为稍后提醒。请在 Remilo 中检查提醒问题。</string>
   <string name="l10n_m_bd679baf1212">无法安排稍后提醒，请在 Remilo 中检查提醒问题。</string>
-  <string name="l10n_m_4de0046f02ad">稍后提醒已保存，安排仍待处理。请重试此次操作。</string>
+  <string name="l10n_m_4de0046f02ad">已保存稍后提醒，正在等待安排。请重试此次操作。</string>
   <string name="l10n_m_7e963429aff3">%1$s 项提醒已完成</string>
   <string name="l10n_m_42b2d47f19d9">振动不可用</string>
   <string name="l10n_m_3d34ae99a3be">系统提示音不可用，改用内置闹钟声音</string>
@@ -1306,7 +1308,9 @@
   <string name="l10n_repeat_month_ordinal">每 %3$s 个月的%1$s%2$s</string>
   <string name="l10n_repeat_last_weekday">每 %1$s 个月的最后一个工作日</string>
   <string name="l10n_repeat_year">每 %1$s 年 %2$s 月 %3$s 日</string>
-  <string name="l10n_repeat_end_count">%1$s · 共 %2$s 次</string>
+  <plurals name="l10n_repeat_end_count">
+    <item quantity="other">%1$s · 共 %2$s 次</item>
+  </plurals>
   <string name="l10n_repeat_end_date">%1$s · 截至%2$s</string>
   <string name="l10n_m_815117e98a1c">，必填</string>
   <string name="l10n_m_1903a435f2a5">不足 1 分钟</string>
@@ -1325,6 +1329,8 @@
   </plurals>
   <string name="l10n_overdue_short_minutes">%1$s 分钟</string>
   <string name="l10n_overdue_short_hours">%1$s 小时</string>
+  <string name="l10n_save_notification_inexact_created">通知已设置 · %1$s · 可能延迟送达</string>
+  <string name="l10n_save_notification_inexact_updated">通知已更新 · %1$s · 可能延迟送达</string>
   <string name="l10n_save_alert_created">%1$s已设置 · %2$s</string>
   <string name="l10n_save_alert_updated">%1$s已更新 · %2$s</string>
   <string name="l10n_m_9add6a759fe0">正在响铃的闹钟及其操作按钮。</string>
@@ -1392,7 +1398,7 @@
   <string name="l10n_routine_progress_saved">已保存进度</string>
   <string name="l10n_routine_skipped_saved">已跳过今天</string>
   <string name="l10n_routine_skip_undone">已恢复今日计划</string>
-  <string name="l10n_routine_open_today">打开今日计划</string>
+  <string name="l10n_routine_open_today">查看今日计划</string>
   <string name="l10n_routine_empty_history">暂无日常计划历史记录</string>
   <string name="l10n_routine_edit">编辑日常计划</string>
   <string name="l10n_routine_duplicate">复制日常计划</string>
@@ -1476,7 +1482,9 @@
   <string name="l10n_widget_not_started">尚未开始</string>
   <string name="l10n_widget_today_reminders">今天的提醒</string>
   <string name="l10n_widget_empty">今天没有提醒。</string>
-  <string name="l10n_widget_reminder_count">%1$s 项提醒</string>
+  <plurals name="l10n_widget_reminder_count">
+    <item quantity="other">%1$s 项提醒</item>
+  </plurals>
   <string name="l10n_widget_agenda">查看日程</string>
   <string name="l10n_widget_agenda_count">查看日程（%1$s）</string>
   <string name="l10n_widget_undo">撤销 %1$s</string>
@@ -1515,6 +1523,7 @@
   <string name="l10n_routine_no_illustration">无图片</string>
   <string name="l10n_routine_illustration_unavailable">示意图不可用</string>
   <string name="l10n_routine_exercise_editor_title">动作</string>
+  <string name="l10n_routine_alarm_member_action">%1$s，%2$s</string>
   <string name="l10n_routine_alarm_start">开始计划</string>
   <string name="l10n_routine_alarm_dismiss">关闭闹钟</string>
   <string name="l10n_routine_snooze_day_end">稍后提醒的时间不能晚于今天结束。</string>
@@ -1647,7 +1656,7 @@
   <string name="l10n_routine_native_authoring">请选择有效的用途和步骤安排。</string>
   <string name="l10n_routine_native_links">日常计划步骤关联无效。</string>
   <string name="l10n_routine_native_shared">每个安排日的共享步骤及顺序必须一致。</string>
-  <string name="l10n_routine_title_example">晨间计划</string>
+  <string name="l10n_routine_title_example">例如，晨间计划</string>
   <string name="l10n_routine_remove_step">移除步骤</string>
   <string name="l10n_routine_day_steps">%1$s · 步骤</string>
   <string name="l10n_routine_preview_next">下一项：规划今天</string>
@@ -1688,6 +1697,7 @@
   <string name="l10n_postpone_invalid_request">此推迟请求无效。请关闭后重新选择提醒。</string>
   <string name="l10n_postpone_request_waiting">请先完成当前推迟操作，再打开其他提醒。</string>
   <string name="l10n_postpone_load_failed">无法加载这些提醒，请重试。</string>
+  <string name="l10n_repeated_reminder_title">%1$s，第 %2$s 项</string>
   <string name="l10n_agenda_complete_occurrence">标记为完成：%1$s</string>
   <string name="l10n_agenda_complete_only">仅将本次标记为完成。</string>
   <plurals name="l10n_agenda_group_count">
@@ -1725,4 +1735,73 @@
   <string name="l10n_p8_purge_count">要永久删除这 %1$s 项吗？</string>
   <string name="l10n_p8_purge_selected">所选项目及其操作记录将被永久删除，之后无法从回收站恢复。</string>
   <string name="l10n_p8_purge_families">这会永久删除 %1$s 个日常计划及其中全部 %2$s 天的记录。</string>
+  <string name="l10n_additional_details">更多信息</string>
+  <string name="l10n_fact_start">日程开始</string>
+  <string name="l10n_fact_end">日程结束</string>
+  <string name="l10n_fact_duration">时长</string>
+  <string name="l10n_fact_deadline">截止时间</string>
+  <string name="l10n_saved_schedule">原有时间设置</string>
+  <string name="l10n_legacy_hint">部分时间可能由系统自动设置。</string>
+  <string name="l10n_details_edit">编辑更多信息</string>
+  <string name="l10n_details_done">完成</string>
+  <string name="l10n_deadline_risk">晚于截止时间 · %1$s</string>
+  <string name="l10n_details_remove">清除%1$s</string>
+  <string name="l10n_details_add">添加%1$s</string>
+  <string name="l10n_details_fixed_zone">%1$s · 固定时区</string>
+  <string name="l10n_details_minutes">%1$s 分钟</string>
+  <string name="l10n_details_header_time">提醒时间 · %1$s</string>
+  <string name="l10n_details_linked">已关联</string>
+  <string name="l10n_details_unlinked">单独设置</string>
+  <string name="l10n_additional_add">添加</string>
+  <string name="l10n_additional_present">已添加</string>
+  <string name="l10n_reminder_edit">编辑提醒</string>
+  <string name="l10n_reminder_more">更多操作</string>
+  <string name="l10n_reminder_registered">闹钟已设置</string>
+  <string name="l10n_notification_registered">已安排通知</string>
+  <string name="l10n_repeat_next">下次提醒</string>
+  <string name="l10n_repeat_details">详细信息</string>
+  <string name="l10n_saved_due_link">截止时间与日程</string>
+  <string name="l10n_saved_alarm_link">提醒时间与截止时间</string>
+  <string name="l10n_details_invalid">日程结束时间须晚于开始时间。</string>
+  <string name="l10n_details_empty">无更多信息</string>
+  <plurals name="l10n_repeat_after_count">
+    <item quantity="other">共 %1$s 次</item>
+  </plurals>
+  <string name="l10n_select_loaded">全选已加载的 %1$s 项</string>
+  <string name="l10n_select_all_results">全选</string>
+  <string name="l10n_retry_remaining">重试此项，再继续处理剩余 %1$s 项。</string>
+  <string name="l10n_retry_continue">重试并继续</string>
+  <string name="l10n_pending_confirmation">第 %1$s 项尚未确认 · %2$s</string>
+  <string name="l10n_file_failed">无法打开新文件</string>
+  <string name="l10n_file_retained">仍在预览“%1$s”。创建副本的选择未变。</string>
+  <string name="l10n_file_current">当前备份 · %1$s</string>
+  <string name="l10n_restore_confirm">按当前选择从“%1$s”恢复？现有提醒会保留。</string>
+  <string name="l10n_startup_retry">重试</string>
+  <plurals name="l10n_select_loaded_spoken">
+    <item quantity="other">全选已加载的 %1$s 项提醒</item>
+  </plurals>
+  <string name="l10n_permission_partial">部分通知渠道已关闭</string>
+  <string name="l10n_permission_routines">日常计划通知已关闭</string>
+  <string name="l10n_permission_unknown">未知</string>
+  <string name="l10n_permission_incomplete">部分权限状态未知</string>
+  <string name="l10n_permission_previous">上次检查 · %1$s</string>
+  <string name="l10n_permission_previous_channels">开启通知后将使用以下渠道设置</string>
+  <string name="l10n_permission_request">允许通知</string>
+  <string name="l10n_permission_exact">打开精确闹钟设置</string>
+  <string name="l10n_permission_full">打开锁屏闹钟设置</string>
+  <string name="l10n_permission_full_help">闹钟能否在锁屏时全屏显示取决于系统设置。</string>
+  <string name="l10n_permission_notification_help">选择是否允许 Android 显示 Remilo 的通知。</string>
+  <string name="l10n_permission_channel_routine">日常计划</string>
+  <string name="l10n_permission_unsupported">此版本由 Android 管理。</string>
+  <string name="l10n_test_another">再安排一次测试</string>
+  <string name="l10n_widget_completed_today">今天已完成</string>
+  <string name="l10n_widget_skipped_today">今天已跳过</string>
+  <string name="l10n_widget_open_setup">打开小组件设置</string>
+  <string name="l10n_widget_open_agenda">打开日程</string>
+  <string name="l10n_widget_open_progress">查看今天的进度</string>
+  <plurals name="l10n_details_hours">
+    <item quantity="other">%1$s 小时</item>
+  </plurals>
+  <string name="l10n_details_under_minute">不到 1 分钟</string>
+  <string name="l10n_details_task">任务时间 · %1$s</string>
 </resources>

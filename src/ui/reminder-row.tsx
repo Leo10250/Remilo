@@ -72,6 +72,7 @@ function MetadataLine({
 
 export function ReminderRow({
   item,
+  spokenTitle = item.title,
   onOpen,
   onDone: suppliedOnDone,
   onMore,
@@ -91,6 +92,7 @@ export function ReminderRow({
 }: {
   bodyRef?: Ref<View>;
   moreButtonRef?: Ref<View>;
+  spokenTitle?: string;
   item: Occurrence;
   onOpen: () => void;
   onDone?: () => void;
@@ -212,12 +214,12 @@ export function ReminderRow({
       : '');
   const summary = item.routineFamily
     ? [
-        item.title,
+        spokenTitle,
         t('routine_in_trash'),
         t('routine_trash_days', { count: item.routineFamily.recordedDays }),
       ].join('. ')
     : [
-        item.title,
+        spokenTitle,
         next ? t('m_ac9a908af109') : '',
         browsing.spokenLabel,
         showActionDate && !active && recordedAt != null
@@ -611,7 +613,7 @@ export function ReminderRow({
               <IconButton
                 buttonRef={moreButtonRef}
                 icon="more_vert"
-                label={t('m_05d82d5eb6ee') + item.title}
+                label={t('m_05d82d5eb6ee') + spokenTitle}
                 onPress={onMore}
                 disabled={busy}
                 variant="standard"

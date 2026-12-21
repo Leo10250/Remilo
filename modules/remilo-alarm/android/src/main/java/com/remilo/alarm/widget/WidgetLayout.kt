@@ -67,18 +67,23 @@ internal fun WidgetContent(
   val total = (session?.get("totalCount") as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
   val done = ((session?.get("completedCount") as? Number)?.toInt() ?: 0).coerceIn(0, total)
   val outcome =
-    label(
+    L10n.text(
+      context,
       when (state) {
-        "Rest" -> if (general) "No routine scheduled today" else "Rest day"
-        "Paused" -> "Paused"
-        "Skipped" -> "Skipped today"
-        "Completed" -> "Completed today"
-        "Upcoming" -> "Not started yet"
-        "NotCompleted" -> "Not completed"
-        "PartiallyCompleted" -> "Partially completed"
-        else -> "$done of $total done"
-      }
+        "Rest" ->
+          if (general) NativeMessages.routine_no_schedule_today() else NativeMessages.routine_rest()
+        "Paused" -> NativeMessages.routine_paused()
+        "Skipped" -> NativeMessages.widget_skipped_today()
+        "Completed" -> NativeMessages.widget_completed_today()
+        "Upcoming" -> NativeMessages.widget_not_started()
+        "NotCompleted" -> NativeMessages.routine_not_completed()
+        "PartiallyCompleted" -> NativeMessages.routine_partial()
+        else -> NativeMessages.widget_done_count(done, total)
+      },
     )
+  val separator =
+    if (com.remilo.alarm.system.PresentationLanguage.language == "zh-Hans") "，" else ", "
+  val countLabel = L10n.text(context, NativeMessages.widget_reminder_count(snapshot.total))
   val feedback = snapshot.actionFeedback
   val busy = feedback?.busy == true
   val hasRecovery = snapshot.retryToken != null || snapshot.notice != null
@@ -92,6 +97,7 @@ internal fun WidgetContent(
       fontScale >= 1.6f ||
       fontScale > 1.2f && size.height < 440.dp
   val selected = snapshot.configuration.routineId != null
+  val needsSetup = !snapshot.configured || selected && session == null
   val activeExercise =
     step != null &&
       session?.get("ended") != true &&
@@ -356,8 +362,8 @@ internal fun WidgetContent(
                   actionParametersOf(WidgetExerciseAction.TOKEN to snapshot.retryToken)
                 )
               snapshot.failed || snapshot.notice != null -> actionRunCallback<WidgetRefreshAction>()
-              !snapshot.configured -> setup
-              selected -> if (session == null) setup else openRoutine
+              needsSetup -> setup
+              selected -> openRoutine
               else -> agenda
             }
           )
@@ -367,12 +373,31 @@ internal fun WidgetContent(
         contentDescription =
           when {
             snapshot.locked -> label("Unlock to view Remilo.")
-            snapshot.retryToken != null -> "$title, $fullDate, " + label("Retry the same action")
-            snapshot.failed ->
-              label(snapshot.notice ?: "Could not load the widget. Refresh to try again.")
+            snapshot.retryToken != null ->
+              title + separator + fullDate + separator + label("Retry the same action")
+            snapshot.failed || snapshot.notice != null ->
+              label(snapshot.notice ?: "Could not load the widget. Refresh to try again.") +
+                if (summary) separator + L10n.text(context, NativeMessages.widget_refresh()) else ""
+            summary && needsSetup ->
+              title +
+                separator +
+                fullDate +
+                separator +
+                L10n.text(context, NativeMessages.widget_open_setup())
             else ->
-              "$title, $fullDate, " +
-                if (selected) outcome else label("${snapshot.total} reminders")
+              title +
+                separator +
+                fullDate +
+                separator +
+                (if (selected) outcome else countLabel) +
+                if (summary)
+                  separator +
+                    L10n.text(
+                      context,
+                      if (selected) NativeMessages.widget_open_progress()
+                      else NativeMessages.widget_open_agenda(),
+                    )
+                else ""
           }
       }
   ) {
@@ -419,10 +444,8 @@ internal fun WidgetContent(
             outcome
           else "$done/$total"
         else if (selected) label("Choose routine")
-        else
-          label(
-            if (snapshot.total == 0) "No reminders for today." else "${snapshot.total} reminders"
-          ),
+        else if (snapshot.total == 0) L10n.text(context, NativeMessages.widget_empty())
+        else countLabel,
         true,
       )
     } else {

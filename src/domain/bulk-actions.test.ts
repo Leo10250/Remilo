@@ -4,7 +4,13 @@ import type {
   Command,
   Occurrence,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { BulkOperation, bulkSummary, captureBulk, sameBulkTarget } from './bulk-actions';
+import {
+  BulkOperation,
+  bulkSummary,
+  captureBulk,
+  sameBulkTarget,
+  settledBulkRemovals,
+} from './bulk-actions';
 import { loadedRecords } from './browse-projection';
 
 const item = (id: string, extra: Partial<Occurrence> = {}) =>
@@ -158,6 +164,28 @@ describe('captured collection batches', () => {
     expect(mutations).toEqual(['a', 'b', 'c']);
     expect(operation.progress).toMatchObject({ confirmed: 3, pending: 0 });
   });
+  it('holds 50 selections through a lost reply and releases them with only confirmed IDs removed', async () => {
+    const job = captureBulk(
+      'Delete',
+      Array.from({ length: 50 }, (_, i) => item(String(i + 1))),
+      ids(),
+    );
+    const calls: Command[] = [];
+    const operation = new BulkOperation(async (command) => {
+      calls.push(command);
+      if (calls.length === 17) throw new Error('lost');
+      return { status: calls.length === 18 ? 'Rejected' : 'Applied' };
+    });
+    await expect(operation.run(job)).rejects.toThrow('lost');
+    expect(settledBulkRemovals(job, operation.outcomes)).toBeUndefined();
+    expect(operation.progress).toMatchObject({ confirmed: 16, pending: 34 });
+    await operation.run(job);
+    expect(calls[16]).toEqual(calls[17]);
+    expect(settledBulkRemovals(job, operation.outcomes)).toEqual(
+      new Set(job.entries.map((entry) => entry.id).filter((id) => id !== '17')),
+    );
+    expect(operation.outcomes[16].result.status).toBe('Rejected');
+  });
   it('counts definitive rejections separately and retains their reasons while continuing the batch', async () => {
     const perform = vi
       .fn<(command: Command) => Promise<CommandResult>>()
@@ -291,4 +319,16 @@ describe('captured collection batches', () => {
     expect(sameBulkTarget(captured, undefined)).toBe(false);
     expect(sameBulkTarget(captured, { ...captured, revision: captured.revision + 1 })).toBe(false);
   });
+});
+
+it('does not widen 49 selected identities when another page arrives or a revision changes', () => {
+  const first = Array.from({ length: 50 }, (_, i) => item(String(i)));
+  const selected = first.slice(1);
+  const job = captureBulk('Delete', selected, ids());
+  const refreshed = [...first, item('50')];
+  refreshed[17] = item('17', { revision: 8 });
+  expect(job.entries.map((entry) => entry.id)).toEqual(selected.map((entry) => entry.id));
+  expect(job.entries).toHaveLength(49);
+  expect(job.entries[16].revision).toBe(7);
+  expect(sameBulkTarget(selected[16], refreshed[17])).toBe(false);
 });

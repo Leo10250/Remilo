@@ -17,6 +17,7 @@ import { useTimeDisplay, useTimeFormatting } from './time-display';
 
 export function HistoryRecord({
   item,
+  spokenTitle,
   checked,
   disabled,
   bodyRef,
@@ -24,6 +25,7 @@ export function HistoryRecord({
   onMore,
 }: {
   item: Occurrence;
+  spokenTitle: string;
   checked?: boolean;
   disabled: boolean;
   bodyRef: Ref<View>;
@@ -35,12 +37,12 @@ export function HistoryRecord({
   const options = useTimeDisplay();
   const { formatDate, formatTime, reminderBrowsingPresentation } = useTimeFormatting();
   const zone = item.zoneId || deviceZone();
+  const planned = item.routine || item.mode === 'None' ? item.eventStartMs : item.alarmAtMs;
   const day = item.routine
     ? formatDate(Date.parse(item.routine.date + 'T12:00:00Z'), 'UTC')
-    : formatDate(item.eventStartMs, zone);
-  const original = item.allDay
-    ? t('m_34233e542b7b')
-    : agendaClock(item.eventStartMs, zone, options);
+    : formatDate(planned, zone);
+  const original =
+    item.allDay && item.mode === 'None' ? t('m_34233e542b7b') : agendaClock(planned, zone, options);
   const action = historyAction(item);
   const status = item.routineFamily
     ? t('routine_trash_days', { count: item.routineFamily.recordedDays })
@@ -85,10 +87,13 @@ export function HistoryRecord({
         accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
         accessibilityState={{ disabled, checked }}
         accessibilityLabel={[
-          item.title,
+          spokenTitle,
           !item.routineFamily &&
             t('p8_original_schedule', {
-              time: item.routine || item.allDay ? day : formatTime(item.eventStartMs, zone),
+              time:
+                item.routine || (item.allDay && item.mode === 'None')
+                  ? day
+                  : formatTime(planned, zone),
             }),
           item.listName,
           item.routineFamily && t('routine_in_trash'),
@@ -153,7 +158,7 @@ export function HistoryRecord({
       </ContainedButton>
       {checked === undefined && (
         <ContainedButton
-          accessibilityLabel={t('ui_more_actions', { name: item.title })}
+          accessibilityLabel={t('ui_more_actions', { name: spokenTitle })}
           disabled={disabled}
           onPress={onMore}
         >

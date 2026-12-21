@@ -24,6 +24,8 @@ import { engine } from './native';
 import { useFontScaleOverride, useFoundationStyle, useTheme } from './theme';
 import { chineseTextMetrics, lineHeightFor, typography, shape, space } from './tokens';
 import { useTimeFormatting } from './time-display';
+import { keepClockTogether } from '../domain/time-display';
+import { deviceZone } from '../domain/time';
 import { ZoneSummary } from './schedule';
 import { DateTimeFields } from './date-time-fields';
 import { presentation } from './atmosphere.generated';
@@ -74,7 +76,7 @@ export function PostponeChooser({
     inherited = useTheme(),
     foundation = useFoundationStyle();
   const colors = foundation?.colors ?? inherited;
-  const { fontScale } = useWindowDimensions(),
+  const { fontScale, height } = useWindowDimensions(),
     scale = useFontScaleOverride(),
     layoutScale = Math.max(scale, fontScale);
   const { shortTime, formatTime, clockPreferenceLabel } = useTimeFormatting();
@@ -197,8 +199,44 @@ export function PostponeChooser({
       draft?.backToChoices();
     }
   };
+  const compact = height < 430 * layoutScale || layoutScale >= 1.6;
+  const summary = (
+    <>
+      {capture && previewMs != null && (
+        <View
+          style={{
+            backgroundColor: colors.background,
+            padding: 12,
+            borderRadius: 16,
+            gap: 4,
+          }}
+        >
+          <Copy muted size={typography.supporting}>
+            {groupCount != null
+              ? t('postpone_next_group', { count: groupCount })
+              : t('postpone_next_alert')}
+          </Copy>
+          <Copy>{keepClockTogether(formatTime(previewMs, capture.zoneId))}</Copy>
+          {capture.zoneId !== deviceZone() && (
+            <ZoneSummary zoneId={capture.zoneId} atMs={previewMs} />
+          )}
+        </View>
+      )}
+      {selected?.adjustment !== 'none' && selected && (
+        <Copy muted size={typography.supporting}>
+          {selected.adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc')}
+        </Copy>
+      )}
+      {previewMs != null && !future && !frozen && (
+        <Status label={t('postpone_future_time')} tone="danger" />
+      )}
+      {feedback}
+    </>
+  );
   return (
     <Sheet
+      contained
+      scrollResetToken={Number(state.customOpen)}
       visible={visible}
       title={state.customOpen ? t('postpone_custom_date_time') : t('m_a5200499d443')}
       onClose={onClose}
@@ -206,35 +244,9 @@ export function PostponeChooser({
       returnFocusWhen={returnFocusWhen}
       onBack={state.customOpen ? back : onClose}
       footer={
-        <BottomActionBar>
+        <BottomActionBar integrated>
           <View style={{ width: '100%', gap: 8 }}>
-            {capture && previewMs != null && (
-              <View
-                style={{
-                  backgroundColor: colors.background,
-                  padding: 12,
-                  borderRadius: 16,
-                  gap: 4,
-                }}
-              >
-                <Copy muted size={typography.supporting}>
-                  {groupCount != null
-                    ? t('postpone_next_group', { count: groupCount })
-                    : t('postpone_next_alert')}
-                </Copy>
-                <Copy>{formatTime(previewMs, capture.zoneId)}</Copy>
-                <ZoneSummary zoneId={capture.zoneId} atMs={previewMs} />
-              </View>
-            )}
-            {selected?.adjustment !== 'none' && selected && (
-              <Copy muted size={typography.supporting}>
-                {selected.adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc')}
-              </Copy>
-            )}
-            {previewMs != null && !future && !frozen && (
-              <Status label={t('postpone_future_time')} tone="danger" />
-            )}
-            {feedback}
+            {!compact && summary}
             {state.customOpen ? (
               <>
                 <Button
@@ -285,6 +297,7 @@ export function PostponeChooser({
     >
       {capture && (
         <>
+          {compact && summary}
           <Copy heading>
             {'title' in capture
               ? capture.title || t('m_31757bbfa17e')

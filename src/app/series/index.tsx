@@ -1,3 +1,4 @@
+import { keepClockTogether } from '../../domain/time-display';
 import { useRouteFocus } from '../../ui/route-focus';
 import { typography } from '../../ui/tokens';
 import { useTranslation } from '../../localization/react';
@@ -89,9 +90,11 @@ export default function Repeats() {
                 series = family.current;
               const nextLabel = next
                 ? (state === 'Paused' ? t('m_f04891cf0248') : t('m_cd447acb4270')) +
-                  shortDateTime(
-                    next.mode === 'None' ? next.eventStartMs : next.alarmAtMs,
-                    next.zoneId ?? series.rule.zoneId ?? undefined,
+                  keepClockTogether(
+                    shortDateTime(
+                      next.mode === 'None' ? next.eventStartMs : next.alarmAtMs,
+                      next.zoneId ?? series.rule.zoneId ?? undefined,
+                    ),
                   )
                 : state === 'Ended'
                   ? t('m_c4aba4adaad7')

@@ -17,6 +17,7 @@ import {
   reminderBrowsingPresentation,
   repeatSummary,
   scheduleDateTime,
+  pinnedDateTime,
   scheduleNeedsDetails,
   spokenDateTime,
   stateIcon,
@@ -39,6 +40,62 @@ const normal: ScheduleItem = {
   nextAlertMs: start,
   deliveryState: 'Scheduled',
 };
+describe('cross-date schedule labels', () => {
+  it('keeps approximate notification timing and postponement together in both languages', () => {
+    const item: ScheduleItem = {
+      ...normal,
+      mode: 'Notification',
+      approximateNotification: true,
+      alertAdjustment: 'Postponed',
+      nextAlertMs: start + 60_000,
+    };
+    const result = reminderBrowsingPresentation(item, start);
+    expect(result.timing).toContain('Postponed · May arrive late');
+    expect(result.spokenLabel).toContain('May arrive late');
+    const zh = reminderBrowsingPresentation(item, start, undefined, {
+      resolvedLanguage: 'zh-Hans',
+    });
+    expect(zh.timing).toContain('可能延迟送达');
+    expect(zh.spokenLabel).toContain('可能延迟送达');
+    for (const patch of [
+      { completed: true },
+      { deliveryState: 'Blocked' },
+      { deliveryState: 'Pending' },
+      { deliveryState: 'Notified' },
+      { approximateNotification: false },
+      { mode: 'Alarm' as const },
+    ]) {
+      expect(cardTimingPresentation({ ...item, ...patch }, start).timing).not.toContain(
+        'May arrive late',
+      );
+    }
+  });
+  it('distinguishes the pinned date from the date on the device in both languages', () => {
+    const local = vi.spyOn(time, 'deviceZone').mockReturnValue('America/Los_Angeles');
+    try {
+      const target = Date.UTC(2026, 11, 19, 22);
+      const now = target - 3600000;
+      expect(pinnedDateTime(target, 'Asia/Shanghai', now, { localeTag: 'en-US' })).toMatch(
+        /Dec 20/,
+      );
+      expect(
+        pinnedDateTime(target, 'Asia/Shanghai', now, {
+          localeTag: 'zh-Hans',
+          resolvedLanguage: 'zh-Hans',
+        }),
+      ).toContain('12月20日');
+      expect(
+        pinnedDateTime(target, 'America/Los_Angeles', now, {
+          localeTag: 'en-US',
+          resolvedLanguage: 'en',
+        }),
+      ).toContain('Today');
+    } finally {
+      local.mockRestore();
+    }
+  });
+});
+
 describe('History action evidence', () => {
   const record = { ...normal, completed: true, collectionAtMs: start } as Occurrence;
   it('never treats the collection sort time as evidence', () => {
@@ -64,6 +121,12 @@ describe('History action evidence', () => {
   });
 });
 describe('user-facing schedule', () => {
+  it('speaks only the actual task time for independent silent reminders', () => {
+    const item = { ...normal, mode: 'None' as const, details: {}, nextAlertMs: null };
+    expect(
+      cardTimingPresentation(item, start, undefined, { deviceZoneId: 'UTC' }).spokenTiming,
+    ).toBe(spokenDateTime(start, 'UTC', {}));
+  });
   it('collapses an ordinary linked due and unchanged alert, retaining independent coincident semantics', () => {
     expect(ordinaryDue(normal)).toBe(true);
     expect(scheduleNeedsDetails(normal, 'UTC')).toBe(false);

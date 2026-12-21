@@ -3,7 +3,10 @@ package com.remilo.alarm.system
 import android.app.DatePickerDialog
 import android.app.Dialog
 import android.app.TimePickerDialog
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -71,6 +74,21 @@ class AlarmActivity : ComponentActivity() {
   private var pickerDialog: Dialog? = null
   private var pickerViewState: Bundle? = null
   private var dismissingPicker = false
+  private var resumed = false
+  private val screenChanges =
+    object : BroadcastReceiver() {
+      override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_SCREEN_OFF || engine.alarmContentLocked()) {
+          concealContent()
+        } else if (resumed) refresh()
+      }
+    }
+
+  private fun concealContent() {
+    snapshot.value = snapshot.value?.redacted(L10n.text(this, NativeMessages.m_31757bbfa17e()))
+    // A pending progress message can include a title. Keep the command and picker intact.
+    progress.value = null
+  }
 
   private fun select(intent: Intent) {
     val id =
@@ -133,6 +151,12 @@ class AlarmActivity : ComponentActivity() {
         runOnUiThread {
           if (!isDestroyed && guard.accepts(ticket) && current.id == ticket.sessionId) {
             snapshot.value = current
+            if (
+              !resumed ||
+                engine.alarmContentLocked() ||
+                !getSystemService(android.os.PowerManager::class.java).isInteractive
+            )
+              concealContent()
             refreshError.value = null
             scheduleSnoozeCutoff(current)
             val draft = postpone.value
@@ -219,10 +243,14 @@ class AlarmActivity : ComponentActivity() {
 
   override fun onResume() {
     super.onResume()
+    resumed = true
+    if (engine.alarmContentLocked()) concealContent()
     refresh()
   }
 
   override fun onPause() {
+    resumed = false
+    concealContent()
     cutoffTask?.let(cutoffHandler::removeCallbacks)
     cutoffTask = null
     super.onPause()
@@ -241,15 +269,18 @@ class AlarmActivity : ComponentActivity() {
       current.members.firstOrNull { it.first.occurrenceId == record?.occurrenceId }?.second
         ?: "Reminder"
     progress.value =
-      when (kind) {
-        "DoneAll" -> "Completing ${current.members.size} reminders…"
-        "SnoozeAll" -> "Snoozing ${current.members.size} reminders…"
-        "Snooze",
-        "SnoozeRoutineAlarm" -> "Snoozing $title…"
-        "StartRoutine",
-        "DismissRoutineAlarm" -> "Dismissing alarm…"
-        else -> "Completing $title…"
-      }
+      L10n.text(
+        this,
+        when (kind) {
+          "DoneAll" -> NativeMessages.m_514153881575(current.members.size)
+          "SnoozeAll" -> NativeMessages.m_a126d92355c5(current.members.size)
+          "Snooze",
+          "SnoozeRoutineAlarm" -> NativeMessages.m_45e526025bd7(title)
+          "StartRoutine",
+          "DismissRoutineAlarm" -> NativeMessages.routine_alarm_dismissing()
+          else -> NativeMessages.m_0ecd3e28afdc(title)
+        },
+      )
     val command =
       mutableMapOf<String, Any?>(
         "kind" to if (kind == "StartRoutine") "DismissRoutineAlarm" else kind,
@@ -602,7 +633,7 @@ class AlarmActivity : ComponentActivity() {
               val message =
                 if (command["kind"] in setOf("Postpone", "PostponeAll"))
                   L10n.text(this, NativeMessages.postpone_pending())
-                else "Snooze is saved; scheduling is pending. Retry the same action."
+                else L10n.text(this, NativeMessages.m_4de0046f02ad())
               error.value = message
               Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
@@ -643,8 +674,12 @@ class AlarmActivity : ComponentActivity() {
                 command["kind"] in setOf("CompleteDelivery", "DoneAll")
             ) {
               val message =
-                if (command["kind"] == "DoneAll") "${status["count"]} reminders completed"
-                else "Reminder completed"
+                L10n.text(
+                  this,
+                  completionFeedback(
+                    (status["count"] as? Number)?.toInt()?.takeIf { command["kind"] == "DoneAll" }
+                  ),
+                )
               Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
             if (
@@ -686,6 +721,15 @@ class AlarmActivity : ComponentActivity() {
     setShowWhenLocked(true)
     setTurnScreenOn(true)
     engine = AlarmEngine.get(this)
+    registerReceiver(
+      screenChanges,
+      IntentFilter().apply {
+        addAction(Intent.ACTION_SCREEN_OFF)
+        addAction(Intent.ACTION_SCREEN_ON)
+        addAction(Intent.ACTION_USER_PRESENT)
+      },
+      Context.RECEIVER_NOT_EXPORTED,
+    )
     deferredIntent = savedInstanceState?.getParcelable("deferredIntent", Intent::class.java)
     postpone.value =
       savedInstanceState?.getBundle("postponeDraft")?.let(PostponeSavedState::restore)
@@ -968,9 +1012,14 @@ class AlarmActivity : ComponentActivity() {
   }
 
   override fun onDestroy() {
+    unregisterReceiver(screenChanges)
     cutoffTask?.let(cutoffHandler::removeCallbacks)
     observation?.close()
     dismissPicker()
     super.onDestroy()
   }
 }
+
+internal fun completionFeedback(count: Int?): L10n.Message =
+  if (count == null || count == 1) NativeMessages.m_1ecfa283c074()
+  else NativeMessages.m_7e963429aff3(count)

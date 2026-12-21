@@ -1,7 +1,43 @@
 package com.remilo.alarm.presentation
 
+import android.app.Activity
+import android.app.Application
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ScrollView
 import org.junit.Assert.*
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class FormViewportFocusTest {
+  @Test
+  fun fixedSearchFieldCannotPullResultsBackButNestedInputCanRevealItsCaret() {
+    Robolectric.buildActivity(Activity::class.java).setup().use { controller ->
+      val activity = controller.get()
+      val root = FrameLayout(activity)
+      val search = EditText(activity)
+      val viewport = ScrollView(activity)
+      val note = EditText(activity)
+      root.addView(search)
+      root.addView(viewport)
+      viewport.addView(FrameLayout(activity).apply { addView(note) })
+      activity.setContentView(root)
+
+      assertTrue(search.requestFocus())
+      assertSame(search, root.findFocus())
+      assertNull(viewport.focusedCaretField())
+      assertTrue(note.requestFocus())
+      assertSame(note, viewport.focusedCaretField())
+      assertTrue(search.requestFocus())
+      assertNull(viewport.focusedCaretField())
+    }
+  }
+}
 
 class FormGeometryPolicyTest {
   @Test

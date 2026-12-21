@@ -76,6 +76,7 @@ guide new copy and prevent terms from leaking into unrelated scopes.
 | Individual fitness exercise in its own form/view | 动作 | For example, 动作名称 or 添加动作; avoid 练习 for a fitness movement |
 | Weekday scope | 星期 / 每周这一天 | 工作日 is only the explicit Monday–Friday preset |
 | Routine Focus widget mode | 计划进度 | Keep generic routine destinations independent of fitness terminology |
+| Additional details / Saved schedule | 更多信息 / 原有时间设置 | Optional event, deadline and notes versus legacy times of unknown origin |
 | Event start and end | 日程 | Use for the optional local event time, distinct from the alert |
 | History (Completed and Trash) | 历史 | Shell destination, distinct from individual Activity records |
 | Completed / complete work | 已完成 / 标记为完成 | Work completion is distinct from ending sound preview |

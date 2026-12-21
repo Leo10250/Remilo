@@ -235,7 +235,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         bottomBar = {
           Column(
             Modifier.fillMaxWidth()
-              .background(Color(roles.surface))
+              .background(Color(roles.canvas))
               .navigationBarsPadding()
               .imePadding()
               .padding(AtmosphereTokens.spaceGutter.dp)
@@ -415,7 +415,11 @@ class WidgetConfigureActivity : ComponentActivity() {
             }
           }
           SetupHeading(text(NativeMessages.m_324b134f57c7()))
-          Column(verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceConnected.dp)) {
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceSm.dp),
+            verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceConnected.dp),
+            modifier = Modifier.selectableGroup(),
+          ) {
             FilterChip(
               selected = !expandedPreview,
               onClick = { expandedPreview = false },

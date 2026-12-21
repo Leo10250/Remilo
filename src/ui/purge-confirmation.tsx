@@ -1,9 +1,9 @@
 import { useTranslation } from '../localization/react';
+import type { View } from 'react-native';
 import type { RefObject } from 'react';
 
-import { View } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { ActionFeedback, Button, Copy, Sheet } from './components';
+import { ActionFeedback, ActionPair, Button, Copy, Sheet } from './components';
 
 /** Parents capture the displayed identities/revisions before opening this sheet. */
 export function PurgeConfirmation({
@@ -42,20 +42,17 @@ export function PurgeConfirmation({
       )}
       {items.some((item) => !!item.segmentId) && <Copy muted>{t('m_75f706a0f85d')}</Copy>}
       {changed && <ActionFeedback message={t('p8_selection_changed')} tone="warning" />}
-      <View style={{ gap: 8, flexDirection: 'row', flexWrap: 'wrap' }}>
-        <View style={{ flex: 1, flexBasis: 112 }}>
-          <Button label={t('m_19766ed6ccb2')} variant="secondary" pill onPress={onCancel} />
-        </View>
-        <View style={{ flex: 1, flexBasis: 140 }}>
-          <Button
-            label={t('m_280b10c89cc4')}
-            variant="danger"
-            pill
-            disabled={changed}
-            onPress={onConfirm}
-          />
-        </View>
-      </View>
+      <ActionPair>
+        <Button label={t('m_19766ed6ccb2')} variant="secondary" pill onPress={onCancel} />
+
+        <Button
+          label={t('m_280b10c89cc4')}
+          variant="danger"
+          pill
+          disabled={changed}
+          onPress={onConfirm}
+        />
+      </ActionPair>
     </Sheet>
   );
 }
