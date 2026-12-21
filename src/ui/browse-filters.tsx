@@ -35,7 +35,7 @@ import { ContainedSegments } from './contained-agenda';
 import { useScrollChrome } from './scroll-chrome';
 
 /** Fixed active-search toolbar; the count and scope scroll with results on short windows. */
-export function AgendaSearchBar({
+export function BrowseSearchBar({
   query,
   inputRef,
   onChangeQuery,
@@ -43,7 +43,7 @@ export function AgendaSearchBar({
   disabled,
   filter,
   measureToolbar = false,
-  onSettings,
+  trailingAction,
 }: {
   query: string;
   inputRef: RefObject<TextInput | null>;
@@ -52,7 +52,7 @@ export function AgendaSearchBar({
   disabled: boolean;
   filter: ReactNode;
   measureToolbar?: boolean;
-  onSettings: () => void;
+  trailingAction: ReactNode;
 }) {
   const t = useTranslation();
   const colors = useContainedColors();
@@ -123,12 +123,7 @@ export function AgendaSearchBar({
         <View style={{ width: containedLayout.control }} />
       )}
       {filter}
-      <IconButton
-        icon="settings"
-        label={t('m_74a883a037bc')}
-        onPress={onSettings}
-        disabled={disabled}
-      />
+      {trailingAction}
     </View>
   );
 }

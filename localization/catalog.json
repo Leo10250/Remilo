@@ -157,7 +157,13 @@
       "en": "Select",
       "zh-Hans": "选择",
       "args": {},
-      "context": "History header action enters multiple-reminder selection mode; does not select every row."
+      "context": "History screen More menu action. Starts multiple selection with zero items checked."
+    },
+    "ui_history_select_record": {
+      "en": "Select this item",
+      "zh-Hans": "选择此项",
+      "args": {},
+      "context": "Screen reader action on a Completed or Trash card. Starts multiple selection with this card checked."
     },
     "ui_search_date_range": {
       "en": "Date range",
@@ -10792,7 +10798,7 @@
     },
     "select_loaded": {
       "en": "Select {count} loaded",
-      "zh-Hans": "全选已加载的 {count} 项",
+      "zh-Hans": "选择已加载的 {count} 项",
       "args": {
         "count": "string"
       },
@@ -10865,11 +10871,11 @@
     },
     "select_loaded_spoken": {
       "en": {
-        "one": "Select {count} loaded reminder",
-        "other": "Select all {count} loaded reminders"
+        "one": "Select {count} loaded item",
+        "other": "Select {count} loaded items"
       },
       "zh-Hans": {
-        "other": "全选已加载的 {count} 项提醒"
+        "other": "选择已加载的 {count} 项"
       },
       "args": {
         "count": "number"

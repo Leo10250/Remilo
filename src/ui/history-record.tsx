@@ -22,6 +22,7 @@ export function HistoryRecord({
   disabled,
   bodyRef,
   onPress,
+  onSelect,
   onMore,
 }: {
   item: Occurrence;
@@ -30,6 +31,7 @@ export function HistoryRecord({
   disabled: boolean;
   bodyRef: Ref<View>;
   onPress: () => void;
+  onSelect: () => void;
   onMore: () => void;
 }) {
   const t = useTranslation();
@@ -86,6 +88,7 @@ export function HistoryRecord({
         ref={bodyRef}
         accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
         accessibilityState={{ disabled, checked }}
+        aria-checked={checked}
         accessibilityLabel={[
           spokenTitle,
           !item.routineFamily &&
@@ -105,7 +108,18 @@ export function HistoryRecord({
           .join(options.resolvedLanguage === 'zh-Hans' ? '，' : '. ')}
         disabled={disabled}
         onPress={onPress}
-        onLongPress={checked === undefined ? onMore : undefined}
+        // Keep the handler attached when the gesture changes this card into a checkbox.
+        // Pressability consults the current handler to suppress the release press.
+        onLongPress={onSelect}
+        accessibilityActions={
+          checked === undefined && !disabled
+            ? [{ name: 'longpress', label: t('ui_history_select_record') }]
+            : undefined
+        }
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === 'longpress' && checked === undefined && !disabled)
+            onSelect();
+        }}
         style={{
           flex: 1,
           minWidth: 0,

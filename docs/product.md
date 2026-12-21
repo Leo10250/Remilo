@@ -228,10 +228,15 @@ schedule separately from a recorded action. Trash also shows the prior state.
 A missing action record leaves the action time blank. Reopen clears completion
 and skip without replaying elapsed alerts. Restore retains those states. Single-item
 Reopen/Restore lives in row menus; terminal Details retains its primary action.
-Explicit selection adds separate selection controls and contextual actions. Select
-all loaded captures only loaded matching identities, never later pagination.
-Query and scope changes wait until selection ends. If a selected record disappears
-or changes revision, review and select the intended records again.
+History has Search and More in its browsing header. Search keeps the screen's More
+menu, including Settings. More → Select starts selection with zero items checked.
+Touch and hold a card or invoke its Select this item accessibility action to start
+with that card checked. The card's own More opens its individual actions.
+Select all is available when every match has loaded. Select N loaded captures only
+the currently loaded matches. Opening a later page leaves existing checks as they are.
+Query and scope changes wait until selection ends. Exit returns to the same browsing
+or search position and restores focus to the originating card or More. If a selected
+record disappears or changes revision, review and select the intended records again.
 
 Selected operations run existing guarded native commands sequentially, with a
 separate operation ID/revision per item. Results are per item, not an atomic batch.

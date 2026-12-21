@@ -47,6 +47,8 @@ export function ContainedBrowseHeader({
   back,
   close,
   singleMenu = false,
+  compactIconActions = false,
+  backButtonRef,
   onBack,
   disabled,
   actions,
@@ -55,6 +57,8 @@ export function ContainedBrowseHeader({
   back?: boolean;
   close?: boolean;
   singleMenu?: boolean;
+  compactIconActions?: boolean;
+  backButtonRef?: Ref<View>;
   onBack?: () => void;
   disabled?: boolean;
   actions?: ReactNode;
@@ -65,7 +69,8 @@ export function ContainedBrowseHeader({
   const { fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
 
-  const stacked = !!actions && scale >= 1.6 && !singleMenu;
+  const inlineActions = singleMenu || compactIconActions;
+  const stacked = !!actions && scale >= 1.6 && !inlineActions;
   return (
     <View
       onLayout={(event) => chrome?.measureToolbar(event.nativeEvent.layout.height)}
@@ -84,7 +89,11 @@ export function ContainedBrowseHeader({
           flexDirection: 'row',
           flexGrow: stacked ? 0 : 1,
           flexShrink: stacked ? 0 : 1,
-          flexBasis: stacked ? undefined : singleMenu ? 0 : Math.ceil((close ? 100 : 118) * scale),
+          flexBasis: stacked
+            ? undefined
+            : inlineActions
+              ? 0
+              : Math.ceil((close ? 100 : 118) * scale),
           width: stacked ? '100%' : undefined,
           minWidth: 0,
           alignItems: 'center',
@@ -93,6 +102,7 @@ export function ContainedBrowseHeader({
       >
         {(back || close) && (
           <ContainedButton
+            ref={backButtonRef}
             accessibilityLabel={t(close ? 'p7_close_sheet' : 'm_76900f1bfd16')}
             disabled={disabled}
             onPress={onBack}
@@ -105,7 +115,7 @@ export function ContainedBrowseHeader({
           </ContainedButton>
         )}
         <ContainedText
-          role={back || close ? 'title' : 'display'}
+          role={back || close || (compactIconActions && scale >= 1.6) ? 'title' : 'display'}
           accessibilityRole="header"
           style={{ color: colors.ink, flexShrink: 1 }}
         >

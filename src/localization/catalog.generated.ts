@@ -25,6 +25,7 @@ export const catalogs = {
     "p7_routine_overwrite_hint": "Using your draft keeps your edits. Saving will replace the latest routine settings and weekly plan with your draft.",
     "ui_history": "History",
     "ui_history_select": "Select",
+    "ui_history_select_record": "Select this item",
     "ui_search_date_range": "Date range",
     "ui_search_scope": "{scope} · {range}",
     "ui_search_count": {
@@ -1797,8 +1798,8 @@ export const catalogs = {
     "restore_confirm": "Restore from {name} with the choices shown? Existing reminders will be kept.",
     "startup_retry": "Retry",
     "select_loaded_spoken": {
-      "one": "Select {count} loaded reminder",
-      "other": "Select all {count} loaded reminders"
+      "one": "Select {count} loaded item",
+      "other": "Select {count} loaded items"
     },
     "permission_partial": "Some notification channels are off",
     "permission_routines": "Routine notifications are off",
@@ -1851,6 +1852,7 @@ export const catalogs = {
     "p7_routine_overwrite_hint": "你可以保留当前草稿。保存时，草稿将覆盖最新的计划设置和每周安排。",
     "ui_history": "历史",
     "ui_history_select": "选择",
+    "ui_history_select_record": "选择此项",
     "ui_search_date_range": "日期范围",
     "ui_search_scope": "{scope} · {range}",
     "ui_search_count": {
@@ -3593,7 +3595,7 @@ export const catalogs = {
     "repeat_after_count": {
       "other": "共 {count} 次"
     },
-    "select_loaded": "全选已加载的 {count} 项",
+    "select_loaded": "选择已加载的 {count} 项",
     "select_all_results": "全选",
     "retry_remaining": "重试此项，再继续处理剩余 {count} 项。",
     "retry_continue": "重试并继续",
@@ -3604,7 +3606,7 @@ export const catalogs = {
     "restore_confirm": "按当前选择从“{name}”恢复？现有提醒会保留。",
     "startup_retry": "重试",
     "select_loaded_spoken": {
-      "other": "全选已加载的 {count} 项提醒"
+      "other": "选择已加载的 {count} 项"
     },
     "permission_partial": "部分通知渠道已关闭",
     "permission_routines": "日常计划通知已关闭",
@@ -3658,6 +3660,7 @@ export interface MessageArguments {
   p7_routine_overwrite_hint: Record<string, never>;
   ui_history: Record<string, never>;
   ui_history_select: Record<string, never>;
+  ui_history_select_record: Record<string, never>;
   ui_search_date_range: Record<string, never>;
   ui_search_scope: { scope: string; range: string };
   ui_search_count: { count: number };

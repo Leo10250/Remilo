@@ -21,11 +21,13 @@ import {
   collectionKey,
   dockViewportId,
   originParams,
+  readRootSnapshot,
   writeRootSnapshot,
   rootRoute,
   type DestinationOrigin,
 } from '../domain/navigation';
 import { ContainedBrowseHeader, ContainedSegments } from '../ui/contained-agenda';
+import { contained } from '../ui/contained-style';
 import { BulkRecovery, useBulkActions } from '../ui/bulk-actions';
 import {
   ActionFeedback,
@@ -50,7 +52,7 @@ import {
   type BrowseFilters,
 } from '../domain/browse-filters';
 import {
-  AgendaSearchBar,
+  BrowseSearchBar,
   BrowseFilterButton,
   BrowseControls,
   BrowseFilterChips,
@@ -65,6 +67,7 @@ import {
 } from '../ui/navigation';
 import { engine, nativeAvailable } from '../ui/native';
 import { HistoryRecord } from '../ui/history-record';
+import { useReducedMotion } from '../ui/motion';
 import { restoreControlFocus, useChildRouteReturnFocus } from '../ui/route-focus';
 import { PurgeConfirmation } from '../ui/purge-confirmation';
 import { useRootState } from '../ui/root-state';
@@ -80,6 +83,7 @@ function RecordSeparator() {
 type RecordActions = {
   open: (item: Occurrence) => void;
   more: (item: Occurrence) => void;
+  select: (item: Occurrence) => void;
   toggle: (item: Occurrence) => void;
   remember: (id: string, node: View | null) => void;
 };
@@ -107,6 +111,7 @@ const RecordRow = memo(function RecordRow({
       checked={selecting ? selected : undefined}
       disabled={busy}
       onPress={() => (selecting ? actions.current.toggle(item) : actions.current.open(item))}
+      onSelect={() => actions.current.select(item)}
       onMore={() => actions.current.more(item)}
     />
   );
@@ -124,6 +129,7 @@ export function RecordsContent({
   'use no memo';
   const focused = useIsFocused();
   const t = useTranslation();
+  const reduced = useReducedMotion();
   const { alertPresentation } = useTimeFormatting();
   const title = view === 'deleted' ? t('m_c560122ac470') : t('m_22a970d2e5b1'),
     scoped = origin.kind === 'list',
@@ -157,9 +163,10 @@ export function RecordsContent({
   );
   const browseKey = browseScrollKey(key, view, appliedFilters);
   const resultsKey = browseKey + ':results';
-  const scrollKey = searching || search.trim() ? resultsKey : browseKey;
+  const browsingScrollKey = searching || search.trim() ? resultsKey : browseKey;
   const [selecting, setSelecting] = useState(false),
     [selection, setSelection] = useState<ReadonlyMap<string, Occurrence>>(new Map());
+  const selectionScrollKey = browsingScrollKey + ':selection';
   const selectingRef = useRef(selecting);
   const listId = scoped ? fixedListId : appliedFilters.listId;
   const [filterDraft, setFilterDraft] = useState<BrowseFilters | null>(null),
@@ -170,9 +177,10 @@ export function RecordsContent({
   const filterOpen = filterDraft !== null,
     searchInput = useRef<TextInput>(null),
     filterTrigger = useRef<View>(null),
-    selectTrigger = useRef<View>(null),
     searchTrigger = useRef<View>(null),
     menuTrigger = useRef<View>(null),
+    selectionClose = useRef<View>(null),
+    selectionOrigin = useRef<string | null>(null),
     itemTrigger = useRef<View>(null),
     purgeTrigger = useRef<View>(null),
     purgeButton = useRef<View>(null),
@@ -180,6 +188,7 @@ export function RecordsContent({
     searchFocusRequested = useRef(false);
   const active = useRef(false);
   const detailsReturn = useChildRouteReturnFocus(itemTrigger);
+  const settingsReturn = useChildRouteReturnFocus(menuTrigger);
   useFocusEffect(
     useCallback(() => {
       active.current = true;
@@ -234,14 +243,25 @@ export function RecordsContent({
     });
     return () => cancelAnimationFrame(frame);
   }, [searching, guarded, selecting]);
+  useEffect(() => {
+    if (!selecting || selectionOrigin.current !== null) return;
+    const timer = setTimeout(
+      () => {
+        if (active.current && selectionClose.current) restoreControlFocus(selectionClose.current);
+      },
+      reduced ? 0 : contained.motion.focusReturnMs,
+    );
+    return () => clearTimeout(timer);
+  }, [reduced, selecting]);
   const exitSelection = () => {
     if (isGuarded()) return;
+    const originId = selectionOrigin.current;
     selectingRef.current = false;
     setSelecting(false);
     setSelection(new Map());
     requestAnimationFrame(() => {
       if (!active.current) return;
-      const target = selectTrigger.current ?? searchTrigger.current;
+      const target = (originId ? rowTargets.current.get(originId) : null) ?? menuTrigger.current;
       if (target) restoreControlFocus(target);
     });
   };
@@ -354,7 +374,7 @@ export function RecordsContent({
         .filter((item) => !removed.has(item.id))
         .map((item) => rowTargets.current.get(item.id))
         .find(Boolean);
-      const target = neighbor ?? searchTrigger.current;
+      const target = neighbor ?? menuTrigger.current;
       if (target) restoreControlFocus(target);
     });
   }, [focused, items, bulk.job, bulk.busy, bulk.guarded, bulk.outcomes]);
@@ -440,15 +460,32 @@ export function RecordsContent({
     Keyboard.dismiss();
     setFilterDraft({ ...appliedFilters });
   };
-  const startSelection = () => {
-    if (isGuarded() || selectingRef.current || query.isPlaceholderData || missingList) return;
+  const canStartSelection =
+    !missingList && !query.isPlaceholderData && (!searching || confirmedTotal !== undefined);
+  const startSelection = (item?: Occurrence) => {
+    if (
+      !active.current ||
+      isGuarded() ||
+      selectingRef.current ||
+      !canStartSelection ||
+      (item &&
+        (!sameBulkTarget(item, byId.get(item.id)) ||
+          !canBulkAct(view === 'deleted' ? 'UndoDelete' : 'Delete', item)))
+    )
+      return;
     selectingRef.current = true;
+    selectionOrigin.current = item?.id ?? null;
+    writeRootSnapshot(
+      selectionScrollKey + ':scroll',
+      readRootSnapshot(browsingScrollKey + ':scroll', 0),
+    );
     searchFocusRequested.current = false;
     searchInput.current?.blur();
     Keyboard.dismiss();
+    setMenuOpen(false);
     setFilterDraft(null);
     setSelected(null);
-    setSelection(new Map());
+    setSelection(item ? new Map([[item.id, item]]) : new Map());
     setSelecting(true);
     bulk.clear();
   };
@@ -493,6 +530,7 @@ export function RecordsContent({
   };
   const rowActions: RecordActions = {
     open,
+    select: startSelection,
     more: (item) => {
       if (isGuarded() || selectingRef.current || !active.current) return;
       itemTrigger.current = rowTargets.current.get(item.id) ?? searchTrigger.current;
@@ -521,13 +559,29 @@ export function RecordsContent({
             : appliedFilters.includeSkipped
               ? t('m_e6d3bf1ca046')
               : t('m_30a5147eb7de');
+  const moreButton = (
+    <IconButton
+      icon="more_vert"
+      buttonRef={menuTrigger}
+      label={t('m_d47d7cb0e4f8')}
+      disabled={guarded}
+      expanded={menuOpen}
+      onPress={() => {
+        if (isGuarded() || selectingRef.current || !active.current) return;
+        searchFocusRequested.current = false;
+        searchInput.current?.blur();
+        Keyboard.dismiss();
+        setMenuOpen(true);
+      }}
+    />
+  );
   return (
     <Page<Occurrence>
       title={docked ? t('ui_history') : title}
       contained
       back={scoped || selecting}
       onBack={guardedBack}
-      scrollKey={scrollKey}
+      scrollKey={selecting ? selectionScrollKey : browsingScrollKey}
       scrollReady={!query.isLoading}
       scrollResetToken={scrollResetToken}
       docked={docked && !selecting && !(searching && imeVisible)}
@@ -536,13 +590,8 @@ export function RecordsContent({
       }
       header={
         searching && !selecting ? (
-          <AgendaSearchBar
-            onSettings={() => {
-              if (!isGuarded()) {
-                Keyboard.dismiss();
-                router.push({ pathname: '/settings', params: originParams(destination) });
-              }
-            }}
+          <BrowseSearchBar
+            trailingAction={moreButton}
             query={search}
             inputRef={searchInput}
             onChangeQuery={changeSearch}
@@ -567,6 +616,8 @@ export function RecordsContent({
             back={scoped && !selecting}
             title={selecting ? t('p8_selected', { count: selection.size }) : t('ui_history')}
             close={selecting}
+            backButtonRef={selectionClose}
+            compactIconActions
             disabled={guarded}
             onBack={selecting ? exitSelection : guardedBack}
             actions={
@@ -584,22 +635,7 @@ export function RecordsContent({
                       setSearching(true);
                     }}
                   />
-                  <Button
-                    buttonRef={selectTrigger}
-                    label={t('ui_history_select')}
-                    variant="secondary"
-                    disabled={guarded || missingList || query.isPlaceholderData}
-                    onPress={startSelection}
-                  />
-                  <IconButton
-                    icon="more_vert"
-                    buttonRef={menuTrigger}
-                    label={t('m_d47d7cb0e4f8')}
-                    disabled={guarded}
-                    onPress={() => {
-                      if (!isGuarded() && !selectingRef.current) setMenuOpen(true);
-                    }}
-                  />
+                  {moreButton}
                 </>
               ) : undefined
             }
@@ -774,24 +810,12 @@ export function RecordsContent({
                 <Copy muted>{view === 'deleted' ? t('m_8d95dd748021') : t('p8_reopen_hint')}</Copy>
               )}
               {!selecting && searching && (
-                <View
-                  style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
-                >
-                  <Copy heading size={typography.heading}>
-                    {title} ·{' '}
-                    {confirmedTotal === undefined
-                      ? t('ui_search_results')
-                      : t('p8_matches', { count: confirmedTotal })}
-                  </Copy>
-                  {searching && (
-                    <Button
-                      label={t('ui_history_select')}
-                      variant="secondary"
-                      disabled={guarded || missingList || confirmedTotal === undefined}
-                      onPress={startSelection}
-                    />
-                  )}
-                </View>
+                <Copy heading size={typography.heading}>
+                  {title} ·{' '}
+                  {confirmedTotal === undefined
+                    ? t('ui_search_results')
+                    : t('p8_matches', { count: confirmedTotal })}
+                </Copy>
               )}
               {query.isRefetchError && !!items.length && !query.isFetchNextPageError ? (
                 <View style={{ gap: 8 }}>
@@ -855,7 +879,15 @@ export function RecordsContent({
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
         returnFocusRef={menuTrigger}
+        returnFocusWhen={() => !selectingRef.current && !trashHelpOpen}
       >
+        <SettingRow
+          intent="action"
+          label={t('ui_history_select')}
+          icon="checklist"
+          disabled={guarded || !canStartSelection}
+          onPress={() => startSelection()}
+        />
         {view === 'deleted' && (
           <SettingRow
             intent="action"
@@ -873,8 +905,12 @@ export function RecordsContent({
           icon="settings"
           onPress={() => {
             if (isGuarded()) return;
+            settingsReturn();
             setMenuOpen(false);
-            router.push({ pathname: '/settings', params: originParams(destination) });
+            router.push({
+              pathname: '/settings',
+              params: { ...originParams(destination), ...(scoped && { originCollection: view }) },
+            });
           }}
         />
       </Sheet>
@@ -903,6 +939,7 @@ export function RecordsContent({
         title={t('m_7739c768203f')}
         visible={trashHelpOpen}
         onClose={() => setTrashHelpOpen(false)}
+        returnFocusRef={menuTrigger}
       >
         <Copy>{t('m_e68ea9b473e4')}</Copy>
         <Copy muted size={14}>

@@ -25,6 +25,7 @@
   <string name="l10n_p7_routine_overwrite_hint">你可以保留当前草稿。保存时，草稿将覆盖最新的计划设置和每周安排。</string>
   <string name="l10n_ui_history">历史</string>
   <string name="l10n_ui_history_select">选择</string>
+  <string name="l10n_ui_history_select_record">选择此项</string>
   <string name="l10n_ui_search_date_range">日期范围</string>
   <string name="l10n_ui_search_scope">%1$s · %2$s</string>
   <plurals name="l10n_ui_search_count">
@@ -1767,7 +1768,7 @@
   <plurals name="l10n_repeat_after_count">
     <item quantity="other">共 %1$s 次</item>
   </plurals>
-  <string name="l10n_select_loaded">全选已加载的 %1$s 项</string>
+  <string name="l10n_select_loaded">选择已加载的 %1$s 项</string>
   <string name="l10n_select_all_results">全选</string>
   <string name="l10n_retry_remaining">重试此项，再继续处理剩余 %1$s 项。</string>
   <string name="l10n_retry_continue">重试并继续</string>
@@ -1778,7 +1779,7 @@
   <string name="l10n_restore_confirm">按当前选择从“%1$s”恢复？现有提醒会保留。</string>
   <string name="l10n_startup_retry">重试</string>
   <plurals name="l10n_select_loaded_spoken">
-    <item quantity="other">全选已加载的 %1$s 项提醒</item>
+    <item quantity="other">选择已加载的 %1$s 项</item>
   </plurals>
   <string name="l10n_permission_partial">部分通知渠道已关闭</string>
   <string name="l10n_permission_routines">日常计划通知已关闭</string>

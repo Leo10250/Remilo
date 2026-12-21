@@ -27,6 +27,7 @@ object NativeMessages {
   fun p7_routine_overwrite_hint(): L10n.Message = L10n.Message("p7_routine_overwrite_hint")
   fun ui_history(): L10n.Message = L10n.Message("ui_history")
   fun ui_history_select(): L10n.Message = L10n.Message("ui_history_select")
+  fun ui_history_select_record(): L10n.Message = L10n.Message("ui_history_select_record")
   fun ui_search_date_range(): L10n.Message = L10n.Message("ui_search_date_range")
   fun ui_search_scope(scope: String, range: String): L10n.Message = L10n.Message("ui_search_scope", mapOf("scope" to scope.toString(), "range" to range.toString()))
   fun ui_search_count(count: Number): L10n.Message = L10n.Message("ui_search_count", mapOf("count" to count.toString()))

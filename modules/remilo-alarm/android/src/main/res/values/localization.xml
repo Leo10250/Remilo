@@ -25,6 +25,7 @@
   <string name="l10n_p7_routine_overwrite_hint">Using your draft keeps your edits. Saving will replace the latest routine settings and weekly plan with your draft.</string>
   <string name="l10n_ui_history">History</string>
   <string name="l10n_ui_history_select">Select</string>
+  <string name="l10n_ui_history_select_record">Select this item</string>
   <string name="l10n_ui_search_date_range">Date range</string>
   <string name="l10n_ui_search_scope">%1$s · %2$s</string>
   <plurals name="l10n_ui_search_count">
@@ -1797,8 +1798,8 @@
   <string name="l10n_restore_confirm">Restore from %1$s with the choices shown? Existing reminders will be kept.</string>
   <string name="l10n_startup_retry">Retry</string>
   <plurals name="l10n_select_loaded_spoken">
-    <item quantity="one">Select %1$s loaded reminder</item>
-    <item quantity="other">Select all %1$s loaded reminders</item>
+    <item quantity="one">Select %1$s loaded item</item>
+    <item quantity="other">Select %1$s loaded items</item>
   </plurals>
   <string name="l10n_permission_partial">Some notification channels are off</string>
   <string name="l10n_permission_routines">Routine notifications are off</string>

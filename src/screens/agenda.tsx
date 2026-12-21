@@ -76,7 +76,7 @@ import {
   type BrowseFilters,
 } from '../domain/browse-filters';
 import {
-  AgendaSearchBar,
+  BrowseSearchBar,
   BrowseControls,
   BrowseFilterButton,
   BrowseFilterChips,
@@ -925,13 +925,20 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       <ScrollChromeProvider value={chrome}>
         <ContainedRegion onWidth={setRegionWidth}>
           {searching && (
-            <AgendaSearchBar
-              onSettings={() => {
-                if (!isGuarded()) {
-                  Keyboard.dismiss();
-                  router.push({ pathname: '/settings', params: originParams(destination) });
-                }
-              }}
+            <BrowseSearchBar
+              trailingAction={
+                <IconButton
+                  icon="settings"
+                  label={t('m_74a883a037bc')}
+                  disabled={guarded}
+                  onPress={() => {
+                    if (!isGuarded()) {
+                      Keyboard.dismiss();
+                      router.push({ pathname: '/settings', params: originParams(destination) });
+                    }
+                  }}
+                />
+              }
               query={search}
               inputRef={searchInput}
               onChangeQuery={changeSearch}
