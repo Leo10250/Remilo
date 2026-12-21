@@ -54,6 +54,7 @@ import { CommandError, engine, nativeAvailable, useCommand, useSettings } from '
 import { shape, space, typography } from '../../ui/tokens';
 import { AdditionalDetailsSheet, hasInformation } from '../../ui/additional-details';
 import { deviceZone, civilAt } from '../../domain/time';
+import { ContainedText } from '../../ui/contained-style';
 import { RouteSheet } from '../../ui/route-sheet';
 import { useChildRouteReturnFocus } from '../../ui/route-focus';
 import { useAppearanceHold, useFontScaleOverride, useTheme } from '../../ui/theme';
@@ -153,6 +154,7 @@ export default function ReminderDetails() {
   const factsTrigger = useRef<View>(null);
   const editFacts = useRef(false);
   const scopeTrigger = useRef<View>(null),
+    trashTrigger = useRef<View>(null),
     postponeTrigger = useRef<View>(null),
     menuTrigger = useRef<View>(null);
   const restoreEditTrigger = useChildRouteReturnFocus(scopeTrigger);
@@ -323,7 +325,7 @@ export default function ReminderDetails() {
       !canPostponeReminder(item)
     )
       return;
-    postponeAction.controller.open(
+    postponeAction.open(
       { kind: 'Single', occurrenceId: item.id, expectedGeneration: item.generation },
       'details',
     );
@@ -347,6 +349,7 @@ export default function ReminderDetails() {
   const unavailable = command.isPending || uncertain || postponeAction.guarded;
   return (
     <RouteSheet
+      containedControls
       inset={72}
       title={t('m_31757bbfa17e')}
       scrollKey={'reminder:' + id}
@@ -366,6 +369,7 @@ export default function ReminderDetails() {
                   onPress={() => edit()}
                 />
                 <IconButton
+                  buttonRef={trashTrigger}
                   icon="delete"
                   label={t('m_9adcdf33dce1')}
                   destructive
@@ -499,9 +503,9 @@ export default function ReminderDetails() {
               </View>
             )}
             <View style={{ flex: 1, alignSelf: 'center' }}>
-              <Copy heading size={typography.title}>
+              <ContainedText role="detail" style={{ color: colors.ink }}>
                 {item.title}
-              </Copy>
+              </ContainedText>
             </View>
           </View>
           <View style={{ gap: space.sm }}>
@@ -551,11 +555,11 @@ export default function ReminderDetails() {
               paddingVertical: space.sm,
             }}
           >
-            <Copy heading size={typography.title}>
+            <ContainedText role="detail" style={{ color: colors.ink }}>
               {item.allDay && item.mode === 'None'
                 ? formatDate(effective, item.zoneId)
                 : keepClockTogether(scheduleDateTime(effective, deviceZone()))}
-            </Copy>
+            </ContainedText>
             {active && (
               <Status
                 icon={stateIcon(item)}
@@ -693,11 +697,13 @@ export default function ReminderDetails() {
         </>
       )}
       <Sheet
+        contained
+        purpose="commands"
         title={t('m_3ddd2c824c07')}
         visible={menu}
         onClose={() => setMenu(false)}
         returnFocusRef={menuTrigger}
-        returnFocusWhen={() => focused && !!item}
+        returnFocusWhen={() => focused && !!item && !purgeItem && !unavailable}
       >
         <SettingRow
           intent="navigation"
@@ -714,7 +720,7 @@ export default function ReminderDetails() {
           }}
         />
         <SettingRow
-          intent="navigation"
+          intent="action"
           icon="content_copy"
           label={t('m_02cdaabfca80')}
           disabled={command.isPending || uncertain}
@@ -764,6 +770,8 @@ export default function ReminderDetails() {
       </Sheet>
       <TrashConfirmation
         item={trashItem}
+        returnFocusRef={trashTrigger}
+        returnFocusWhen={() => !unavailable}
         onCancel={() => setTrashItem(null)}
         onConfirm={() => {
           if (
@@ -780,6 +788,8 @@ export default function ReminderDetails() {
       />
       <PurgeConfirmation
         items={purgeItem ? [purgeItem] : []}
+        returnFocusRef={menuTrigger}
+        returnFocusWhen={() => !unavailable}
         onCancel={() => setPurgeItem(null)}
         onConfirm={() => {
           if (

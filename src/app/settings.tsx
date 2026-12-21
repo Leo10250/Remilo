@@ -1,5 +1,6 @@
 import { errorText, t } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
+import { keepClockTogether } from '../domain/time-display';
 import { useTimeFormatting, useTimeDisplay } from '../ui/time-display';
 import { router, useLocalSearchParams } from 'expo-router';
 import { File } from 'expo-file-system';
@@ -221,7 +222,7 @@ export default function Settings() {
                   settings.tomorrowAfternoon,
                   settings.tomorrowEvening,
                 ]
-                  .map((value) => clockPreferenceLabel(value))
+                  .map((value) => keepClockTogether(clockPreferenceLabel(value)))
                   .join(' · ')}
                 disabled={pending}
                 buttonRef={(view) => {
@@ -363,6 +364,7 @@ export default function Settings() {
           />
         </ConnectedGroup>
         <Sheet
+          purpose="picker"
           contained
           title={t('m_a4fe65264ef7')}
           visible={languagePicker}
@@ -405,6 +407,7 @@ export default function Settings() {
           />
         </Sheet>
         <Sheet
+          purpose="picker"
           contained
           title={t('m_3f030a6921b9')}
           visible={snoozePicker}

@@ -68,7 +68,12 @@ import {
 import { engine, nativeAvailable } from '../ui/native';
 import { HistoryRecord } from '../ui/history-record';
 import { useReducedMotion } from '../ui/motion';
-import { restoreControlFocus, useChildRouteReturnFocus } from '../ui/route-focus';
+import {
+  restoreControlFocus,
+  useChildRouteReturnFocus,
+  useModalReturnFocus,
+} from '../ui/route-focus';
+import { RowFocus } from '../ui/row-focus';
 import { PurgeConfirmation } from '../ui/purge-confirmation';
 import { useRootState } from '../ui/root-state';
 import { useAppearanceHold } from '../ui/theme';
@@ -85,7 +90,7 @@ type RecordActions = {
   more: (item: Occurrence) => void;
   select: (item: Occurrence) => void;
   toggle: (item: Occurrence) => void;
-  remember: (id: string, node: View | null) => void;
+  remember: (id: string, entry: 'body' | 'more', node: View | null) => void;
 };
 
 const RecordRow = memo(function RecordRow({
@@ -107,7 +112,8 @@ const RecordRow = memo(function RecordRow({
     <HistoryRecord
       spokenTitle={spokenTitle}
       item={item}
-      bodyRef={(node) => actions.current.remember(item.id, node)}
+      bodyRef={(node) => actions.current.remember(item.id, 'body', node)}
+      moreButtonRef={(node) => actions.current.remember(item.id, 'more', node)}
       checked={selecting ? selected : undefined}
       disabled={busy}
       onPress={() => (selecting ? actions.current.toggle(item) : actions.current.open(item))}
@@ -182,10 +188,9 @@ export function RecordsContent({
     selectionClose = useRef<View>(null),
     selectionOrigin = useRef<string | null>(null),
     itemTrigger = useRef<View>(null),
-    purgeTrigger = useRef<View>(null),
     purgeButton = useRef<View>(null),
-    rowTargets = useRef(new Map<string, View>()),
     searchFocusRequested = useRef(false);
+  const [rowFocus] = useState(() => new RowFocus(menuTrigger));
   const active = useRef(false);
   const detailsReturn = useChildRouteReturnFocus(itemTrigger);
   const settingsReturn = useChildRouteReturnFocus(menuTrigger);
@@ -205,6 +210,7 @@ export function RecordsContent({
     completedBulk = useRef<string | null>(null);
   const offerTrashUndo = useOwnedTrashNotice();
   const action = useCapturedCommand((job, result) => {
+    if (job.item && result.status === 'Applied') rowFocus.removed(job.item.id);
     if (job.command.kind === 'Delete' && job.item) {
       offerTrashUndo(job.item, result);
       return false;
@@ -228,6 +234,15 @@ export function RecordsContent({
     }),
     guarded = action.guarded || bulk.guarded;
   const isGuarded = () => singleRunning.current || action.isGuarded() || bulk.isGuarded();
+  useModalReturnFocus(
+    !!selected || (!purgeBulk && !!purgeItems.length),
+    rowFocus,
+    // Match the enabled state of the rendered controls. The outer promise's
+    // singleRunning guard can survive the command result by one microtask.
+    () => active.current && !guarded && !selectingRef.current,
+    reduced,
+    action.guarded,
+  );
   useTabControls(
     docked ? (view === 'deleted' ? 'trash' : 'completed') : undefined,
     guarded,
@@ -261,7 +276,7 @@ export function RecordsContent({
     setSelection(new Map());
     requestAnimationFrame(() => {
       if (!active.current) return;
-      const target = (originId ? rowTargets.current.get(originId) : null) ?? menuTrigger.current;
+      const target = (originId ? rowFocus.body.get(originId) : null) ?? menuTrigger.current;
       if (target) restoreControlFocus(target);
     });
   };
@@ -372,12 +387,12 @@ export function RecordsContent({
       if (!active.current) return;
       const neighbor = candidates
         .filter((item) => !removed.has(item.id))
-        .map((item) => rowTargets.current.get(item.id))
+        .map((item) => rowFocus.body.get(item.id))
         .find(Boolean);
       const target = neighbor ?? menuTrigger.current;
       if (target) restoreControlFocus(target);
     });
-  }, [focused, items, bulk.job, bulk.busy, bulk.guarded, bulk.outcomes]);
+  }, [focused, items, bulk.job, bulk.busy, bulk.guarded, bulk.outcomes, rowFocus]);
   const update = (item: Occurrence, kind: 'UndoDelete' | 'Reopen' | 'Delete' | 'Purge') => {
     if (isGuarded() || !canBulkAct(kind, item)) return;
     const operationId = engine().createOperationId();
@@ -422,10 +437,12 @@ export function RecordsContent({
   const open = (item: Occurrence) => {
     if (!isGuarded() && !selectingRef.current && active.current) {
       Keyboard.dismiss();
-      itemTrigger.current = rowTargets.current.get(item.id) ?? searchTrigger.current;
+      itemTrigger.current = rowFocus.body.get(item.id) ?? searchTrigger.current;
       if (!item.routineFamily) detailsReturn();
-      if (item.routineFamily) setSelected(item);
-      else if (item.routine && !item.deleted)
+      if (item.routineFamily) {
+        rowFocus.capture(item.id, 'body', items);
+        setSelected(item);
+      } else if (item.routine && !item.deleted)
         router.push({
           pathname: '/routine-session',
           params: { id: item.routine.routineId, date: item.routine.date },
@@ -515,7 +532,6 @@ export function RecordsContent({
       return;
     Keyboard.dismiss();
     setSelected(null);
-    purgeTrigger.current = multiple ? purgeButton.current : itemTrigger.current;
     setPurgeBulk(multiple);
     setPurgeItems(captured.map((item) => ({ ...item })));
   };
@@ -533,13 +549,10 @@ export function RecordsContent({
     select: startSelection,
     more: (item) => {
       if (isGuarded() || selectingRef.current || !active.current) return;
-      itemTrigger.current = rowTargets.current.get(item.id) ?? searchTrigger.current;
+      rowFocus.capture(item.id, 'more', items);
       setSelected(item);
     },
-    remember: (id, node) => {
-      if (node) rowTargets.current.set(id, node);
-      else rowTargets.current.delete(id);
-    },
+    remember: (id, entry, node) => rowFocus.remember(id, entry, node),
     toggle: toggleSelection,
   };
   const currentRowActions = useRef(rowActions);
@@ -577,6 +590,7 @@ export function RecordsContent({
   );
   return (
     <Page<Occurrence>
+      containedControls
       title={docked ? t('ui_history') : title}
       contained
       back={scoped || selecting}
@@ -874,6 +888,7 @@ export function RecordsContent({
       }}
     >
       <Sheet
+        purpose="commands"
         contained
         title={t('m_d47d7cb0e4f8')}
         visible={menuOpen}
@@ -936,6 +951,7 @@ export function RecordsContent({
         }}
       />
       <Sheet
+        contained
         title={t('m_7739c768203f')}
         visible={trashHelpOpen}
         onClose={() => setTrashHelpOpen(false)}
@@ -950,11 +966,10 @@ export function RecordsContent({
         </Copy>
       </Sheet>
       <Sheet
+        purpose="commands"
         title={selected?.title ?? t('m_3ddd2c824c07')}
         visible={!!selected}
         contained
-        returnFocusRef={itemTrigger}
-        returnFocusWhen={() => active.current && !isGuarded() && !purgeItems.length}
         onClose={() => {
           if (!isGuarded()) setSelected(null);
         }}
@@ -1013,6 +1028,7 @@ export function RecordsContent({
             intent="action"
             label={t('m_280b10c89cc4')}
             icon="delete_forever"
+            destructive
             description={t('m_a3e8748f021d')}
             disabled={guarded}
             onPress={() => {
@@ -1024,7 +1040,8 @@ export function RecordsContent({
       <PurgeConfirmation
         items={purgeItems}
         changed={purgeChanged}
-        returnFocusRef={purgeTrigger}
+        returnFocusRef={purgeBulk ? purgeButton : undefined}
+        returnFocusWhen={() => active.current && !isGuarded() && selectingRef.current}
         onCancel={() => setPurgeItems([])}
         onConfirm={confirmPurge}
       />

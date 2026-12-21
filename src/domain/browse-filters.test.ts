@@ -5,10 +5,48 @@ import {
   browseScrollKey,
   commitBrowseFilters,
   removeBrowseFilter,
+  resetBrowseDraft,
   resetBrowseFilters,
 } from './browse-filters';
 
 describe('contextual browse filters', () => {
+  it('resets only the exposed draft, including a search range, under one guard', () => {
+    for (const scope of [undefined, null, 'fixed']) {
+      for (const range of ['today', 'upcoming']) {
+        const applied = {
+          ...resetBrowseFilters('agenda', scope),
+          ...(range === 'today' ? {} : { listId: 'work', overdueOnly: true }),
+        };
+        let draft = applied,
+          rangeDraft = range;
+        const reset = (blocked: boolean) =>
+          resetBrowseDraft(
+            'agenda',
+            scope,
+            blocked,
+            (next) => {
+              draft = next;
+            },
+            (next) => {
+              rangeDraft = next;
+            },
+          );
+        reset(true);
+        expect(draft).toBe(applied);
+        expect(rangeDraft).toBe(range);
+        reset(false);
+        expect(draft).toEqual(resetBrowseFilters('agenda', scope));
+        expect(rangeDraft).toBe('agenda');
+      }
+    }
+    let skipped = true;
+    for (const selecting of [true, false]) {
+      resetBrowseDraft('completed', undefined, selecting, (next) => {
+        skipped = next.includeSkipped;
+      });
+      expect(skipped).toBe(selecting);
+    }
+  });
   it('keeps browse positions separate across views, scope and applied filters', () => {
     const unfiltered = resetBrowseFilters('agenda');
     const keys = [

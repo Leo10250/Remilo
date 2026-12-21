@@ -1,5 +1,5 @@
 import { queryRefresh } from '../domain/query-refresh';
-import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { View } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
@@ -22,6 +22,8 @@ import { PostponeChooser } from './postpone-chooser';
 import { useAppearanceConfirmation } from './confirmation';
 import { useAppearanceHold } from './theme';
 import { useTimeFormatting } from './time-display';
+import { useModalReturnFocus } from './route-focus';
+import { useReducedMotion } from './motion';
 import { notify } from './feedback';
 
 let homeController: PostponeController | undefined;
@@ -95,6 +97,7 @@ export function usePostponeController() {
   const focused = useIsFocused();
   const confirm = useAppearanceConfirmation();
   const t = useTranslation();
+  const localRequestRef = useRef<PostponeRequest | null>(null);
   const guarded = controller.isGuarded();
   useAppearanceHold(focused && guarded);
   usePreventRemove(focused && guarded, () => {
@@ -104,7 +107,12 @@ export function usePostponeController() {
     controller,
     state,
     guarded,
-    open: (request: PostponeRequest) => controller.open(request),
+    localRequestRef,
+    open: (request: PostponeRequest, destination: 'home' | 'details') => {
+      const idle = !controller.snapshot().request;
+      controller.open(request, destination);
+      if (idle) localRequestRef.current = controller.snapshot().request;
+    },
   };
 }
 export function PostponeHost({
@@ -130,6 +138,20 @@ export function PostponeHost({
     action.guarded,
   );
   const visible = presentation.visible;
+  // Keep ownership across loading and keyed chooser replacements. Queued and
+  // externally opened requests must never borrow a previous local trigger.
+  const { localRequestRef } = action;
+  useModalReturnFocus(
+    visible && !!state.request,
+    returnFocusRef,
+    () => !!localRequestRef.current && !controller.snapshot().request,
+    useReducedMotion(),
+  );
+  useEffect(() => {
+    if (!focused || (state.request && (!visible || localRequestRef.current !== state.request)))
+      localRequestRef.current = null;
+  }, [focused, visible, localRequestRef, state.request]);
+
   useEffect(() => {
     if (presentation.navigateHome && state.request) router.dismissTo('/');
   }, [presentation.navigateHome, state.request]);
@@ -185,6 +207,7 @@ export function PostponeHost({
   };
   const settings = () => {
     if (controller.close()) {
+      localRequestRef.current = null;
       if (onAlarmSettings) onAlarmSettings();
       else router.push('/alarm-check');
     }
@@ -192,10 +215,11 @@ export function PostponeHost({
   return (
     <>
       <Sheet
+        purpose="form"
+        contained
         visible={visible && !!state.request && !state.capture}
         title={t('postpone_action')}
         onClose={close}
-        returnFocusRef={returnFocusRef}
         footer={
           <BottomActionBar>
             {!state.loading && (
@@ -232,8 +256,6 @@ export function PostponeHost({
         retryLabel={recovery.retry}
         progressLabel={recovery.progress}
         acknowledgedLabel={destination === 'home' ? t('postpone_return_home') : t('m_59f6ec7bb281')}
-        returnFocusRef={returnFocusRef}
-        returnFocusWhen={() => focused}
         onClose={close}
         onSubmit={(target) => {
           controller.submit(target);

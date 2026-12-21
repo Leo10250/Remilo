@@ -2,9 +2,9 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from '../localization/react';
-import { Icon } from './components';
+import { Icon, ControlSurface, useSheetHeader } from './components';
 import { FormViewport } from './form-viewport';
-import { contained, ContainedButton, ContainedText, useContainedColors } from './contained-style';
+import { contained, ContainedButton, useContainedColors } from './contained-style';
 import { FoundationStyleProvider, useFontScaleOverride, useFoundationStyle } from './theme';
 import { space } from './tokens';
 
@@ -15,6 +15,7 @@ export function RouteSheet({
   footer,
   actions,
   inset = 20,
+  containedControls = false,
   scrollKey,
   children,
 }: PropsWithChildren<{
@@ -23,92 +24,71 @@ export function RouteSheet({
   footer?: ReactNode;
   actions?: ReactNode;
   inset?: number;
+  containedControls?: boolean;
   scrollKey?: string;
 }>) {
   const t = useTranslation();
   const colors = useContainedColors();
   const inherited = useFoundationStyle();
-  const { height, width, fontScale } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
-  const stacked = !!actions && width < 224 + 140 * scale;
   const close = (
     <ContainedButton
       accessibilityLabel={t('p7_close_sheet')}
       onPress={onClose}
       style={{ backgroundColor: colors.soft }}
     >
-      <Icon name="close" color={colors.ink} />
+      <Icon name="close" size={contained.icon.header} color={colors.ink} />
     </ContainedButton>
   );
+  const { header, scrollingTitle } = useSheetHeader(
+    title,
+    <>
+      {actions}
+      {close}
+    </>,
+    colors.ink,
+  );
   const sheet = (
-    <SafeAreaView
-      edges={['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: contained.scrim }}
-    >
-      <View
-        accessibilityViewIsModal
-        style={{
-          marginTop: height < 580 || scale >= 1.6 ? space.xs : inset,
-          flex: 1,
-          borderTopLeftRadius: contained.layout.sheetRadius,
-          borderTopRightRadius: contained.layout.sheetRadius,
-          overflow: 'hidden',
-          backgroundColor: colors.surface,
-        }}
+    <ControlSurface.Provider value={containedControls ? 'page' : null}>
+      <SafeAreaView
+        edges={['top', 'left', 'right']}
+        style={{ flex: 1, backgroundColor: contained.scrim }}
       >
         <View
-          aria-hidden
+          accessibilityViewIsModal
           style={{
-            alignSelf: 'center',
-            marginTop: space.sm,
-            width: contained.layout.sheetGripWidth,
-            height: contained.layout.sheetGripHeight,
-            borderRadius: 2,
-            backgroundColor: colors.dot,
-          }}
-        />
-        <View
-          style={{
-            flexDirection: stacked ? 'column' : 'row',
-            alignItems: stacked ? 'stretch' : 'center',
-            gap: space.sm,
-            paddingHorizontal: space.gutter,
-            paddingVertical: space.xs,
+            marginTop: height < 580 || scale >= 1.6 ? space.xs : inset,
+            flex: 1,
+            borderTopLeftRadius: contained.layout.sheetRadius,
+            borderTopRightRadius: contained.layout.sheetRadius,
+            overflow: 'hidden',
+            backgroundColor: colors.surface,
           }}
         >
           <View
-            style={{ flexDirection: 'row', alignItems: 'center', flex: stacked ? undefined : 1 }}
-          >
-            <ContainedText
-              role="sheet"
-              accessibilityRole="header"
-              style={{ flex: 1, color: colors.ink }}
-            >
-              {title}
-            </ContainedText>
-            {stacked && close}
-          </View>
-          <View
+            aria-hidden
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              gap: space.xs,
+              alignSelf: 'center',
+              marginTop: space.sm,
+              width: contained.layout.sheetGripWidth,
+              height: contained.layout.sheetGripHeight,
+              borderRadius: 2,
+              backgroundColor: colors.dot,
             }}
+          />
+          {header}
+          <FormViewport
+            footer={footer}
+            scrollKey={scrollKey}
+            contentStyle={{ padding: space.gutter, gap: space.md }}
           >
-            {actions}
-            {!stacked && close}
-          </View>
+            {scrollingTitle}
+            {children}
+          </FormViewport>
         </View>
-        <FormViewport
-          footer={footer}
-          scrollKey={scrollKey}
-          contentStyle={{ padding: space.gutter, gap: space.md }}
-        >
-          {children}
-        </FormViewport>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </ControlSurface.Provider>
   );
   if (!inherited) return sheet;
   return (

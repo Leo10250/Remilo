@@ -16,6 +16,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { useLocale } from '../localization/react';
 import type { AgendaClock } from '../domain/time-display';
 import { presentation } from './atmosphere.generated';
 import { useAtmosphere, useFontScaleOverride, useTheme } from './theme';
@@ -23,8 +24,9 @@ import { useAtmosphere, useFontScaleOverride, useTheme } from './theme';
 export const contained = presentation.contained;
 export const containedLayout = contained.layout;
 
-export function useContainedColors() {
-  const base = useTheme();
+export function useContainedColors(surface?: ReturnType<typeof useTheme>) {
+  const inherited = useTheme();
+  const base = surface ?? inherited;
   const { scene, brightness } = useAtmosphere();
   return useMemo(() => {
     const selection = {
@@ -65,25 +67,29 @@ export function segmentColors(
 }
 
 export type ContainedType = keyof typeof contained.type;
+/** Only semantic roles override Han metrics. Clock and card probes keep their measured faces. */
+export function containedTextStyle(role: ContainedType, scale: number, han: boolean): TextStyle {
+  const type = contained.type[role];
+  const fontSize = type.size * scale;
+  if (!('lineHeight' in type)) return { fontFamily: type.family, fontSize };
+  return han
+    ? {
+        fontSize,
+        lineHeight: type.hanLineHeight * scale,
+        fontWeight: type.hanWeight,
+        letterSpacing: 0,
+      }
+    : { fontSize, lineHeight: type.lineHeight * scale, fontFamily: type.family };
+}
+
 export function ContainedText({
   role,
   style,
   ...props
 }: Omit<ComponentProps<typeof Text>, 'role'> & { role: ContainedType; ref?: Ref<Text> }) {
   const scale = useFontScaleOverride();
-  const { size, family } = contained.type[role];
-  return (
-    <Text
-      {...props}
-      style={[
-        {
-          fontFamily: family,
-          fontSize: size * scale,
-        } satisfies TextStyle,
-        style,
-      ]}
-    />
-  );
+  const han = useLocale() === 'zh-Hans';
+  return <Text {...props} style={[containedTextStyle(role, scale, han), style]} />;
 }
 
 export function ContainedClock({

@@ -10,12 +10,14 @@ export function PurgeConfirmation({
   items,
   changed = false,
   returnFocusRef,
+  returnFocusWhen,
   onCancel,
   onConfirm,
 }: {
   items: readonly Occurrence[];
   changed?: boolean;
   returnFocusRef?: RefObject<View | null>;
+  returnFocusWhen?: () => boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -24,10 +26,12 @@ export function PurgeConfirmation({
   const families = items.flatMap((item) => (item.routineFamily ? [item.routineFamily] : []));
   return (
     <Sheet
+      purpose="form"
       contained
       title={items.length <= 1 ? t('m_c1b15a371248') : t('p8_purge_count', { count: items.length })}
       visible={items.length > 0}
       onClose={onCancel}
+      returnFocusWhen={returnFocusWhen}
       returnFocusRef={returnFocusRef}
     >
       {items.length === 1 && <Copy heading>{items[0].title}</Copy>}

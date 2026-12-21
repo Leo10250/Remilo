@@ -21,6 +21,7 @@ export function HistoryRecord({
   checked,
   disabled,
   bodyRef,
+  moreButtonRef,
   onPress,
   onSelect,
   onMore,
@@ -30,6 +31,7 @@ export function HistoryRecord({
   checked?: boolean;
   disabled: boolean;
   bodyRef: Ref<View>;
+  moreButtonRef: Ref<View>;
   onPress: () => void;
   onSelect: () => void;
   onMore: () => void;
@@ -172,6 +174,7 @@ export function HistoryRecord({
       </ContainedButton>
       {checked === undefined && (
         <ContainedButton
+          ref={moreButtonRef}
           accessibilityLabel={t('ui_more_actions', { name: spokenTitle })}
           disabled={disabled}
           onPress={onMore}

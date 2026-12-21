@@ -34,7 +34,13 @@ import {
   useCapturedCommand,
   useDestinationNavigation,
 } from '../ui/navigation';
-import { restoreControlFocus, useChildRouteReturnFocus } from '../ui/route-focus';
+import { rememberConfirmationFocus } from '../ui/confirmation-state';
+import { useReducedMotion } from '../ui/motion';
+import {
+  restoreControlFocus,
+  useChildRouteReturnFocus,
+  useModalReturnFocus,
+} from '../ui/route-focus';
 import { engine, nativeAvailable } from '../ui/native';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { useTabControls } from '../ui/tab-chrome';
@@ -90,6 +96,16 @@ function ListLibrary({ management = false }: { management?: boolean }) {
     });
   });
   const guarded = action.guarded || formGuarded;
+  const reduced = useReducedMotion();
+  // The keyed editor unmounts on dismissal. Keep the return target with
+  // the library across More → Rename, including cancellation via Back.
+  useModalReturnFocus(
+    !!selected || (!!editing && editing !== 'create'),
+    menuTrigger,
+    () => !action.isGuarded(),
+    reduced,
+  );
+  useModalReturnFocus(editing === 'create', createTrigger, () => !action.isGuarded(), reduced);
   useTabControls(
     management ? undefined : 'lists',
     guarded,
@@ -141,6 +157,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
     });
   const remove = (list: ListRecord) => {
     setSelected(null);
+    rememberConfirmationFocus(menuTrigger.current);
     confirm(t('m_0c08198f562b'), t('remove_list_confirmation', { name: list.name }), [
       { text: t('m_19766ed6ccb2'), style: 'cancel' },
       {
@@ -206,6 +223,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
       <Page
+        containedControls
         contained
         title={management ? t('m_ab81e9366bfe') : t('m_308d5a0903f2')}
         back={management}
@@ -329,10 +347,11 @@ function ListLibrary({ management = false }: { management?: boolean }) {
         </SectionStack>
       </Page>
       <Sheet
+        contained
+        purpose="commands"
         title={selected?.name ?? t('m_abc46aaef9ad')}
         visible={!!selected}
         onClose={() => setSelected(null)}
-        returnFocusRef={editing ? undefined : menuTrigger}
       >
         <SettingRow
           intent="action"
@@ -360,7 +379,6 @@ function ListLibrary({ management = false }: { management?: boolean }) {
           visible
           list={editing === 'create' ? undefined : editing}
           onGuardChange={setFormGuarded}
-          returnFocusRef={editing === 'create' ? createTrigger : menuTrigger}
           onClose={() => setEditing(null)}
           onSaved={(id) => {
             const created = editing === 'create';

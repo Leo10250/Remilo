@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -21,7 +13,8 @@ import { emptyPostponeDraft, PostponeDraft, postponeChoices } from '../domain/po
 import { useLocalizedState, useTranslation } from '../localization/react';
 import { ActionFeedback, BottomActionBar, Button, Copy, Icon, Sheet, Status } from './components';
 import { engine } from './native';
-import { useFontScaleOverride, useFoundationStyle, useTheme } from './theme';
+import { useContainedColors } from './contained-style';
+import { useFontScaleOverride } from './theme';
 import { chineseTextMetrics, lineHeightFor, typography, shape, space } from './tokens';
 import { useTimeFormatting } from './time-display';
 import { keepClockTogether } from '../domain/time-display';
@@ -47,8 +40,6 @@ export function PostponeChooser({
   onRetry,
   onAlarmSettings,
   onSelectionChange,
-  returnFocusRef,
-  returnFocusWhen,
   acknowledgedLabel,
   draftOwner,
 }: {
@@ -68,14 +59,10 @@ export function PostponeChooser({
   onRetry: () => void;
   onAlarmSettings: () => void;
   onSelectionChange: () => void;
-  returnFocusRef?: RefObject<View | null>;
-  returnFocusWhen?: () => boolean;
 }) {
   'use no memo';
   const t = useTranslation(),
-    inherited = useTheme(),
-    foundation = useFoundationStyle();
-  const colors = foundation?.colors ?? inherited;
+    colors = useContainedColors();
   const { fontScale, height } = useWindowDimensions(),
     scale = useFontScaleOverride(),
     layoutScale = Math.max(scale, fontScale);
@@ -235,13 +222,12 @@ export function PostponeChooser({
   );
   return (
     <Sheet
+      purpose="form"
       contained
       scrollResetToken={Number(state.customOpen)}
       visible={visible}
       title={state.customOpen ? t('postpone_custom_date_time') : t('m_a5200499d443')}
       onClose={onClose}
-      returnFocusRef={returnFocusRef}
-      returnFocusWhen={returnFocusWhen}
       onBack={state.customOpen ? back : onClose}
       footer={
         <BottomActionBar integrated>

@@ -46,6 +46,7 @@ export function ContainedBrowseHeader({
   title,
   back,
   close,
+  childTitle = false,
   singleMenu = false,
   compactIconActions = false,
   backButtonRef,
@@ -56,6 +57,7 @@ export function ContainedBrowseHeader({
   title: string;
   back?: boolean;
   close?: boolean;
+  childTitle?: boolean;
   singleMenu?: boolean;
   compactIconActions?: boolean;
   backButtonRef?: Ref<View>;
@@ -115,7 +117,13 @@ export function ContainedBrowseHeader({
           </ContainedButton>
         )}
         <ContainedText
-          role={back || close || (compactIconActions && scale >= 1.6) ? 'title' : 'display'}
+          role={
+            childTitle
+              ? 'sheet'
+              : back || close || (compactIconActions && scale >= 1.6)
+                ? 'title'
+                : 'display'
+          }
           accessibilityRole="header"
           style={{ color: colors.ink, flexShrink: 1 }}
         >
@@ -524,6 +532,7 @@ export function ContainedReminder({
   onOpen,
   onDone,
   onMore,
+  moreButtonRef,
   bodyRef,
 }: {
   spokenTitle: string;
@@ -535,7 +544,8 @@ export function ContainedReminder({
   disabled: boolean;
   onOpen: () => void;
   onDone?: () => void;
-  onMore: () => void;
+  onMore: (overflow?: boolean) => void;
+  moreButtonRef: Ref<View>;
   bodyRef: Ref<View>;
 }) {
   const colors = useContainedColors();
@@ -618,7 +628,7 @@ export function ContainedReminder({
         }}
         disabled={disabled}
         onPress={onOpen}
-        onLongPress={onMore}
+        onLongPress={() => onMore()}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={({ pressed }) => ({
@@ -773,7 +783,8 @@ export function ContainedReminder({
         <ContainedButton
           accessibilityLabel={translate('m_05d82d5eb6ee') + spokenTitle}
           disabled={disabled}
-          onPress={onMore}
+          ref={moreButtonRef}
+          onPress={() => onMore(true)}
         >
           <ContainedIcon name="more_vert" size={contained.icon.header} color={colors.ink} />
         </ContainedButton>

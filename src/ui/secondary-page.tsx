@@ -6,7 +6,14 @@ import { PresentationProvider } from './theme';
 
 type SecondaryPageProps = Omit<
   ComponentProps<typeof Page>,
-  'back' | 'compact' | 'contained' | 'docked' | 'header' | 'leading' | 'virtualList'
+  | 'back'
+  | 'compact'
+  | 'contained'
+  | 'containedControls'
+  | 'docked'
+  | 'header'
+  | 'leading'
+  | 'virtualList'
 > & {
   onBack: () => void;
 };
@@ -19,7 +26,10 @@ export function SecondaryPage({ title, onBack, actions, ...props }: SecondaryPag
         {...props}
         title={title}
         contained
-        header={<ContainedBrowseHeader title={title} back onBack={onBack} actions={actions} />}
+        containedControls
+        header={
+          <ContainedBrowseHeader childTitle title={title} back onBack={onBack} actions={actions} />
+        }
       />
     </PresentationProvider>
   );

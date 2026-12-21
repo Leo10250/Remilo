@@ -15,15 +15,7 @@ import { useLocalizedState, useLocale, useTranslation } from '../localization/re
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BackHandler,
   Keyboard,
@@ -77,6 +69,9 @@ import {
   type Tone,
 } from '../domain/actions';
 import { useAppearanceHold, useFontScaleOverride } from './theme';
+import { rememberConfirmationFocus } from './confirmation-state';
+import { useModalReturnFocus } from './route-focus';
+import { useReducedMotion } from './motion';
 import { useAppearanceConfirmation } from './confirmation';
 
 export function returnToOrigin(destination: DestinationOrigin) {
@@ -657,11 +652,18 @@ export function RootMore({
   origin: DestinationOrigin;
   disabled?: boolean;
   extra?: ReactNode;
-  listActions?: { rename: () => void; remove: () => void };
+  listActions?: { renaming: boolean; rename: () => void; remove: () => void };
 }) {
   'use no memo';
   const t = useTranslation();
   const [open, setOpen] = useState(false);
+  const trigger = useRef<View>(null);
+  useModalReturnFocus(
+    open || !!listActions?.renaming,
+    trigger,
+    () => !disabled,
+    useReducedMotion(),
+  );
   const close = () => {
     Keyboard.dismiss();
     setOpen(false);
@@ -673,6 +675,7 @@ export function RootMore({
   return (
     <>
       <IconButton
+        buttonRef={trigger}
         icon="more_vert"
         label={t('m_74250745fec3')}
         disabled={disabled}
@@ -681,7 +684,13 @@ export function RootMore({
           setOpen(true);
         }}
       />
-      <Sheet title={t('m_d47d7cb0e4f8')} visible={open} onClose={close}>
+      <Sheet
+        contained
+        purpose="commands"
+        title={t('m_d47d7cb0e4f8')}
+        visible={open}
+        onClose={close}
+      >
         {origin.kind === 'list' && (
           <>
             <SettingRow
@@ -716,6 +725,7 @@ export function RootMore({
               icon="delete"
               onPress={() => {
                 close();
+                rememberConfirmationFocus(trigger.current);
                 listActions.remove();
               }}
             />
@@ -733,7 +743,7 @@ export function RootMore({
           />
         )}
         <SettingRow
-          intent="action"
+          intent="navigation"
           label={t('m_74a883a037bc')}
           icon="settings"
           onPress={() => {
@@ -752,14 +762,12 @@ export function ListNameSheet({
   onSaved,
   onClose,
   onGuardChange,
-  returnFocusRef,
 }: {
   visible: boolean;
   list?: ListRecord;
   onSaved: (id: string) => void;
   onClose: () => void;
   onGuardChange?: (guarded: boolean) => void;
-  returnFocusRef?: RefObject<View | null>;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -808,10 +816,10 @@ export function ListNameSheet({
   const title = list ? t('m_e01205cfdbd9') : t('m_4408d1a48e1e');
   return (
     <Sheet
+      purpose="form"
       contained
       title={title}
       visible={visible}
-      returnFocusRef={returnFocusRef}
       onClose={() => {
         if (!action.isGuarded()) onClose();
       }}

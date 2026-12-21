@@ -126,10 +126,11 @@ Postpone is secondary outlined; permanent deletion uses semantic error treatment
 Overdue, failure and scheduling status use text/icon as well as semantic color.
 A confirmed scheduled result does not promise audibility.
 
-Chevrons indicate navigation, picker arrows indicate choosing, disclosures indicate
-expansion, and checks/radios/switches communicate selection. Ordinary menu commands
-do not acquire generic navigation chevrons. Reuse the neutral reminder/list glyphs;
-use the numbered-list glyph for routines. In split destinations, a separate overflow
+Settings rows opening a page or picker use a forward chevron and place the
+current value below the label. Reserve up and down cues for inline expansion.
+Switches, checkboxes and leading radio indicators communicate state. Commands
+stay arrowless. Reuse the neutral reminder/list glyphs and
+the numbered-list glyph for routines. In split destinations, a separate overflow
 target has an item-specific accessible label and its own visible boundary.
 
 Agenda, Lists and History share destination controls. Constrained widths
@@ -160,10 +161,19 @@ Use the shared target sizes and contrast roles.
 
 [Bundled typefaces and licenses](licenses/contained-fonts.md)
 
-Brief app-owned confirmations use the shared opaque dialog; richer reviews/forms
-use the common sheet. Cancellation preserves the draft and captured choice; focus
-returns only to a valid initiating control. Paired actions share a height and
-stack when constrained. Forced-open sections present a static heading. Native alarms use captured appearance
+Child pages and sheets share a title role above section headings. Align row
+labels across switches and destinations. Values and statuses use supporting
+metrics. Explanatory paragraphs retain platform body text. At large text
+sizes, release decorative icon space and stack values or controls as needed.
+
+Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
+rich reviews share a sheet with a passive grip and a reserved Close target.
+Commands use compact spacing. Pickers expose the saved choice. Filter forms
+keep Reset in the body and Apply and Cancel in the footer. Long titles can
+share the scrolling body. Cancellation preserves the draft and captured choice.
+Focus returns only to a valid initiating control. Paired actions share stable
+pill corners and equal height side by side, stacking when constrained. Fill,
+outline and wording communicate priority. Forced-open sections present a static heading. Native alarms use captured appearance
 and language with privacy-safe pre-unlock content.
 
 Reminder and routine editors use an addressable sheet with a rounded surface,

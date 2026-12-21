@@ -166,6 +166,7 @@ export function SoundPicker({
         onPress={() => setOpen(true)}
       />
       <Sheet
+        purpose="picker"
         contained={contained}
         title={t('m_0fb95a89117b')}
         visible={open}

@@ -11,24 +11,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale, useTranslation } from '../localization/react';
+import { ContainedText } from './contained-style';
 import { Button, Copy } from './components';
 import { confirmations, type ConfirmationContent } from './confirmation-state';
+import { restoreControlFocus } from './route-focus';
 import { useReducedMotion } from './motion';
-import {
-  PresentationProvider,
-  useAppearanceHold,
-  useFoundationStyle,
-  useFontScaleOverride,
-  useTheme,
-} from './theme';
-import {
-  chineseTextMetrics,
-  fontWeightFor,
-  lineHeightFor,
-  shape,
-  space,
-  typography,
-} from './tokens';
+import { PresentationProvider, useAppearanceHold, useFoundationStyle, useTheme } from './theme';
+import { shape, space } from './tokens';
 
 /** Shared content is also rendered by the isolated fixture; every control is a production Button. */
 export function ConfirmationCard({
@@ -42,8 +31,7 @@ export function ConfirmationCard({
 }) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
+  const colors = useTheme();
   // Match the existing destructive-sheet order without changing callback identities.
   const ordered = content.buttons
     .map((button, index) => ({ button, index }))
@@ -66,24 +54,20 @@ export function ConfirmationCard({
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-        <Text
+        <ContainedText
+          role="sheet"
           ref={headingRef}
           accessible
           accessibilityRole="header"
-          style={{
-            color: colors.ink,
-            fontSize: typography.appBar * scale,
-            lineHeight: lineHeightFor(typography.appBar, 1.3) * scale,
-            fontWeight: fontWeightFor(typography.appBar, '600'),
-            ...chineseTextMetrics(typography.appBar, scale, '600'),
-          }}
+          style={{ color: colors.ink }}
         >
           {content.title}
-        </Text>
+        </ContainedText>
         {!!content.message && <Copy muted>{content.message}</Copy>}
         <View style={{ gap: space.sm, marginTop: space.md }}>
           {ordered.map(({ button, index }) => (
             <Button
+              pill
               key={index}
               label={button.text ?? ''}
               variant={
@@ -128,11 +112,7 @@ export function ConfirmationHost() {
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
         const target = restore.target;
-        if (!confirmations.canRestore(restore.id) || !target || target.isConnected === false)
-          return;
-        target.focus();
-        if (Platform.OS === 'android')
-          AccessibilityInfo.sendAccessibilityEvent(target as View, 'focus');
+        if (target && confirmations.canRestore(restore.id)) restoreControlFocus(target as View);
       });
     });
     return () => {

@@ -110,7 +110,8 @@ import {
   useOwnedTrashNotice,
 } from '../ui/navigation';
 import { useTabControls } from '../ui/tab-chrome';
-import { useChildRouteReturnFocus } from '../ui/route-focus';
+import { RowFocus } from '../ui/row-focus';
+import { useChildRouteReturnFocus, useModalReturnFocus } from '../ui/route-focus';
 import { useRootState } from '../ui/root-state';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { RoutineActions, type RoutineActionTarget } from '../ui/routine-actions';
@@ -134,8 +135,8 @@ type AgendaSection = { key: string; count: number; expanded: boolean };
 type AgendaRowActions = {
   open: (item: Occurrence, trigger: View | null) => void;
   complete: (item: Occurrence) => void;
-  more: (item: Occurrence) => void;
-  registerMore: (id: string, node: View | null) => void;
+  more: (item: Occurrence, overflow?: boolean) => void;
+  remember: (id: string, entry: 'body' | 'more', node: View | null) => void;
 };
 
 function ContainedSeparator() {
@@ -162,6 +163,14 @@ const AgendaRow = memo(function AgendaRow({
   fit?: ContainedScheduleFit;
 }) {
   const body = useRef<View>(null);
+  const triggers = {
+    bodyRef: (node: View | null) => {
+      body.current = node;
+      actions.current.remember(item.id, 'body', node);
+    },
+    moreButtonRef: (node: View | null) => actions.current.remember(item.id, 'more', node),
+    onMore: (overflow?: boolean) => actions.current.more(item, overflow),
+  };
   if (fit && canUseContainedRow(item)) {
     return (
       <ContainedReminder
@@ -172,13 +181,9 @@ const AgendaRow = memo(function AgendaRow({
         fit={fit}
         next={next}
         disabled={busy}
-        bodyRef={(node) => {
-          body.current = node;
-          actions.current.registerMore(item.id, node);
-        }}
+        {...triggers}
         onOpen={() => actions.current.open(item, body.current)}
         onDone={item.routine ? undefined : () => actions.current.complete(item)}
-        onMore={() => actions.current.more(item)}
       />
     );
   }
@@ -189,11 +194,9 @@ const AgendaRow = memo(function AgendaRow({
       context={{ groupKey }}
       nowMs={nowMs}
       next={next}
-      bodyRef={body}
+      {...triggers}
       onOpen={() => actions.current.open(item, body.current)}
       onDone={item.routine ? undefined : () => actions.current.complete(item)}
-      moreButtonRef={(node) => actions.current.registerMore(item.id, node)}
-      onMore={() => actions.current.more(item)}
       busy={busy}
     />
   );
@@ -356,8 +359,15 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const animate = useCallback(() => {
     if (!reducedMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
   }, [reducedMotion]);
+  const [rowFocus] = useState(() => new RowFocus(filterTrigger));
   const offerTrashUndo = useOwnedTrashNotice();
   const action = useCapturedCommand((job, result) => {
+    if (
+      job.item &&
+      (job.command.kind === 'Delete' || job.command.kind === 'Done') &&
+      result.status === 'Applied'
+    )
+      rowFocus.removed(job.item.id);
     if (job.command.kind === 'Delete' && job.item) {
       offerTrashUndo(job.item, result);
       return false;
@@ -383,12 +393,17 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     }
   });
   const postpone = usePostponeController(),
-    postponeFocus = useRef<View>(null),
-    ringingPostpone = useRef<View>(null),
-    moreButtons = useRef(new Map<string, View>());
+    ringingPostpone = useRef<View>(null);
   const handledPostponeLink = useRef<string | null>(null);
   const guarded = action.guarded || listGuarded || postpone.guarded;
   const isGuarded = () => action.isGuarded() || listGuarded || postpone.controller.isGuarded();
+  useModalReturnFocus(
+    !!selected || !!trashItem,
+    rowFocus,
+    () => active.current && !isGuarded() && !postpone.controller.snapshot().request,
+    reducedMotion,
+    action.guarded,
+  );
   const refreshAgenda = async () => {
     if (refreshRunning.current || isGuarded() || !nativeAvailable) return;
     refreshRunning.current = true;
@@ -668,16 +683,17 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       open(item);
     },
     complete,
-    more: (item) => {
+    more: (item, overflow) => {
       if (isGuarded()) return;
-      postponeFocus.current = moreButtons.current.get(item.id) ?? null;
+      rowFocus.capture(
+        item.id,
+        overflow ? 'more' : 'body',
+        sections.flatMap((section) => section.data),
+      );
       if (item.routine) setRoutineMenu({ id: item.routine.routineId, date: item.routine.date });
       else setSelected(item);
     },
-    registerMore: (id, node) => {
-      if (node) moreButtons.current.set(id, node);
-      else moreButtons.current.delete(id);
-    },
+    remember: (id, entry, node) => rowFocus.remember(id, entry, node),
   };
   // Additional renders of the screen shouldn't recreate a visible card's gesture or controls.
   const currentRowActions = useRef(rowActions);
@@ -836,7 +852,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     Keyboard.dismiss();
     setSelected(null);
     setToast(null);
-    postpone.controller.open(request, scoped ? 'details' : 'home');
+    postpone.open(request, scoped ? 'details' : 'home');
   };
   // A retained Agenda can outlive a later Reopen in History. Keep the exact
   // Undo while refresh is pending, and retire it once that reversal is visible.
@@ -988,7 +1004,11 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                       disabled={guarded}
                       listActions={
                         scoped && currentList
-                          ? { rename: () => setEditingList(currentList), remove: removeList }
+                          ? {
+                              renaming: !!editingList,
+                              rename: () => setEditingList(currentList),
+                              remove: removeList,
+                            }
                           : undefined
                       }
                     />
@@ -1191,6 +1211,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                               <View key="ringing-actions" style={{ padding: space.gutter }}>
                                 <ActionPair>
                                   <Button
+                                    pill
                                     icon="check"
                                     label={t('mark_all_done_count', {
                                       count: ringingItems.length,
@@ -1212,6 +1233,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                                     }}
                                   />
                                   <Button
+                                    pill
                                     icon="schedule"
                                     label={t('postpone_all_action', {
                                       count: ringingItems.length,
@@ -1222,7 +1244,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                                     onPress={() => {
                                       const captured = captureRinging();
                                       if (!captured) return;
-                                      postponeFocus.current = ringingPostpone.current;
+                                      rowFocus.captureControl(ringingPostpone);
                                       openPostpone({
                                         kind: 'Group',
                                         ...captured,
@@ -1376,7 +1398,13 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                 draft={filterDraft}
                 dateRange={
                   searching
-                    ? { entries: dateSegments, value: rangeDraft, onChange: setRangeDraft }
+                    ? {
+                        entries: dateSegments,
+                        value: rangeDraft,
+                        onChange: (next) => {
+                          if (!isGuarded()) setRangeDraft(next);
+                        },
+                      }
                     : undefined
                 }
                 disabled={guarded}
@@ -1396,6 +1424,8 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                 }}
               />
               <Sheet
+                contained
+                purpose="commands"
                 title={selected?.title ?? t('m_3ddd2c824c07')}
                 visible={!!selected}
                 onClose={() => setSelected(null)}
@@ -1458,9 +1488,13 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               <PostponeHost
                 action={postpone}
                 destination={scoped ? 'details' : 'home'}
-                returnFocusRef={postponeFocus}
+                returnFocusRef={rowFocus}
               />
-              <RoutineActions target={routineMenu} onClose={() => setRoutineMenu(null)} />
+              <RoutineActions
+                returnFocusRef={rowFocus}
+                target={routineMenu}
+                onClose={() => setRoutineMenu(null)}
+              />
               <TrashConfirmation
                 item={trashItem}
                 onCancel={() => setTrashItem(null)}

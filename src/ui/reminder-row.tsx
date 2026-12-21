@@ -96,7 +96,7 @@ export function ReminderRow({
   item: Occurrence;
   onOpen: () => void;
   onDone?: () => void;
-  onMore?: () => void;
+  onMore?: (overflow?: boolean) => void;
   onTrash?: () => void;
   busy?: boolean;
   restore?: boolean;
@@ -497,7 +497,7 @@ export function ReminderRow({
               else if (revealed) settle(false);
               else onOpen();
             }}
-            onLongPress={busy || selection ? undefined : onMore}
+            onLongPress={busy || selection || !onMore ? undefined : () => onMore()}
             onFocus={selection ? () => setActionFocused(true) : undefined}
             onBlur={selection ? () => setActionFocused(false) : undefined}
             style={({ pressed }) => ({
@@ -614,7 +614,7 @@ export function ReminderRow({
                 buttonRef={moreButtonRef}
                 icon="more_vert"
                 label={t('m_05d82d5eb6ee') + spokenTitle}
-                onPress={onMore}
+                onPress={() => onMore(true)}
                 disabled={busy}
                 variant="standard"
               />

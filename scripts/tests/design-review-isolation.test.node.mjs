@@ -666,6 +666,104 @@ test('optional presentation inherits scale and motion and preserves an explicit 
   assert.equal(explicit.props.children.props.children.props.value, false);
 });
 
+test('a modal returns focus once to a live owner after dismissal, never through a successor or blur', () => {
+  const refs = [],
+    timers = new Map(),
+    frames = new Set(),
+    delays = [],
+    calls = [];
+  let index = 0,
+    confirmation = null,
+    focused = true,
+    allowed = true;
+  const route = compile(
+    'src/ui/route-focus.ts',
+    {
+      './confirmation-state': { confirmations: { getSnapshot: () => confirmation } },
+      'expo-router/react-navigation': {},
+      expo: {},
+      'react-native': { Platform: { OS: 'web' } },
+      './atmosphere.generated': compile('src/ui/atmosphere.generated.ts'),
+      react: {
+        useContext: () => ({ isFocused: () => focused }),
+        useCallback: (f) => f,
+        useSyncExternalStore: (_, get) => get(),
+        useRef: (value) => (refs[index++] ??= { current: value }),
+        useEffect: (effect) => effect(),
+      },
+    },
+    {
+      setTimeout: (fn, ms) => {
+        delays.push(ms);
+        timers.set(fn, fn);
+        return fn;
+      },
+      clearTimeout: (id) => timers.delete(id),
+      requestAnimationFrame: (fn) => frames.add(fn),
+      cancelAnimationFrame: (fn) => frames.delete(fn),
+    },
+  );
+  const trigger = { current: { focus: (options) => calls.push(options.preventScroll) } };
+  const render = (visible, pending = false, reduced = false) => {
+    index = 0;
+    route.useModalReturnFocus(visible, trigger, () => allowed, reduced, pending);
+  };
+  const flush = () => {
+    for (const fn of timers.values()) fn();
+    timers.clear();
+  };
+  render(true);
+  render(false, true);
+  flush();
+  assert.equal(calls.length, 0);
+  render(false);
+  flush();
+  assert.deepEqual(calls, [true]);
+  assert.ok(delays.at(-1) > 0);
+  // Let an older timer fire even after a rapid reopen or a new modal takes ownership.
+  render(true);
+  render(false);
+  render(true);
+  flush();
+  render(false);
+  focused = false;
+  flush();
+  focused = true;
+  render(true);
+  render(false);
+  allowed = false;
+  flush();
+  allowed = true;
+  render(true);
+  confirmation = {};
+  render(false);
+  confirmation = null;
+  flush();
+  render(true);
+  render(false);
+  confirmation = {};
+  flush();
+  confirmation = null;
+  render(true);
+  render(false);
+  trigger.current.isConnected = false;
+  flush();
+  trigger.current.isConnected = true;
+  render(true);
+  render(false);
+  trigger.current.disabled = true;
+  flush();
+  assert.deepEqual(calls, [true]);
+  trigger.current.disabled = false;
+  render(true);
+  render(false, false, true);
+  flush();
+  assert.equal(delays.at(-1), 0);
+  assert.deepEqual(calls, [true]);
+  for (const frame of frames) frame();
+  assert.deepEqual(calls, [true, true]);
+});
+
 test('sheets restore surface foregrounds and controls when opened inside scenic headers in all eight themes', () => {
   for (const language of ['en', 'zh-Hans'])
     for (const fontScale of [1, 2])
@@ -673,6 +771,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
         for (const brightness of ['light', 'dark']) {
           localizationFixture().confirmLanguage(language);
           const { theme, colors, contexts } = loadPresentation();
+          contexts.find((context) => context.value?.scene === 'sky').value = { scene, brightness };
           const palette = colors.atmosphereColors(scene, brightness);
           const generated = compile('src/ui/atmosphere.generated.ts');
           const tokens = compile('src/ui/tokens.ts', { './atmosphere.generated': generated });
@@ -720,9 +819,12 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             'react-native-safe-area-context': {},
             './theme': theme,
             './contained-style': compile('src/ui/contained-style.tsx', {
-              react: { useMemo: (initialize) => initialize() },
+              react: {
+                useMemo: (initialize) => initialize(),
+                useState: (value) => [value, () => {}],
+              },
               'react/jsx-runtime': { jsx, jsxs: jsx },
-              'react-native': {},
+              'react-native': { Text: 'Text', View: 'View', Pressable: 'Pressable' },
               './theme': theme,
               './atmosphere.generated': generated,
             }),
@@ -732,6 +834,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             './native': {},
             './motion': { useReducedMotion: () => theme.useReducedMotionOverride() },
             './route-focus': {
+              useModalReturnFocus: (visible) => ({ visible, isFocused: () => true }),
               useRouteFocus: () => ({ focused: true, isFocused: () => true }),
             },
             './form-viewport': {
@@ -834,6 +937,77 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
                 node.props.tintColor === palette.muted,
             ),
           );
+          const state = contexts.find((context) => context.value === 'focused');
+          state.value = 'default';
+          const reviewed = collect(
+            render(
+              jsx(theme.FoundationStyleProvider, {
+                foundation: { colors: palette, tokens: generated.presentation },
+                children: jsx(theme.PresentationProvider, {
+                  ...header.props,
+                  children: jsx(components.Sheet, {
+                    ...content.props,
+                    contained: true,
+                    purpose: 'commands',
+                    footer: ['primary', 'outlined', 'danger', 'dangerOutline'].map((variant) =>
+                      jsx(components.Button, { variant, label: variant, onPress: () => {} }),
+                    ),
+                  }),
+                }),
+              }),
+            ),
+          );
+          const styleOf = (text) =>
+            Object.assign(
+              {},
+              ...[
+                reviewed.find(
+                  (node) =>
+                    node.type === 'Text' &&
+                    node.props.children === text &&
+                    node.props.accessibilityRole !== 'presentation' &&
+                    (text !== 'More' || node.props.accessibilityRole === 'header'),
+                ).props.style,
+              ].flat(),
+            );
+          const han = language === 'zh-Hans';
+          const title = styleOf('More'),
+            row = styleOf('Settings'),
+            action = styleOf('primary');
+          const sheetInk =
+            scene === 'sunrise'
+              ? generated.presentation.contained.sunrise[brightness].ink
+              : palette.ink;
+          assert.equal(title.color, sheetInk);
+          assert.equal(row.color, sheetInk);
+          assert.equal(title.fontSize, 21 * fontScale);
+          assert.equal(title.lineHeight, (han ? 30 : 28) * fontScale);
+          assert.equal(row.lineHeight, (han ? 24 : 22) * fontScale);
+          assert.equal(action.lineHeight, (han ? 24 : 22) * fontScale);
+          assert.equal(han ? title.fontWeight : title.fontFamily, han ? '500' : 'RemiloTitle');
+          assert.equal(han ? row.fontWeight : row.fontFamily, han ? '400' : 'RemiloText');
+          assert.equal(han ? action.fontWeight : action.fontFamily, han ? '500' : 'RemiloTitle');
+          const controls = reviewed.filter((node) => node.type === 'Pressable');
+          const dismiss = controls.find(
+            (node) => node.props.accessibilityLabel === close.props.accessibilityLabel,
+          );
+          assert.equal(dismiss.props.style({ pressed: false })[0].minWidth, 48);
+          const buttons = controls.filter((node) => node.props.accessibilityState?.busy === false);
+          assert.equal(buttons.length, 4);
+          for (const button of buttons) {
+            const rest = button.props.style({ pressed: false })[1],
+              pressed = button.props.style({ pressed: true })[1];
+            for (const style of [rest, pressed]) {
+              assert.equal(style.minHeight, 56);
+              assert.equal(style.borderRadius, tokens.shape.roundAction);
+              assert.equal(style.borderWidth, 2);
+              assert.equal(style.transform, undefined);
+            }
+            assert.notDeepEqual(
+              [rest.backgroundColor, rest.borderColor],
+              [pressed.backgroundColor, pressed.borderColor],
+            );
+          }
         }
   localizationFixture().confirmLanguage('en');
 });

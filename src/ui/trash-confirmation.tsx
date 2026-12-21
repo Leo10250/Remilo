@@ -1,5 +1,6 @@
 import { useTranslation } from '../localization/react';
 
+import type { RefObject } from 'react';
 import { View } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { Button, Copy, Sheet } from './components';
@@ -7,10 +8,14 @@ import { Button, Copy, Sheet } from './components';
 /** The parent holds the displayed occurrence and revision until confirmation. */
 export function TrashConfirmation({
   item,
+  returnFocusRef,
+  returnFocusWhen,
   onCancel,
   onConfirm,
 }: {
   item: Occurrence | null;
+  returnFocusRef?: RefObject<View | null>;
+  returnFocusWhen?: () => boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -18,9 +23,13 @@ export function TrashConfirmation({
   const t = useTranslation();
   return (
     <Sheet
+      purpose="form"
+      contained
+      returnFocusRef={returnFocusRef}
       title={item?.segmentId ? t('m_47bf6cee7617') : t('m_b9348a0ffde3')}
       visible={!!item}
       onClose={onCancel}
+      returnFocusWhen={returnFocusWhen}
     >
       {item && <Copy heading>{item.title}</Copy>}
       <Copy>{t('m_13a483f418fc')}</Copy>

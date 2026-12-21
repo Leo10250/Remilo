@@ -335,7 +335,10 @@
       },
       "heading": {
         "size": 18,
-        "family": "RemiloTitle"
+        "family": "RemiloTitle",
+        "lineHeight": 26,
+        "hanLineHeight": 26,
+        "hanWeight": "500"
       },
       "title": {
         "size": 17,
@@ -371,7 +374,38 @@
       },
       "sheet": {
         "size": 21,
-        "family": "RemiloTitle"
+        "family": "RemiloTitle",
+        "lineHeight": 28,
+        "hanLineHeight": 30,
+        "hanWeight": "500"
+      },
+      "label": {
+        "size": 16,
+        "family": "RemiloText",
+        "lineHeight": 22,
+        "hanLineHeight": 24,
+        "hanWeight": "400"
+      },
+      "action": {
+        "size": 16,
+        "family": "RemiloTitle",
+        "lineHeight": 22,
+        "hanLineHeight": 24,
+        "hanWeight": "500"
+      },
+      "value": {
+        "size": 14,
+        "family": "RemiloText",
+        "lineHeight": 20,
+        "hanLineHeight": 22,
+        "hanWeight": "400"
+      },
+      "detail": {
+        "size": 24,
+        "family": "RemiloTitle",
+        "lineHeight": 32,
+        "hanLineHeight": 34,
+        "hanWeight": "500"
       }
     },
     "layout": {
@@ -467,6 +501,17 @@
         "disabledInk": "#C5C9D2",
         "disabledSurface": "#363D48"
       }
+    },
+    "row": {
+      "slot": 40,
+      "glyph": 24,
+      "gap": 12,
+      "endCue": 20,
+      "compactGap": 8,
+      "commandGlyph": 22,
+      "commandGap": 2,
+      "commandHeight": 52,
+      "commandPadding": 10
     }
   }
 }

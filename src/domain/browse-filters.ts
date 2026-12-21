@@ -31,6 +31,20 @@ export function resetBrowseFilters(kind: BrowseKind, fixedListId?: string | null
     fixedListId,
   );
 }
+
+/** The optional search range belongs to Agenda and is never part of a native filter draft. */
+export function resetBrowseDraft(
+  kind: BrowseKind,
+  fixedListId: string | null | undefined,
+  disabled: boolean,
+  change: (draft: BrowseFilters) => void,
+  changeRange?: (range: 'agenda') => void,
+) {
+  if (disabled) return;
+  change(resetBrowseFilters(kind, fixedListId));
+  if (kind === 'agenda') changeRange?.('agenda');
+}
+
 export function sameBrowseFilters(left: BrowseFilters, right: BrowseFilters) {
   return (
     left.listId === right.listId &&

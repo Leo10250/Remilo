@@ -3,17 +3,17 @@ import { useLocalizedState, useLocale, useTranslation } from '../localization/re
 import { useTimeDisplay, useTimeFormatting } from './time-display';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import type { Atmosphere, AtmosphereSelection, Brightness } from '../domain/appearance';
 import { clockPreferenceDate, clockPreferenceFromPicker } from '../domain/clock-preferences';
 import { atmosphereNames } from '../domain/settings-presentation';
-import { ActionFeedback, Choice, Copy, Icon, RowSupport, SettingRow, Sheet } from './components';
+import { ActionFeedback, Choice, Icon, RowSupport, SettingRow, Sheet } from './components';
 import { atmosphereColors } from './colors';
 import { contained } from './contained-style';
 import { useReducedMotion } from './motion';
 import { nativeAvailable } from './native';
 import { restoreControlFocus, useRouteFocus } from './route-focus';
-import { useAppearanceHold, useAtmosphere, useTheme } from './theme';
+import { useAppearanceHold, useAtmosphere } from './theme';
 
 export function ClockPreferenceRow({
   label,
@@ -127,7 +127,14 @@ export function ClockPreferenceRow({
         </RowSupport>
       )}
       {preview && (
-        <Sheet contained title={label} visible={picking} returnFocusRef={trigger} onClose={release}>
+        <Sheet
+          purpose="picker"
+          contained
+          title={label}
+          visible={picking}
+          returnFocusRef={trigger}
+          onClose={release}
+        >
           {[...new Set([minutes, 480, 600, 840, 1020])].map((value) => (
             <Choice
               key={value}
@@ -181,73 +188,31 @@ function AtmosphereChoice({
 }) {
   'use no memo';
   const t = useTranslation();
-  const colors = useTheme(),
-    { scene, brightness } = useAtmosphere(),
-    [focused, setFocused] = useState(false);
+  const { scene, brightness } = useAtmosphere();
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      aria-checked={selected}
+    <Choice
+      label={atmosphereNames[value]}
+      selected={selected}
+      onPress={onPress}
       accessibilityLabel={
         atmosphereNames[value] +
         (value === 'automatic' && selected
           ? t('m_11b1199e1cb3', { arg0: String(atmosphereNames[scene]) })
           : '')
       }
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 56,
-        paddingHorizontal: 12,
-        paddingVertical: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: focused ? colors.accent : 'transparent',
-        backgroundColor: pressed ? colors.soft : 'transparent',
-      })}
-    >
-      {value === 'automatic' ? (
-        <View style={{ width: 32, alignItems: 'center' }}>
-          <Icon name="schedule" />
-        </View>
-      ) : (
-        <AtmosphereSwatch scene={value} brightness={brightness} />
-      )}
-      <View style={{ flex: 1 }}>
-        <Copy>{atmosphereNames[value]}</Copy>
-        {value === 'automatic' && selected && (
-          <Copy muted size={14}>
-            {t('m_09af5350700d')}
-            {atmosphereNames[scene]}
-          </Copy>
-        )}
-      </View>
-      <View
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 12,
-          borderWidth: 2,
-          borderColor: selected ? colors.accent : colors.muted,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {selected && (
-          <View
-            style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.accent }}
-          />
-        )}
-      </View>
-    </Pressable>
+      description={
+        value === 'automatic' && selected ? t('m_09af5350700d') + atmosphereNames[scene] : undefined
+      }
+      thumbnail={
+        value === 'automatic' ? (
+          <View style={{ width: 32, alignItems: 'center' }}>
+            <Icon name="schedule" />
+          </View>
+        ) : (
+          <AtmosphereSwatch scene={value} brightness={brightness} />
+        )
+      }
+    />
   );
 }
 export function AtmospherePicker({
@@ -280,6 +245,7 @@ export function AtmospherePicker({
         {value !== 'automatic' && <AtmosphereSwatch scene={value} brightness={brightness} />}
       </SettingRow>
       <Sheet
+        purpose="picker"
         contained
         title={t('m_402b3d52f2b5')}
         visible={open}

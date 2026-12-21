@@ -155,7 +155,9 @@ Missed, Timed out, Interrupted, Blocked and Failed, excluding No alert, Stopped,
 Notification sent and Updating. Draft filters require Apply; Cancel preserves the
 applied query. Active Agenda search uses a compact Back, query, Clear and Filters
 toolbar with the applied list/range and confirmed full-query match count below.
-Date range moves into the filter draft while searching; the dock is absent while
+Date range moves into the filter draft while searching. Reset clears all exposed
+draft filters, including the search range, and preserves the query, fixed list
+and normal Agenda tab. Only Apply changes results. The dock is absent while
 the search keyboard is open. Opening search focuses the field. Clear empties the
 field and keeps it editable. The toolbar Back arrow closes search and dismisses
 the keyboard in one action. Android system Back dismisses the keyboard first.
@@ -180,6 +182,12 @@ search with no matches uses the same field and scope controls. Add retains the l
 never copies the query into a draft. In collection selection mode, the entire row
 toggles its checkbox instead of opening details.
 Retained query errors keep known content and contextual recovery.
+
+Dismissing a menu, picker or review returns focus to the initiating control
+on the active screen. Card More and the card body are distinct triggers.
+A following review or Postpone keeps focus until that flow ends. If the
+record disappears, prefer the next surviving row, then a preceding row,
+then a screen control. System links have no local return target.
 
 Add reminder opens a sheet with Title, Date, Alert time and visible Alarm,
 Notification and No alert choices. An entry from a list inherits that list.

@@ -4,7 +4,7 @@ import { useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import type { ListRecord } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
-  resetBrowseFilters,
+  resetBrowseDraft,
   type BrowseFilterChip,
   type BrowseFilterField,
   type BrowseFilters,
@@ -452,8 +452,9 @@ function FilterCheckbox({
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={({ pressed }) => ({
-        minHeight: 56,
-        padding: 16,
+        minHeight: containedPresentation.row.commandHeight,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
@@ -487,7 +488,9 @@ function FilterCheckbox({
         )}
       </View>
       <View style={{ flex: 1, gap: 4 }}>
-        <Copy>{label}</Copy>
+        <ContainedText role="label" style={{ color: ink }}>
+          {label}
+        </ContainedText>
         {description && (
           <Copy muted size={14}>
             {description}
@@ -543,6 +546,7 @@ export function BrowseFilterSheet({
   };
   return (
     <Sheet
+      purpose="form"
       contained={contained}
       title={title}
       visible={draft !== null}
@@ -632,9 +636,11 @@ export function BrowseFilterSheet({
           )}
           <Button
             label={t('m_10afa98480f2')}
-            variant="neutral"
+            variant="quiet"
             disabled={disabled}
-            onPress={() => change(resetBrowseFilters(kind, fixedListId))}
+            onPress={() =>
+              resetBrowseDraft(kind, fixedListId, !!disabled, onDraftChange, dateRange?.onChange)
+            }
           />
         </>
       )}
