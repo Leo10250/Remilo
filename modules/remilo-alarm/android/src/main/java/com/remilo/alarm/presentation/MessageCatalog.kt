@@ -42,7 +42,16 @@ object MessageCatalog {
     "ui_app_preferences" to Entry(R.string.l10n_ui_app_preferences, false, listOf(), "App preferences"),
     "ui_settings_tools" to Entry(R.string.l10n_ui_settings_tools, false, listOf(), "Tools"),
     "ui_widget_settings_description" to Entry(R.string.l10n_ui_widget_settings_description, false, listOf(), "Add a reminder widget to your home screen"),
-    "ui_export_backup_description" to Entry(R.string.l10n_ui_export_backup_description, false, listOf(), "Create and share a backup"),
+    "ui_export_backup_description" to Entry(R.string.l10n_ui_export_backup_description, false, listOf(), "Create a file you can save or share"),
+    "backup_create_title" to Entry(R.string.l10n_backup_create_title, false, listOf(), "Create backup?"),
+    "backup_create_message" to Entry(R.string.l10n_backup_create_message, false, listOf(), "This unencrypted file includes private data like reminders. Tap Share backup to choose an app."),
+    "backup_create" to Entry(R.string.l10n_backup_create, false, listOf(), "Create backup"),
+    "backup_retry" to Entry(R.string.l10n_backup_retry, false, listOf(), "Retry backup"),
+    "backup_ready" to Entry(R.string.l10n_backup_ready, false, listOf(), "Backup ready"),
+    "backup_temporary" to Entry(R.string.l10n_backup_temporary, false, listOf(), "This file is temporary. Save a copy outside Remilo to keep it."),
+    "backup_share" to Entry(R.string.l10n_backup_share, false, listOf(), "Share backup"),
+    "backup_share_previous" to Entry(R.string.l10n_backup_share_previous, false, listOf(), "Share previous backup"),
+    "backup_expired" to Entry(R.string.l10n_backup_expired, false, listOf(), "The temporary file is no longer available. Create a new backup."),
     "ui_restore_backup_description" to Entry(R.string.l10n_ui_restore_backup_description, false, listOf(), "Choose a file and review what will be restored"),
     "ui_export_backup_privacy" to Entry(R.string.l10n_ui_export_backup_privacy, false, listOf(), "Backup files are unencrypted. Share them only with people or apps you trust."),
     "ui_shortcut_morning" to Entry(R.string.l10n_ui_shortcut_morning, false, listOf(), "Morning"),
@@ -77,7 +86,9 @@ object MessageCatalog {
     "ui_next_alarm" to Entry(R.string.l10n_ui_next_alarm, false, listOf(), "Next alarm"),
     "notification_timing_warning" to Entry(R.string.l10n_notification_timing_warning, false, listOf(), "May arrive late"),
     "notification_timing_detail" to Entry(R.string.l10n_notification_timing_detail, false, listOf(), "Exact alarm access is off. This notification may arrive late."),
-    "ui_next_notification" to Entry(R.string.l10n_ui_next_notification, false, listOf(), "Next notification"),
+    "ui_next_notification" to Entry(R.string.l10n_ui_next_notification, false, listOf(), "Next notification")
+  )
+  private fun chunk1(): Map<String, Entry> = mapOf(
     "ui_notification_time" to Entry(R.string.l10n_ui_notification_time, false, listOf(), "Notification time"),
     "ui_backup_review_count" to Entry(R.plurals.l10n_ui_backup_review_count, true, listOf("count"), "{count} reminders or routines to review"),
     "exercise_sets" to Entry(R.string.l10n_exercise_sets, false, listOf(), "Sets"),
@@ -86,9 +97,7 @@ object MessageCatalog {
     "exercise_unit" to Entry(R.string.l10n_exercise_unit, false, listOf(), "Time unit"),
     "exercise_unit_label" to Entry(R.string.l10n_exercise_unit_label, false, listOf(), "Unit"),
     "routine_alert_scope" to Entry(R.string.l10n_routine_alert_scope, false, listOf(), "One alert for the routine on each scheduled day."),
-    "routine_no_alert_scope" to Entry(R.string.l10n_routine_no_alert_scope, false, listOf(), "The routine stays in your weekly plan without sending an alert.")
-  )
-  private fun chunk1(): Map<String, Entry> = mapOf(
+    "routine_no_alert_scope" to Entry(R.string.l10n_routine_no_alert_scope, false, listOf(), "The routine stays in your weekly plan without sending an alert."),
     "exercise_seconds" to Entry(R.string.l10n_exercise_seconds, false, listOf(), "Seconds"),
     "exercise_minutes" to Entry(R.string.l10n_exercise_minutes, false, listOf(), "Minutes"),
     "exercise_hours" to Entry(R.string.l10n_exercise_hours, false, listOf(), "Hours"),
@@ -159,7 +168,9 @@ object MessageCatalog {
     "routine_from_today" to Entry(R.string.l10n_routine_from_today, false, listOf(), "From today"),
     "routine_timing_hint" to Entry(R.string.l10n_routine_timing_hint, false, listOf(), "Repeats on weekdays that have steps."),
     "create_title" to Entry(R.string.l10n_create_title, false, listOf(), "Create"),
-    "create_reminder" to Entry(R.string.l10n_create_reminder, false, listOf(), "New reminder"),
+    "create_reminder" to Entry(R.string.l10n_create_reminder, false, listOf(), "New reminder")
+  )
+  private fun chunk2(): Map<String, Entry> = mapOf(
     "create_reminder_help" to Entry(R.string.l10n_create_reminder_help, false, listOf(), "Something to do once or repeatedly."),
     "create_routine_help" to Entry(R.string.l10n_create_routine_help, false, listOf(), "A sequence of steps with fresh progress on scheduled days."),
     "routine_generic_hint" to Entry(R.string.l10n_routine_generic_hint, false, listOf(), "Complete the steps on each scheduled day. Progress starts fresh the next day."),
@@ -168,9 +179,7 @@ object MessageCatalog {
     "routine_general_help" to Entry(R.string.l10n_routine_general_help, false, listOf(), "Everyday steps, instructions and optional images."),
     "routine_exercise_preset_help" to Entry(R.string.l10n_routine_exercise_preset_help, false, listOf(), "Exercise names, sets/reps/time and exercise illustrations. No sample exercises are added."),
     "routine_steps" to Entry(R.string.l10n_routine_steps, false, listOf(), "Steps"),
-    "routine_add_step" to Entry(R.string.l10n_routine_add_step, false, listOf(), "Add step")
-  )
-  private fun chunk2(): Map<String, Entry> = mapOf(
+    "routine_add_step" to Entry(R.string.l10n_routine_add_step, false, listOf(), "Add step"),
     "routine_first_step" to Entry(R.string.l10n_routine_first_step, false, listOf(), "Add the first step to your routine."),
     "routine_step_name" to Entry(R.string.l10n_routine_step_name, false, listOf(), "Step name"),
     "routine_step_example" to Entry(R.string.l10n_routine_step_example, false, listOf(), "Read"),
@@ -241,7 +250,9 @@ object MessageCatalog {
     "m_ba0c9f7afee3" to Entry(R.string.l10n_m_ba0c9f7afee3, false, listOf(), "Alarm timed out"),
     "m_a48a8f6a3fa3" to Entry(R.string.l10n_m_a48a8f6a3fa3, false, listOf(), "Alarm interrupted"),
     "m_510ed464f04a" to Entry(R.string.l10n_m_510ed464f04a, false, listOf(), "Alarm failed"),
-    "m_4bf68dddf882" to Entry(R.string.l10n_m_4bf68dddf882, false, listOf(), "Alert blocked"),
+    "m_4bf68dddf882" to Entry(R.string.l10n_m_4bf68dddf882, false, listOf(), "Alert blocked")
+  )
+  private fun chunk3(): Map<String, Entry> = mapOf(
     "m_38da1505ca83" to Entry(R.string.l10n_m_38da1505ca83, false, listOf(), "Activity"),
     "m_7f00c5392527" to Entry(R.string.l10n_m_7f00c5392527, false, listOf(), "This reminder is unavailable."),
     "m_602e5e5f720f" to Entry(R.string.l10n_m_602e5e5f720f, false, listOf(), "Could not refresh activity. Showing previously recorded entries."),
@@ -250,9 +261,7 @@ object MessageCatalog {
     "m_8ddf33c9aaba" to Entry(R.string.l10n_m_8ddf33c9aaba, false, listOf(), "Times shown in "),
     "m_aac7fb21009b" to Entry(R.string.l10n_m_aac7fb21009b, false, listOf(), "No recorded activity."),
     "m_51c8035f3e90" to Entry(R.string.l10n_m_51c8035f3e90, false, listOf(), "Other recorded action"),
-    "m_52102940fe58" to Entry(R.string.l10n_m_52102940fe58, false, listOf(), "Snooze")
-  )
-  private fun chunk3(): Map<String, Entry> = mapOf(
+    "m_52102940fe58" to Entry(R.string.l10n_m_52102940fe58, false, listOf(), "Snooze"),
     "m_63fb48d94634" to Entry(R.string.l10n_m_63fb48d94634, false, listOf(), "Postpone"),
     "m_a6e6d7148c57" to Entry(R.string.l10n_m_a6e6d7148c57, false, listOf("targetTime"), "Alert moved to {targetTime}"),
     "m_aea4a04a8042" to Entry(R.string.l10n_m_aea4a04a8042, false, listOf(), "Rejected"),
@@ -323,7 +332,9 @@ object MessageCatalog {
     "m_a9e9b2a1cbd3" to Entry(R.string.l10n_m_a9e9b2a1cbd3, false, listOf(), "Backup exceeds 10 MB."),
     "m_8244869b563b" to Entry(R.string.l10n_m_8244869b563b, false, listOf(), "The new file could not be read as a valid Remilo backup. Nothing was imported; the previous preview and copy choices are kept."),
     "m_3370f7ef5943" to Entry(R.string.l10n_m_3370f7ef5943, false, listOf(), "This file could not be read as a valid Remilo backup. Nothing was imported."),
-    "m_3484304627a9" to Entry(R.string.l10n_m_3484304627a9, false, listOf(), "Your previous restore was confirmed."),
+    "m_3484304627a9" to Entry(R.string.l10n_m_3484304627a9, false, listOf(), "Your previous restore was confirmed.")
+  )
+  private fun chunk4(): Map<String, Entry> = mapOf(
     "m_a43a0dc77b1e" to Entry(R.string.l10n_m_a43a0dc77b1e, false, listOf("arg0", "arg1", "arg2"), "Restored {arg0}; preserved {arg1} existing reminder or series entries.{arg2}"),
     "m_e6230f66090b" to Entry(R.string.l10n_m_e6230f66090b, false, listOf(), " Some alerts could not be scheduled. Review Alert problems in Agenda."),
     "m_83103fdb49c3" to Entry(R.string.l10n_m_83103fdb49c3, false, listOf(), "Restore not confirmed. Retry the same restore; your backup and copy selection are kept."),
@@ -332,9 +343,7 @@ object MessageCatalog {
     "m_e9156b17f25a" to Entry(R.string.l10n_m_e9156b17f25a, false, listOf(), "Restoring backup…"),
     "m_5a4918e0201c" to Entry(R.string.l10n_m_5a4918e0201c, false, listOf(), "Restoring…"),
     "m_24be300a8083" to Entry(R.string.l10n_m_24be300a8083, false, listOf(), "Retry same restore"),
-    "m_f657ed08c403" to Entry(R.string.l10n_m_f657ed08c403, false, listOf(), "Cancel preview")
-  )
-  private fun chunk4(): Map<String, Entry> = mapOf(
+    "m_f657ed08c403" to Entry(R.string.l10n_m_f657ed08c403, false, listOf(), "Cancel preview"),
     "m_1034ca31a970" to Entry(R.string.l10n_m_1034ca31a970, false, listOf(), "Restore reminders and lists from a backup. Existing reminders stay unchanged."),
     "m_fd7ada1a6f59" to Entry(R.string.l10n_m_fd7ada1a6f59, false, listOf(), "Use the Android app to restore a backup."),
     "m_e72fbb36b74a" to Entry(R.string.l10n_m_e72fbb36b74a, false, listOf(), "Reading backup…"),
@@ -405,7 +414,9 @@ object MessageCatalog {
     "m_4664827f8e89" to Entry(R.string.l10n_m_4664827f8e89, false, listOf(), "Progress"),
     "m_d640c7421da0" to Entry(R.string.l10n_m_d640c7421da0, false, listOf(), "Resume"),
     "m_75081b593d15" to Entry(R.string.l10n_m_75081b593d15, false, listOf(), "Disabled"),
-    "m_92c1cdfdf4cb" to Entry(R.string.l10n_m_92c1cdfdf4cb, false, listOf(), "Enabled"),
+    "m_92c1cdfdf4cb" to Entry(R.string.l10n_m_92c1cdfdf4cb, false, listOf(), "Enabled")
+  )
+  private fun chunk5(): Map<String, Entry> = mapOf(
     "m_2ef42ec21d93" to Entry(R.string.l10n_m_2ef42ec21d93, false, listOf(), "Published"),
     "m_426a858eacbb" to Entry(R.string.l10n_m_426a858eacbb, false, listOf(), "Ringing"),
     "m_b486522010d5" to Entry(R.string.l10n_m_b486522010d5, false, listOf(), "Delivery failed"),
@@ -414,9 +425,7 @@ object MessageCatalog {
     "m_ed5c58303a98" to Entry(R.string.l10n_m_ed5c58303a98, false, listOf(), "Scheduling"),
     "m_5693d1b43930" to Entry(R.string.l10n_m_5693d1b43930, false, listOf(), "In Trash"),
     "m_12698ce1ea5c" to Entry(R.string.l10n_m_12698ce1ea5c, false, listOf(), "Skipped"),
-    "m_e159b06187d3" to Entry(R.string.l10n_m_e159b06187d3, false, listOf(), "Paused")
-  )
-  private fun chunk5(): Map<String, Entry> = mapOf(
+    "m_e159b06187d3" to Entry(R.string.l10n_m_e159b06187d3, false, listOf(), "Paused"),
     "m_27386b1c065f" to Entry(R.string.l10n_m_27386b1c065f, false, listOf(), "Replaced"),
     "m_4bfb4ce311cd" to Entry(R.string.l10n_m_4bfb4ce311cd, false, listOf(), "Diagnostic report refreshed."),
     "m_ed806c69f3c3" to Entry(R.string.l10n_m_ed806c69f3c3, false, listOf(), "Remilo diagnostics"),
@@ -487,7 +496,9 @@ object MessageCatalog {
     "m_70f22f445886" to Entry(R.string.l10n_m_70f22f445886, false, listOf(), "New reminder"),
     "m_3e60c726a1d3" to Entry(R.string.l10n_m_3e60c726a1d3, false, listOf(), "Edit following"),
     "m_3ca78b60c94f" to Entry(R.string.l10n_m_3ca78b60c94f, false, listOf(), "Edit repeat"),
-    "m_3f0dfa9a5e39" to Entry(R.string.l10n_m_3f0dfa9a5e39, false, listOf(), "Save not confirmed. Retry the same save before leaving."),
+    "m_3f0dfa9a5e39" to Entry(R.string.l10n_m_3f0dfa9a5e39, false, listOf(), "Save not confirmed. Retry the same save before leaving.")
+  )
+  private fun chunk6(): Map<String, Entry> = mapOf(
     "m_23e39291d613" to Entry(R.string.l10n_m_23e39291d613, false, listOf(), "Saving…"),
     "m_dfe40efe921f" to Entry(R.string.l10n_m_dfe40efe921f, false, listOf(), "Updating…"),
     "m_fcc53388888f" to Entry(R.string.l10n_m_fcc53388888f, false, listOf(), "Reviewing…"),
@@ -496,9 +507,7 @@ object MessageCatalog {
     "m_8b71decd932a" to Entry(R.string.l10n_m_8b71decd932a, false, listOf(), "Add a title to enable Save."),
     "m_f5f54f060066" to Entry(R.string.l10n_m_f5f54f060066, false, listOf(), "Repeat changed"),
     "m_2ebc23f04668" to Entry(R.string.l10n_m_2ebc23f04668, false, listOf(), "This repeat was replaced. Your draft is kept; it cannot be applied to the previous schedule."),
-    "m_0daa33738c8e" to Entry(R.string.l10n_m_0daa33738c8e, false, listOf(), "Save as new reminder")
-  )
-  private fun chunk6(): Map<String, Entry> = mapOf(
+    "m_0daa33738c8e" to Entry(R.string.l10n_m_0daa33738c8e, false, listOf(), "Save as new reminder"),
     "m_e40b0b94375d" to Entry(R.string.l10n_m_e40b0b94375d, false, listOf(), "Reload current repeat"),
     "m_4f1821a7834e" to Entry(R.string.l10n_m_4f1821a7834e, false, listOf(), "Reload current repeat?"),
     "m_6f634e9038d9" to Entry(R.string.l10n_m_6f634e9038d9, false, listOf(), "Discard this draft and edit the entire current repeat."),
@@ -569,7 +578,9 @@ object MessageCatalog {
     "m_3b7ea51793e9" to Entry(R.string.l10n_m_3b7ea51793e9, false, listOf(), "Clear search"),
     "m_1e930ff715ad" to Entry(R.string.l10n_m_1e930ff715ad, false, listOf(), "This list was removed. Its reminders are in No list."),
     "m_8055353d4b41" to Entry(R.string.l10n_m_8055353d4b41, false, listOf(), "Open No list"),
-    "m_cd7dac8a7f6b" to Entry(R.string.l10n_m_cd7dac8a7f6b, false, listOf(), ". Open Settings"),
+    "m_cd7dac8a7f6b" to Entry(R.string.l10n_m_cd7dac8a7f6b, false, listOf(), ". Open Settings")
+  )
+  private fun chunk7(): Map<String, Entry> = mapOf(
     "m_e0b2d5621800" to Entry(R.string.l10n_m_e0b2d5621800, false, listOf(), "Mark all as done ("),
     "m_a6167e44d2cf" to Entry(R.string.l10n_m_a6167e44d2cf, false, listOf(), " ringing reminders completed."),
     "m_1b57fa0b0d9e" to Entry(R.string.l10n_m_1b57fa0b0d9e, false, listOf(), "Snooze all · "),
@@ -578,9 +589,7 @@ object MessageCatalog {
     "m_2ff2d9a672c5" to Entry(R.string.l10n_m_2ff2d9a672c5, false, listOf(), "Use the Android app to manage reminders."),
     "m_75bf15d2c28d" to Entry(R.string.l10n_m_75bf15d2c28d, false, listOf(), "No reminders match these filters."),
     "m_fc926e22caaa" to Entry(R.string.l10n_m_fc926e22caaa, false, listOf(), "No reminders today."),
-    "m_e22b01420e5f" to Entry(R.string.l10n_m_e22b01420e5f, false, listOf(), "No reminders from tomorrow onward.")
-  )
-  private fun chunk7(): Map<String, Entry> = mapOf(
+    "m_e22b01420e5f" to Entry(R.string.l10n_m_e22b01420e5f, false, listOf(), "No reminders from tomorrow onward."),
     "m_284f8a392982" to Entry(R.string.l10n_m_284f8a392982, false, listOf(), "No reminders in this list yet."),
     "m_057d33f49512" to Entry(R.string.l10n_m_057d33f49512, false, listOf(), "No reminders yet."),
     "m_1ee0df0ecf27" to Entry(R.string.l10n_m_1ee0df0ecf27, false, listOf(), "Create a reminder"),
@@ -651,7 +660,9 @@ object MessageCatalog {
     "m_cea4d2e010b8" to Entry(R.string.l10n_m_cea4d2e010b8, false, listOf(), "Clear selection"),
     "m_860e7995708f" to Entry(R.string.l10n_m_860e7995708f, false, listOf(), "Done selecting"),
     "m_de3ead6ecd09" to Entry(R.string.l10n_m_de3ead6ecd09, false, listOf(), "Select reminders"),
-    "m_7739c768203f" to Entry(R.string.l10n_m_7739c768203f, false, listOf(), "About Trash"),
+    "m_7739c768203f" to Entry(R.string.l10n_m_7739c768203f, false, listOf(), "About Trash")
+  )
+  private fun chunk8(): Map<String, Entry> = mapOf(
     "m_74a883a037bc" to Entry(R.string.l10n_m_74a883a037bc, false, listOf(), "Settings"),
     "m_167cef2f2f60" to Entry(R.string.l10n_m_167cef2f2f60, false, listOf(), "Filter "),
     "m_e68ea9b473e4" to Entry(R.string.l10n_m_e68ea9b473e4, false, listOf(), "Deleted reminders stay here until restored or permanently deleted."),
@@ -660,9 +671,7 @@ object MessageCatalog {
     "m_a3e8748f021d" to Entry(R.string.l10n_m_a3e8748f021d, false, listOf(), "Cannot be undone."),
     "m_5c12863b4f4d" to Entry(R.string.l10n_m_5c12863b4f4d, false, listOf(), "Alarm missed"),
     "m_62b815b59b7a" to Entry(R.string.l10n_m_62b815b59b7a, false, listOf(), "Change not yet confirmed"),
-    "m_b920b015452f" to Entry(R.string.l10n_m_b920b015452f, false, listOf(), "Wait for this change, or retry it before leaving.")
-  )
-  private fun chunk8(): Map<String, Entry> = mapOf(
+    "m_b920b015452f" to Entry(R.string.l10n_m_b920b015452f, false, listOf(), "Wait for this change, or retry it before leaving."),
     "m_1740914a5c1b" to Entry(R.string.l10n_m_1740914a5c1b, false, listOf("arg0", "arg1"), "Saved; {arg0}. Next alert {arg1}. Check its next alert status."),
     "m_9b71e79182a6" to Entry(R.string.l10n_m_9b71e79182a6, false, listOf(), "alert blocked"),
     "m_e47c7ded09d7" to Entry(R.string.l10n_m_e47c7ded09d7, false, listOf(), "Could not confirm this change. Retry it."),
@@ -733,7 +742,9 @@ object MessageCatalog {
     "m_6a458b78ef8b" to Entry(R.string.l10n_m_6a458b78ef8b, false, listOf(), "Paused reminders won’t become overdue."),
     "m_16ec9a74e6b4" to Entry(R.string.l10n_m_16ec9a74e6b4, false, listOf(), "No new dates remain."),
     "m_211931fb9ac8" to Entry(R.string.l10n_m_211931fb9ac8, false, listOf(), "Unfinished reminders remain in Agenda. Alerts changed for individual dates may still ring."),
-    "m_56a8e21ebc59" to Entry(R.string.l10n_m_56a8e21ebc59, false, listOf(), "Repeat resumed."),
+    "m_56a8e21ebc59" to Entry(R.string.l10n_m_56a8e21ebc59, false, listOf(), "Repeat resumed.")
+  )
+  private fun chunk9(): Map<String, Entry> = mapOf(
     "m_aa3a336db555" to Entry(R.string.l10n_m_aa3a336db555, false, listOf(), "Repeat paused."),
     "m_9fcf6f51ee18" to Entry(R.string.l10n_m_9fcf6f51ee18, false, listOf(), "Repeat details"),
     "m_7da0e3e6ac3c" to Entry(R.string.l10n_m_7da0e3e6ac3c, false, listOf(), "This repeat is no longer available."),
@@ -742,9 +753,7 @@ object MessageCatalog {
     "m_6a189ba7d0ac" to Entry(R.string.l10n_m_6a189ba7d0ac, false, listOf(), "By end of day"),
     "m_cc458db246e8" to Entry(R.string.l10n_m_cc458db246e8, false, listOf(), " · Independent of Event"),
     "m_6b6f701f5cec" to Entry(R.string.l10n_m_6b6f701f5cec, false, listOf(), " · Linked to Event"),
-    "m_f443449e9958" to Entry(R.string.l10n_m_f443449e9958, false, listOf(), " · Independent of Due")
-  )
-  private fun chunk9(): Map<String, Entry> = mapOf(
+    "m_f443449e9958" to Entry(R.string.l10n_m_f443449e9958, false, listOf(), " · Independent of Due"),
     "m_1d9f1a6a9399" to Entry(R.string.l10n_m_1d9f1a6a9399, false, listOf(), " · Follows Due"),
     "m_93cc39bcfd10" to Entry(R.string.l10n_m_93cc39bcfd10, false, listOf(), "Time zone · "),
     "m_b9fe1464783e" to Entry(R.string.l10n_m_b9fe1464783e, false, listOf(), "Time zone"),
@@ -760,11 +769,11 @@ object MessageCatalog {
     "m_01f414f4301a" to Entry(R.string.l10n_m_01f414f4301a, false, listOf(), "No unfinished occurrences."),
     "m_7e0b4261ae6e" to Entry(R.string.l10n_m_7e0b4261ae6e, false, listOf(), "Could not load more. Previously loaded occurrences remain available."),
     "m_81478064522f" to Entry(R.string.l10n_m_81478064522f, false, listOf(), "Earlier unfinished and postponed occurrences remain here after a schedule changes."),
-    "m_ce0a2a599e4d" to Entry(R.string.l10n_m_ce0a2a599e4d, false, listOf(), "Could not export this backup. Try again."),
-    "m_0798a52ef16b" to Entry(R.string.l10n_m_0798a52ef16b, false, listOf(), "Backup prepared. Sharing is unavailable on this device. You can retry sharing this file."),
-    "m_746212ed7cd6" to Entry(R.string.l10n_m_746212ed7cd6, false, listOf(), "Save Remilo backup"),
-    "m_c764a0c6727b" to Entry(R.string.l10n_m_c764a0c6727b, false, listOf(), "Backup prepared for sharing."),
-    "m_81d4cad2c628" to Entry(R.string.l10n_m_81d4cad2c628, false, listOf(), "Backup prepared, but the share sheet could not be opened. Retry sharing this file."),
+    "m_ce0a2a599e4d" to Entry(R.string.l10n_m_ce0a2a599e4d, false, listOf(), "Couldn’t create a new backup. Try again."),
+    "m_0798a52ef16b" to Entry(R.string.l10n_m_0798a52ef16b, false, listOf(), "Sharing is unavailable on this device. Try again later."),
+    "m_746212ed7cd6" to Entry(R.string.l10n_m_746212ed7cd6, false, listOf(), "Share Remilo backup"),
+    "m_c764a0c6727b" to Entry(R.string.l10n_m_c764a0c6727b, false, listOf(), "Share sheet opened."),
+    "m_81d4cad2c628" to Entry(R.string.l10n_m_81d4cad2c628, false, listOf(), "Couldn’t open the share sheet. Try sharing again."),
     "m_c56e51fc430f" to Entry(R.string.l10n_m_c56e51fc430f, false, listOf("arg0", "arg1"), "Last checked {arg0}; {arg1}"),
     "m_d6d1cdc660d1" to Entry(R.string.l10n_m_d6d1cdc660d1, false, listOf(), "couldn’t refresh."),
     "m_eb50add3d378" to Entry(R.string.l10n_m_eb50add3d378, false, listOf(), "refreshing…"),
@@ -782,7 +791,7 @@ object MessageCatalog {
     "m_95365d0f81ab" to Entry(R.string.l10n_m_95365d0f81ab, false, listOf(), "What’s included?"),
     "m_d6dfd0f08280" to Entry(R.string.l10n_m_d6dfd0f08280, false, listOf(), "Export backup"),
     "m_580447a9d871" to Entry(R.string.l10n_m_580447a9d871, false, listOf(), "Preparing backup…"),
-    "m_6b88c0d8044d" to Entry(R.string.l10n_m_6b88c0d8044d, false, listOf(), "Share prepared backup again"),
+    "m_6b88c0d8044d" to Entry(R.string.l10n_m_6b88c0d8044d, false, listOf(), "Share backup again"),
     "m_b79cac926e0b" to Entry(R.string.l10n_m_b79cac926e0b, false, listOf(), "Help"),
     "m_cf96192a609d" to Entry(R.string.l10n_m_cf96192a609d, false, listOf(), "0.4.0 · Android"),
     "m_27c124be1e8d" to Entry(R.string.l10n_m_27c124be1e8d, false, listOf(), "Use custom duration"),
@@ -815,7 +824,9 @@ object MessageCatalog {
     "m_d660945bc299" to Entry(R.string.l10n_m_d660945bc299, false, listOf(), "Overdue"),
     "m_e4a303aaa9c2" to Entry(R.string.l10n_m_e4a303aaa9c2, false, listOf(), "Alert problems"),
     "m_b43cd4ceac14" to Entry(R.string.l10n_m_b43cd4ceac14, false, listOf(), "Skipped included"),
-    "m_26893cdf630d" to Entry(R.string.l10n_m_26893cdf630d, false, listOf(), "Select at least one reminder."),
+    "m_26893cdf630d" to Entry(R.string.l10n_m_26893cdf630d, false, listOf(), "Select at least one reminder.")
+  )
+  private fun chunk10(): Map<String, Entry> = mapOf(
     "m_1babc510c7d1" to Entry(R.string.l10n_m_1babc510c7d1, false, listOf(), "The selection changed. Refresh and select the reminders again."),
     "m_41dc300e7f45" to Entry(R.string.l10n_m_41dc300e7f45, false, listOf(), "Could not identify this action. Try again."),
     "m_5ff691eab766" to Entry(R.string.l10n_m_5ff691eab766, false, listOf(), "permanently deleted"),
@@ -824,9 +835,7 @@ object MessageCatalog {
     "m_7ac31405dcef" to Entry(R.string.l10n_m_7ac31405dcef, false, listOf(), "Confirmed: "),
     "m_e1537036b472" to Entry(R.string.l10n_m_e1537036b472, false, listOf("arg0"), " {arg0} could not be changed. Select them again after reviewing the results."),
     "m_edc575259835" to Entry(R.string.l10n_m_edc575259835, false, listOf("arg0"), " {arg0} not yet confirmed."),
-    "m_32cacee293c2" to Entry(R.string.l10n_m_32cacee293c2, false, listOf("arg0"), " {arg0} alert registrations need attention.")
-  )
-  private fun chunk10(): Map<String, Entry> = mapOf(
+    "m_32cacee293c2" to Entry(R.string.l10n_m_32cacee293c2, false, listOf("arg0"), " {arg0} alert registrations need attention."),
     "m_6e293a8c009e" to Entry(R.string.l10n_m_6e293a8c009e, false, listOf(), "Waiting"),
     "m_2cff9baabf56" to Entry(R.string.l10n_m_2cff9baabf56, false, listOf(), "Import"),
     "m_1fc4d2e60ca8" to Entry(R.string.l10n_m_1fc4d2e60ca8, false, listOf(), "Deferred"),
@@ -897,7 +906,9 @@ object MessageCatalog {
     "m_fc2662062ffd" to Entry(R.string.l10n_m_fc2662062ffd, false, listOf(), "Thursday"),
     "m_e21f3f372a46" to Entry(R.string.l10n_m_e21f3f372a46, false, listOf(), "Friday"),
     "m_dbe35c7363c2" to Entry(R.string.l10n_m_dbe35c7363c2, false, listOf(), "Saturday"),
-    "m_873fef760e5d" to Entry(R.string.l10n_m_873fef760e5d, false, listOf(), "Sunday"),
+    "m_873fef760e5d" to Entry(R.string.l10n_m_873fef760e5d, false, listOf(), "Sunday")
+  )
+  private fun chunk11(): Map<String, Entry> = mapOf(
     "m_b36c2611dcdf" to Entry(R.string.l10n_m_b36c2611dcdf, false, listOf(), "Daily"),
     "m_2975132481a7" to Entry(R.string.l10n_m_2975132481a7, false, listOf(), "Weekly"),
     "m_3ac37ff4a7bb" to Entry(R.string.l10n_m_3ac37ff4a7bb, false, listOf(), "Monthly date"),
@@ -906,9 +917,7 @@ object MessageCatalog {
     "m_6e69b59ed34d" to Entry(R.string.l10n_m_6e69b59ed34d, false, listOf(), "Yearly"),
     "m_a151ceb1711a" to Entry(R.string.l10n_m_a151ceb1711a, false, listOf(), "First"),
     "m_8b88a8508956" to Entry(R.string.l10n_m_8b88a8508956, false, listOf(), "Second"),
-    "m_5e7425d72f32" to Entry(R.string.l10n_m_5e7425d72f32, false, listOf(), "Third")
-  )
-  private fun chunk11(): Map<String, Entry> = mapOf(
+    "m_5e7425d72f32" to Entry(R.string.l10n_m_5e7425d72f32, false, listOf(), "Third"),
     "m_c737c0b33eb3" to Entry(R.string.l10n_m_c737c0b33eb3, false, listOf(), "Fourth"),
     "m_b612a40113ea" to Entry(R.string.l10n_m_b612a40113ea, false, listOf(), "Fifth"),
     "m_621d129ab80a" to Entry(R.string.l10n_m_621d129ab80a, false, listOf(), "Does not repeat"),
@@ -979,7 +988,9 @@ object MessageCatalog {
     "m_33b93476cf59" to Entry(R.string.l10n_m_33b93476cf59, false, listOf(), "Time"),
     "m_c9da6a4a8999" to Entry(R.string.l10n_m_c9da6a4a8999, false, listOf(), "Install the Android build to use reminders on this device."),
     "m_fe8e0e6d9197" to Entry(R.string.l10n_m_fe8e0e6d9197, false, listOf(), "This reminder changed. Refresh it and try again."),
-    "m_064837cfb680" to Entry(R.string.l10n_m_064837cfb680, false, listOf(), "The action could not be applied. Refresh and try again."),
+    "m_064837cfb680" to Entry(R.string.l10n_m_064837cfb680, false, listOf(), "The action could not be applied. Refresh and try again.")
+  )
+  private fun chunk12(): Map<String, Entry> = mapOf(
     "m_0fdf485f5bfd" to Entry(R.string.l10n_m_0fdf485f5bfd, false, listOf(), "Agenda"),
     "m_7db3267db972" to Entry(R.string.l10n_m_7db3267db972, false, listOf(), "Current destination: "),
     "m_0116645de849" to Entry(R.string.l10n_m_0116645de849, false, listOf(), ". Open navigation."),
@@ -988,9 +999,7 @@ object MessageCatalog {
     "m_a91088bd04e9" to Entry(R.string.l10n_m_a91088bd04e9, false, listOf(), "Could not confirm this change. Retry the same change."),
     "m_f11ed17e461d" to Entry(R.string.l10n_m_f11ed17e461d, false, listOf(), "Reminder is already restored"),
     "m_a3d6a3145b85" to Entry(R.string.l10n_m_a3d6a3145b85, false, listOf(), "Reminder changed; this deletion can no longer be undone"),
-    "m_2e1b7053c150" to Entry(R.string.l10n_m_2e1b7053c150, false, listOf(), "Reminder restored")
-  )
-  private fun chunk12(): Map<String, Entry> = mapOf(
+    "m_2e1b7053c150" to Entry(R.string.l10n_m_2e1b7053c150, false, listOf(), "Reminder restored"),
     "m_ef261ab8a0a9" to Entry(R.string.l10n_m_ef261ab8a0a9, false, listOf(), "Could not undo. Retry."),
     "m_74250745fec3" to Entry(R.string.l10n_m_74250745fec3, false, listOf(), "More destinations"),
     "m_d47d7cb0e4f8" to Entry(R.string.l10n_m_d47d7cb0e4f8, false, listOf(), "More"),
@@ -1061,7 +1070,9 @@ object MessageCatalog {
     "m_93ae4c694ec5" to Entry(R.string.l10n_m_93ae4c694ec5, false, listOf(), " · changed occurrence"),
     "m_96f63af4d45b" to Entry(R.string.l10n_m_96f63af4d45b, false, listOf("arg0", "arg1", "arg2"), " · UTC{arg0}{arg1}:{arg2}"),
     "m_54b61e4a03c4" to Entry(R.string.l10n_m_54b61e4a03c4, false, listOf(), "Independent time"),
-    "m_cf9c7aa24a26" to Entry(R.string.l10n_m_cf9c7aa24a26, false, listOf(), "When"),
+    "m_cf9c7aa24a26" to Entry(R.string.l10n_m_cf9c7aa24a26, false, listOf(), "When")
+  )
+  private fun chunk13(): Map<String, Entry> = mapOf(
     "m_35760eef25b2" to Entry(R.string.l10n_m_35760eef25b2, false, listOf(), "Due by end of day"),
     "m_2062b803053d" to Entry(R.string.l10n_m_2062b803053d, false, listOf(), "Due at event start"),
     "m_ac91aec2f1dc" to Entry(R.string.l10n_m_ac91aec2f1dc, false, listOf(), "Independent of When"),
@@ -1070,9 +1081,7 @@ object MessageCatalog {
     "m_69127b5352fa" to Entry(R.string.l10n_m_69127b5352fa, false, listOf(), " · Event and due time stay unchanged."),
     "m_d11be71c0a11" to Entry(R.string.l10n_m_d11be71c0a11, false, listOf(), "Independent of Due"),
     "m_d05811a2fdbe" to Entry(R.string.l10n_m_d05811a2fdbe, false, listOf(), "Current alert uses "),
-    "m_cd3b1cbbbae9" to Entry(R.string.l10n_m_cd3b1cbbbae9, false, listOf(), "Schedule details")
-  )
-  private fun chunk13(): Map<String, Entry> = mapOf(
+    "m_cd3b1cbbbae9" to Entry(R.string.l10n_m_cd3b1cbbbae9, false, listOf(), "Schedule details"),
     "m_5b54d3a975a0" to Entry(R.string.l10n_m_5b54d3a975a0, false, listOf(), "Event time ·"),
     "m_d53a413c4b3d" to Entry(R.string.l10n_m_d53a413c4b3d, false, listOf(), "Due at the end of this date"),
     "m_5931a76d3f72" to Entry(R.string.l10n_m_5931a76d3f72, false, listOf(), "Due follows event start"),
@@ -1143,7 +1152,9 @@ object MessageCatalog {
     "m_eb0d2375b518" to Entry(R.string.l10n_m_eb0d2375b518, false, listOf(), "weeks"),
     "m_a5c7d1719e28" to Entry(R.string.l10n_m_a5c7d1719e28, false, listOf(), "month"),
     "m_168374334431" to Entry(R.string.l10n_m_168374334431, false, listOf(), "months"),
-    "m_4cb4ea25583c" to Entry(R.string.l10n_m_4cb4ea25583c, false, listOf(), "year"),
+    "m_4cb4ea25583c" to Entry(R.string.l10n_m_4cb4ea25583c, false, listOf(), "year")
+  )
+  private fun chunk14(): Map<String, Entry> = mapOf(
     "m_1c50993b009c" to Entry(R.string.l10n_m_1c50993b009c, false, listOf(), "years"),
     "m_157dca92e425" to Entry(R.string.l10n_m_157dca92e425, false, listOf(), "save"),
     "m_21606b5837ee" to Entry(R.string.l10n_m_21606b5837ee, false, listOf(), "completion"),
@@ -1152,9 +1163,7 @@ object MessageCatalog {
     "m_46b8694afc7d" to Entry(R.string.l10n_m_46b8694afc7d, false, listOf(), "postponement"),
     "m_959b65ed7e53" to Entry(R.string.l10n_m_959b65ed7e53, false, listOf(), "snooze"),
     "m_12ea12eace7d" to Entry(R.string.l10n_m_12ea12eace7d, false, listOf(), "change"),
-    "m_1a4f630ac1b6" to Entry(R.string.l10n_m_1a4f630ac1b6, false, listOf(), "Stopped")
-  )
-  private fun chunk14(): Map<String, Entry> = mapOf(
+    "m_1a4f630ac1b6" to Entry(R.string.l10n_m_1a4f630ac1b6, false, listOf(), "Stopped"),
     "m_99df459b70fb" to Entry(R.string.l10n_m_99df459b70fb, false, listOf(), "TimedOut"),
     "m_16ed167e7cbf" to Entry(R.string.l10n_m_16ed167e7cbf, false, listOf(), "day(s)"),
     "m_8b7412fa81c9" to Entry(R.string.l10n_m_8b7412fa81c9, false, listOf(), "week(s)"),
@@ -1225,7 +1234,9 @@ object MessageCatalog {
     "m_4b70a939081a" to Entry(R.string.l10n_m_4b70a939081a, false, listOf(), "Choose a valid atmosphere."),
     "m_f7c2ab5e2e42" to Entry(R.string.l10n_m_f7c2ab5e2e42, false, listOf("arg0"), " (restored {arg0})"),
     "m_831d6b1c4aa2" to Entry(R.string.l10n_m_831d6b1c4aa2, false, listOf(), "Try this import again."),
-    "m_09d4e0c6aca3" to Entry(R.string.l10n_m_09d4e0c6aca3, false, listOf(), "This operation was already used."),
+    "m_09d4e0c6aca3" to Entry(R.string.l10n_m_09d4e0c6aca3, false, listOf(), "This operation was already used.")
+  )
+  private fun chunk15(): Map<String, Entry> = mapOf(
     "m_31c9b6c44940" to Entry(R.string.l10n_m_31c9b6c44940, false, listOf(), "Choose conflicts from this backup."),
     "m_d19d4f0e7c1e" to Entry(R.string.l10n_m_d19d4f0e7c1e, false, listOf(), "This backup could not be restored. Check the file and your choices."),
     "m_4acf61fd5ab5" to Entry(R.string.l10n_m_4acf61fd5ab5, false, listOf(), "Try this preview again."),
@@ -1234,9 +1245,7 @@ object MessageCatalog {
     "m_f8d552fde0c9" to Entry(R.string.l10n_m_f8d552fde0c9, false, listOf(), "Choose a repeat rule."),
     "m_8a63dfa1229b" to Entry(R.string.l10n_m_8a63dfa1229b, false, listOf(), "Choose an original occurrence."),
     "m_daee8d8cf280" to Entry(R.string.l10n_m_daee8d8cf280, false, listOf(), "Choose a valid repeat rule and future ending. Intervals support 1–999, counts 1–100,000, and timing offsets up to one year."),
-    "m_d2d2c5827471" to Entry(R.string.l10n_m_d2d2c5827471, false, listOf(), "Choose the current alarm session.")
-  )
-  private fun chunk15(): Map<String, Entry> = mapOf(
+    "m_d2d2c5827471" to Entry(R.string.l10n_m_d2d2c5827471, false, listOf(), "Choose the current alarm session."),
     "m_d5683a0e768d" to Entry(R.string.l10n_m_d5683a0e768d, false, listOf(), "Choose an existing reminder."),
     "m_efa83c6cad1b" to Entry(R.string.l10n_m_efa83c6cad1b, false, listOf(), "Refresh this reminder and try again."),
     "m_0f1f6d2bb743" to Entry(R.string.l10n_m_0f1f6d2bb743, false, listOf("arg0"), "Alarm registration failed: {arg0}"),
@@ -1307,7 +1316,9 @@ object MessageCatalog {
     "m_6bcf3616a17d" to Entry(R.string.l10n_m_6bcf3616a17d, false, listOf(), " date"),
     "m_2e75737a6b58" to Entry(R.string.l10n_m_2e75737a6b58, false, listOf(), " min"),
     "m_336e6529193b" to Entry(R.string.l10n_m_336e6529193b, false, listOf(), " minutes"),
-    "m_b1c503166f16" to Entry(R.string.l10n_m_b1c503166f16, false, listOf(), " days"),
+    "m_b1c503166f16" to Entry(R.string.l10n_m_b1c503166f16, false, listOf(), " days")
+  )
+  private fun chunk16(): Map<String, Entry> = mapOf(
     "m_8941244dd89b" to Entry(R.string.l10n_m_8941244dd89b, false, listOf(), " weeks"),
     "m_5b402504fa20" to Entry(R.string.l10n_m_5b402504fa20, false, listOf(), " occurrences"),
     "m_c907a3d4b61b" to Entry(R.string.l10n_m_c907a3d4b61b, false, listOf(), " overdue"),
@@ -1316,9 +1327,7 @@ object MessageCatalog {
     "m_2a222bd79b1a" to Entry(R.string.l10n_m_2a222bd79b1a, false, listOf(), " active"),
     "m_0025da04e552" to Entry(R.string.l10n_m_0025da04e552, false, listOf(), " preview"),
     "m_9ce7011ab48f" to Entry(R.string.l10n_m_9ce7011ab48f, false, listOf(), "reminder"),
-    "m_a53ebed84cc8" to Entry(R.string.l10n_m_a53ebed84cc8, false, listOf(), "reminders")
-  )
-  private fun chunk16(): Map<String, Entry> = mapOf(
+    "m_a53ebed84cc8" to Entry(R.string.l10n_m_a53ebed84cc8, false, listOf(), "reminders"),
     "m_eb00bf0aba49" to Entry(R.string.l10n_m_eb00bf0aba49, false, listOf(), "restored"),
     "m_d050aeb86e2d" to Entry(R.string.l10n_m_d050aeb86e2d, false, listOf(), "reopened"),
     "m_6973dddd3ef9" to Entry(R.string.l10n_m_6973dddd3ef9, false, listOf(), "blocked"),
@@ -1389,7 +1398,9 @@ object MessageCatalog {
     "routine_skip" to Entry(R.string.l10n_routine_skip, false, listOf(), "Skip today"),
     "routine_undo_skip" to Entry(R.string.l10n_routine_undo_skip, false, listOf(), "Undo Skip today"),
     "routine_skipped" to Entry(R.string.l10n_routine_skipped, false, listOf(), "Skipped"),
-    "routine_completed" to Entry(R.string.l10n_routine_completed, false, listOf(), "Completed"),
+    "routine_completed" to Entry(R.string.l10n_routine_completed, false, listOf(), "Completed")
+  )
+  private fun chunk17(): Map<String, Entry> = mapOf(
     "routine_ready" to Entry(R.string.l10n_routine_ready, false, listOf(), "Ready for today"),
     "routine_in_progress" to Entry(R.string.l10n_routine_in_progress, false, listOf(), "In progress"),
     "routine_not_completed" to Entry(R.string.l10n_routine_not_completed, false, listOf(), "Not completed"),
@@ -1398,9 +1409,7 @@ object MessageCatalog {
     "routine_upcoming" to Entry(R.string.l10n_routine_upcoming, false, listOf(), "Upcoming"),
     "routine_day_ended" to Entry(R.string.l10n_routine_day_ended, false, listOf(), "This day has ended. Corrections update history only."),
     "routine_deleted" to Entry(R.string.l10n_routine_deleted, false, listOf(), "This session is in Trash. Restore it there before making corrections."),
-    "routine_focus" to Entry(R.string.l10n_routine_focus, false, listOf(), "Focus")
-  )
-  private fun chunk17(): Map<String, Entry> = mapOf(
+    "routine_focus" to Entry(R.string.l10n_routine_focus, false, listOf(), "Focus"),
     "routine_sequence" to Entry(R.string.l10n_routine_sequence, false, listOf(), "Exercises"),
     "routine_done" to Entry(R.string.l10n_routine_done, false, listOf(), "Mark as done"),
     "routine_undo_completion" to Entry(R.string.l10n_routine_undo_completion, false, listOf(), "Undo completion"),
@@ -1471,7 +1480,9 @@ object MessageCatalog {
     "routine_next_after_changes" to Entry(R.string.l10n_routine_next_after_changes, false, listOf("time"), "First notification with these changes: {time}"),
     "widget_name" to Entry(R.string.l10n_widget_name, false, listOf(), "Home-screen widget"),
     "widget_description" to Entry(R.string.l10n_widget_description, false, listOf(), "See daily routine progress and today’s reminders."),
-    "widget_unlock" to Entry(R.string.l10n_widget_unlock, false, listOf(), "Unlock to view Remilo."),
+    "widget_unlock" to Entry(R.string.l10n_widget_unlock, false, listOf(), "Unlock to view Remilo.")
+  )
+  private fun chunk18(): Map<String, Entry> = mapOf(
     "widget_add" to Entry(R.string.l10n_widget_add, false, listOf(), "Add to Home screen"),
     "widget_done" to Entry(R.string.l10n_widget_done, false, listOf(), "Done"),
     "widget_preview_title" to Entry(R.string.l10n_widget_preview_title, false, listOf(), "Front plank"),
@@ -1480,9 +1491,7 @@ object MessageCatalog {
     "widget_focus" to Entry(R.string.l10n_widget_focus, false, listOf(), "Routine Focus"),
     "widget_choose" to Entry(R.string.l10n_widget_choose, false, listOf(), "Choose what to show"),
     "widget_remilo_today" to Entry(R.string.l10n_widget_remilo_today, false, listOf(), "Remilo · Today"),
-    "widget_remilo_routine" to Entry(R.string.l10n_widget_remilo_routine, false, listOf(), "Remilo · Routine")
-  )
-  private fun chunk18(): Map<String, Entry> = mapOf(
+    "widget_remilo_routine" to Entry(R.string.l10n_widget_remilo_routine, false, listOf(), "Remilo · Routine"),
     "widget_today_hint" to Entry(R.string.l10n_widget_today_hint, false, listOf(), "Today's and overdue reminders, with an optional routine."),
     "widget_routine_hint" to Entry(R.string.l10n_widget_routine_hint, false, listOf(), "One routine’s steps and daily progress."),
     "widget_no_routine" to Entry(R.string.l10n_widget_no_routine, false, listOf(), "No routine"),
@@ -1553,7 +1562,9 @@ object MessageCatalog {
     "routine_focus_announcement" to Entry(R.string.l10n_routine_focus_announcement, false, listOf("name", "position", "total"), "Current step: {name}. {position} of {total}."),
     "routine_day_names_more" to Entry(R.string.l10n_routine_day_names_more, false, listOf("names", "count"), "{names} · +{count} more"),
     "routine_exercise_removed_named" to Entry(R.string.l10n_routine_exercise_removed_named, false, listOf("name"), "{name} removed"),
-    "routine_undo_removed_named" to Entry(R.string.l10n_routine_undo_removed_named, false, listOf("name"), "Undo removal of {name}"),
+    "routine_undo_removed_named" to Entry(R.string.l10n_routine_undo_removed_named, false, listOf("name"), "Undo removal of {name}")
+  )
+  private fun chunk19(): Map<String, Entry> = mapOf(
     "routine_first_exercise_hint" to Entry(R.string.l10n_routine_first_exercise_hint, false, listOf(), "Choose a day to add your first exercise."),
     "routine_change_summary" to Entry(R.string.l10n_routine_change_summary, false, listOf("count"), "{count} days changed"),
     "routine_change_details" to Entry(R.string.l10n_routine_change_details, false, listOf(), "Review changes"),
@@ -1562,9 +1573,7 @@ object MessageCatalog {
     "exercise_bird_dog" to Entry(R.string.l10n_exercise_bird_dog, false, listOf(), "Bird-dog"),
     "exercise_bird_dog_description" to Entry(R.string.l10n_exercise_bird_dog_description, false, listOf(), "A person balancing on one hand and knee while extending the opposite arm and leg."),
     "exercise_side_plank" to Entry(R.string.l10n_exercise_side_plank, false, listOf(), "Side plank"),
-    "exercise_side_plank_description" to Entry(R.string.l10n_exercise_side_plank_description, false, listOf(), "A person holding a side plank, supported by one forearm and the sides of the feet.")
-  )
-  private fun chunk19(): Map<String, Entry> = mapOf(
+    "exercise_side_plank_description" to Entry(R.string.l10n_exercise_side_plank_description, false, listOf(), "A person holding a side plank, supported by one forearm and the sides of the feet."),
     "exercise_running" to Entry(R.string.l10n_exercise_running, false, listOf(), "Running"),
     "exercise_running_description" to Entry(R.string.l10n_exercise_running_description, false, listOf(), "A person running, shown from the side."),
     "exercise_incline_treadmill_walking" to Entry(R.string.l10n_exercise_incline_treadmill_walking, false, listOf(), "Incline treadmill walk"),
@@ -1635,7 +1644,9 @@ object MessageCatalog {
     "widget_preview_next" to Entry(R.string.l10n_widget_preview_next, false, listOf(), "Next: Side plank"),
     "widget_refresh" to Entry(R.string.l10n_widget_refresh, false, listOf(), "Refresh"),
     "widget_preview_compact" to Entry(R.string.l10n_widget_preview_compact, false, listOf(), "Compact"),
-    "widget_preview_expanded" to Entry(R.string.l10n_widget_preview_expanded, false, listOf(), "Expanded"),
+    "widget_preview_expanded" to Entry(R.string.l10n_widget_preview_expanded, false, listOf(), "Expanded")
+  )
+  private fun chunk20(): Map<String, Entry> = mapOf(
     "widget_example_label" to Entry(R.string.l10n_widget_example_label, false, listOf(), "Example preview · Sample content only"),
     "widget_preview_loading" to Entry(R.string.l10n_widget_preview_loading, false, listOf(), "Loading preview…"),
     "widget_preview_error" to Entry(R.string.l10n_widget_preview_error, false, listOf(), "Could not load the preview."),
@@ -1644,9 +1655,7 @@ object MessageCatalog {
     "widget_choose_routine" to Entry(R.string.l10n_widget_choose_routine, false, listOf(), "Choose routine"),
     "widget_choose_routine_help" to Entry(R.string.l10n_widget_choose_routine_help, false, listOf(), "Choose a routine to show its progress."),
     "widget_view_routine" to Entry(R.string.l10n_widget_view_routine, false, listOf(), "View routine"),
-    "widget_example_routine_title" to Entry(R.string.l10n_widget_example_routine_title, false, listOf(), "Core & intervals")
-  )
-  private fun chunk20(): Map<String, Entry> = mapOf(
+    "widget_example_routine_title" to Entry(R.string.l10n_widget_example_routine_title, false, listOf(), "Core & intervals"),
     "widget_example_reminder_title" to Entry(R.string.l10n_widget_example_reminder_title, false, listOf(), "Water plants"),
     "widget_example_intervals" to Entry(R.string.l10n_widget_example_intervals, false, listOf(), "Intervals"),
     "widget_example_reps" to Entry(R.string.l10n_widget_example_reps, false, listOf(), "3 × 10"),
@@ -1717,7 +1726,9 @@ object MessageCatalog {
     "agenda_complete_only" to Entry(R.string.l10n_agenda_complete_only, false, listOf(), "Marks only this occurrence as done."),
     "agenda_group_count" to Entry(R.plurals.l10n_agenda_group_count, true, listOf("title", "count"), "{title}, {count} reminders"),
     "ui_agenda_next" to Entry(R.string.l10n_ui_agenda_next, false, listOf(), "Next"),
-    "postpone_return_home" to Entry(R.string.l10n_postpone_return_home, false, listOf(), "Return to Home"),
+    "postpone_return_home" to Entry(R.string.l10n_postpone_return_home, false, listOf(), "Return to Home")
+  )
+  private fun chunk21(): Map<String, Entry> = mapOf(
     "p8_restore_routine_hint" to Entry(R.string.l10n_p8_restore_routine_hint, false, listOf(), "Restore this entire routine plan and its recorded days."),
     "p8_routine_resumed" to Entry(R.string.l10n_p8_routine_resumed, false, listOf(), "Routine resumed"),
     "p8_waiting_item" to Entry(R.string.l10n_p8_waiting_item, false, listOf("position", "total", "name"), "Waiting for item {position} of {total}: {name}"),
@@ -1726,9 +1737,7 @@ object MessageCatalog {
     "p8_my_lists" to Entry(R.string.l10n_p8_my_lists, false, listOf(), "My lists"),
     "p8_manage" to Entry(R.string.l10n_p8_manage, false, listOf(), "Manage"),
     "p8_no_active_repeats" to Entry(R.string.l10n_p8_no_active_repeats, false, listOf(), "No active repeat series."),
-    "p8_no_paused_repeats" to Entry(R.string.l10n_p8_no_paused_repeats, false, listOf(), "No paused repeat series.")
-  )
-  private fun chunk21(): Map<String, Entry> = mapOf(
+    "p8_no_paused_repeats" to Entry(R.string.l10n_p8_no_paused_repeats, false, listOf(), "No paused repeat series."),
     "p8_no_ended_repeats" to Entry(R.string.l10n_p8_no_ended_repeats, false, listOf(), "No ended repeat series."),
     "p8_earlier_repeat_segment" to Entry(R.string.l10n_p8_earlier_repeat_segment, false, listOf(), "From another segment of this series"),
     "p8_trash_routine_title" to Entry(R.string.l10n_p8_trash_routine_title, false, listOf("name"), "Move “{name}” to Trash?"),
@@ -1799,7 +1808,9 @@ object MessageCatalog {
     "permission_exact" to Entry(R.string.l10n_permission_exact, false, listOf(), "Open on-time alarm settings"),
     "permission_full" to Entry(R.string.l10n_permission_full, false, listOf(), "Open lock-screen alarm settings"),
     "permission_full_help" to Entry(R.string.l10n_permission_full_help, false, listOf(), "Android controls whether alarms can fill the lock screen."),
-    "permission_notification_help" to Entry(R.string.l10n_permission_notification_help, false, listOf(), "Choose whether Android can show alerts from Remilo."),
+    "permission_notification_help" to Entry(R.string.l10n_permission_notification_help, false, listOf(), "Choose whether Android can show alerts from Remilo.")
+  )
+  private fun chunk22(): Map<String, Entry> = mapOf(
     "permission_channel_routine" to Entry(R.string.l10n_permission_channel_routine, false, listOf(), "Routines"),
     "permission_unsupported" to Entry(R.string.l10n_permission_unsupported, false, listOf(), "Managed by Android on this version."),
     "test_another" to Entry(R.string.l10n_test_another, false, listOf(), "Schedule another test"),
@@ -1808,9 +1819,7 @@ object MessageCatalog {
     "widget_open_setup" to Entry(R.string.l10n_widget_open_setup, false, listOf(), "Open widget setup"),
     "widget_open_agenda" to Entry(R.string.l10n_widget_open_agenda, false, listOf(), "Open Agenda"),
     "widget_open_progress" to Entry(R.string.l10n_widget_open_progress, false, listOf(), "Open today’s progress"),
-    "details_hours" to Entry(R.plurals.l10n_details_hours, true, listOf("count"), "{count} hours")
-  )
-  private fun chunk22(): Map<String, Entry> = mapOf(
+    "details_hours" to Entry(R.plurals.l10n_details_hours, true, listOf("count"), "{count} hours"),
     "details_under_minute" to Entry(R.string.l10n_details_under_minute, false, listOf(), "Less than a minute"),
     "details_task" to Entry(R.string.l10n_details_task, false, listOf("time"), "Task · {time}")
   )

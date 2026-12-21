@@ -422,6 +422,107 @@ test('export review stays in memory and retries a synthetic share failure', asyn
   await sharing.shareAsync(file.uri);
 });
 
+test('Settings prepares only on confirmation and shares the same file on explicit retries', async () => {
+  const { HandoffScope } = compile('src/domain/handoff.ts');
+  const scope = new HandoffScope(true);
+  scope.focus(true);
+  const slots = [],
+    shared = [];
+  let index = 0,
+    attempts = 0,
+    buttons;
+  const sharing = {
+    isAvailableAsync: async () => true,
+    shareAsync: async (uri, options) => {
+      shared.push([uri, options.mimeType]);
+      if (shared.length === 1) throw new Error('Share failed');
+    },
+  };
+  const { useBackupExport: renderExport } = compile('src/ui/backup-export.tsx', {
+    'react/jsx-runtime': {},
+    'react-native': {},
+    react: {
+      useRef: (value) => (slots[index++] ??= { current: value }),
+      useState: () => {
+        const slot = index++;
+        return [slots[slot], (value) => (slots[slot] = value)];
+      },
+    },
+    'expo-file-system': compile('verification/ui/preview-files.ts'),
+    'expo-sharing': sharing,
+    './components': {},
+    './form-viewport': {},
+    './route-focus': {},
+    './tokens': {},
+    './confirmation': {
+      useAppearanceConfirmation: () => (_title, _message, choices) => (buttons = choices),
+    },
+    './handoff': {
+      usePageHandoff: () => ({
+        scope,
+        commit: (ticket, apply) => {
+          if (scope.canPublish(ticket)) apply();
+        },
+      }),
+    },
+    './native': {
+      engine: () => ({
+        prepareBackupExport: async () => {
+          attempts++;
+          if (attempts === 2) throw new Error('Replacement failed');
+          return { uri: 'memory://backup/' + attempts };
+        },
+      }),
+    },
+  });
+  const render = () => {
+    index = 0;
+    return renderExport();
+  };
+  render().request();
+  assert.equal(attempts, 0);
+  buttons.find((choice) => choice.style === 'cancel').onPress?.();
+  assert.equal(attempts, 0);
+  render().request();
+  const create = buttons.find((choice) => choice.style !== 'cancel').onPress;
+  const first = create();
+  assert.equal(render().operation, 'prepare');
+  await Promise.all([first, create()]);
+  assert.equal(attempts, 1);
+  assert.equal(render().result.status, 'ready');
+  assert.deepEqual(shared, []);
+  const share = render().share;
+  await Promise.all([share(), share()]);
+  assert.equal(render().result.status, 'shareFailed');
+  await render().share();
+  assert.equal(render().result.status, 'returned');
+  await render().create();
+  assert.equal(render().result.prepared.previous, true);
+  await render().share();
+  assert.deepEqual(shared, Array(3).fill(['memory://backup/1', 'application/zip']));
+  assert.equal(attempts, 2);
+  await render().create();
+  const stale = render().share();
+  scope.focus(false);
+  scope.focus(true);
+  await stale;
+  assert.equal(shared.length, 3);
+  assert.equal(render().result.status, 'idle');
+  const interrupted = render().create();
+  scope.foregroundChanged(false);
+  scope.foregroundChanged(true);
+  await interrupted;
+  assert.equal(render().result.status, 'idle');
+  assert.equal(render().result.prepared.previous, true);
+  await render().share();
+  assert.deepEqual(shared[3], ['memory://backup/3', 'application/zip']);
+  render().result.prepared.file.exists = false;
+  await render().share();
+  assert.equal(render().result.status, 'expired');
+  assert.equal(render().result.prepared, undefined);
+  assert.equal(shared.length, 4);
+});
+
 test('long-text fixture supplies bounded English/Chinese content consistently across list membership and repeats', async () => {
   const engine = loadPreview('?reviewText=long'),
     lists = await engine.queryLists();

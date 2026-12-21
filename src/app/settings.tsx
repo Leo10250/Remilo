@@ -1,15 +1,12 @@
-import { errorText, t } from '../localization';
-import { useLocalizedState, useTranslation } from '../localization/react';
+import { t } from '../localization';
+import { useTranslation } from '../localization/react';
 import { keepClockTogether } from '../domain/time-display';
 import { useTimeFormatting, useTimeDisplay } from '../ui/time-display';
 import { router, useLocalSearchParams } from 'expo-router';
-import { File } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { WidgetSetupRow } from '../ui/widget-setup';
 import type { AppSettings } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import type { Tone } from '../domain/actions';
 import { normalizeAtmosphere } from '../domain/appearance';
 import {
   creationOrigin,
@@ -24,9 +21,7 @@ import {
   preferenceRecoveryOwner,
   type preferenceGroups,
 } from '../domain/settings-presentation';
-import type { HandoffTicket } from '../domain/handoff';
 import {
-  ActionFeedback,
   BottomActionBar,
   Button,
   Choice,
@@ -34,25 +29,23 @@ import {
   Copy,
   Field,
   QueryState,
-  RowSupport,
   SectionStack,
   SettingRow,
   Sheet,
   Status,
   Toggle,
 } from '../ui/components';
-import { engine, nativeAvailable, preferences, useCapabilities, useSettings } from '../ui/native';
+import { nativeAvailable, preferences, useCapabilities, useSettings } from '../ui/native';
 import { PreferenceFeedback } from '../ui/preference-feedback';
 import { SoundPicker } from '../ui/sound-picker';
 import { BackupContentsDisclosure } from '../ui/backup-contents';
-import { usePageHandoff } from '../ui/handoff';
+import { BackupExportRow, useBackupExport } from '../ui/backup-export';
 import { useChildRouteReturnFocus } from '../ui/route-focus';
 import { SecondaryPage } from '../ui/secondary-page';
 
 type SettingsChild =
   '/alarm-check' | '/appearance' | '/backup' | '/diagnostics' | '/tomorrow-shortcuts';
 
-type Feedback = { message: string; tone: Tone };
 function appearanceSummary(settings: AppSettings) {
   return `${atmosphereNames[normalizeAtmosphere(settings.atmosphere)]} · ${settings.theme === 'system' ? t('m_5e4aca65d4a4') : settings.theme === 'light' ? t('m_dbcd5e7bb7a0') : t('m_60acc53f13a5')}`;
 }
@@ -74,73 +67,18 @@ export default function Settings() {
   const returnTrigger = useRef<View | null>(null);
   const triggers = useRef<Partial<Record<SettingsChild, View | null>>>({});
   const returnFromChild = useChildRouteReturnFocus(returnTrigger);
+  const backup = useBackupExport();
+  const pending = !!backup.operation;
   const openChild = (pathname: SettingsChild) => {
-    if (running.current) return;
+    if (backup.isRunning()) return;
     returnTrigger.current = triggers.current[pathname] ?? null;
     returnFromChild();
     router.push({ pathname, params: routeParams });
   };
-  const [minutes, setMinutes] = useState('10'),
-    [feedback, setFeedback] = useLocalizedState<Feedback>(),
-    [pending, setPending] = useState(false);
-  const running = useRef(false),
-    mounted = useRef(true),
-    [preparedExport, setPreparedExport] = useState<File>();
-  const handoff = usePageHandoff(() => setPending(running.current));
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  const runExport = async (task: (ticket: HandoffTicket) => Promise<Feedback | undefined>) => {
-    if (running.current) return;
-    const ticket = handoff.scope.capture();
-    if (!handoff.scope.canLaunch(ticket)) return;
-    running.current = true;
-    setPending(true);
-    setFeedback(undefined);
-    try {
-      const result = await task(ticket);
-      if (result) handoff.commit(ticket, () => setFeedback(result));
-    } catch (error) {
-      handoff.commit(ticket, () =>
-        setFeedback({ message: errorText(error, t('m_ce0a2a599e4d')), tone: 'danger' }),
-      );
-    } finally {
-      running.current = false;
-      if (mounted.current && handoff.scope.active()) setPending(false);
-    }
-  };
+  const [minutes, setMinutes] = useState('10');
   const save = (patch: Partial<AppSettings>) => {
     if (!pending) preferences.change(patch);
   };
-  const sharePrepared = async (
-    file: File,
-    ticket: HandoffTicket,
-  ): Promise<Feedback | undefined> => {
-    try {
-      const available = await Sharing.isAvailableAsync();
-      if (!handoff.scope.canLaunch(ticket)) return;
-      if (!available) return { message: t('m_0798a52ef16b'), tone: 'warning' };
-      if (!handoff.scope.markOpened(ticket)) return;
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'application/zip',
-        dialogTitle: t('m_746212ed7cd6'),
-      });
-      return { message: t('m_c764a0c6727b'), tone: 'muted' };
-    } catch {
-      return { message: t('m_81d4cad2c628'), tone: 'danger' };
-    }
-  };
-  const exportFile = () =>
-    void runExport(async (ticket) => {
-      const prepared = await engine().prepareBackupExport();
-      if (!handoff.scope.canLaunch(ticket)) return;
-      const file = new File(prepared.uri);
-      if (mounted.current) setPreparedExport(file);
-      return sharePrepared(file, ticket);
-    });
   const snoozeValid = /^\d+$/.test(minutes) && Number(minutes) >= 1 && Number(minutes) <= 1440;
   const preferenceOwner = preferenceRecoveryOwner(query.preferenceFields);
   const preferenceFeedback = (group: (typeof preferenceGroups)[number][0]) =>
@@ -296,36 +234,7 @@ export default function Settings() {
           />
         </ConnectedGroup>
         <ConnectedGroup title={t('m_3334fee2c77f')}>
-          <View key="export">
-            <SettingRow
-              intent="action"
-              icon="upload"
-              label={t('m_d6dfd0f08280')}
-              description={t('ui_export_backup_description')}
-              disabled={pending || !nativeAvailable}
-              onPress={exportFile}
-            />
-            <RowSupport>
-              <Copy muted size={14}>
-                {t('ui_export_backup_privacy')}
-              </Copy>
-              {(pending || feedback) && (
-                <ActionFeedback
-                  loading={pending}
-                  message={pending ? t('m_580447a9d871') : feedback?.message}
-                  tone={feedback?.tone}
-                />
-              )}
-              {preparedExport && (
-                <Button
-                  label={t('m_6b88c0d8044d')}
-                  variant="secondary"
-                  disabled={pending}
-                  onPress={() => void runExport((ticket) => sharePrepared(preparedExport, ticket))}
-                />
-              )}
-            </RowSupport>
-          </View>
+          <BackupExportRow key="export" backup={backup} />
           <SettingRow
             intent="navigation"
             key="restore"

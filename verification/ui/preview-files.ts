@@ -9,6 +9,7 @@ export class Directory {
 }
 export class File {
   readonly uri: string;
+  readonly exists = true;
   private content = '';
   constructor(parent: Directory | string, name?: string) {
     this.uri = `${typeof parent === 'string' ? parent : parent.uri}${name ? '/' + name : ''}`;

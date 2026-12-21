@@ -243,10 +243,64 @@
       "context": "Settings summary for Android widget setup."
     },
     "ui_export_backup_description": {
-      "en": "Create and share a backup",
-      "zh-Hans": "创建并分享备份",
+      "en": "Create a file you can save or share",
+      "zh-Hans": "创建可保存或分享的备份文件",
       "args": {},
-      "context": "Export backup row. Prepares a file before Android sharing."
+      "context": "Settings row. Opens a confirmation before creating a temporary file."
+    },
+    "backup_create_title": {
+      "en": "Create backup?",
+      "zh-Hans": "创建备份？",
+      "args": {},
+      "context": "Confirmation opened from Export backup in Settings."
+    },
+    "backup_create_message": {
+      "en": "This unencrypted file includes private data like reminders. Tap Share backup to choose an app.",
+      "zh-Hans": "备份未加密，包含提醒等私人信息。创建后，点击“分享备份”即可选择应用。",
+      "args": {},
+      "context": "Creation only prepares a private file. Share backup is a separate action that opens the Android share sheet."
+    },
+    "backup_create": {
+      "en": "Create backup",
+      "zh-Hans": "创建备份",
+      "args": {},
+      "context": "Start preparing a temporary backup after reviewing the privacy notice."
+    },
+    "backup_retry": {
+      "en": "Retry backup",
+      "zh-Hans": "重新创建备份",
+      "args": {},
+      "context": "Retry creating a backup after an error. A previous file may still have its own share action."
+    },
+    "backup_ready": {
+      "en": "Backup ready",
+      "zh-Hans": "备份已就绪",
+      "args": {},
+      "context": "Preparation succeeded. The file is still in temporary app storage."
+    },
+    "backup_temporary": {
+      "en": "This file is temporary. Save a copy outside Remilo to keep it.",
+      "zh-Hans": "备份文件仅临时保留。请将副本另存到其他位置。",
+      "args": {},
+      "context": "Beside the share action. Android can reclaim the temporary file. Remilo cannot tell whether a copy was saved."
+    },
+    "backup_share": {
+      "en": "Share backup",
+      "zh-Hans": "分享备份",
+      "args": {},
+      "context": "Open Android sharing for the existing file, including after an unsuccessful launch."
+    },
+    "backup_share_previous": {
+      "en": "Share previous backup",
+      "zh-Hans": "分享上次备份",
+      "args": {},
+      "context": "A new export failed. This action shares the earlier file that is still available."
+    },
+    "backup_expired": {
+      "en": "The temporary file is no longer available. Create a new backup.",
+      "zh-Hans": "临时文件已失效。请重新创建备份。",
+      "args": {},
+      "context": "Android has reclaimed the prepared file. A fresh export requires confirmation."
     },
     "ui_restore_backup_description": {
       "en": "Choose a file and review what will be restored",
@@ -4450,34 +4504,34 @@
       "context": "src\\app\\series\\[id].tsx"
     },
     "m_ce0a2a599e4d": {
-      "en": "Could not export this backup. Try again.",
-      "zh-Hans": "无法导出此备份。请重试。",
+      "en": "Couldn’t create a new backup. Try again.",
+      "zh-Hans": "无法创建新备份。请重试。",
       "args": {},
-      "context": "src\\app\\settings.tsx"
+      "context": "Settings. Creation failed. The user can retry or share an earlier file if available."
     },
     "m_0798a52ef16b": {
-      "en": "Backup prepared. Sharing is unavailable on this device. You can retry sharing this file.",
-      "zh-Hans": "备份已准备好。此设备无法分享，可重试分享此文件。",
+      "en": "Sharing is unavailable on this device. Try again later.",
+      "zh-Hans": "此设备暂时无法分享文件。请稍后重试。",
       "args": {},
-      "context": "src\\app\\settings.tsx"
+      "context": "Android sharing is unavailable. The prepared file remains available for retry."
     },
     "m_746212ed7cd6": {
-      "en": "Save Remilo backup",
-      "zh-Hans": "保存 Remilo 备份",
+      "en": "Share Remilo backup",
+      "zh-Hans": "分享 Remilo 备份",
       "args": {},
-      "context": "src\\app\\settings.tsx"
+      "context": "Chooser title passed to Android for the prepared backup."
     },
     "m_c764a0c6727b": {
-      "en": "Backup prepared for sharing.",
-      "zh-Hans": "备份已准备好，可进行分享。",
+      "en": "Share sheet opened.",
+      "zh-Hans": "已打开分享面板。",
       "args": {},
-      "context": "src\\app\\settings.tsx"
+      "context": "After returning from Android sharing, including cancellation. An external save or transfer is unknown."
     },
     "m_81d4cad2c628": {
-      "en": "Backup prepared, but the share sheet could not be opened. Retry sharing this file.",
-      "zh-Hans": "备份已准备好，但无法打开分享面板。请重试分享此文件。",
+      "en": "Couldn’t open the share sheet. Try sharing again.",
+      "zh-Hans": "无法打开分享面板。请重新分享。",
       "args": {},
-      "context": "src\\app\\settings.tsx"
+      "context": "Opening Android sharing failed. Retry uses the same file."
     },
     "m_c56e51fc430f": {
       "en": "Last checked {arg0}; {arg1}",
@@ -4585,10 +4639,10 @@
       "context": "src\\app\\settings.tsx"
     },
     "m_6b88c0d8044d": {
-      "en": "Share prepared backup again",
-      "zh-Hans": "再次分享已准备的备份",
+      "en": "Share backup again",
+      "zh-Hans": "再次分享备份",
       "args": {},
-      "context": "src\\app\\settings.tsx"
+      "context": "Reopen Android sharing with the same file after returning, including cancellation."
     },
     "m_b79cac926e0b": {
       "en": "Help",

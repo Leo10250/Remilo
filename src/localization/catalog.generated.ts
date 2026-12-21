@@ -39,7 +39,16 @@ export const catalogs = {
     "ui_app_preferences": "App preferences",
     "ui_settings_tools": "Tools",
     "ui_widget_settings_description": "Add a reminder widget to your home screen",
-    "ui_export_backup_description": "Create and share a backup",
+    "ui_export_backup_description": "Create a file you can save or share",
+    "backup_create_title": "Create backup?",
+    "backup_create_message": "This unencrypted file includes private data like reminders. Tap Share backup to choose an app.",
+    "backup_create": "Create backup",
+    "backup_retry": "Retry backup",
+    "backup_ready": "Backup ready",
+    "backup_temporary": "This file is temporary. Save a copy outside Remilo to keep it.",
+    "backup_share": "Share backup",
+    "backup_share_previous": "Share previous backup",
+    "backup_expired": "The temporary file is no longer available. Create a new backup.",
     "ui_restore_backup_description": "Choose a file and review what will be restored",
     "ui_export_backup_privacy": "Backup files are unencrypted. Share them only with people or apps you trust.",
     "ui_shortcut_morning": "Morning",
@@ -760,11 +769,11 @@ export const catalogs = {
     "m_01f414f4301a": "No unfinished occurrences.",
     "m_7e0b4261ae6e": "Could not load more. Previously loaded occurrences remain available.",
     "m_81478064522f": "Earlier unfinished and postponed occurrences remain here after a schedule changes.",
-    "m_ce0a2a599e4d": "Could not export this backup. Try again.",
-    "m_0798a52ef16b": "Backup prepared. Sharing is unavailable on this device. You can retry sharing this file.",
-    "m_746212ed7cd6": "Save Remilo backup",
-    "m_c764a0c6727b": "Backup prepared for sharing.",
-    "m_81d4cad2c628": "Backup prepared, but the share sheet could not be opened. Retry sharing this file.",
+    "m_ce0a2a599e4d": "Couldn’t create a new backup. Try again.",
+    "m_0798a52ef16b": "Sharing is unavailable on this device. Try again later.",
+    "m_746212ed7cd6": "Share Remilo backup",
+    "m_c764a0c6727b": "Share sheet opened.",
+    "m_81d4cad2c628": "Couldn’t open the share sheet. Try sharing again.",
     "m_c56e51fc430f": "Last checked {arg0}; {arg1}",
     "m_d6d1cdc660d1": "couldn’t refresh.",
     "m_eb50add3d378": "refreshing…",
@@ -782,7 +791,7 @@ export const catalogs = {
     "m_95365d0f81ab": "What’s included?",
     "m_d6dfd0f08280": "Export backup",
     "m_580447a9d871": "Preparing backup…",
-    "m_6b88c0d8044d": "Share prepared backup again",
+    "m_6b88c0d8044d": "Share backup again",
     "m_b79cac926e0b": "Help",
     "m_cf96192a609d": "0.4.0 · Android",
     "m_27c124be1e8d": "Use custom duration",
@@ -1865,7 +1874,16 @@ export const catalogs = {
     "ui_app_preferences": "应用偏好设置",
     "ui_settings_tools": "工具",
     "ui_widget_settings_description": "将提醒小组件添加到主屏幕",
-    "ui_export_backup_description": "创建并分享备份",
+    "ui_export_backup_description": "创建可保存或分享的备份文件",
+    "backup_create_title": "创建备份？",
+    "backup_create_message": "备份未加密，包含提醒等私人信息。创建后，点击“分享备份”即可选择应用。",
+    "backup_create": "创建备份",
+    "backup_retry": "重新创建备份",
+    "backup_ready": "备份已就绪",
+    "backup_temporary": "备份文件仅临时保留。请将副本另存到其他位置。",
+    "backup_share": "分享备份",
+    "backup_share_previous": "分享上次备份",
+    "backup_expired": "临时文件已失效。请重新创建备份。",
     "ui_restore_backup_description": "选择文件并查看将要恢复的内容",
     "ui_export_backup_privacy": "备份文件未加密。请只分享给你信任的人或应用。",
     "ui_shortcut_morning": "上午",
@@ -2579,11 +2597,11 @@ export const catalogs = {
     "m_01f414f4301a": "没有未完成的提醒。",
     "m_7e0b4261ae6e": "无法加载更多。先前加载的各次提醒仍可查看。",
     "m_81478064522f": "日程更改后，先前未完成和已推迟的各次提醒仍保留在此。",
-    "m_ce0a2a599e4d": "无法导出此备份。请重试。",
-    "m_0798a52ef16b": "备份已准备好。此设备无法分享，可重试分享此文件。",
-    "m_746212ed7cd6": "保存 Remilo 备份",
-    "m_c764a0c6727b": "备份已准备好，可进行分享。",
-    "m_81d4cad2c628": "备份已准备好，但无法打开分享面板。请重试分享此文件。",
+    "m_ce0a2a599e4d": "无法创建新备份。请重试。",
+    "m_0798a52ef16b": "此设备暂时无法分享文件。请稍后重试。",
+    "m_746212ed7cd6": "分享 Remilo 备份",
+    "m_c764a0c6727b": "已打开分享面板。",
+    "m_81d4cad2c628": "无法打开分享面板。请重新分享。",
     "m_c56e51fc430f": "上次检查：{arg0}；{arg1}",
     "m_d6d1cdc660d1": "无法刷新。",
     "m_eb50add3d378": "正在刷新…",
@@ -2601,7 +2619,7 @@ export const catalogs = {
     "m_95365d0f81ab": "包含哪些内容？",
     "m_d6dfd0f08280": "导出备份",
     "m_580447a9d871": "正在准备备份…",
-    "m_6b88c0d8044d": "再次分享已准备的备份",
+    "m_6b88c0d8044d": "再次分享备份",
     "m_b79cac926e0b": "帮助",
     "m_cf96192a609d": "0.4.0 · Android",
     "m_27c124be1e8d": "使用自定义时长",
@@ -3672,6 +3690,15 @@ export interface MessageArguments {
   ui_settings_tools: Record<string, never>;
   ui_widget_settings_description: Record<string, never>;
   ui_export_backup_description: Record<string, never>;
+  backup_create_title: Record<string, never>;
+  backup_create_message: Record<string, never>;
+  backup_create: Record<string, never>;
+  backup_retry: Record<string, never>;
+  backup_ready: Record<string, never>;
+  backup_temporary: Record<string, never>;
+  backup_share: Record<string, never>;
+  backup_share_previous: Record<string, never>;
+  backup_expired: Record<string, never>;
   ui_restore_backup_description: Record<string, never>;
   ui_export_backup_privacy: Record<string, never>;
   ui_shortcut_morning: Record<string, never>;

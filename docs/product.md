@@ -380,6 +380,12 @@ OS handles, operational generations, running alarm sessions and widget configura
 are excluded. Treat backup files as private; the product provides no encrypted-backup
 or secure-erasure guarantee.
 
+In Settings, Export backup asks before creating a temporary, unencrypted file.
+Cancel and dismissal return focus to Export backup and keep any earlier file
+available. Only successful preparation replaces that file. Share backup opens
+Android sharing for the prepared copy. Save a copy outside Remilo to keep it.
+If Android reclaims the temporary file, create a new backup before sharing.
+
 Restore applies the whole selected backup. New entries and lists are included automatically.
 The action names the prepared file even if a replacement fails. The original
 choices stay with that file until cancelled or replaced. Confirm the file before import.
