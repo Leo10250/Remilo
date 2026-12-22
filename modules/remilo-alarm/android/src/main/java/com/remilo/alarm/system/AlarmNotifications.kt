@@ -99,7 +99,13 @@ class AlarmNotifications(private val context: Context) {
           null
         }
       }
-    return ringingVariant(sessionId, members, appearance, false, atMs, postpone, subtitle)
+    val symbol =
+      if (context.resources.configuration.fontScale > AtmosphereTokens.agendaSymbolMaxScale) null
+      else
+        AtmosphereTokens.agendaSymbol(appearance.atmosphere, appearance.brightness)?.let {
+          Icon.createWithResource(context, it)
+        }
+    return ringingVariant(sessionId, members, appearance, false, atMs, postpone, subtitle, symbol)
   }
 
   private fun ringingVariant(
@@ -110,6 +116,7 @@ class AlarmNotifications(private val context: Context) {
     atMs: Long,
     postpone: PendingIntent?,
     subtitle: String?,
+    symbol: Icon?,
   ): Notification {
     require(members.isNotEmpty()) { L10n.text(NativeMessages.m_a3e18f7210d9()) }
     val open =
@@ -137,7 +144,7 @@ class AlarmNotifications(private val context: Context) {
           else L10n.text(NativeMessages.m_1a0163c0e909(members.size))
         )
         .setContentText(subtitle ?: L10n.text(NativeMessages.m_924db4369164()))
-        .setLargeIcon(Icon.createWithResource(context, R.drawable.ic_alarm_agenda_sun))
+        .setLargeIcon(symbol)
         .setCategory(Notification.CATEGORY_ALARM)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -224,7 +231,7 @@ class AlarmNotifications(private val context: Context) {
     }
     if (!public)
       builder.setPublicVersion(
-        ringingVariant(sessionId, members, appearance, true, atMs, postpone, subtitle)
+        ringingVariant(sessionId, members, appearance, true, atMs, postpone, subtitle, symbol)
       )
     return builder.build()
   }

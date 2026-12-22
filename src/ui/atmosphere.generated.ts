@@ -468,7 +468,7 @@ export const presentation = {
       "focusReturnMs": 350
     },
     "scrim": "#251c2966",
-    "sunriseMark": "#ff9250",
+    "agendaSymbolMaxScale": 1.25,
     "sunrise": {
       "light": {
         "background": "#FFF0DF",
@@ -527,6 +527,12 @@ export const presentation = {
       "commandGap": 2,
       "commandHeight": 52,
       "commandPadding": 10
+    },
+    "agendaGlyphs": {
+      "sunrise": 57798,
+      "sky": 58416,
+      "evening": 60928,
+      "night": 62287
     }
   }
 } as const;

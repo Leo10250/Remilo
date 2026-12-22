@@ -119,6 +119,7 @@ export function ContainedClock({
 // Embedded subset of the same Material Symbols family used by shared Icon.
 // A fixed-size glyph stays independent of the accessibility text scale.
 const symbols = {
+  ...contained.agendaGlyphs,
   add: 57669,
   arrow_back: 58820,
   check: 58826,
@@ -134,7 +135,6 @@ const symbols = {
   search: 59574,
   settings: 59576,
   tune: 58409,
-  wb_twilight: 57798,
 } as const;
 export type ContainedIconName = keyof typeof symbols;
 

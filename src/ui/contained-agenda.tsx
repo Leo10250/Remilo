@@ -37,7 +37,7 @@ import {
   useTextWidths,
   type TextWidthSample,
 } from './contained-style';
-import { useFontScaleOverride } from './theme';
+import { useAtmosphere, useFontScaleOverride } from './theme';
 import { useTimeDisplay } from './time-display';
 import { RoutineProgress } from './routine-progress';
 import { useScrollChrome } from './scroll-chrome';
@@ -161,6 +161,7 @@ export function ContainedHeader({
   disabled: boolean;
 }) {
   const colors = useContainedColors();
+  const { scene } = useAtmosphere();
   const { localeTag, deviceZoneId } = useTimeDisplay();
   const { fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
@@ -203,12 +204,18 @@ export function ContainedHeader({
           >
             {title}
           </ContainedText>
-          {scale <= 1.25 && (
-            <View aria-hidden style={{ width: 22, alignItems: 'center' }}>
-              <ContainedIcon name="wb_twilight" size={22} color={contained.sunriseMark} />
-              <View style={{ position: 'absolute', top: 9 }}>
-                <ContainedIcon name="check" size={8} color={colors.ink} />
-              </View>
+          {scale <= contained.agendaSymbolMaxScale && (
+            <View
+              aria-hidden
+              pointerEvents="none"
+              style={{
+                width: contained.icon.header,
+                alignItems: 'center',
+                // The two horizon glyphs carry more ink below the center line.
+                top: scene === 'sky' || scene === 'night' ? 1 : 0,
+              }}
+            >
+              <ContainedIcon name={scene} size={contained.icon.header} color={colors.accent} />
             </View>
           )}
         </View>

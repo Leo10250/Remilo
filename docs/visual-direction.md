@@ -38,10 +38,17 @@ Use the configured role pairs rather than sampling pixels or inventing per-page
 colors. Preserve recognizable scene details through the current focal settings.
 Automatic selection follows local clock periods, not weather or location.
 
-The static Classic ring/check/sun mark is the identity across launcher, splash and
-configuration surfaces. Android adaptive/monochrome treatment follows its host.
-There are no per-reminder themes, task-specific alarm scenes or automatic icon
-switches. See [brand maintenance](../assets/brand/README.md) for faithful exports.
+The decorative mark beside the Agenda title follows the resolved atmosphere.
+Sunrise has rays above a horizon, Sky a full sun, Evening a solid low sun with
+a reflection, and Night a crescent with stars. Use the scene’s primary color
+for the current brightness. Browsing dates leaves the mark alone. Keep it
+silent and noninteractive, and release its space for large text.
+
+The static Classic ring/check/sun remains the identity on the launcher, splash,
+configuration surfaces and Android’s small notification icon. Changing the
+atmosphere never changes that identity. Android adaptive and monochrome
+treatments follow their host. There are no per-reminder themes or task-specific
+alarm scenes. See [brand maintenance](../assets/brand/README.md) for faithful exports.
 
 ## Reading hierarchy and shared controls
 
@@ -160,8 +167,12 @@ count and each member’s title, target and actions. Recovery feedback and actio
 take priority over scenery.
 
 Keep Android’s standard ringing notification template, background, button
-colors and small-icon tint. Use the fixed Classic notification mark and a
-decorative Agenda sun in the optional large-icon slot. The single-alarm
+colors and small-icon tint. The optional large icon uses the Agenda symbol
+from the ringing session’s captured atmosphere and brightness. Keep that pair
+across arrivals and refreshes, including grouped and public versions. Edge the
+symbol for contrast when Android uses the opposite brightness. Omit the symbol
+at the same large-text threshold as Agenda. Keep timing, titles and actions
+independent of the icon so Android can also omit it. The single-alarm
 subtitle shows the scheduled target in the device clock format. Grouped alarms
 have no common clock. Keep the public version generic and independent of any
 private content. Other notification channels retain their own presentation.

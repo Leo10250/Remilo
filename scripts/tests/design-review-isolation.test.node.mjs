@@ -153,6 +153,68 @@ function localizationFixture() {
   }));
 }
 
+test('Agenda decorates the title from the resolved scene independently of the displayed date', () => {
+  const generated = compile('src/ui/atmosphere.generated.ts');
+  const { atmosphereColors } = compile('src/ui/colors.ts', { './atmosphere.generated': generated });
+  const jsx = (type, props) => ({ type, props });
+  let scene, brightness, scale;
+  const shared = {
+    react: { useMemo: (fn) => fn() },
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    'react-native': {
+      View: 'View',
+      Text: 'Text',
+      useWindowDimensions: () => ({ fontScale: scale }),
+    },
+    './theme': {
+      useTheme: () => atmosphereColors(scene, brightness),
+      useAtmosphere: () => ({ scene, brightness }),
+      useFontScaleOverride: () => 1,
+    },
+  };
+  const style = compile('src/ui/contained-style.tsx', {
+    ...shared,
+    './atmosphere.generated': generated,
+  });
+  const { ContainedHeader } = compile('src/ui/contained-agenda.tsx', {
+    ...shared,
+    './contained-style': style,
+    './time-display': { useTimeDisplay: () => ({ localeTag: 'en-US', deviceZoneId: 'UTC' }) },
+    '../domain/presentation': {},
+    '../domain/time-display': {},
+    '../domain/agenda-fit': {},
+    '../domain/time': {},
+    './routine-progress': {},
+    './scroll-chrome': {},
+  });
+  const header = () => {
+    const tree = ContainedHeader({ title: 'Agenda', date: new Date('2030-05-01T23:00:00Z') });
+    return tree.props.children[0].props.children[0].props.children;
+  };
+  for (const [name, code] of Object.entries({
+    sunrise: 0xe1c6,
+    sky: 0xe430,
+    evening: 0xee00,
+    night: 0xf34f,
+  })) {
+    scene = name;
+    for (brightness of ['light', 'dark']) {
+      scale = 1.25;
+      const [title, mark] = header();
+      assert.equal(title.props.accessibilityRole, 'header');
+      assert.equal(mark.props['aria-hidden'], true);
+      assert.equal(mark.props.pointerEvents, 'none');
+      const icon = mark.props.children;
+      const glyph = icon.type(icon.props);
+      assert.equal(glyph.props.children.codePointAt(0), code);
+      assert.equal(glyph.props.style.color, style.useContainedColors().accent);
+      assert.equal(glyph.props.allowFontScaling, false);
+      scale = 2;
+      assert.equal(header()[1], false);
+    }
+  }
+});
+
 test('Agenda clock and probe render the same inline day period and preserve plain labels', () => {
   const jsx = (type, props, key) => ({ type, props, key });
   for (const scale of [1, 2]) {

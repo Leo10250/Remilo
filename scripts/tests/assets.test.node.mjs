@@ -42,8 +42,11 @@ function fixture(t) {
     'src/ui/atmosphere.generated.ts',
     'modules/remilo-alarm/android/src/main/java/com/remilo/alarm/presentation/AtmosphereTokens.kt',
     'modules/remilo-alarm/android/src/main/res/values/widget_preview_colors.xml',
-    'modules/remilo-alarm/android/src/main/res/values/alarm_symbol.xml',
-    'modules/remilo-alarm/android/src/main/res/values-night/alarm_symbol.xml',
+    'android/app/src/main/assets/fonts/RemiloSymbols.ttf',
+    ...Object.keys(read(repo, manifests[0]).assets).map(
+      (pair) =>
+        `modules/remilo-alarm/android/src/main/res/drawable/ic_agenda_${pair.replace('-', '_')}.xml`,
+    ),
     'modules/remilo-alarm/android/src/main/res/values-night/widget_preview_colors.xml',
     ...selectorPaths,
   ]);
@@ -72,7 +75,7 @@ test('current asset checks pass in a plain directory without Git, historical rec
   const result = verifyAssets(root);
   assert.deepEqual(result.findings, []);
   assert.equal(result.checks.presentationPairs, 8);
-  assert.equal(result.checks.generatedPresentationFiles, 6);
+  assert.equal(result.checks.generatedPresentationFiles, 12);
   assert.deepEqual(snapshot(root, files), before);
 });
 test('corrupt source, derivative and native copy bytes fail current integrity', (t) => {
@@ -113,6 +116,21 @@ test('current recipes and runtime selections must agree and generated files must
   );
   fs.appendFileSync(path.join(root, 'src/ui/atmosphere.generated.ts'), '\n// stale');
   assert.ok(verifyAssets(root).findings.some((f) => f.check === 'presentation'));
+});
+test('the Agenda font and ringing vectors must match the current presentation', (t) => {
+  const { root } = fixture(t);
+  for (const file of [
+    'android/app/src/main/assets/fonts/RemiloSymbols.ttf',
+    'modules/remilo-alarm/android/src/main/res/drawable/ic_agenda_evening_dark.xml',
+  ]) {
+    const original = fs.readFileSync(path.join(root, file));
+    fs.appendFileSync(path.join(root, file), 'stale');
+    assert.ok(
+      verifyAssets(root).findings.some((f) => f.check === 'presentation'),
+      file,
+    );
+    write(root, file, original);
+  }
 });
 test('illustration catalog coverage grows with consumers rather than a frozen illustration count', (t) => {
   const { root } = fixture(t),

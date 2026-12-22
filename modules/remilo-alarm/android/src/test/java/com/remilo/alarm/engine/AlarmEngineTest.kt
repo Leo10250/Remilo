@@ -3529,7 +3529,7 @@ class AlarmEngineTest {
     for (version in listOf(notification, notification.publicVersion)) {
       assertEquals(Notification.COLOR_DEFAULT, version.color)
       assertEquals(com.remilo.alarm.R.drawable.ic_remilo_notification, version.smallIcon.resId)
-      assertEquals(com.remilo.alarm.R.drawable.ic_alarm_agenda_sun, version.getLargeIcon().resId)
+      assertEquals(com.remilo.alarm.R.drawable.ic_agenda_evening_dark, version.getLargeIcon().resId)
     }
     val loading = shadowOf(notification.contentIntent).savedIntent
     assertEquals("evening", loading.getStringExtra("atmosphere"))
@@ -3568,7 +3568,8 @@ class AlarmEngineTest {
     now += 60_000
     fire(first)
     val session = activeSession()
-    deliveryNotification()
+    val initial = deliveryNotification().second
+    assertEquals(com.remilo.alarm.R.drawable.ic_agenda_sunrise_dark, initial.getLargeIcon().resId)
     engine.audioStarted(session, 9_000L)
     assertEquals("sunrise", snapshot(session).atmosphere)
     assertEquals("dark", snapshot(session).theme)
@@ -3589,7 +3590,10 @@ class AlarmEngineTest {
     val second = id(create("frozen-second"))
     now += 60_000
     fire(second)
-    deliveryNotification()
+    val group = deliveryNotification().second
+    for (version in listOf(group, group.publicVersion)) {
+      assertEquals(initial.getLargeIcon().resId, version.getLargeIcon().resId)
+    }
     assertEquals(session, activeSession())
     action(first, "Stop", 1, "frozen-stop-first")
     shadowOf(context.getSystemService(UserManager::class.java)).setUserUnlocked(false)
@@ -3615,7 +3619,8 @@ class AlarmEngineTest {
     val third = id(create("new-session"))
     now += 60_000
     fire(third)
-    deliveryNotification()
+    val next = deliveryNotification().second
+    assertEquals(com.remilo.alarm.R.drawable.ic_agenda_sky_light, next.getLargeIcon().resId)
     assertNotEquals(session, activeSession())
     assertEquals("sky", snapshot(activeSession()).atmosphere)
     assertEquals("light", snapshot(activeSession()).theme)
