@@ -358,8 +358,8 @@
   <string name="l10n_m_d7a57b14486e">Uses your device’s local time.</string>
   <string name="l10n_m_9c7c53e80a4e">Sunrise</string>
   <string name="l10n_m_b72804afefc3">Sky</string>
-  <string name="l10n_m_458c1fed5743">Evening</string>
-  <string name="l10n_m_4e9f8db8242b">Night</string>
+  <string name="l10n_m_458c1fed5743">Sunset</string>
+  <string name="l10n_m_4e9f8db8242b">Moonlit</string>
   <string name="l10n_m_2fb20e11e66c">Reading backup</string>
   <string name="l10n_m_9e03078b573e">Restore not yet confirmed</string>
   <string name="l10n_m_6ec07536b633">Wait for the backup preview before leaving.</string>

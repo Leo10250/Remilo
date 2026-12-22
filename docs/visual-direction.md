@@ -23,7 +23,7 @@ state/recovery, and [localization](../localization/README.md) owns language sema
 
 ## Atmosphere and identity
 
-One global selection offers By time of day or Sunrise, Sky, Evening and Night.
+One global selection offers By time of day or Sunrise, Sky, Sunset and Moonlit.
 Color mode is independently Match device, Light or Dark. The four atmospheres
 share component structure across their eight light/dark combinations:
 
@@ -31,8 +31,8 @@ share component structure across their eight light/dark combinations:
 | ---------- | ---------------------------------------------------------------------------- |
 | Sunrise    | Warm dawn, lake and sun; warm neutral surfaces and orange/apricot actions    |
 | Sky        | Open daytime mountains/clouds; cool surfaces and blue actions                |
-| Evening    | Rose/plum sunset; related warm surfaces and plum/rose actions                |
-| Night      | Moon/stars and cool landscape; lavender or deep indigo surfaces and violet actions |
+| Sunset     | Rose/plum sunset; related warm surfaces and plum/rose actions                |
+| Moonlit    | Moon/stars and cool landscape; lavender or deep indigo surfaces and violet actions |
 
 Use the configured role pairs rather than sampling pixels or inventing per-page
 colors. Preserve recognizable scene details through the current focal settings.
@@ -42,8 +42,8 @@ against both resting and pressed surfaces.
 Automatic selection follows local clock periods, not weather or location.
 
 The decorative mark beside the Agenda title follows the resolved atmosphere.
-Sunrise has rays above a horizon, Sky a full sun, Evening a solid low sun with
-a reflection, and Night a crescent with stars. Use the scene’s primary color
+Sunrise has rays above a horizon, Sky a full sun, Sunset a solid low sun with
+a reflection, and Moonlit a crescent with stars. Use the scene’s primary color
 for the current brightness. Browsing dates leaves the mark alone. Keep it
 silent and noninteractive, and release its space for large text.
 
@@ -78,7 +78,7 @@ at narrow widths. In paired confirmations, place outlined Cancel on the
 left and the commit action on the right. When stacked, put the commit action
 first. Transaction bars stay fixed on the owning surface. Short
 Postpone, ringing and widget actions continue the parent background.
-Sky keeps a blue cast distinct from Night's violet in both modes. The atmosphere resolver,
+Sky keeps a blue cast distinct from Moonlit's violet in both modes. The atmosphere resolver,
 independent brightness, native artwork, captured alert appearance and pre-unlock
 presentation continue to use the existing native and shared configurations.
 

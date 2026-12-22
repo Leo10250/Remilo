@@ -349,8 +349,8 @@
   <string name="l10n_m_d7a57b14486e">使用设备的本地时间。</string>
   <string name="l10n_m_9c7c53e80a4e">晨曦</string>
   <string name="l10n_m_b72804afefc3">晴空</string>
-  <string name="l10n_m_458c1fed5743">暮色</string>
-  <string name="l10n_m_4e9f8db8242b">夜幕</string>
+  <string name="l10n_m_458c1fed5743">落日</string>
+  <string name="l10n_m_4e9f8db8242b">月色</string>
   <string name="l10n_m_2fb20e11e66c">正在读取备份</string>
   <string name="l10n_m_9e03078b573e">恢复尚未确认</string>
   <string name="l10n_m_6ec07536b633">请等待备份预览完成后再离开。</string>

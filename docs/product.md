@@ -19,15 +19,15 @@ do not add unused platform or integration scaffolding.
 
 The app has one static Clear Ring identity with an open ring, check and sun.
 Appearance is global:
-By time of day, Sunrise, Sky, Evening or Night, independently of Color mode:
+By time of day, Sunrise, Sky, Sunset or Moonlit, independently of Color mode:
 Match device, Light or Dark. Automatic uses the device-local clock:
 
 | Atmosphere | Start inclusive, end exclusive |
 | ---------- | ------------------------------ |
 | Sunrise    | 06:00–10:00                    |
 | Sky        | 10:00–17:00                    |
-| Evening    | 17:00–21:00                    |
-| Night      | 21:00–06:00                    |
+| Sunset     | 17:00–21:00                    |
+| Moonlit    | 21:00–06:00                    |
 
 Missing/invalid atmosphere preferences resolve to Automatic without rewriting an
 unknown stored value; existing brightness is preserved. Manual selections persist.

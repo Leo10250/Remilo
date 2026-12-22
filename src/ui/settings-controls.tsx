@@ -200,7 +200,9 @@ function AtmosphereChoice({
           : '')
       }
       description={
-        value === 'automatic' && selected ? t('m_09af5350700d') + atmosphereNames[scene] : undefined
+        value === 'automatic' && selected
+          ? t('m_6819898282aa', { arg0: String(atmosphereNames[scene]) })
+          : undefined
       }
       thumbnail={
         value === 'automatic' ? (

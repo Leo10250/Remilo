@@ -2011,16 +2011,16 @@
       "context": "src\\app\\appearance.tsx, src\\domain\\settings-presentation.ts"
     },
     "m_458c1fed5743": {
-      "en": "Evening",
-      "zh-Hans": "暮色",
+      "en": "Sunset",
+      "zh-Hans": "落日",
       "args": {},
-      "context": "src\\app\\appearance.tsx, src\\domain\\settings-presentation.ts"
+      "context": "Appearance scene name for the setting-sun artwork. Used in the picker, settings summary and automatic schedule."
     },
     "m_4e9f8db8242b": {
-      "en": "Night",
-      "zh-Hans": "夜幕",
+      "en": "Moonlit",
+      "zh-Hans": "月色",
       "args": {},
-      "context": "src\\app\\appearance.tsx, src\\domain\\settings-presentation.ts"
+      "context": "Appearance scene name for the moonlit landscape. Used in the picker, settings summary and automatic schedule."
     },
     "m_2fb20e11e66c": {
       "en": "Reading backup",
