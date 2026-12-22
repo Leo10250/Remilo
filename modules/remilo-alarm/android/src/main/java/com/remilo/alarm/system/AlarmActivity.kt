@@ -81,7 +81,7 @@ class AlarmActivity : ComponentActivity() {
   private val screenChanges =
     object : BroadcastReceiver() {
       override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_SCREEN_OFF || engine.alarmContentLocked()) {
+        if (intent.action == Intent.ACTION_SCREEN_OFF) {
           concealContent()
         } else if (resumed) refresh()
       }
@@ -154,11 +154,7 @@ class AlarmActivity : ComponentActivity() {
         runOnUiThread {
           if (!isDestroyed && guard.accepts(ticket) && current.id == ticket.sessionId) {
             snapshot.value = current
-            if (
-              !resumed ||
-                engine.alarmContentLocked() ||
-                !getSystemService(android.os.PowerManager::class.java).isInteractive
-            )
+            if (!resumed || !getSystemService(android.os.PowerManager::class.java).isInteractive)
               concealContent()
             refreshError.value = null
             scheduleSnoozeCutoff(current)
@@ -223,6 +219,7 @@ class AlarmActivity : ComponentActivity() {
               else "Could not refresh alarm controls."
         }
       },
+      forAlarmWindow = true,
     )
   }
 
@@ -247,7 +244,6 @@ class AlarmActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     resumed = true
-    if (engine.alarmContentLocked()) concealContent()
     refresh()
   }
 

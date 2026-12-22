@@ -77,8 +77,9 @@ work unfinished. Sound-preview Stop ends preview only.
 
 Before first unlock, native controls use generic content, operational time and
 allowlisted non-private preferences. Titles, notes, list names, images and
-credentials remain private. Unlocking does not authorize revealing private content
-on public notifications. Android may restrict full-screen, exact
+credentials remain private. After the first unlock following a restart, full-screen
+alarms show the reminder titles even if the device locks again. Public notifications
+stay generic. Android may restrict full-screen, exact
 alarm, notification and audio behavior; no overlay permission or forced takeover
 is part of the product. Power off, force-stop, locked Private Space, revoked access
 and OEM restrictions can prevent delivery.
@@ -181,8 +182,8 @@ the card menu and ringing controls keep their direct behavior.
 Do not add ordinary completion controls to routine or terminal collection rows.
 Routine progress and Activity glyphs are informational. Structural reminder/list
 icons use the shared neutral event/checklist roles; categories remain deferred.
-A genuine unconstrained empty All Agenda offers creation without duplicate actions.
-Dock Add opens an ordinary draft directly, and scoped Agenda creation retains its
+Agenda keeps the same Add button beside the dock even when there are no reminders.
+Add opens an ordinary draft directly, and scoped Agenda creation retains its
 fixed list. Keyboard dismissal leaves the applied query editable. Exit clears the
 query and restores the browsing position for the selected range and filters. A
 search with no matches uses the same field and scope controls. Add retains the list and

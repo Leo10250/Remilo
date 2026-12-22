@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCreateFromEmptyAgenda } from './empty-agenda';
+import { agendaEmptyMessage } from './empty-agenda';
 const empty = {
   native: true,
   scoped: false,
@@ -13,16 +13,16 @@ const empty = {
   error: false,
   placeholder: false,
 };
-describe('genuine empty Agenda creation', () => {
-  it('offers creation only for a successful unconstrained native result', () => {
-    expect(canCreateFromEmptyAgenda(empty)).toBe(true);
+describe('genuine empty Agenda', () => {
+  it('shows the empty Agenda message only for a successful unconstrained native result', () => {
+    expect(agendaEmptyMessage(empty)).toBe('m_057d33f49512');
+    expect(agendaEmptyMessage({ ...empty, native: false })).toBe('m_2ff2d9a672c5');
+    expect(agendaEmptyMessage({ ...empty, scoped: true })).toBe('m_284f8a392982');
+    expect(agendaEmptyMessage({ ...empty, view: 'today' })).toBe('m_fc926e22caaa');
+    expect(agendaEmptyMessage({ ...empty, view: 'upcoming' })).toBe('m_e22b01420e5f');
+    expect(agendaEmptyMessage({ ...empty, searching: true })).toBe('ui_search_empty');
+    expect(agendaEmptyMessage({ ...empty, optionalFilters: 1 })).toBe('m_75bf15d2c28d');
     for (const patch of [
-      { native: false },
-      { scoped: true },
-      { view: 'today' },
-      { view: 'upcoming' },
-      { searching: true },
-      { optionalFilters: 1 },
       { items: 1 },
       { total: 1 },
       { total: undefined },
@@ -31,10 +31,10 @@ describe('genuine empty Agenda creation', () => {
       { error: true },
       { placeholder: true },
     ])
-      expect(canCreateFromEmptyAgenda({ ...empty, ...patch })).toBe(false);
+      expect(agendaEmptyMessage({ ...empty, ...patch })).toBeUndefined();
   });
   it('does not mistake collapsed or partially loaded content for an empty dataset', () => {
-    expect(canCreateFromEmptyAgenda({ ...empty, total: 50 })).toBe(false);
-    expect(canCreateFromEmptyAgenda({ ...empty, items: 3, total: 50 })).toBe(false);
+    expect(agendaEmptyMessage({ ...empty, total: 50 })).toBeUndefined();
+    expect(agendaEmptyMessage({ ...empty, items: 3, total: 50 })).toBeUndefined();
   });
 });

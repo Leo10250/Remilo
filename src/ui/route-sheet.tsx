@@ -1,12 +1,16 @@
+import { requireNativeView } from 'expo';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform, View, useWindowDimensions, type ViewProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../localization/react';
 import { Icon, ControlSurface, useSheetHeader } from './components';
 import { FormViewport } from './form-viewport';
 import { contained, ContainedButton, useContainedColors } from './contained-style';
 import { FoundationStyleProvider, useFontScaleOverride, useFoundationStyle } from './theme';
 import { space } from './tokens';
+
+const SheetFooter =
+  Platform.OS === 'android' ? requireNativeView<ViewProps>('RemiloFormGeometry', 'Footer') : View;
 
 /** An addressable Stack screen whose existing navigation guard owns every exit. */
 export function RouteSheet({
@@ -28,6 +32,8 @@ export function RouteSheet({
   const t = useTranslation();
   const colors = useContainedColors();
   const inherited = useFoundationStyle();
+  // Use the already measured root insets on the first frame of this transparent route.
+  const safeArea = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
   const close = (
@@ -49,9 +55,14 @@ export function RouteSheet({
   );
   const sheet = (
     <ControlSurface.Provider value="page">
-      <SafeAreaView
-        edges={['top', 'left', 'right']}
-        style={{ flex: 1, backgroundColor: contained.scrim }}
+      <View
+        style={{
+          flex: 1,
+          paddingTop: safeArea.top,
+          paddingLeft: safeArea.left,
+          paddingRight: safeArea.right,
+          backgroundColor: contained.scrim,
+        }}
       >
         <View
           accessibilityViewIsModal
@@ -77,7 +88,7 @@ export function RouteSheet({
           />
           {header}
           <FormViewport
-            footer={footer}
+            footer={footer && <SheetFooter>{footer}</SheetFooter>}
             scrollKey={scrollKey}
             contentStyle={{ padding: space.gutter, gap: space.md }}
           >
@@ -85,7 +96,7 @@ export function RouteSheet({
             {children}
           </FormViewport>
         </View>
-      </SafeAreaView>
+      </View>
     </ControlSurface.Provider>
   );
   if (!inherited) return sheet;

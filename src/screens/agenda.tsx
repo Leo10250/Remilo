@@ -15,7 +15,7 @@ import { space } from '../ui/tokens';
 import { errorText } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 
-import { canCreateFromEmptyAgenda } from '../domain/empty-agenda';
+import { agendaEmptyMessage } from '../domain/empty-agenda';
 import { hashKey, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -544,11 +544,11 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     [missingList, pages],
   );
   const totals = pages?.[0];
-  const emptyCreate = canCreateFromEmptyAgenda({
+  const emptyMessage = agendaEmptyMessage({
     native: nativeAvailable,
     scoped,
     view,
-    searching: searching || !!search,
+    searching: resultScope,
     optionalFilters: chips.length,
     items: loaded,
     total: totals?.total,
@@ -576,7 +576,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     guarded,
     isGuarded,
     searchKeyboard,
-    !scoped && !searchKeyboard && !emptyCreate && nativeAvailable
+    !scoped && !searchKeyboard && nativeAvailable
       ? { onPress: create, bindTrigger: bindCreate }
       : undefined,
   );
@@ -1317,36 +1317,14 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   )}
                   ListEmptyComponent={
                     !missingList ? (
-                      <View style={{ padding: 16, gap: 8 }}>
+                      <View style={{ padding: 16 }}>
                         <QueryState
                           loading={reminders.isLoading && nativeAvailable}
                           error={reminders.error}
-                          empty
-                          emptyMessage={
-                            !nativeAvailable
-                              ? t('m_2ff2d9a672c5')
-                              : search.trim()
-                                ? t('ui_search_empty')
-                                : chips.length
-                                  ? t('m_75bf15d2c28d')
-                                  : view === 'today'
-                                    ? t('m_fc926e22caaa')
-                                    : view === 'upcoming'
-                                      ? t('m_e22b01420e5f')
-                                      : scoped
-                                        ? t('m_284f8a392982')
-                                        : t('m_057d33f49512')
-                          }
+                          empty={!!emptyMessage}
+                          emptyMessage={emptyMessage && t(emptyMessage)}
                           onRetry={() => void reminders.refetch()}
                         />
-                        {emptyCreate && (
-                          <Button
-                            label={t('m_cd566803bf39')}
-                            buttonRef={creationTrigger}
-                            disabled={guarded}
-                            onPress={create}
-                          />
-                        )}
                       </View>
                     ) : null
                   }
@@ -1363,7 +1341,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   }
                 />
               </AgendaViewport>
-              {scoped && !searchKeyboard && (listId === null || !!currentList) && !emptyCreate && (
+              {scoped && !searchKeyboard && (listId === null || !!currentList) && (
                 <View
                   style={{
                     paddingHorizontal: containedLayout.gutter,

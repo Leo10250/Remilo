@@ -4031,7 +4031,7 @@ internal constructor(
   }
 
   /** Credential storage stays open after the first unlock, including on a later lock screen. */
-  internal fun alarmContentLocked(): Boolean {
+  private fun notificationContentLocked(): Boolean {
     return try {
       val keyguard = context.getSystemService(android.app.KeyguardManager::class.java)
       !unlocked() || keyguard.isKeyguardLocked || keyguard.isDeviceLocked
@@ -4044,6 +4044,7 @@ internal constructor(
     sessionId: String,
     callback: (SessionSnapshot) -> Unit,
     failed: (String) -> Unit,
+    forAlarmWindow: Boolean = false,
   ) =
     request(
       {
@@ -4053,8 +4054,11 @@ internal constructor(
         val appearance =
           AppearancePolicy.captured(session?.resolvedAtmosphere, session?.resolvedBrightness)
         val members = alerts.members(sessionId)
+        // Only the full-screen alarm may show titles over keyguard. memberContent
+        // still requires first unlock, and no other CE details cross the lock screen.
+        val locked = notificationContentLocked()
         val content =
-          if (alarmContentLocked()) emptyMap()
+          if (locked && !forAlarmWindow) emptyMap()
           else
             members
               .mapNotNull { record ->
@@ -4074,7 +4078,7 @@ internal constructor(
           },
           appearance.brightness,
           appearance.atmosphere,
-          content,
+          if (locked) emptyMap() else content,
           presentationRevision = presentationRevision,
           observedAtMs = now(),
           postponePreferences = alerts.postponePreferences(),
@@ -4085,7 +4089,7 @@ internal constructor(
     )
 
   private fun memberViews(sessionId: String): List<Pair<AlertRecord, String>> {
-    val locked = alarmContentLocked()
+    val locked = notificationContentLocked()
     return alerts.members(sessionId).map {
       val title = if (locked) null else memberContent(it.occurrenceId)?.title
       it to

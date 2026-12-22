@@ -117,9 +117,11 @@ it never restarts interrupted audio or replays elapsed work.
 The engine constructs an actionable notification snapshot before dispatching the
 non-exported service intent. Foreground promotion does not wait for another Room
 query on the main thread or display an actionless placeholder. Public/pre-unlock
-variants use generic text. Ringing snapshots also withhold private content when
-keyguard returns after first unlock. The alarm window drops cached names and
-title-bearing progress on pause or screen off, preserving operational choices.
+variants use generic text. Ringing notifications also withhold private content when
+keyguard returns after first unlock. The full-screen alarm can read member titles
+from CE after first unlock, including over keyguard. The alarm window drops cached
+names and title-bearing progress on pause or screen off, preserving operational
+choices, and refreshes on resume or screen on.
 Refresh updates the same notification with captured
 member generations; stale PendingIntents remain harmless through native validation.
 
@@ -318,9 +320,11 @@ formatting context. Clock preferences remain independent of interface language.
 Observer teardown cannot cancel engine work. Offline catalog generation and Chinese
 terminology are owned by the [localization contract](../localization/README.md).
 
-One form owner handles system/IME insets and measured footer clearance. Native
-geometry observation exposes only opaque field identities/bounds, not engine state
-or text. Stable form parents preserve IME ownership; parent scroll does not force
+One form owner handles system/IME insets and measured footer clearance. While
+the Android keyboard animates, the sheet footer follows the current inset on the
+UI thread without applying a second resize. Native geometry observation
+exposes only opaque field identities and bounds. Stable form parents preserve
+IME ownership. Parent scroll does not force
 focus back. App confirmations use one process-only host with captured owner/request
 identity and focus return; cancellation/blur invalidates callbacks without mutation.
 Preferences, Postpone, save/restore and bulk controllers retain exact pending commands.

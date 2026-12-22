@@ -4,6 +4,8 @@ import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
@@ -23,6 +25,7 @@ class FormGeometryModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("RemiloFormGeometry")
     View(FormGeometryView::class) { Events("onGeometry") }
+    View(FormFooterView::class) { Name("Footer") }
     AsyncFunction("focusControl") { tag: Int ->
         val view = runCatching { appContext.findView<View>(tag) }.getOrNull()
         if (view == null || !view.isAttachedToWindow || !view.isShown || !view.hasWindowFocus())
@@ -44,6 +47,46 @@ class FormGeometryModule : Module() {
           view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
       }
       .runOnQueue(Queues.MAIN)
+  }
+}
+
+/** Only for a full-height sheet whose footer rests against the bottom window inset. */
+class FormFooterView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  init {
+    setWindowInsetsAnimationCallback(FooterKeyboardAnimation(this))
+  }
+
+  // Yoga lays out the notice and action bar, including stacked buttons.
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
+
+  override fun onDetachedFromWindow() {
+    translationY = 0f
+    super.onDetachedFromWindow()
+  }
+}
+
+internal class FooterKeyboardAnimation(private val footer: View) :
+  WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+  private val position = IntArray(2)
+  private val windowManager = footer.context.getSystemService(WindowManager::class.java)
+
+  override fun onProgress(
+    insets: WindowInsets,
+    runningAnimations: MutableList<WindowInsetsAnimation>,
+  ): WindowInsets {
+    if (runningAnimations.any { it.typeMask and WindowInsets.Type.ime() != 0 }) {
+      // React lays out the final viewport once. Its commit can land on any frame,
+      // so correct the actual footer position on the UI thread, including that frame.
+      val windowHeight = windowManager.currentWindowMetrics.bounds.height()
+      val inset = insets.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.systemBars()).bottom
+      footer.getLocationInWindow(position)
+      footer.translationY += windowHeight - inset - (position[1] + footer.height)
+    }
+    return insets
+  }
+
+  override fun onEnd(animation: WindowInsetsAnimation) {
+    if (animation.typeMask and WindowInsets.Type.ime() != 0) footer.translationY = 0f
   }
 }
 

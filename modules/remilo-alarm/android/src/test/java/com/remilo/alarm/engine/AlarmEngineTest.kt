@@ -53,13 +53,17 @@ class AlarmEngineTest {
   }
 
   @Suppress("UNCHECKED_CAST")
-  private fun create(operation: String = "create", delayMs: Long = 60_000): Map<String, Any?> =
+  private fun create(
+    operation: String = "create",
+    delayMs: Long = 60_000,
+    title: String = "Private title",
+  ): Map<String, Any?> =
     request {
       engine.apply(
         mapOf(
           "kind" to "Create",
           "operationId" to operation,
-          "title" to "Private title",
+          "title" to title,
           "alarmAtMs" to now + delayMs,
         )
       )
@@ -3467,12 +3471,16 @@ class AlarmEngineTest {
     )
   }
 
-  private fun snapshot(sessionId: String): AlarmEngine.SessionSnapshot {
+  private fun snapshot(
+    sessionId: String,
+    forAlarmWindow: Boolean = false,
+  ): AlarmEngine.SessionSnapshot {
     val result = CompletableFuture<AlarmEngine.SessionSnapshot>()
     engine.sessionSnapshot(
       sessionId,
       { result.complete(it) },
       { result.completeExceptionally(AssertionError(it)) },
+      forAlarmWindow = forAlarmWindow,
     )
     return result.get(20, TimeUnit.SECONDS)
   }
@@ -3608,9 +3616,33 @@ class AlarmEngineTest {
   }
 
   @Test
-  fun keyguardAfterFirstUnlockRedactsRingingMembersWithoutChangingActions() {
+  fun lockedDeliveryKeepsTheAuthoredTitleInTheWindowAndOutOfBothNotifications() {
+    val reminder = id(create("locked-delivery", title = "给薄荷浇水"))
+    val keyguard = shadowOf(context.getSystemService(android.app.KeyguardManager::class.java))
+    keyguard.setIsDeviceLocked(true)
+    try {
+      now += 60_000
+      fire(reminder)
+      val (_, notification) = deliveryNotification()
+      for (version in listOf(notification, notification.publicVersion)) {
+        assertEquals(
+          "Reminder",
+          version.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
+        assertFalse(version.extras.toString().contains("给薄荷浇水"))
+      }
+      val session = activeSession()
+      assertEquals("给薄荷浇水", snapshot(session, forAlarmWindow = true).members.single().second)
+      assertEquals("Reminder", snapshot(session).members.single().second)
+    } finally {
+      keyguard.setIsDeviceLocked(false)
+    }
+  }
+
+  @Test
+  fun keyguardAfterFirstUnlockShowsTitlesOnlyInTheAlarmWindowWithoutChangingActions() {
     val first = id(create("locked-first"))
-    val second = id(create("locked-second"))
+    val second = id(create("locked-second", title = "Water plants"))
     now += 60_000
     fire(first)
     val session = activeSession()
@@ -3624,12 +3656,23 @@ class AlarmEngineTest {
     keyguard.setKeyguardLocked(true)
     try {
       assertTrue(context.getSystemService(UserManager::class.java).isUserUnlocked)
+      assertEquals(
+        "Private title",
+        snapshot(session, forAlarmWindow = true).members.single().second,
+      )
       fire(second)
       val hidden = snapshot(session)
       assertTrue(hidden.content.isEmpty())
       assertEquals(listOf("Reminder", "Reminder"), hidden.members.map { it.second })
       assertEquals(setOf(first, second), hidden.members.map { it.first.occurrenceId }.toSet())
       assertTrue(hidden.members.all { it.first.generation == 1L && it.first.sessionId == session })
+      val window = snapshot(session, forAlarmWindow = true)
+      assertTrue(window.content.isEmpty())
+      assertEquals(hidden.members.map { it.first }, window.members.map { it.first })
+      assertEquals(
+        mapOf(first to "Private title", second to "Water plants"),
+        window.members.associate { it.first.occurrenceId to it.second },
+      )
       action(first, "Stop", 1, "locked-stop")
       assertEquals(second, snapshot(session).members.single().first.occurrenceId)
     } finally {
@@ -3638,10 +3681,15 @@ class AlarmEngineTest {
     keyguard.setIsDeviceLocked(true)
     try {
       assertTrue(snapshot(session).content.isEmpty())
+      assertEquals("Reminder", snapshot(session).members.single().second)
+      assertEquals(
+        "Water plants",
+        snapshot(session, forAlarmWindow = true).members.single().second,
+      )
     } finally {
       keyguard.setIsDeviceLocked(false)
     }
-    assertEquals("Private title", snapshot(session).members.single().second)
+    assertEquals("Water plants", snapshot(session).members.single().second)
     assertEquals("Completed", protectedRows().single { it.occurrenceId == first }.state)
   }
 
@@ -3666,6 +3714,9 @@ class AlarmEngineTest {
     fire(first)
     val (_, notification) = deliveryNotification()
     val controls = snapshot(activeSession())
+    val window = snapshot(controls.id, forAlarmWindow = true)
+    assertEquals("Reminder", window.members.single().second)
+    assertTrue(window.content.isEmpty())
     assertEquals("evening", controls.atmosphere)
     assertEquals("dark", controls.theme)
     for (version in listOf(notification, notification.publicVersion)) {
