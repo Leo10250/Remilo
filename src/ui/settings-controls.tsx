@@ -7,7 +7,15 @@ import { Platform, View } from 'react-native';
 import type { Atmosphere, AtmosphereSelection, Brightness } from '../domain/appearance';
 import { clockPreferenceDate, clockPreferenceFromPicker } from '../domain/clock-preferences';
 import { atmosphereNames } from '../domain/settings-presentation';
-import { ActionFeedback, Choice, Icon, RowSupport, SettingRow, Sheet } from './components';
+import {
+  ActionFeedback,
+  Choice,
+  ConnectedGroup,
+  Icon,
+  RowSupport,
+  SettingRow,
+  Sheet,
+} from './components';
 import { atmosphereColors } from './colors';
 import { contained } from './contained-style';
 import { useReducedMotion } from './motion';
@@ -134,17 +142,19 @@ export function ClockPreferenceRow({
           returnFocusRef={trigger}
           onClose={release}
         >
-          {[...new Set([minutes, 480, 600, 840, 1020])].map((value) => (
-            <Choice
-              key={value}
-              label={clockPreferenceLabel(value)}
-              selected={value === minutes}
-              onPress={() => {
-                release();
-                onChange(value);
-              }}
-            />
-          ))}
+          <ConnectedGroup radioGroup>
+            {[...new Set([minutes, 480, 600, 840, 1020])].map((value) => (
+              <Choice
+                key={value}
+                label={clockPreferenceLabel(value)}
+                selected={value === minutes}
+                onPress={() => {
+                  release();
+                  onChange(value);
+                }}
+              />
+            ))}
+          </ConnectedGroup>
         </Sheet>
       )}
     </View>
@@ -252,17 +262,19 @@ export function AtmospherePicker({
         returnFocusRef={trigger}
         onClose={() => setOpen(false)}
       >
-        {(['automatic', 'sunrise', 'sky', 'evening', 'night'] as const).map((choice) => (
-          <AtmosphereChoice
-            key={choice}
-            value={choice}
-            selected={value === choice}
-            onPress={() => {
-              onChange(choice);
-              setOpen(false);
-            }}
-          />
-        ))}
+        <ConnectedGroup radioGroup>
+          {(['automatic', 'sunrise', 'sky', 'evening', 'night'] as const).map((choice) => (
+            <AtmosphereChoice
+              key={choice}
+              value={choice}
+              selected={value === choice}
+              onPress={() => {
+                onChange(choice);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ConnectedGroup>
       </Sheet>
     </>
   );

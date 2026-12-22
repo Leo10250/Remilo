@@ -353,25 +353,27 @@ function ListLibrary({ management = false }: { management?: boolean }) {
         visible={!!selected}
         onClose={() => setSelected(null)}
       >
-        <SettingRow
-          intent="action"
-          label={t('m_e01205cfdbd9')}
-          icon="edit"
-          disabled={guarded}
-          onPress={() => {
-            setEditing(selected);
-            setSelected(null);
-          }}
-        />
-        <SettingRow
-          intent="action"
-          label={t('m_669f24b0f91d')}
-          icon="delete"
-          disabled={guarded}
-          onPress={() => {
-            if (selected) remove(selected);
-          }}
-        />
+        <ConnectedGroup>
+          <SettingRow
+            intent="navigation"
+            label={t('m_e01205cfdbd9')}
+            icon="edit"
+            disabled={guarded}
+            onPress={() => {
+              setEditing(selected);
+              setSelected(null);
+            }}
+          />
+          <SettingRow
+            intent="action"
+            label={t('m_669f24b0f91d')}
+            icon="delete"
+            disabled={guarded}
+            onPress={() => {
+              if (selected) remove(selected);
+            }}
+          />
+        </ConnectedGroup>
       </Sheet>
       {!!editing && (
         <ListNameSheet

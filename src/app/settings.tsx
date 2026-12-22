@@ -296,40 +296,42 @@ export default function Settings() {
           returnFocusRef={languageTrigger}
           onClose={() => setLanguagePicker(false)}
         >
-          <Choice
-            label={t('m_b0459211f9f7')}
-            description={
-              settings?.language === 'system'
-                ? t('m_515c527078e9', {
-                    arg0: presentation.resolvedLanguage === 'zh-Hans' ? '简体中文' : 'English',
-                  })
-                : undefined
-            }
-            selected={settings?.language === 'system'}
-            disabled={pending}
-            onPress={() => {
-              save({ language: 'system' });
-              setLanguagePicker(false);
-            }}
-          />
-          <Choice
-            label="English"
-            selected={settings?.language === 'en'}
-            disabled={pending}
-            onPress={() => {
-              save({ language: 'en' });
-              setLanguagePicker(false);
-            }}
-          />
-          <Choice
-            label="简体中文"
-            selected={settings?.language === 'zh-Hans'}
-            disabled={pending}
-            onPress={() => {
-              save({ language: 'zh-Hans' });
-              setLanguagePicker(false);
-            }}
-          />
+          <ConnectedGroup radioGroup>
+            <Choice
+              label={t('m_b0459211f9f7')}
+              description={
+                settings?.language === 'system'
+                  ? t('m_515c527078e9', {
+                      arg0: presentation.resolvedLanguage === 'zh-Hans' ? '简体中文' : 'English',
+                    })
+                  : undefined
+              }
+              selected={settings?.language === 'system'}
+              disabled={pending}
+              onPress={() => {
+                save({ language: 'system' });
+                setLanguagePicker(false);
+              }}
+            />
+            <Choice
+              label="English"
+              selected={settings?.language === 'en'}
+              disabled={pending}
+              onPress={() => {
+                save({ language: 'en' });
+                setLanguagePicker(false);
+              }}
+            />
+            <Choice
+              label="简体中文"
+              selected={settings?.language === 'zh-Hans'}
+              disabled={pending}
+              onPress={() => {
+                save({ language: 'zh-Hans' });
+                setLanguagePicker(false);
+              }}
+            />
+          </ConnectedGroup>
         </Sheet>
         <Sheet
           purpose="picker"
@@ -355,18 +357,20 @@ export default function Settings() {
           <Copy muted size={14}>
             {t('m_608a77cbf8bc')}
           </Copy>
-          {[5, 10, 15, 30].map((duration) => (
-            <Choice
-              key={duration}
-              label={t('m_1c3c36c66261', { count: duration })}
-              selected={settings?.snoozeMinutes === duration}
-              disabled={pending}
-              onPress={() => {
-                save({ snoozeMinutes: duration });
-                setSnoozePicker(false);
-              }}
-            />
-          ))}
+          <ConnectedGroup radioGroup>
+            {[5, 10, 15, 30].map((duration) => (
+              <Choice
+                key={duration}
+                label={t('m_1c3c36c66261', { count: duration })}
+                selected={settings?.snoozeMinutes === duration}
+                disabled={pending}
+                onPress={() => {
+                  save({ snoozeMinutes: duration });
+                  setSnoozePicker(false);
+                }}
+              />
+            ))}
+          </ConnectedGroup>
           <Field
             label={t('m_518075e750af')}
             value={minutes}

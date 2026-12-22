@@ -6,6 +6,7 @@ import {
   agendaClockText,
   agendaUses12HourClock,
   displayClock,
+  repeatBoundaryDate,
   scheduleClockSamples,
   scheduleWidthSample,
   TimeDisplayObservation,
@@ -19,6 +20,11 @@ import {
   completionHint,
 } from './presentation';
 import { confirmLanguage, currentLanguage, type SupportedLanguage } from '../localization';
+
+it('labels a following edit by the original civil day in either language', () => {
+  expect(repeatBoundaryDate('2026-12-22T23:00:00', 'en')).toBe('Dec 22');
+  expect(repeatBoundaryDate('2026-12-22T00:00', 'zh-Hans')).toBe('12月22日');
+});
 
 describe('Agenda primary clock', () => {
   const day = Date.UTC(2026, 9, 10);

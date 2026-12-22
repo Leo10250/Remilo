@@ -72,7 +72,7 @@ export function RoutinePresetField({
         visible={open}
         onClose={() => setOpen(false)}
       >
-        <ConnectedGroup>
+        <ConnectedGroup radioGroup>
           {(['General', 'Exercise'] as const).map((preset) => (
             <Choice
               key={preset}
@@ -535,7 +535,7 @@ export function RoutineBuilderFields({
         </Sheet>
       </Sheet>
       <Sheet
-        purpose="form"
+        purpose={copy?.kind === 'from' ? 'commands' : copy?.kind === 'to' ? 'picker' : 'form'}
         title={
           copy?.kind === 'review'
             ? t('routine_replace_steps_title')
@@ -605,6 +605,7 @@ export function RoutineBuilderFields({
               <SettingRow
                 key={index}
                 intent="action"
+                icon="content_copy"
                 label={t(routineDayKeys[index])}
                 value={t('routine_step_count', { count: value.days[index].exercises.length })}
                 description={value.days[index].exercises.map((step) => step.name).join(' · ')}

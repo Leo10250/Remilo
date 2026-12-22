@@ -30,6 +30,7 @@ import {
   BottomActionBar,
   ActionPair,
   Button,
+  ConnectedGroup,
   Copy,
   IconButton,
   Page,
@@ -917,58 +918,60 @@ export function RecordsContent({
         returnFocusRef={menuTrigger}
         returnFocusWhen={() => !selectingRef.current && !trashHelpOpen}
       >
-        <SettingRow
-          intent="action"
-          label={t('ui_history_select')}
-          icon="checklist"
-          disabled={guarded || !canStartSelection}
-          onPress={() => startSelection()}
-        />
-        <SettingRow
-          intent="action"
-          destructive={view === 'deleted'}
-          icon={view === 'deleted' ? 'delete_forever' : 'delete'}
-          label={
-            view === 'deleted'
-              ? t(
-                  search.trim() || chips.length || scoped
-                    ? 'history_purge_matches'
-                    : 'history_empty',
-                )
-              : t(
-                  search.trim() || chips.length || scoped
-                    ? 'history_move_matches'
-                    : 'history_move_all',
-                )
-          }
-          disabled={guarded || !canStartSelection || !confirmedTotal}
-          onPress={() => void captureAll(true)}
-        />
-        {view === 'deleted' && (
+        <ConnectedGroup>
           <SettingRow
             intent="action"
-            label={t('m_7739c768203f')}
-            icon="info"
+            label={t('ui_history_select')}
+            icon="checklist"
+            disabled={guarded || !canStartSelection}
+            onPress={() => startSelection()}
+          />
+          <SettingRow
+            intent="action"
+            destructive={view === 'deleted'}
+            icon={view === 'deleted' ? 'delete_forever' : 'delete'}
+            label={
+              view === 'deleted'
+                ? t(
+                    search.trim() || chips.length || scoped
+                      ? 'history_purge_matches'
+                      : 'history_empty',
+                  )
+                : t(
+                    search.trim() || chips.length || scoped
+                      ? 'history_move_matches'
+                      : 'history_move_all',
+                  )
+            }
+            disabled={guarded || !canStartSelection || !confirmedTotal}
+            onPress={() => void captureAll(true)}
+          />
+          {view === 'deleted' && (
+            <SettingRow
+              intent="navigation"
+              label={t('m_7739c768203f')}
+              icon="info"
+              onPress={() => {
+                setMenuOpen(false);
+                setTrashHelpOpen(true);
+              }}
+            />
+          )}
+          <SettingRow
+            intent="navigation"
+            label={t('m_74a883a037bc')}
+            icon="settings"
             onPress={() => {
+              if (isGuarded()) return;
+              settingsReturn();
               setMenuOpen(false);
-              setTrashHelpOpen(true);
+              router.push({
+                pathname: '/settings',
+                params: { ...originParams(destination), ...(scoped && { originCollection: view }) },
+              });
             }}
           />
-        )}
-        <SettingRow
-          intent="navigation"
-          label={t('m_74a883a037bc')}
-          icon="settings"
-          onPress={() => {
-            if (isGuarded()) return;
-            settingsReturn();
-            setMenuOpen(false);
-            router.push({
-              pathname: '/settings',
-              params: { ...originParams(destination), ...(scoped && { originCollection: view }) },
-            });
-          }}
-        />
+        </ConnectedGroup>
       </Sheet>
       <BrowseFilterSheet
         contained
@@ -1026,47 +1029,49 @@ export function RecordsContent({
             </Copy>
           </>
         )}
-        {view === 'completed' && (
-          <SettingRow
-            intent={selected?.routine ? 'navigation' : 'action'}
-            label={selected?.routine ? t('routine_title') : t('m_a886d1dc4f12')}
-            icon={selected?.routine ? 'checklist' : 'undo'}
-            disabled={guarded}
-            onPress={() => {
-              if (selected?.routine) {
-                const item = selected;
-                setSelected(null);
-                open(item);
-              } else if (selected) update(selected, 'Reopen');
-            }}
-          />
-        )}
-        <SettingRow
-          intent="action"
-          label={view === 'completed' ? t('m_9adcdf33dce1') : t('m_a76e13b98392')}
-          icon={view === 'completed' ? 'delete' : 'restore'}
-          description={selected?.routineFamily ? t('p8_restore_routine_hint') : undefined}
-          disabled={guarded}
-          onPress={() => {
-            if (view === 'completed' && selected?.segmentId && !selected.routine) {
-              setSelected(null);
-              setTrashItem(selected);
-            } else if (selected) update(selected, view === 'completed' ? 'Delete' : 'UndoDelete');
-          }}
-        />
-        {view === 'deleted' && (
+        <ConnectedGroup>
+          {view === 'completed' && (
+            <SettingRow
+              intent={selected?.routine ? 'navigation' : 'action'}
+              label={selected?.routine ? t('routine_title') : t('m_a886d1dc4f12')}
+              icon={selected?.routine ? 'checklist' : 'undo'}
+              disabled={guarded}
+              onPress={() => {
+                if (selected?.routine) {
+                  const item = selected;
+                  setSelected(null);
+                  open(item);
+                } else if (selected) update(selected, 'Reopen');
+              }}
+            />
+          )}
           <SettingRow
             intent="action"
-            label={t('m_280b10c89cc4')}
-            icon="delete_forever"
-            destructive
-            description={t('m_a3e8748f021d')}
-            disabled={guarded || bulk.guarded}
+            label={view === 'completed' ? t('m_9adcdf33dce1') : t('m_a76e13b98392')}
+            icon={view === 'completed' ? 'delete' : 'restore'}
+            description={selected?.routineFamily ? t('p8_restore_routine_hint') : undefined}
+            disabled={guarded}
             onPress={() => {
-              if (selected) requestPurge([selected], false);
+              if (view === 'completed' && selected?.segmentId && !selected.routine) {
+                setSelected(null);
+                setTrashItem(selected);
+              } else if (selected) update(selected, view === 'completed' ? 'Delete' : 'UndoDelete');
             }}
           />
-        )}
+          {view === 'deleted' && (
+            <SettingRow
+              intent="action"
+              label={t('m_280b10c89cc4')}
+              icon="delete_forever"
+              destructive
+              description={t('m_a3e8748f021d')}
+              disabled={guarded || bulk.guarded}
+              onPress={() => {
+                if (selected) requestPurge([selected], false);
+              }}
+            />
+          )}
+        </ConnectedGroup>
         {selected?.routineFamily?.days.map((day, i) => (
           <View key={i}>
             <Copy>{t(routineDayKeys[i])}</Copy>

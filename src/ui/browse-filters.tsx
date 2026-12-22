@@ -601,7 +601,7 @@ export function BrowseFilterSheet({
                   (fixedListId === null ? t('m_eacd31d849f9') : t('m_e7f6d340d947')))}
             </Copy>
           ) : (
-            <ConnectedGroup title={t('m_6f202f54a7b2')}>
+            <ConnectedGroup radioGroup title={t('m_6f202f54a7b2')}>
               <Choice
                 label={t('m_53eb3f7aeec6')}
                 selected={draft.listId === undefined}

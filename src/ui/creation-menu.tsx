@@ -46,7 +46,7 @@ export function CreationMenu({
     >
       <ConnectedGroup>
         <SettingRow
-          intent="action"
+          intent="navigation"
           minHeight={64}
           label={t('create_reminder')}
           description={t('create_reminder_help')}
@@ -54,7 +54,7 @@ export function CreationMenu({
           onPress={() => choose('/edit')}
         />
         <SettingRow
-          intent="action"
+          intent="navigation"
           minHeight={64}
           label={t('routine_new')}
           description={t('create_routine_help')}

@@ -1426,60 +1426,62 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                 visible={!!selected}
                 onClose={() => setSelected(null)}
               >
-                <SettingRow
-                  intent="action"
-                  label={t('m_1f1353b055df')}
-                  icon="edit"
-                  onPress={() => {
-                    if (isGuarded()) return;
-                    if (selected)
-                      router.push({
-                        ...editDestination(selected),
-                        params: {
-                          ...editDestination(selected).params,
-                          ...originParams(destination),
-                        },
-                      });
-                    setSelected(null);
-                  }}
-                  disabled={guarded}
-                />
-                {!!selected && canPostponeReminder(selected) && (
+                <ConnectedGroup>
                   <SettingRow
-                    intent="action"
-                    label={t('postpone_action')}
-                    icon="schedule"
+                    intent="navigation"
+                    label={t('m_1f1353b055df')}
+                    icon="edit"
                     onPress={() => {
+                      if (isGuarded()) return;
                       if (selected)
-                        openPostpone({
-                          kind: 'Single',
-                          occurrenceId: selected.id,
-                          expectedGeneration: selected.generation,
+                        router.push({
+                          ...editDestination(selected),
+                          params: {
+                            ...editDestination(selected).params,
+                            ...originParams(destination),
+                          },
                         });
+                      setSelected(null);
                     }}
                     disabled={guarded}
                   />
-                )}
-                <SettingRow
-                  intent="action"
-                  label={t('m_62aa4b87cc52')}
-                  icon="check"
-                  onPress={() => {
-                    if (selected) complete(selected);
-                    setSelected(null);
-                  }}
-                  disabled={guarded}
-                />
-                <SettingRow
-                  intent="action"
-                  label={t('m_9adcdf33dce1')}
-                  icon="delete"
-                  onPress={() => {
-                    if (selected) trash(selected);
-                    setSelected(null);
-                  }}
-                  disabled={guarded}
-                />
+                  {!!selected && canPostponeReminder(selected) && (
+                    <SettingRow
+                      intent="picker"
+                      label={t('postpone_action')}
+                      icon="schedule"
+                      onPress={() => {
+                        if (selected)
+                          openPostpone({
+                            kind: 'Single',
+                            occurrenceId: selected.id,
+                            expectedGeneration: selected.generation,
+                          });
+                      }}
+                      disabled={guarded}
+                    />
+                  )}
+                  <SettingRow
+                    intent="action"
+                    label={t('m_62aa4b87cc52')}
+                    icon="check"
+                    onPress={() => {
+                      if (selected) complete(selected);
+                      setSelected(null);
+                    }}
+                    disabled={guarded}
+                  />
+                  <SettingRow
+                    intent="action"
+                    label={t('m_9adcdf33dce1')}
+                    icon="delete"
+                    onPress={() => {
+                      if (selected) trash(selected);
+                      setSelected(null);
+                    }}
+                    disabled={guarded}
+                  />
+                </ConnectedGroup>
               </Sheet>
               <PostponeHost
                 action={postpone}

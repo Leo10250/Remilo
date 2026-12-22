@@ -4339,7 +4339,7 @@
     },
     "m_02cdaabfca80": {
       "en": "Duplicate",
-      "zh-Hans": "重复项",
+      "zh-Hans": "创建副本",
       "args": {},
       "context": "src\\app\\reminder\\[id].tsx"
     },
@@ -4380,8 +4380,8 @@
       "context": "src\\app\\reminder\\[id].tsx, src\\domain\\presentation.ts"
     },
     "m_2e865a55dab6": {
-      "en": "Changes only this reminder. The repeat schedule stays unchanged.",
-      "zh-Hans": "仅更改本次，重复日程保持不变。",
+      "en": "The repeat schedule stays the same.",
+      "zh-Hans": "重复日程保持不变。",
       "args": {},
       "context": "src\\app\\reminder\\[id].tsx"
     },
@@ -4392,10 +4392,12 @@
       "context": "src\\app\\reminder\\[id].tsx"
     },
     "m_5f4c9ca214d4": {
-      "en": "Starts with this occurrence. Earlier unfinished and postponed reminders stay unchanged.",
-      "zh-Hans": "从本次开始，先前未完成和已推迟的提醒保持不变。",
-      "args": {},
-      "context": "src\\app\\reminder\\[id].tsx"
+      "en": "Changes start with the {date} reminder.",
+      "zh-Hans": "从 {date} 这次提醒开始更改。",
+      "args": {
+        "date": "string"
+      },
+      "context": "Edit repeating reminder, This and following. The date identifies the original occurrence even when its alert has been postponed."
     },
     "m_b76950f065f0": {
       "en": "Entire series",
@@ -4404,10 +4406,16 @@
       "context": "src\\app\\reminder\\[id].tsx"
     },
     "m_9b8c73c985f1": {
-      "en": "Changes the repeating schedule. Earlier unfinished and postponed reminders stay unchanged.",
-      "zh-Hans": "更改重复日程，先前未完成和已推迟的提醒保持不变。",
+      "en": "Edit the repeat schedule for the series.",
+      "zh-Hans": "更改整组提醒的重复日程。",
       "args": {},
       "context": "src\\app\\reminder\\[id].tsx"
+    },
+    "repeat_edit_retained": {
+      "en": "Earlier unfinished or postponed reminders are kept.",
+      "zh-Hans": "之前未完成或已推迟的提醒会保留。",
+      "args": {},
+      "context": "Shared note below the edit scope choices. Earlier outstanding reminders are retained, without implying a postponed alert reverts to its original time."
     },
     "m_eabe16e1ec41": {
       "en": "This occurrence belongs to a previous schedule. Use Repeat details to review the current reminder.",

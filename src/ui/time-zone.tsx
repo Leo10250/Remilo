@@ -7,6 +7,7 @@ import {
   ActionFeedback,
   Field,
   Choice,
+  ConnectedGroup,
   QueryState,
   RowSupport,
   SettingRow,
@@ -111,24 +112,26 @@ export function TimeZoneField({
           emptyMessage={t('m_903a0a0cdb66')}
           onRetry={() => void query.refetch()}
         />
-        {choices.slice(0, limit).map((zone) => (
-          <Choice
-            key={zone.id}
-            label={zone.label}
-            description={[
-              [zone.region, offset(zone.offsetSeconds)].filter(Boolean).join(' · '),
-              zone.id,
-            ].join('\n')}
-            selected={value === zone.id}
-            accessibilityLabel={[zone.label, zone.region, offset(zone.offsetSeconds), zone.id]
-              .filter(Boolean)
-              .join(', ')}
-            onPress={() => {
-              onChange(zone.id);
-              setOpen(false);
-            }}
-          />
-        ))}
+        <ConnectedGroup radioGroup>
+          {choices.slice(0, limit).map((zone) => (
+            <Choice
+              key={zone.id}
+              label={zone.label}
+              description={[
+                [zone.region, offset(zone.offsetSeconds)].filter(Boolean).join(' · '),
+                zone.id,
+              ].join('\n')}
+              selected={value === zone.id}
+              accessibilityLabel={[zone.label, zone.region, offset(zone.offsetSeconds), zone.id]
+                .filter(Boolean)
+                .join(', ')}
+              onPress={() => {
+                onChange(zone.id);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ConnectedGroup>
         {choices.length > limit && (
           <Button
             label={t('m_f53a93bd763f')}

@@ -191,7 +191,7 @@ export function ExerciseImageChooser({
         {t('routine_image_generic_help')}
       </Copy>
       <Disclosure title={t('routine_exercise_library')} initial={preset === 'Exercise'}>
-        <ConnectedGroup>
+        <ConnectedGroup radioGroup>
           {exerciseIllustrations.map((entry) => (
             <Choice
               key={entry.id}

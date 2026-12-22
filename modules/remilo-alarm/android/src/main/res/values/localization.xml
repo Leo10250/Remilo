@@ -749,11 +749,12 @@
   <string name="l10n_m_4794fc66cf81">Edit repeating reminder</string>
   <string name="l10n_m_b7eb137d28d1">Scheduled for · </string>
   <string name="l10n_m_9feb5fc02300">Original </string>
-  <string name="l10n_m_2e865a55dab6">Changes only this reminder. The repeat schedule stays unchanged.</string>
+  <string name="l10n_m_2e865a55dab6">The repeat schedule stays the same.</string>
   <string name="l10n_m_3374941b0ba2">This and following</string>
-  <string name="l10n_m_5f4c9ca214d4">Starts with this occurrence. Earlier unfinished and postponed reminders stay unchanged.</string>
+  <string name="l10n_m_5f4c9ca214d4">Changes start with the %1$s reminder.</string>
   <string name="l10n_m_b76950f065f0">Entire series</string>
-  <string name="l10n_m_9b8c73c985f1">Changes the repeating schedule. Earlier unfinished and postponed reminders stay unchanged.</string>
+  <string name="l10n_m_9b8c73c985f1">Edit the repeat schedule for the series.</string>
+  <string name="l10n_repeat_edit_retained">Earlier unfinished or postponed reminders are kept.</string>
   <string name="l10n_m_eabe16e1ec41">This occurrence belongs to a previous schedule. Use Repeat details to review the current reminder.</string>
   <string name="l10n_m_59f6ec7bb281">Return to reminder</string>
   <string name="l10n_m_1622aa101d70">Postponing…</string>

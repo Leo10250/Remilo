@@ -218,13 +218,17 @@ days above three when a full week cannot fit comfortably in one row.
 
 Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
 rich reviews share a sheet with a passive grip and a reserved Close target.
-Commands use compact spacing and aligned glyphs. Disabled commands use muted
-text and icons against the unchanged sheet background. Use neutral actions for
+Group related commands and picker choices in connected rows on a contrasting
+tonal surface. Keep context and shared explanations outside the group. Each
+whole row is a tap target. Commands use compact spacing and aligned glyphs.
+Disabled commands keep the row surface with muted text and icons. Use neutral actions for
 moves to Trash. Reserve red actions for permanent deletion or irreversible loss.
-Forward chevrons lead to a new surface. Up and down chevrons on disclosure rows
-show expansion in place. Pickers expose the saved choice with a leading radio
-indicator. Filter forms
-keep Reset in the body and Apply and Cancel in the footer. Long titles can
+Forward chevrons lead to a new screen or picker. Immediate commands such as
+Snooze and Skip omit the chevron. Up and down chevrons show expansion in place.
+Single-choice rows use a leading radio and outline the selected row. When a
+choice needs a separate action, keep that action in the footer, as with Edit
+for a repeating reminder. Filter forms keep Reset in the body and Apply and
+Cancel in the footer. Long titles can
 share the scrolling body. Cancellation preserves the draft and captured choice.
 Focus returns only to a valid initiating control. Paired actions share stable
 pill corners and equal height side by side, stacking when constrained. Fill,

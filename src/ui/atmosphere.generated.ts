@@ -532,6 +532,8 @@ export const presentation = {
       "endCue": 20,
       "compactGap": 8,
       "commandGlyph": 22,
+      "sheetTintFraction": 0.84,
+      "sheetInset": 14,
       "commandGap": 2,
       "commandHeight": 52,
       "commandPadding": 10

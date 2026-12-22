@@ -216,8 +216,11 @@ with focused fields, caret and validation reachable. Nested forms merge only the
 owned draft fields; cancellation leaves the parent intact. Save confirmation follows
 native acknowledgement. Opening an editor again starts from the current saved
 values, including a just-saved change to Additional details. Leaving a dirty editor offers Keep editing or Discard.
-An occurrence, this and following occurrences, and an entire series have distinct
-edit scopes that stay visible through Save. Details exposes Edit and Move to Trash
+Editing a repeating reminder starts with This occurrence selected. When available,
+This and following starts at the original scheduled occurrence, and Entire series
+edits the repeating schedule. Selecting a row only changes the scope. Closing the
+sheet discards the selection. Edit opens the chosen scope, which stays visible
+through Save. Details exposes Edit and Move to Trash
 in the header, followed by More and Close. Activity, Duplicate and eligible
 secondary actions live in More. Postpone and completion share the bottom bar.
 Stale content retains the draft for explicit review/reload; a pending or uncertain

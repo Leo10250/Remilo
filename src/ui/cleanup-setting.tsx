@@ -2,7 +2,15 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { AppSettings } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { useTranslation } from '../localization/react';
-import { BottomActionBar, Button, Choice, Copy, SettingRow, Sheet } from './components';
+import {
+  BottomActionBar,
+  Button,
+  Choice,
+  ConnectedGroup,
+  Copy,
+  SettingRow,
+  Sheet,
+} from './components';
 
 const historyOptions = [0, 30, 90, 180, 365] as const;
 const options = {
@@ -79,15 +87,17 @@ export function CleanupSetting({
         <Copy muted size={14}>
           {help}
         </Copy>
-        {options[field].map((days) => (
-          <Choice
-            key={days}
-            label={duration(days)}
-            selected={draft === days}
-            disabled={disabled}
-            onPress={() => setDraft(days)}
-          />
-        ))}
+        <ConnectedGroup radioGroup>
+          {options[field].map((days) => (
+            <Choice
+              key={days}
+              label={duration(days)}
+              selected={draft === days}
+              disabled={disabled}
+              onPress={() => setDraft(days)}
+            />
+          ))}
+        </ConnectedGroup>
       </Sheet>
     </>
   );

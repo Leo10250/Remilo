@@ -32,6 +32,7 @@ import {
   BottomActionBar,
   Button,
   Choice,
+  ConnectedGroup,
   Copy,
   DateField,
   Disclosure,
@@ -284,7 +285,7 @@ export function RepeatForm({
           style={{ gap: custom ? 12 : 4 }}
         >
           {!custom ? (
-            <>
+            <ConnectedGroup radioGroup>
               <Choice
                 label={t('m_621d129ab80a')}
                 selected={!value}
@@ -321,7 +322,7 @@ export function RepeatForm({
                 description={value ? repeatLabel(value) : t('m_1fe6aa5476c4')}
                 onPress={openCustom}
               />
-            </>
+            </ConnectedGroup>
           ) : (
             <>
               <SelectRow

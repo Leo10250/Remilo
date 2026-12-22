@@ -1132,7 +1132,7 @@ function EditorForm({
       >
         <Copy muted>{t('m_bfc89b6b5977')}</Copy>
         {review?.conflicts.map((conflict) => (
-          <Group key={conflict.key} title={conflict.label}>
+          <ConnectedGroup radioGroup key={conflict.key} title={conflict.label}>
             <Choice
               label={t('m_8b49b125b4f7') + conflictValue(conflict, 'yours')}
               selected={review.choices[conflict.key] === 'yours'}
@@ -1159,7 +1159,7 @@ function EditorForm({
                 )
               }
             />
-          </Group>
+          </ConnectedGroup>
         ))}
         {!review?.conflicts.length && <Copy>{t('m_9f44826b3291')}</Copy>}
         {reviewed && (

@@ -749,11 +749,12 @@ export const catalogs = {
     "m_4794fc66cf81": "Edit repeating reminder",
     "m_b7eb137d28d1": "Scheduled for · ",
     "m_9feb5fc02300": "Original ",
-    "m_2e865a55dab6": "Changes only this reminder. The repeat schedule stays unchanged.",
+    "m_2e865a55dab6": "The repeat schedule stays the same.",
     "m_3374941b0ba2": "This and following",
-    "m_5f4c9ca214d4": "Starts with this occurrence. Earlier unfinished and postponed reminders stay unchanged.",
+    "m_5f4c9ca214d4": "Changes start with the {date} reminder.",
     "m_b76950f065f0": "Entire series",
-    "m_9b8c73c985f1": "Changes the repeating schedule. Earlier unfinished and postponed reminders stay unchanged.",
+    "m_9b8c73c985f1": "Edit the repeat schedule for the series.",
+    "repeat_edit_retained": "Earlier unfinished or postponed reminders are kept.",
     "m_eabe16e1ec41": "This occurrence belongs to a previous schedule. Use Repeat details to review the current reminder.",
     "m_59f6ec7bb281": "Return to reminder",
     "m_1622aa101d70": "Postponing…",
@@ -2606,18 +2607,19 @@ export const catalogs = {
     "m_3724a633605f": "· 独立提醒待处理",
     "m_f25081ef1779": "· 单次更改",
     "m_fe00b67b6dd1": "已确认",
-    "m_02cdaabfca80": "重复项",
+    "m_02cdaabfca80": "创建副本",
     "m_fb6f0c89eb3c": "跳过本次",
     "m_28d03596d24e": "跳过",
     "m_1faff714eac7": "取消其提醒。可从回收站恢复。",
     "m_4794fc66cf81": "编辑重复提醒",
     "m_b7eb137d28d1": "安排时间 ·",
     "m_9feb5fc02300": "原定",
-    "m_2e865a55dab6": "仅更改本次，重复日程保持不变。",
+    "m_2e865a55dab6": "重复日程保持不变。",
     "m_3374941b0ba2": "本次及以后",
-    "m_5f4c9ca214d4": "从本次开始，先前未完成和已推迟的提醒保持不变。",
+    "m_5f4c9ca214d4": "从 {date} 这次提醒开始更改。",
     "m_b76950f065f0": "整组重复提醒",
-    "m_9b8c73c985f1": "更改重复日程，先前未完成和已推迟的提醒保持不变。",
+    "m_9b8c73c985f1": "更改整组提醒的重复日程。",
+    "repeat_edit_retained": "之前未完成或已推迟的提醒会保留。",
     "m_eabe16e1ec41": "本次属于先前日程。请在重复提醒详情中检查当前提醒。",
     "m_59f6ec7bb281": "返回提醒",
     "m_1622aa101d70": "正在推迟…",
@@ -4450,9 +4452,10 @@ export interface MessageArguments {
   m_9feb5fc02300: Record<string, never>;
   m_2e865a55dab6: Record<string, never>;
   m_3374941b0ba2: Record<string, never>;
-  m_5f4c9ca214d4: Record<string, never>;
+  m_5f4c9ca214d4: { date: string };
   m_b76950f065f0: Record<string, never>;
   m_9b8c73c985f1: Record<string, never>;
+  repeat_edit_retained: Record<string, never>;
   m_eabe16e1ec41: Record<string, never>;
   m_59f6ec7bb281: Record<string, never>;
   m_1622aa101d70: Record<string, never>;

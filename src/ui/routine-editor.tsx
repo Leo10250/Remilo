@@ -12,6 +12,7 @@ import {
   Button,
   Choice,
   ConnectedGroup,
+  ControlSurface,
   Copy,
   Disclosure,
   Field,
@@ -578,41 +579,47 @@ export function RoutineDayEditor({
             onImageOpenChange={setIllustrationOpen}
           />
           {!editing.isNew && (
-            <ConnectedGroup>
-              <SettingRow
-                intent="action"
-                key="up"
-                label={t('routine_move_up')}
-                disabled={editing.position === 0}
-                onPress={() => setEditing({ ...editing, position: editing.position - 1 })}
-              />
-              <SettingRow
-                intent="action"
-                key="down"
-                label={t('routine_move_down')}
-                disabled={editing.position >= draft.exercises.length - 1}
-                onPress={() => setEditing({ ...editing, position: editing.position + 1 })}
-              />
-              <SettingRow
-                intent="action"
-                key="remove"
-                label={t(preset === 'General' ? 'routine_remove_step' : 'routine_remove_exercise')}
-                icon="remove_circle_outline"
-                onPress={() => {
-                  const position = draft.exercises.findIndex(
-                    (exercise) => exercise.id === editing.value.id,
-                  );
-                  setRemoved({ exercise: draft.exercises[position], index: position });
-                  setDraft({
-                    ...draft,
-                    exercises: draft.exercises.filter(
-                      (exercise) => exercise.id !== editing.value.id,
-                    ),
-                  });
-                  setEditing(null);
-                }}
-              />
-            </ConnectedGroup>
+            <ControlSurface.Provider value="commands">
+              <ConnectedGroup>
+                <SettingRow
+                  intent="action"
+                  key="up"
+                  icon="expand_less"
+                  label={t('routine_move_up')}
+                  disabled={editing.position === 0}
+                  onPress={() => setEditing({ ...editing, position: editing.position - 1 })}
+                />
+                <SettingRow
+                  intent="action"
+                  key="down"
+                  icon="expand_more"
+                  label={t('routine_move_down')}
+                  disabled={editing.position >= draft.exercises.length - 1}
+                  onPress={() => setEditing({ ...editing, position: editing.position + 1 })}
+                />
+                <SettingRow
+                  intent="action"
+                  key="remove"
+                  label={t(
+                    preset === 'General' ? 'routine_remove_step' : 'routine_remove_exercise',
+                  )}
+                  icon="remove_circle_outline"
+                  onPress={() => {
+                    const position = draft.exercises.findIndex(
+                      (exercise) => exercise.id === editing.value.id,
+                    );
+                    setRemoved({ exercise: draft.exercises[position], index: position });
+                    setDraft({
+                      ...draft,
+                      exercises: draft.exercises.filter(
+                        (exercise) => exercise.id !== editing.value.id,
+                      ),
+                    });
+                    setEditing(null);
+                  }}
+                />
+              </ConnectedGroup>
+            </ControlSurface.Provider>
           )}
         </View>
       ) : (
@@ -623,7 +630,7 @@ export function RoutineDayEditor({
             </Copy>
           )}
           {!sequenceOnly && (
-            <ConnectedGroup>
+            <ConnectedGroup radioGroup>
               <Choice
                 key="exercises"
                 label={t('routine_exercises')}

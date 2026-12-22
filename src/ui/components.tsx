@@ -8,6 +8,7 @@ import {
   useContainedColors,
 } from './contained-style';
 import { textMetrics, lineHeightFor, typography, space, shape } from './tokens';
+import { blendColors } from './colors';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { t, ownedMessage, currentLanguage, type LocalizedMessage } from '../localization';
 import { useTimeFormatting, useTimeDisplay } from './time-display';
@@ -849,6 +850,7 @@ export function SettingRow({
     [focused, setFocused] = useState(false);
   const surface = useContext(ControlSurface);
   const command = surface === 'commands';
+  const pressedColor = command && corners ? colors.surface : colors.soft;
   const mutedCommand = foundation?.colors.disabledInk ?? colors.muted;
   const { width, fontScale } = useWindowDimensions();
   const narrow = !!surface && width < 400 && Math.max(scale, fontScale) >= 1.6;
@@ -862,7 +864,7 @@ export function SettingRow({
         gap: compact || narrow ? row.compactGap : row.gap,
         minHeight: command ? row.commandHeight : onPress ? Math.max(48, minHeight) : minHeight,
         paddingVertical: command ? row.commandPadding : compact ? space.sm : space.md,
-        paddingHorizontal: command ? 0 : compact ? space.md : space.gutter,
+        paddingHorizontal: command ? row.sheetInset : compact ? space.md : space.gutter,
       }}
     >
       {icon && (
@@ -933,7 +935,7 @@ export function SettingRow({
             : foundation && disabled
               ? foundation.colors.disabledSurface
               : pressed
-                ? colors.soft
+                ? pressedColor
                 : 'transparent',
         opacity: foundation ? 1 : disabled ? 0.5 : 1,
       })}
@@ -1183,15 +1185,25 @@ export function ConnectedGroup({
   title,
   children,
   footer,
-}: PropsWithChildren<{ title?: string; footer?: ReactNode }>) {
+  radioGroup = false,
+}: PropsWithChildren<{ title?: string; footer?: ReactNode; radioGroup?: boolean }>) {
   'use no memo';
   useLocale();
   const colors = useTheme();
   const items = Children.toArray(children);
+  const surface = useContext(ControlSurface);
+  const tinted =
+    surface === 'commands' || surface === 'picker' || (surface === 'form' && radioGroup);
+  const backgroundColor = tinted
+    ? blendColors(colors.surface, colors.soft, contained.row.sheetTintFraction)
+    : colors.surface;
   return (
     <View style={{ gap: space.sm }}>
       {title && <Heading>{title}</Heading>}
-      <View style={{ gap: space.connected }}>
+      <View
+        accessibilityRole={radioGroup ? 'radiogroup' : undefined}
+        style={{ gap: tinted ? contained.row.commandGap : space.connected }}
+      >
         {items.map((item, index) => {
           const corners: ConnectedCorners = {
             borderTopLeftRadius: index === 0 ? shape.group : shape.connectedInner,
@@ -1205,9 +1217,7 @@ export function ConnectedGroup({
               key={isValidElement(item) ? item.key : index}
               value={corners}
             >
-              <View style={{ ...corners, backgroundColor: colors.surface, overflow: 'hidden' }}>
-                {item}
-              </View>
+              <View style={{ ...corners, backgroundColor, overflow: 'hidden' }}>{item}</View>
             </ConnectedRowContext.Provider>
           );
         })}
@@ -2146,7 +2156,7 @@ export function Sheet<Item>({
                               paddingHorizontal: space.gutter,
                               paddingTop: space.xs,
                               paddingBottom: space.md,
-                              gap: purpose === 'commands' ? contained.row.commandGap : space.xs,
+                              gap: space.sm,
                             }
                           : { padding: 16, gap: 12 }
                       }
@@ -2188,12 +2198,14 @@ export function Choice({
   useLocale();
   const colors = useTheme();
   const surface = useContext(ControlSurface);
+  const corners = useConnectedRowCorners();
+  const sheetChoice = corners && (surface === 'picker' || surface === 'form');
   const [focused, setFocused] = useState(false);
   return (
     <Pressable
       disabled={disabled}
       accessibilityRole="radio"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? [label, description].filter(Boolean).join(', ')}
       aria-checked={selected}
       accessibilityState={{ checked: selected, disabled }}
       onPress={onPress}
@@ -2204,10 +2216,17 @@ export function Choice({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        paddingHorizontal: surface === 'picker' ? 0 : 16,
-        paddingVertical: surface ? contained.row.commandPadding : 12,
+        paddingHorizontal: sheetChoice ? contained.row.sheetInset : space.gutter,
+        paddingVertical:
+          sheetChoice && description ? space.md : surface ? contained.row.commandPadding : space.md,
         borderRadius: shape.field,
-        backgroundColor: pressed ? colors.soft : undefined,
+        ...corners,
+        backgroundColor:
+          pressed && sheetChoice
+            ? colors.surface
+            : pressed || (sheetChoice && selected)
+              ? colors.soft
+              : undefined,
         opacity: disabled ? 0.6 : 1,
       })}
     >
@@ -2234,14 +2253,20 @@ export function Choice({
       {icon && <Icon name={icon} color={colors.muted} />}
       {thumbnail}
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <RowLabel label={label} />
+        {sheetChoice && description ? (
+          <ContainedText role="action" style={{ color: colors.ink }}>
+            {label}
+          </ContainedText>
+        ) : (
+          <RowLabel label={label} />
+        )}
         {!!description && (
           <Copy muted size={typography.supporting}>
             {description}
           </Copy>
         )}
       </View>
-      {focused && <RowFocus corners={{}} />}
+      {(focused || (sheetChoice && selected)) && <RowFocus corners={corners ?? {}} />}
     </Pressable>
   );
 }
@@ -2262,6 +2287,7 @@ export function CheckRow({
   'use no memo';
   useLocale();
   const colors = useTheme(),
+    picker = useContext(ControlSurface) === 'picker',
     corners = useContext(ConnectedRowContext),
     [focused, setFocused] = useState(false);
   return (
@@ -2281,7 +2307,7 @@ export function CheckRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        backgroundColor: pressed ? colors.soft : 'transparent',
+        backgroundColor: pressed ? (picker ? colors.surface : colors.soft) : 'transparent',
       })}
     >
       <View
@@ -2339,17 +2365,19 @@ export function SelectRow<T extends string | number>({
         onPress={() => setOpen(true)}
       />
       <Sheet purpose="picker" title={label} visible={open} onClose={() => setOpen(false)}>
-        {choices.map((choice) => (
-          <Choice
-            key={choice.value}
-            label={choice.label}
-            selected={choice.value === value}
-            onPress={() => {
-              onChange(choice.value);
-              setOpen(false);
-            }}
-          />
-        ))}
+        <ConnectedGroup radioGroup>
+          {choices.map((choice) => (
+            <Choice
+              key={choice.value}
+              label={choice.label}
+              selected={choice.value === value}
+              onPress={() => {
+                onChange(choice.value);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ConnectedGroup>
       </Sheet>
     </>
   );

@@ -287,7 +287,7 @@ export function ExerciseTargetFieldsView({
         onClose={() => setPicker(null)}
         returnFocusRef={pickerTrigger}
       >
-        <ConnectedGroup>
+        <ConnectedGroup radioGroup>
           {picker === 'unit'
             ? (['sec', 'min', 'hr'] as const).map((unit) => (
                 <Choice

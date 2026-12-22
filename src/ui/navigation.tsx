@@ -9,6 +9,7 @@ import {
   useTextWidths,
 } from './contained-style';
 import { rootLabelWidths } from '../domain/navigation-fit';
+import { blendColors } from './colors';
 import { queryRefresh } from '../domain/query-refresh';
 import { errorText, t, live, describeMessage, renderMessage } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
@@ -46,6 +47,7 @@ import {
   ActionPair,
   Button,
   Choice,
+  ConnectedGroup,
   Field,
   Icon,
   IconButton,
@@ -153,19 +155,6 @@ const DockContinuation =
       >('RemiloDockContinuation')
     : null;
 
-function blendDockOutline(surface: string, tint: string, fraction: number) {
-  const surfaceRgb = Number.parseInt(surface.slice(1), 16);
-  const tintRgb = Number.parseInt(tint.slice(1), 16);
-  const channels = [16, 8, 0].map((shift) => {
-    const base = (surfaceRgb >> shift) & 255;
-    const overlay = (tintRgb >> shift) & 255;
-    return Math.round(base + (overlay - base) * fraction)
-      .toString(16)
-      .padStart(2, '0');
-  });
-  return '#' + channels.join('');
-}
-
 export function RootNavigation({
   destination,
   disabled = false,
@@ -198,8 +187,8 @@ export function RootNavigation({
   const dock = contained.dock;
   const elevation = (colors.dark ? dock.dark : dock.light).elevation;
   const outline = colors.dark
-    ? blendDockOutline(colors.surface, '#ffffff', dock.dark.outlineWhiteFraction)
-    : blendDockOutline(colors.surface, colors.ink, dock.light.outlineInkFraction);
+    ? blendColors(colors.surface, '#ffffff', dock.dark.outlineWhiteFraction)
+    : blendColors(colors.surface, colors.ink, dock.light.outlineInkFraction);
   const labelWidths = rootLabelWidths(available, widths);
   const compact = open || !labelWidths;
   const trigger = useRef<View>(null);
@@ -378,16 +367,18 @@ export function RootNavigation({
         returnFocusRef={trigger}
         returnFocusWhen={() => focused}
       >
-        {rootEntries.map((entry) => (
-          <Choice
-            key={entry.kind}
-            icon={entry.icon}
-            label={entry.label}
-            selected={entry.kind === selectedPeer}
-            disabled={disabled}
-            onPress={() => choose(entry)}
-          />
-        ))}
+        <ConnectedGroup radioGroup>
+          {rootEntries.map((entry) => (
+            <Choice
+              key={entry.kind}
+              icon={entry.icon}
+              label={entry.label}
+              selected={entry.kind === selectedPeer}
+              disabled={disabled}
+              onPress={() => choose(entry)}
+            />
+          ))}
+        </ConnectedGroup>
       </Sheet>
     </View>
   );
@@ -686,27 +677,27 @@ export function RootMore({
         }}
       />
       <Sheet purpose="commands" title={t('m_d47d7cb0e4f8')} visible={open} onClose={close}>
-        {origin.kind === 'list' && (
-          <>
+        <ConnectedGroup>
+          {origin.kind === 'list' && (
             <SettingRow
               intent="navigation"
               label={t('m_d028225196e8')}
               icon="check_circle"
               onPress={() => record('completed')}
             />
+          )}
+          {origin.kind === 'list' && (
             <SettingRow
               intent="navigation"
               label={t('m_3001960cedfb')}
               icon="delete"
               onPress={() => record('deleted')}
             />
-          </>
-        )}
-        {extra}
-        {listActions && (
-          <>
+          )}
+          {extra}
+          {listActions && (
             <SettingRow
-              intent="action"
+              intent="navigation"
               label={t('m_e01205cfdbd9')}
               icon="edit"
               onPress={() => {
@@ -714,6 +705,8 @@ export function RootMore({
                 listActions.rename();
               }}
             />
+          )}
+          {listActions && (
             <SettingRow
               intent="action"
               label={t('m_669f24b0f91d')}
@@ -724,28 +717,28 @@ export function RootMore({
                 listActions.remove();
               }}
             />
-          </>
-        )}
-        {origin.kind === 'lists' && (
+          )}
+          {origin.kind === 'lists' && (
+            <SettingRow
+              intent="navigation"
+              label={t('m_ab81e9366bfe')}
+              icon="edit"
+              onPress={() => {
+                close();
+                router.push({ pathname: '/lists/manage', params: originParams(origin) });
+              }}
+            />
+          )}
           <SettingRow
             intent="navigation"
-            label={t('m_ab81e9366bfe')}
-            icon="edit"
+            label={t('m_74a883a037bc')}
+            icon="settings"
             onPress={() => {
               close();
-              router.push({ pathname: '/lists/manage', params: originParams(origin) });
+              router.push({ pathname: '/settings', params: originParams(origin) });
             }}
           />
-        )}
-        <SettingRow
-          intent="navigation"
-          label={t('m_74a883a037bc')}
-          icon="settings"
-          onPress={() => {
-            close();
-            router.push({ pathname: '/settings', params: originParams(origin) });
-          }}
-        />
+        </ConnectedGroup>
       </Sheet>
     </>
   );
@@ -913,30 +906,32 @@ export function ListPicker({
         visible={open && !create}
         onClose={() => setOpen(false)}
       >
-        <Choice
-          label={t('m_eacd31d849f9')}
-          selected={value === null}
-          onPress={() => {
-            onChange(null);
-            setOpen(false);
-          }}
-        />
+        <ConnectedGroup radioGroup>
+          <Choice
+            label={t('m_eacd31d849f9')}
+            selected={value === null}
+            onPress={() => {
+              onChange(null);
+              setOpen(false);
+            }}
+          />
+          {query.data?.map((list) => (
+            <Choice
+              key={list.id}
+              label={list.name}
+              selected={value === list.id}
+              onPress={() => {
+                onChange(list.id);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ConnectedGroup>
         <QueryState
           loading={query.isLoading}
           error={query.error}
           onRetry={() => void query.refetch()}
         />
-        {query.data?.map((list) => (
-          <Choice
-            key={list.id}
-            label={list.name}
-            selected={value === list.id}
-            onPress={() => {
-              onChange(list.id);
-              setOpen(false);
-            }}
-          />
-        ))}
         <Button
           label={t('m_3fb9aa9bdbb5')}
           icon="add"

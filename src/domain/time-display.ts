@@ -2,6 +2,15 @@ import { currentLanguage } from '../localization';
 import type { TimeDisplayPreferences } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 
 export type TimeDisplayOptions = Partial<TimeDisplayPreferences>;
+
+/** A nominal slot is a civil date in the schedule, independent of the device zone. */
+export function repeatBoundaryDate(nominalSlot: string, locale = currentLanguage()) {
+  return new Date(nominalSlot.slice(0, 10) + 'T00:00:00Z').toLocaleDateString(locale, {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+  });
+}
 /** A late read cannot replace a newer event or outlive its presentation owner. */
 export class TimeDisplayObservation {
   private revision = 0;

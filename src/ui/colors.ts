@@ -1,5 +1,20 @@
 import { presentation } from './atmosphere.generated';
 import type { Atmosphere, Brightness } from '../domain/appearance';
+
+/** Blend two opaque theme roles without leaving a translucent reading surface. */
+export function blendColors(surface: string, tint: string, fraction: number) {
+  const surfaceRgb = Number.parseInt(surface.slice(1), 16);
+  const tintRgb = Number.parseInt(tint.slice(1), 16);
+  const channels = [16, 8, 0].map((shift) => {
+    const base = (surfaceRgb >> shift) & 255;
+    const overlay = (tintRgb >> shift) & 255;
+    return Math.round(base + (overlay - base) * fraction)
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return '#' + channels.join('');
+}
+
 export type Colors = {
   dark: boolean;
   background: string;

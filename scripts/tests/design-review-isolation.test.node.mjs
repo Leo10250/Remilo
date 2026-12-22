@@ -741,7 +741,9 @@ test('ordinary atmosphere and brightness settings resolve independently with saf
 
 test('contained text and essential controls keep contrast in every atmosphere and brightness', () => {
   const generated = compile('src/ui/atmosphere.generated.ts');
-  const { atmosphereColors } = compile('src/ui/colors.ts', { './atmosphere.generated': generated });
+  const { atmosphereColors, blendColors } = compile('src/ui/colors.ts', {
+    './atmosphere.generated': generated,
+  });
   function luminance(hex) {
     return [1, 3, 5].reduce((sum, index, channel) => {
       const srgb = Number.parseInt(hex.slice(index, index + 2), 16) / 255;
@@ -765,6 +767,11 @@ test('contained text and essential controls keep contrast in every atmosphere an
         },
       );
       const colors = resolveColors();
+      colors.sheetRow = blendColors(
+        colors.surface,
+        colors.soft,
+        generated.presentation.contained.row.sheetTintFraction,
+      );
       for (const selected of [false, true])
         for (const pressed of [false, true])
           for (const disabled of [false, true]) {
@@ -781,6 +788,13 @@ test('contained text and essential controls keep contrast in every atmosphere an
         ['ink', 'background'],
         ['ink', 'surface'],
         ['muted', 'surface'],
+        ['ink', 'sheetRow'],
+        ['muted', 'sheetRow'],
+        ['danger', 'sheetRow'],
+        ['disabledInk', 'sheetRow'],
+        ['accent', 'sheetRow', 3],
+        ['muted', 'soft'],
+        ['accent', 'soft', 3],
         ['muted', 'track'],
         ['accentInk', 'accent'],
         ['selectedInk', 'selectedSurface'],
@@ -999,6 +1013,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               './atmosphere.generated': generated,
             }),
             './tokens': tokens,
+            './colors': colors,
             './time-display': { useTimeDisplay: () => ({}), useTimeFormatting: () => ({}) },
             '../domain/time': {},
             './native': {},
@@ -1127,36 +1142,38 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           const state = contexts.find((context) => context.value === 'focused');
           state.value = 'default';
           controlFocused = false;
-          const reviewed = collect(
-            render(
-              jsx(theme.FoundationStyleProvider, {
-                foundation: { colors: palette, tokens: generated.presentation },
-                children: jsx(theme.PresentationProvider, {
-                  ...header.props,
-                  children: jsx(components.Sheet, {
-                    ...content.props,
-                    children: [
-                      content.props.children,
-                      ...['Move to Trash', 'Delete permanently', 'Unavailable'].map(
-                        (label, index) =>
-                          jsx(components.SettingRow, {
-                            label,
-                            intent: 'action',
-                            icon: 'delete',
-                            onPress: () => {},
-                            destructive: index !== 0,
-                            disabled: index === 2,
-                          }),
-                      ),
-                    ],
-                    footer: ['primary', 'outlined', 'danger', 'dangerOutline'].map((variant) =>
-                      jsx(components.Button, { variant, label: variant, onPress: () => {} }),
-                    ),
+          const renderSheet = (props) =>
+            collect(
+              render(
+                jsx(theme.FoundationStyleProvider, {
+                  foundation: { colors: palette, tokens: generated.presentation },
+                  children: jsx(theme.PresentationProvider, {
+                    ...header.props,
+                    children: jsx(components.Sheet, { ...content.props, ...props }),
                   }),
                 }),
-              }),
+              ),
+            );
+          const reviewed = renderSheet({
+            children: jsx(components.ConnectedGroup, {
+              children: [
+                content.props.children,
+                ...['Move to Trash', 'Delete permanently', 'Unavailable'].map((label, index) =>
+                  jsx(components.SettingRow, {
+                    label,
+                    intent: 'action',
+                    icon: 'delete',
+                    onPress: () => {},
+                    destructive: index !== 0,
+                    disabled: index === 2,
+                  }),
+                ),
+              ],
+            }),
+            footer: ['primary', 'outlined', 'danger', 'dangerOutline'].map((variant) =>
+              jsx(components.Button, { variant, label: variant, onPress: () => {} }),
             ),
-          );
+          });
           const styleOf = (text) => styleOfText(reviewed, text);
           const han = language === 'zh-Hans';
           const title = styleOf('More'),
@@ -1172,6 +1189,24 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           assert.equal(han ? row.fontWeight : row.fontFamily, han ? '400' : 'RemiloText');
           assert.equal(han ? action.fontWeight : action.fontFamily, han ? '500' : 'RemiloTitle');
           const controls = reviewed.filter((node) => node.type === 'Pressable');
+          const connectedRows = reviewed.filter(
+            (node) =>
+              node.type === 'View' &&
+              node.props.style?.borderTopLeftRadius != null &&
+              node.props.children?.type === 'Pressable',
+          );
+          assert.equal(connectedRows.length, 4);
+          connectedRows.forEach(({ props }, index) => {
+            assert.notEqual(props.style.backgroundColor, surface.surface);
+            assert.equal(
+              props.style.borderTopLeftRadius,
+              index === 0 ? tokens.shape.group : tokens.shape.connectedInner,
+            );
+            assert.equal(
+              props.style.borderBottomLeftRadius,
+              index === 3 ? tokens.shape.group : tokens.shape.connectedInner,
+            );
+          });
           for (const [label, ink, iconInk] of [
             ['Move to Trash', surface.ink, surface.muted],
             ['Delete permanently', surface.danger, surface.danger],
@@ -1187,6 +1222,8 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             assert.equal(control.props.style({ pressed: false }).backgroundColor, 'transparent');
             if (control.props.disabled)
               assert.equal(control.props.style({ pressed: true }).backgroundColor, 'transparent');
+            else
+              assert.equal(control.props.style({ pressed: true }).backgroundColor, surface.surface);
           }
           const dismiss = controls.find(
             (node) => node.props.accessibilityLabel === close.props.accessibilityLabel,
@@ -1208,6 +1245,31 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               [pressed.backgroundColor, pressed.borderColor],
             );
           }
+          const picker = renderSheet({
+            purpose: 'picker',
+            children: jsx(components.ConnectedGroup, {
+              radioGroup: true,
+              children: ['This occurrence', 'This and following', 'Entire series'].map(
+                (label, index) =>
+                  jsx(components.Choice, {
+                    label,
+                    description: 'Scope details',
+                    selected: index === 1,
+                    onPress: () => {},
+                  }),
+              ),
+            }),
+          });
+          const group = picker.find((node) => node.props.accessibilityRole === 'radiogroup');
+          const radios = collect(group).filter((node) => node.props.accessibilityRole === 'radio');
+          assert.deepEqual(
+            radios.map(({ props }) => props.accessibilityState.checked),
+            [false, true, false],
+          );
+          assert.equal(radios[1].props.accessibilityLabel, 'This and following, Scope details');
+          assert.equal(radios[1].props.style({ pressed: false }).backgroundColor, surface.soft);
+          assert.equal(radios[1].props.style({ pressed: true }).backgroundColor, surface.surface);
+          assert.equal(styleOfText(picker, 'Scope details').color, surface.muted);
         }
   localizationFixture().confirmLanguage('en');
 });

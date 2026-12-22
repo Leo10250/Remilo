@@ -6,7 +6,15 @@ import type {
   ReminderDraft,
   SoundPreviewSnapshot,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { ActionFeedback, Choice, Copy, IconButton, SettingRow, Sheet } from './components';
+import {
+  ActionFeedback,
+  Choice,
+  ConnectedGroup,
+  Copy,
+  IconButton,
+  SettingRow,
+  Sheet,
+} from './components';
 import { engine, nativeAvailable } from './native';
 
 type Sound = NonNullable<ReminderDraft['sound']>;
@@ -171,31 +179,33 @@ export function SoundPicker({
         onClose={close}
       >
         <Copy muted>{t('m_2dd2503b3307')}</Copy>
-        {(['remilo', 'system'] as const).map((sound) => {
-          const active = playing && preview?.sound === sound;
-          return (
-            <View key={sound} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1 }}>
-                <Choice
-                  label={label(sound)}
-                  selected={value === sound}
-                  onPress={() => {
-                    onChange(sound);
-                    close();
-                  }}
+        <ConnectedGroup>
+          {(['remilo', 'system'] as const).map((sound) => {
+            const active = playing && preview?.sound === sound;
+            return (
+              <View key={sound} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flex: 1 }}>
+                  <Choice
+                    label={label(sound)}
+                    selected={value === sound}
+                    onPress={() => {
+                      onChange(sound);
+                      close();
+                    }}
+                  />
+                </View>
+                <IconButton
+                  icon={active ? 'stop' : 'play_arrow'}
+                  label={t(active ? 'sound_preview_stop' : 'sound_preview_play', {
+                    sound: label(sound),
+                  })}
+                  disabled={!nativeAvailable || playback.stopping}
+                  onPress={() => void (active ? playback.stop() : playback.play(sound))}
                 />
               </View>
-              <IconButton
-                icon={active ? 'stop' : 'play_arrow'}
-                label={t(active ? 'sound_preview_stop' : 'sound_preview_play', {
-                  sound: label(sound),
-                })}
-                disabled={!nativeAvailable || playback.stopping}
-                onPress={() => void (active ? playback.stop() : playback.play(sound))}
-              />
-            </View>
-          );
-        })}
+            );
+          })}
+        </ConnectedGroup>
         <ActionFeedback
           message={message}
           loading={preview?.state === 'Starting' || playback.stopping}

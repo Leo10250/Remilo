@@ -11,7 +11,7 @@ import type {
   ContentCommand,
   SeriesRemovalCommand,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { ActionPair, Button, Copy, Sheet, Choice } from './components';
+import { ActionPair, Button, Copy, Sheet, Choice, ConnectedGroup } from './components';
 
 export type TrashScope = 'Delete' | 'TrashFollowing' | 'TrashSeries';
 export function trashCommand(
@@ -87,23 +87,25 @@ export function TrashConfirmation({
       {item && <Copy heading>{item.title}</Copy>}
       {recurring && (
         <>
-          <Choice
-            label={t('m_f1f3c6717092')}
-            selected={scope === 'Delete'}
-            onPress={() => setScope('Delete')}
-          />
-          <Choice
-            label={t('m_3374941b0ba2')}
-            selected={scope === 'TrashFollowing'}
-            disabled={item.followingInTrash}
-            onPress={() => setScope('TrashFollowing')}
-          />
-          <Choice
-            label={t('m_b76950f065f0')}
-            selected={scope === 'TrashSeries'}
-            disabled={item.followingInTrash}
-            onPress={() => setScope('TrashSeries')}
-          />
+          <ConnectedGroup radioGroup>
+            <Choice
+              label={t('m_f1f3c6717092')}
+              selected={scope === 'Delete'}
+              onPress={() => setScope('Delete')}
+            />
+            <Choice
+              label={t('m_3374941b0ba2')}
+              selected={scope === 'TrashFollowing'}
+              disabled={item.followingInTrash}
+              onPress={() => setScope('TrashFollowing')}
+            />
+            <Choice
+              label={t('m_b76950f065f0')}
+              selected={scope === 'TrashSeries'}
+              disabled={item.followingInTrash}
+              onPress={() => setScope('TrashSeries')}
+            />
+          </ConnectedGroup>
           {item.followingInTrash && <Copy muted>{t('series_trash_locked')}</Copy>}
           <View accessibilityLiveRegion="polite">
             <Copy muted>
