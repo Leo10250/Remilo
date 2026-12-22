@@ -11,6 +11,8 @@ class BackupLimitException : IllegalArgumentException()
  * or credentials.
  */
 object BackupCodec {
+  const val VERSION = 10
+
   data class Bundle(
     val records: List<ReminderRecord>,
     val nextAlerts: Map<String, Long?>,
@@ -30,6 +32,7 @@ object BackupCodec {
       "id" to record.id,
       "title" to record.title,
       "notes" to record.notes,
+      "details" to record.details?.let(PrivateDetails::decode),
       "listName" to record.listName,
       "listId" to record.listId,
       "eventStartMs" to record.eventStartMs,
@@ -82,7 +85,7 @@ object BackupCodec {
       JSONObject(
           mapOf(
             "format" to "Remilo",
-            "version" to 9,
+            "version" to VERSION,
             "exportedAtMs" to now,
             "images" to
               images.map {
@@ -154,6 +157,7 @@ object BackupCodec {
                   "id" to it.id,
                   "seriesId" to it.seriesId,
                   "template" to JSONObject(it.template),
+                  "changes" to it.changes?.let { json -> JSONObject(json) },
                   "rule" to JSONObject(it.rule),
                   "state" to it.state,
                   "createdAtMs" to it.createdAtMs,
@@ -200,7 +204,7 @@ object BackupCodec {
   }
 
   /** Also reads owned series templates without routing them through a legacy backup version. */
-  fun decodeRecord(obj: JSONObject, version: Int = 5): ReminderRecord {
+  fun decodeRecord(obj: JSONObject, version: Int = VERSION): ReminderRecord {
     val id = text(obj, "id", 200)
     require(id.isNotBlank()) { "Empty reminder identity." }
     val title = text(obj, "title", 200)
@@ -245,16 +249,18 @@ object BackupCodec {
       listId,
       if (version < 5 || !obj.has("routineId") || obj.isNull("routineId")) null
       else text(obj, "routineId", 200).also { require(it.isNotBlank()) },
+      if (obj.isNull("details")) null
+      else {
+        require(version >= 10)
+        PrivateDetails.encode(obj.getJSONObject("details"))
+      },
     )
   }
 
   fun decode(json: String): Bundle {
     require(json.toByteArray(Charsets.UTF_8).size <= 10_000_000) { "Backup exceeds 10 MB." }
     val root = JSONObject(json)
-    require(
-      root.optString("format") == "Remilo" &&
-        root.opt("version") in setOf(1, 2, 3, 4, 5, 6, 7, 8, 9)
-    ) {
+    require(root.optString("format") == "Remilo" && root.opt("version") in (1..VERSION).toSet()) {
       "Unsupported backup format/version."
     }
     val version = root.getInt("version")
@@ -342,6 +348,12 @@ object BackupCodec {
           RuleCodec.encode(rule),
           state = state,
           createdAtMs = time(obj, "createdAtMs"),
+          changes =
+            if (obj.isNull("changes")) null
+            else {
+              require(version >= 10)
+              PrivateDetails.validateChanges(obj.getJSONObject("changes"), listIds)
+            },
         )
       }
     val items = root.getJSONArray("reminders")
@@ -376,6 +388,9 @@ object BackupCodec {
         )
       }
     require(records.none { it.segmentId == null && it.nominalSlot != null })
+    // A single copy choice must never name both a standalone reminder and a family.
+    val familyIds = series.map { it.seriesId }.toSet()
+    require(records.none { it.segmentId == null && it.id in familyIds })
     val ids = records.map { it.id }.toSet()
     val exclusions = if (version >= 4) root.getJSONArray("purgedOccurrences") else JSONArray()
     require(exclusions.length() <= 10_000) { "Backup contains too many exclusions." }
@@ -398,7 +413,8 @@ object BackupCodec {
         )
         PurgedOccurrence(id, segmentId, nominalSlot)
       }
-    val historyItems = root.optJSONArray("history") ?: JSONArray()
+    val historyItems =
+      if (version < 10 && !root.has("history")) JSONArray() else root.getJSONArray("history")
     require(historyItems.length() <= 100_000) { "Backup contains too much history." }
     val historyIds = mutableSetOf<String>()
     val history =
@@ -607,7 +623,9 @@ object BackupCodec {
         val id = text(o, "routineId", 200)
         val day = date(o, "date")
         val v = date(o, "versionDate")
-        val r = records.firstOrNull { it.id == occurrence } ?: error("Unknown routine session.")
+        val r =
+          records.firstOrNull { it.id == occurrence }
+            ?: throw IllegalArgumentException("Unknown routine session.")
         require(
           r.routineId == id &&
             sessionIds.add(occurrence) &&
@@ -619,7 +637,7 @@ object BackupCodec {
           else routineVersions.single { it.routineId == id && it.effectiveDate == v }.revision
         val definition =
           routineVersions.singleOrNull { it.routineId == id && it.revision == revision }
-            ?: error("Unknown routine revision.")
+            ?: throw IllegalArgumentException("Unknown routine revision.")
         require(definition.effectiveDate == v && v <= day)
         require(
           r.title == definition.title &&

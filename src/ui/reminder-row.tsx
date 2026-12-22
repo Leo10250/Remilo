@@ -1,4 +1,4 @@
-import { chineseTextMetrics, lineHeightFor, shape, space, typography } from './tokens';
+import { textMetrics, lineHeightFor, shape, space, typography } from './tokens';
 import { useLocale, useTranslation } from '../localization/react';
 
 import { useTimeFormatting } from './time-display';
@@ -12,6 +12,7 @@ import {
 } from 'react-native-gesture-handler';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
+  completionHint,
   ordinaryDue,
   recordedCompletionTime,
   repeatSummary,
@@ -60,7 +61,7 @@ function MetadataLine({
           color: color ?? colors.muted,
           fontSize: typography.supporting * scale,
           lineHeight,
-          ...chineseTextMetrics(typography.supporting, scale),
+          ...textMetrics(typography.supporting, scale),
         }}
       >
         {label}
@@ -71,6 +72,7 @@ function MetadataLine({
 
 export function ReminderRow({
   item,
+  spokenTitle = item.title,
   onOpen,
   onDone: suppliedOnDone,
   onMore,
@@ -80,17 +82,23 @@ export function ReminderRow({
   compact = false,
   glyph = 'event',
   nowMs,
+  next = false,
   presentation = 'row',
   showActionDate = false,
   selection,
   context,
+  bodyRef,
   moreButtonRef,
+  doneButtonRef,
 }: {
+  bodyRef?: Ref<View>;
   moreButtonRef?: Ref<View>;
+  doneButtonRef?: Ref<View>;
+  spokenTitle?: string;
   item: Occurrence;
   onOpen: () => void;
   onDone?: () => void;
-  onMore?: () => void;
+  onMore?: (overflow?: boolean) => void;
   onTrash?: () => void;
   busy?: boolean;
   restore?: boolean;
@@ -98,6 +106,7 @@ export function ReminderRow({
   editorial?: boolean;
   glyph?: IconName;
   nowMs?: number;
+  next?: boolean;
   presentation?: 'row' | 'tile';
   showActionDate?: boolean;
   context?: CardContext;
@@ -105,6 +114,7 @@ export function ReminderRow({
 }) {
   'use no memo';
   const t = useTranslation();
+  const language = useLocale();
   const onDone = item.routine && !restore ? undefined : suppliedOnDone;
   const { alertPresentation, reminderBrowsingPresentation, scheduleDateTime } = useTimeFormatting();
   const colors = useTheme(),
@@ -113,6 +123,7 @@ export function ReminderRow({
   const { fontScale } = useWindowDimensions();
   const foundation = useFoundationStyle();
   const [revealed, setRevealed] = useState(false);
+  const [bodyPressed, setBodyPressed] = useState(false);
   const [actionFocused, setActionFocused] = useState(false);
   const [shift] = useState(() => new Animated.Value(0));
   const current = useRef(0),
@@ -206,12 +217,13 @@ export function ReminderRow({
       : '');
   const summary = item.routineFamily
     ? [
-        item.title,
+        spokenTitle,
         t('routine_in_trash'),
         t('routine_trash_days', { count: item.routineFamily.recordedDays }),
       ].join('. ')
     : [
-        item.title,
+        spokenTitle,
+        next ? t('m_ac9a908af109') : '',
         browsing.spokenLabel,
         showActionDate && !active && recordedAt != null
           ? browsing.status?.label + ' ' + spokenDateTime(recordedAt, zone)
@@ -228,7 +240,7 @@ export function ReminderRow({
         item.exception ? t('m_57a9b5958b87') : '',
       ]
         .filter(Boolean)
-        .join('. ');
+        .join(language === 'zh-Hans' ? '，' : '. ');
   const actionLabel = restore
     ? t('m_a76e13b98392')
     : item.completed || item.skipped
@@ -258,32 +270,15 @@ export function ReminderRow({
   const titleInset = hasControls ? Math.max(0, (48 - renderedLineHeight) / 2) : 0;
   const controlInset = hasControls ? Math.max(0, (renderedLineHeight - 48) / 2) : 0;
   const selectionControl = selection && (
-    <Pressable
-      accessibilityRole="checkbox"
-      aria-checked={selection.selected}
-      accessibilityLabel={
-        (selection.selected ? t('m_14c62fd74148') : t('m_1f7133c21072')) + summary
-      }
-      accessibilityHint={selection.selected ? t('m_9870b96cf2fd') : t('m_f8d3c252fc67')}
-      accessibilityState={{ checked: selection.selected, disabled: busy }}
-      disabled={busy}
-      onPress={selection.onToggle}
-      onFocus={() => setActionFocused(true)}
-      onBlur={() => setActionFocused(false)}
-      style={({ pressed }) => ({
+    <View
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
         width: 48,
         height: 48,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: actionFocused ? colors.accent : 'transparent',
-        backgroundColor: busy
-          ? foundation?.colors.disabledSurface
-          : pressed
-            ? colors.soft
-            : 'transparent',
-      })}
+      }}
     >
       <View
         style={{
@@ -313,14 +308,15 @@ export function ReminderRow({
           />
         )}
       </View>
-    </Pressable>
+    </View>
   );
   const doneControl = !selection && onDone && !restore && !terminal && (
     <Pressable
+      ref={doneButtonRef}
       accessibilityRole="checkbox"
       aria-checked={item.completed}
-      accessibilityLabel={actionLabel + ': ' + summary}
-      accessibilityHint={item.completed ? t('m_fbd97c6162cb') : t('m_0ba387204e8c')}
+      accessibilityLabel={t('agenda_complete_occurrence', { summary })}
+      accessibilityHint={completionHint(item)}
       accessibilityState={{ checked: item.completed, disabled: busy }}
       disabled={busy}
       onPress={act}
@@ -380,9 +376,8 @@ export function ReminderRow({
           color: colors.ink,
           fontSize: typography.body * scale,
           lineHeight: titleLineHeight,
-          fontWeight: '500',
           flexShrink: 1,
-          ...chineseTextMetrics(typography.body, scale, '500'),
+          ...textMetrics(typography.body, scale, '500'),
         }}
       >
         {item.title}
@@ -438,7 +433,7 @@ export function ReminderRow({
                 textAlign: 'center',
                 color: colors.accentInk,
                 fontSize: typography.supporting * scale,
-                ...chineseTextMetrics(typography.supporting, scale),
+                ...textMetrics(typography.supporting, scale),
               }}
             >
               {swipeTrash ? t('m_c560122ac470') : t('m_62aa4b87cc52')}
@@ -455,21 +450,30 @@ export function ReminderRow({
             transform: [{ translateX: shift }],
             flexDirection: 'row',
             alignItems: 'flex-start',
-            backgroundColor: colors.surface,
+            backgroundColor: bodyPressed ? colors.soft : colors.surface,
             minHeight: compact ? 72 : 80,
-            paddingVertical: space.md,
-            paddingHorizontal: compact ? space.xs : space.md,
+            paddingVertical: selection ? 0 : space.md,
+            paddingHorizontal: selection ? 0 : compact ? space.xs : space.md,
             gap: compact ? space.xs : space.sm,
           }}
         >
-          {selectionControl && <View style={{ marginTop: controlInset }}>{selectionControl}</View>}
           {doneControl && <View style={{ marginTop: controlInset }}>{doneControl}</View>}
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('m_3b4c6a754231') + summary}
-            accessibilityHint={!selection && onMore ? t('m_6183768276ae') : undefined}
+            accessibilityRole={selection ? 'checkbox' : 'button'}
+            aria-checked={selection?.selected}
+            accessibilityLabel={selection ? summary : t('m_3b4c6a754231') + summary}
+            accessibilityHint={
+              selection
+                ? t(selection.selected ? 'm_9870b96cf2fd' : 'm_f8d3c252fc67')
+                : onMore
+                  ? t('m_6183768276ae')
+                  : undefined
+            }
             disabled={busy}
-            accessibilityState={{ disabled: busy }}
+            accessibilityState={{
+              disabled: busy,
+              ...(selection ? { checked: selection.selected } : {}),
+            }}
             accessibilityActions={
               selection
                 ? []
@@ -490,19 +494,38 @@ export function ReminderRow({
               if (['complete', 'reopen', 'restore'].includes(event.nativeEvent.actionName)) act();
               else if (event.nativeEvent.actionName === 'longpress') onMore?.();
             }}
+            ref={bodyRef}
+            onPressIn={() => setBodyPressed(true)}
+            onPressOut={() => setBodyPressed(false)}
             onPress={() => {
-              if (revealed) settle(false);
+              if (selection) selection.onToggle();
+              else if (revealed) settle(false);
               else onOpen();
             }}
-            onLongPress={busy || selection ? undefined : onMore}
-            style={{
+            onLongPress={busy || selection || !onMore ? undefined : () => onMore()}
+            onFocus={selection ? () => setActionFocused(true) : undefined}
+            onBlur={selection ? () => setActionFocused(false) : undefined}
+            style={({ pressed }) => ({
               flex: 1,
-              minHeight: 48,
+              minHeight: selection ? (compact ? 72 : 80) : 48,
               flexDirection: 'row',
               alignItems: 'flex-start',
               gap: compact ? space.xs : space.sm,
-            }}
+              ...(selection
+                ? {
+                    paddingVertical: space.md,
+                    paddingHorizontal: compact ? space.xs : space.md,
+                    backgroundColor: pressed || selection.selected ? colors.soft : colors.surface,
+                    borderRadius: shape.field,
+                    borderWidth: 2,
+                    borderColor: actionFocused ? colors.accent : 'transparent',
+                  }
+                : {}),
+            })}
           >
+            {selectionControl && (
+              <View style={{ marginTop: controlInset }}>{selectionControl}</View>
+            )}
             {routineLeading && item.routine && (
               <View
                 aria-hidden
@@ -538,7 +561,9 @@ export function ReminderRow({
                     <MetadataLine icon="alarm" label={t('m_426a858eacbb')} color={colors.accent} />
                   )}
                   <MetadataLine
-                    label={browsing.timing + (item.listName ? ' · ' + item.listName : '')}
+                    label={[next && t('ui_agenda_next'), browsing.timing, item.listName]
+                      .filter(Boolean)
+                      .join(' · ')}
                     icon={
                       item.mode === 'None'
                         ? 'alarm_off'
@@ -546,7 +571,7 @@ export function ReminderRow({
                           ? 'notifications'
                           : 'alarm'
                     }
-                    color={active && delivery.changed ? colors.accent : colors.muted}
+                    color={next || (active && delivery.changed) ? colors.accent : colors.muted}
                   />
                   {!item.routine && !!consequence && (
                     <MetadataLine icon="schedule" label={consequence} />
@@ -593,8 +618,8 @@ export function ReminderRow({
               <IconButton
                 buttonRef={moreButtonRef}
                 icon="more_vert"
-                label={t('m_05d82d5eb6ee') + item.title}
-                onPress={onMore}
+                label={t('m_05d82d5eb6ee') + spokenTitle}
+                onPress={() => onMore(true)}
                 disabled={busy}
                 variant="standard"
               />

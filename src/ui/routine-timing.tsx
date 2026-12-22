@@ -14,10 +14,11 @@ import {
   Sheet,
   Toggle,
 } from './components';
-import { AlertModeSelector } from './alert-mode-selector';
+import { ComposerAlertModes } from './alert-mode-selector';
 import { DateTimeFields } from './date-time-fields';
 import { useAppearanceConfirmation } from './confirmation';
 import { useCapabilities, engine } from './native';
+import { DetailLine } from './schedule';
 import { SoundPicker } from './sound-picker';
 import { useTimeFormatting } from './time-display';
 
@@ -106,6 +107,7 @@ export function RoutineTimingField({
         />
       </ConnectedGroup>
       <Sheet
+        purpose="form"
         title={t(sheet === 'Date' ? 'routine_schedule' : 'm_44a57b22e03d')}
         visible={!!draft}
         onClose={close}
@@ -117,7 +119,7 @@ export function RoutineTimingField({
               disabled={disabled || (sheet === 'Date' && !!error)}
               onPress={apply}
             />
-            <Button label={t('m_19766ed6ccb2')} variant="neutral" onPress={() => setDraft(null)} />
+            <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={() => setDraft(null)} />
           </View>
         }
       >
@@ -126,49 +128,48 @@ export function RoutineTimingField({
             <Copy muted size={14}>
               {t('routine_timing_hint')}
             </Copy>
-            <ConnectedGroup>
-              {!existing ? (
-                <DateTimeFields
-                  dateLabel={t('routine_starts')}
-                  dateZoneId={deviceZone()}
-                  dateValue={new Date(`${draft.startsOn}T12:00:00`).getTime()}
-                  value={draft.alarmAtMs}
-                  zoneId={deviceZone()}
-                  allDay={draft.mode === 'None'}
-                  disabled={disabled}
-                  onError={setError}
-                  onDateChange={(date) => {
-                    setError('');
-                    setDraft({ ...draft, startsOn: civilAt(date).slice(0, 10) });
-                  }}
-                  onChange={(alarmAtMs) => {
-                    setError('');
-                    setDraft({ ...draft, alarmAtMs });
-                  }}
+            {!existing ? (
+              <DateTimeFields
+                dateLabel={t('routine_starts')}
+                dateZoneId={deviceZone()}
+                dateValue={new Date(`${draft.startsOn}T12:00:00`).getTime()}
+                value={draft.alarmAtMs}
+                zoneId={deviceZone()}
+                timeMode={draft.mode === 'None' ? 'hidden' : 'time'}
+                disabled={disabled}
+                onError={setError}
+                onDateChange={(date) => {
+                  setError('');
+                  setDraft({ ...draft, startsOn: civilAt(date).slice(0, 10) });
+                }}
+                onChange={(alarmAtMs) => {
+                  setError('');
+                  setDraft({ ...draft, alarmAtMs });
+                }}
+              />
+            ) : (
+              <>
+                <DetailLine
+                  label={t('routine_starts')}
+                  value={formatDate(new Date(`${draft.startsOn}T12:00:00`).getTime())}
                 />
-              ) : (
-                <>
-                  <SettingRow
-                    label={t('routine_starts')}
-                    value={formatDate(new Date(`${draft.startsOn}T12:00:00`).getTime())}
+                {draft.mode !== 'None' && (
+                  <DateField
+                    composer
+                    label={t('m_33b93476cf59')}
+                    value={draft.alarmAtMs}
+                    zoneId={deviceZone()}
+                    timeOnly
+                    disabled={disabled}
+                    onError={setError}
+                    onChange={(alarmAtMs) => {
+                      setError('');
+                      setDraft({ ...draft, alarmAtMs });
+                    }}
                   />
-                  {draft.mode !== 'None' && (
-                    <DateField
-                      label={t('m_33b93476cf59')}
-                      value={draft.alarmAtMs}
-                      zoneId={deviceZone()}
-                      timeOnly
-                      disabled={disabled}
-                      onError={setError}
-                      onChange={(alarmAtMs) => {
-                        setError('');
-                        setDraft({ ...draft, alarmAtMs });
-                      }}
-                    />
-                  )}
-                </>
-              )}
-            </ConnectedGroup>
+                )}
+              </>
+            )}
             {!!error && <ActionFeedback message={error} tone="danger" />}
           </>
         )}
@@ -177,13 +178,12 @@ export function RoutineTimingField({
             <Copy muted size={14}>
               {t(draft.mode === 'None' ? 'routine_no_alert_scope' : 'routine_alert_scope')}
             </Copy>
-            <ConnectedGroup>
-              <AlertModeSelector
-                value={draft.mode ?? 'Notification'}
-                disabled={disabled}
-                onChange={(mode) => setDraft({ ...draft, mode })}
-              />
-            </ConnectedGroup>
+            <ComposerAlertModes
+              showDescription
+              value={draft.mode ?? 'Notification'}
+              disabled={disabled}
+              onChange={(mode) => setDraft({ ...draft, mode })}
+            />
             {draft.mode === 'Notification' && (
               <>
                 <Copy muted size={14}>
@@ -212,6 +212,7 @@ export function RoutineTimingField({
                   onChange={(sound) => setDraft({ ...draft, sound })}
                 />
                 <Toggle
+                  icon="vibration"
                   label={t('m_59e1fd02f6c2')}
                   value={draft.vibration ?? false}
                   disabled={disabled}

@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.TypedValue
+import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
 import kotlin.math.ceil
@@ -34,7 +35,19 @@ internal object WidgetSizing {
   fun reminderHeight(context: Context, scale: Float, expanded: Boolean): Int =
     maxOf(
       if (expanded) 68 else 56,
-      16 + lineHeight(context, 16, 24, scale) + lineHeight(context, 14, 20, scale),
+      16 +
+        lineHeight(
+          context,
+          AtmosphereTokens.labelRole.size,
+          AtmosphereTokens.bodyRole.lineHeight,
+          scale,
+        ) +
+        lineHeight(
+          context,
+          AtmosphereTokens.valueRole.size,
+          AtmosphereTokens.valueRole.lineHeight,
+          scale,
+        ),
     )
 
   @Suppress("UNCHECKED_CAST")
@@ -50,7 +63,12 @@ internal object WidgetSizing {
     val metrics = context.resources.displayMetrics
     val paint =
       TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14f, metrics)
+        textSize =
+          TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            AtmosphereTokens.valueRole.size.toFloat(),
+            metrics,
+          )
         textLocales = context.resources.configuration.locales
       }
     val native =

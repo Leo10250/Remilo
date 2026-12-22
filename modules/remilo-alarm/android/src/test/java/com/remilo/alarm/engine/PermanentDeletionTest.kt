@@ -151,6 +151,69 @@ class PermanentDeletionTest {
   }
 
   @Test
+  fun automaticPurgeRetriesInterruptedRecurringDeletionAndProtectsImportedTrash() {
+    val id = create(recurring = true)
+    val segment = occurrence(id)!!["segmentId"] as String
+    trash(id)
+    val backup = request { engine.exportBackup() } as String
+    assertFalse(backup.contains("retentionSinceMs"))
+    now += 31 * 86_400_000L
+    failure = "before-commit"
+    assertThrows(ExecutionException::class.java) { request { engine.cleanupBatch() } }
+    assertEquals(true, occurrence(id)!!["deleted"])
+    restart()
+    request { engine.cleanupBatch() }
+    assertNull(occurrence(id))
+    assertNotNull(request { engine.getSeries(segment) })
+    assertNotNull(content { it.purged(id) })
+    val family = BackupCodec.decode(backup).series.single().seriesId
+    val result =
+      request { engine.importBackup(backup, listOf(family), "copy-history") } as Map<*, *>
+    assertEquals("Applied", result["status"])
+    request { engine.cleanupBatch() }
+    val imported = content { dao -> dao.all().single { it.deleted } } as ReminderRecord
+    assertNotEquals(id, imported.id)
+    assertEquals(now, imported.retentionSinceMs)
+    assertNull(occurrence(id))
+  }
+
+  @Test
+  fun cleanupRechecksPolicyBetweenBatchesAndNeverGuessesAMissingCompletionTime() {
+    content { dao ->
+      repeat(27) { index ->
+        val id = "completed-$index"
+        dao.insert(
+          ReminderRecord(id, id, now, now, now, now, completed = true, definedAlarmAtMs = now)
+        )
+        if (index != 26) dao.history(HistoryRecord("done-$index", id, "Done", now, 1))
+      }
+    }
+    now += 31 * 86_400_000L
+    fun save(days: Int, revision: Int) {
+      assertEquals(
+        "Applied",
+        apply(
+          mapOf(
+            "kind" to "Settings",
+            "operationId" to "settings-$revision",
+            "expectedRevision" to revision,
+            "completedDays" to days,
+          )
+        )["status"],
+      )
+    }
+    save(30, 1)
+    assertEquals(true, request { engine.cleanupBatch() })
+    save(0, 2)
+    assertEquals(false, request { engine.cleanupBatch() })
+    assertEquals(25, content { dao -> dao.all().count { it.deleted } })
+    save(30, 3)
+    assertEquals(false, request { engine.cleanupBatch() })
+    assertEquals(26, content { dao -> dao.all().count { it.deleted } })
+    assertEquals(false, occurrence("completed-26")!!["deleted"])
+  }
+
+  @Test
   fun onlyCurrentTrashedRevisionCanBePurged() {
     val id = create()
     assertEquals("Rejected", apply(command(id, "Purge", "not-trash"))["status"])
@@ -250,7 +313,7 @@ class PermanentDeletionTest {
     apply(command(id, "Purge", "purge-series"))
     val backup = request { engine.exportBackup() } as String
     val bundle = BackupCodec.decode(backup)
-    assertEquals(9, JSONObject(backup).getInt("version"))
+    assertEquals(10, JSONObject(backup).getInt("version"))
     assertEquals(
       listOf(PurgedOccurrence(id, before["segmentId"] as String, before["nominalSlot"] as String)),
       bundle.purged,
@@ -364,5 +427,157 @@ class PermanentDeletionTest {
     restart()
     recover()
     exclusions.forEach { assertNull(occurrence(it.id)) }
+  }
+
+  private fun groupCommand(row: Map<*, *>, kind: String, op: String = kind): Map<String, Any?> {
+    val group = row["seriesFamily"] as? Map<*, *>
+    return mapOf(
+      "operationId" to op,
+      "kind" to kind,
+      "segmentId" to (group?.get("segmentId") ?: row["segmentId"]),
+      "expectedRevision" to (row["familyRevision"] ?: row["revision"]),
+    ) +
+      if (group != null) emptyMap()
+      else mapOf("sourceOccurrenceId" to row["id"], "expectedOccurrenceRevision" to row["revision"])
+  }
+
+  private fun trashGroup() =
+    ((request { engine.query("deleted", null) } as Map<*, *>)["items"] as List<*>).single()
+      as Map<*, *>
+
+  @Test
+  fun wholeSeriesRestoresOnceAndPurgesWithoutResurrection() {
+    val id = create(recurring = true)
+    val original = occurrence(id)!!
+    val remove = groupCommand(original, "TrashSeries")
+    assertEquals("Applied", apply(remove)["status"])
+    restart()
+    recover()
+    assertNull(occurrence(id))
+    assertTrue((request { engine.queryRepeatFamilies() } as List<*>).isEmpty())
+    assertFalse((request { engine.exportBackup() } as String).contains("Private create"))
+    val restore = groupCommand(trashGroup(), "RestoreSeries")
+    assertNotEquals("Rejected", apply(restore)["status"])
+    assertNotNull(occurrence(id))
+    assertEquals("Applied", apply(remove)["status"])
+    assertNotNull(occurrence(id))
+    assertEquals("Rejected", apply(remove + ("operationId" to "stale"))["status"])
+    assertEquals("Applied", apply(groupCommand(occurrence(id)!!, "TrashSeries", "again"))["status"])
+    val purge = groupCommand(trashGroup(), "PurgeSeries")
+    assertEquals("Applied", apply(purge)["status"])
+    restart()
+    recover()
+    assertEquals("Applied", apply(purge)["status"])
+    assertNull(occurrence(id))
+    assertTrue((request { engine.queryRepeatFamilies() } as List<*>).isEmpty())
+    assertTrue((request { engine.historyTargets(mapOf("view" to "deleted")) } as List<*>).isEmpty())
+    BackupCodec.decode(request { engine.exportBackup() } as String)
+  }
+
+  @Test
+  fun followingKeepsEarlierDateAndEndKeepsCompletedHistory() {
+    val id = create(recurring = true)
+    val first = occurrence(id)!!
+    val page =
+      request { engine.query(mapOf("view" to "series", "seriesId" to first["segmentId"]), null) }
+        as Map<*, *>
+    val next = (page["items"] as List<*>)[1] as Map<*, *>
+    val second = next["id"] as String
+    assertEquals("Applied", apply(groupCommand(next, "TrashFollowing"))["status"])
+    assertNull(occurrence(second))
+    assertNotNull(occurrence(id))
+    assertEquals(
+      (next["nominalSlot"] as String).substringBefore('T'),
+      (trashGroup()["seriesFamily"] as Map<*, *>)["fromDate"],
+    )
+    assertNotEquals("Rejected", apply(groupCommand(trashGroup(), "RestoreSeries"))["status"])
+    assertNotNull(occurrence(second))
+    assertEquals("Applied", apply(command(id, "Done"))["status"])
+    assertEquals("Applied", apply(groupCommand(occurrence(id)!!, "EndSeries"))["status"])
+    recover()
+    assertNull(occurrence(second))
+    assertEquals(true, occurrence(id)!!["completed"])
+    assertEquals(
+      "Ended",
+      ((request { engine.queryRepeatFamilies() } as List<*>).single() as Map<*, *>)["state"],
+    )
+  }
+
+  @Test
+  fun restoreRetainsEarlierUnfinishedWorkAndSkipsDatesElapsedInTrash() {
+    val first = create(recurring = true)
+    val segment = occurrence(first)!!["segmentId"]
+    val second = content { dao -> dao.all().filter { it.segmentId == segment }[1].id } as String
+    now += 120_000
+    assertEquals("Applied", apply(groupCommand(occurrence(first)!!, "TrashSeries"))["status"])
+    now += 2 * 86_400_000L
+    assertNotEquals("Rejected", apply(groupCommand(trashGroup(), "RestoreSeries"))["status"])
+    assertNotNull(occurrence(first))
+    assertNull(occurrence(second))
+    assertEquals("PauseSkipped", protected { it.find(second)!!.state })
+    assertEquals(
+      2,
+      protected { dao ->
+        dao.all().count { it.segmentId == segment && it.state == "NoAlert" && it.targetMs > now }
+      },
+    )
+  }
+
+  @Test
+  fun partialPurgeKeepsEarlierDateAndCannotRecreateLaterDates() {
+    val first = create(recurring = true)
+    val second = content { dao -> dao.all()[1].id } as String
+    assertEquals("Applied", apply(groupCommand(occurrence(second)!!, "TrashFollowing"))["status"])
+    val purge = groupCommand(trashGroup(), "PurgeSeries")
+    assertEquals("Applied", apply(purge)["status"])
+    restart()
+    recover()
+    assertNotNull(occurrence(first))
+    assertNull(occurrence(second))
+    assertEquals("Deleted", protected { it.find(second)!!.state })
+    val backup = BackupCodec.decode(request { engine.exportBackup() } as String)
+    assertEquals(1, backup.series.size)
+    assertNotNull(RuleCodec.decode(backup.series.single().rule).endExclusive)
+  }
+
+  @Test
+  fun historySnapshotCrossesPagesWithoutIncludingNewOrChangedMatches() {
+    val row =
+      ReminderRecord(
+        "other",
+        "Outside",
+        now,
+        now + 1000,
+        now,
+        now,
+        deleted = true,
+        mode = "None",
+        definedAlarmAtMs = now,
+      )
+    content { dao ->
+      dao.insert(row)
+      repeat(56) { dao.insert(row.copy(id = "r$it", title = "Sample $it")) }
+    }
+    val filter = mapOf("view" to "deleted", "search" to "Sample")
+    val targets = request { engine.historyTargets(filter) } as List<*>
+    assertEquals(56, targets.size)
+    assertEquals(
+      50,
+      ((request { engine.query(filter, null) } as Map<*, *>)["items"] as List<*>).size,
+    )
+    content { dao ->
+      dao.insert(row.copy(id = "new", title = "Sample new"))
+      dao.update(dao.find("r0")!!.copy(revision = 2))
+    }
+    val commands = targets.map {
+      val r = it as Map<*, *>
+      command(r["id"] as String, "Purge", "purge-" + r["id"], 1)
+    }
+    val reply = CompletableFuture<List<Map<String, Any?>>>()
+    val progress = mutableListOf<Int>()
+    engine.historyBatch(commands, { progress.add(it) }, { reply.complete(it) })
+    assertEquals(55, reply.get(20, TimeUnit.SECONDS).count { it["status"] == "Applied" })
+    assertEquals(listOf(50), progress)
+    assertEquals(setOf("r0", "other", "new"), content { dao -> dao.all().map { it.id }.toSet() })
   }
 }

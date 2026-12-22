@@ -6,7 +6,7 @@ import type {
   ReminderDraft,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { commandFeedback } from './actions';
-import { modeLabel, scheduleDateTime } from './presentation';
+import { modeLabel, scheduleDateTime, usesApproximateNotification } from './presentation';
 import type { TimeDisplayOptions } from './time-display';
 
 export type SaveContext = { kind: Command['kind']; mode?: ReminderDraft['mode'] };
@@ -40,17 +40,19 @@ export function saveFeedback(
     item.deliveryState === 'Scheduled' &&
     item.nextAlertMs != null &&
     item.nextAlertMs > now
-  )
-    success = t(creation ? 'save_alert_created' : 'save_alert_updated', {
-      mode: modeLabel(mode),
-      time: scheduleDateTime(
-        item.nextAlertMs,
-        item.nextAlertMs !== item.alarmAtMs ? undefined : item.zoneId,
-        now,
-        options,
-      ),
-    });
-  else if (!repeat && mode === 'None') success += t('m_686c6d1c1456');
+  ) {
+    const time = scheduleDateTime(
+      item.nextAlertMs,
+      item.nextAlertMs !== item.alarmAtMs ? undefined : item.zoneId,
+      now,
+      options,
+    );
+    success = usesApproximateNotification(item)
+      ? t(creation ? 'save_notification_inexact_created' : 'save_notification_inexact_updated', {
+          time,
+        })
+      : t(creation ? 'save_alert_created' : 'save_alert_updated', { mode: modeLabel(mode), time });
+  } else if (!repeat && mode === 'None') success += t('m_686c6d1c1456');
   const mixed =
     !!result.memberResults && result.status !== 'Applied' && result.status !== 'Scheduled';
   const feedback = commandFeedback(result, success);

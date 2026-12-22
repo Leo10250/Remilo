@@ -23,10 +23,14 @@ import type {
 import { civilAt, deviceZone } from '../../src/domain/time';
 import { repeatLabel } from '../../src/domain/repeat';
 import { resolveLanguage } from '../../src/localization';
+import { nextAlertTime } from '../../src/domain/alert-eligibility';
 import { routinePreview } from './preview-routines';
 
 const review = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
 let settings: AppSettings = {
+  trashDays: 30,
+  completedDays: 0,
+  routineHistoryDays: 0,
   revision: 1,
   snoozeMinutes: 10,
   tomorrowMorning: 600,
@@ -43,6 +47,7 @@ if (review.get('reviewLanguage') === 'zh-Hans' || review.get('reviewLanguage') =
 const reviewScene = review.get('reviewScene'),
   reviewBrightness = review.get('reviewBrightness');
 let capabilityReads = 0;
+let languageUnavailable = review.get('reviewStartup') === 'retry';
 if (
   reviewScene === 'automatic' ||
   reviewScene === 'sunrise' ||
@@ -172,10 +177,78 @@ const items: Occurrence[] = [
     repeatSummary: 'Every day',
   }),
 ];
+const trashCount = review.get('reviewTrashCount');
+const historyCount = trashCount ?? review.get('reviewHistoryCount');
+if (historyCount !== null) {
+  const base = today.getTime() - dayMs;
+  for (const item of items) {
+    if (trashCount != null) item.deleted = false;
+    else if (item.completed) item.completed = false;
+  }
+  for (let index = 1; index <= Math.min(151, Math.max(0, Number(historyCount))); index++) {
+    const id = String(index).padStart(3, '0');
+    items.push(
+      make('history-' + id, index % 2 === 0 ? 'Receipt duplicate' : 'Receipt ' + id, -dayMs, {
+        completed: trashCount == null,
+        deleted: trashCount != null,
+        allDay: index === 6,
+        mode: 'None',
+        nextAlertMs: null,
+        deliveryState: trashCount != null ? 'Deleted' : 'Completed',
+        history:
+          index === 1
+            ? []
+            : [
+                {
+                  kind: trashCount != null ? 'Delete' : 'Done',
+                  atMs: base - index * 1000,
+                  targetMs: null,
+                },
+              ],
+      }),
+    );
+  }
+  lists.set('empty', { id: 'empty', name: 'Empty list', revision: 1, overdueCount: 0 });
+  lists.set('none', {
+    id: 'none',
+    name: 'List with a sentinel-like ID',
+    revision: 1,
+    overdueCount: 0,
+  });
+}
 const localReminderState = review.get('reviewReminderState');
 if (localReminderState) {
   const item = items.find((item) => item.id === 'review')!;
-  if (localReminderState === 'notification') item.mode = 'Notification';
+  if (localReminderState === 'deadline')
+    item.details = { deadlineMs: item.alarmAtMs - 30 * 60_000 };
+  if (localReminderState === 'zone') item.zoneId = 'Asia/Shanghai';
+  if (localReminderState === 'notification') {
+    item.mode = 'Notification';
+    item.deliveryState = 'Notified';
+  }
+  if (localReminderState === 'plain' || localReminderState === 'note') {
+    item.details = {};
+    item.notes = localReminderState === 'plain' ? '' : 'Bring the X-rays.';
+  }
+  if (localReminderState === 'dentist' || localReminderState === 'dentist-later') {
+    const at = new Date(today).setHours(13, 30, 0, 0);
+    const later = localReminderState === 'dentist-later';
+    Object.assign(item, {
+      title: 'Dentist appointment',
+      notes: 'Bring the X-rays.',
+      alarmAtMs: at,
+      eventStartMs: at,
+      eventEndMs: at + 1800000,
+      dueAtMs: at,
+      details: {
+        startMs: at + (later ? 9000000 : 1800000),
+        endMs: at + (later ? 12600000 : 5400000),
+      },
+      nextAlertMs: later ? at + 6300000 : at,
+      agendaAtMs: later ? at + 6300000 : at,
+      alertAdjustment: later ? 'Postponed' : undefined,
+    });
+  }
   if (localReminderState === 'none') {
     item.mode = 'None';
     item.deliveryState = 'NoAlert';
@@ -333,6 +406,7 @@ const routines = routinePreview(
     progress: review.get('reviewRoutineProgress') === '1',
     illustration: review.get('reviewExerciseArt') === 'front-plank',
     shape: review.get('reviewRoutineShape') ?? undefined,
+    history: review.get('reviewRoutineHistory') === '1',
   },
 );
 if (routines.progress)
@@ -346,6 +420,9 @@ if (routines.progress)
     }),
   );
 const lostReplies = new Set<string>();
+const retiredOccurrences = new Set<string>();
+let historyAppendFailures = 0;
+let editorRemoteChange = false;
 const soundListeners = new Set<(snapshot: SoundPreviewSnapshot) => void>();
 let soundPreview: SoundPreviewSnapshot | null = null;
 const soundChanged = () => {
@@ -502,9 +579,10 @@ function zones(atMs: number): TimeZoneOption[] {
     }))
     .sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
 }
-function draft(input: Partial<ReminderDraft>, old?: Occurrence): Required<ReminderDraft> {
+function draft(input: Partial<ReminderDraft>, old?: Occurrence): ResolvedReminderDraft {
   const event = input.eventStartMs ?? input.alarmAtMs ?? old?.eventStartMs ?? Date.now() + 600_000;
-  const value: Required<ReminderDraft> = {
+  const value: ResolvedReminderDraft = {
+    details: input.details ?? old?.details ?? null,
     title: input.title ?? old?.title ?? '',
     eventStartMs: event,
     eventEndMs: input.eventEndMs ?? old?.eventEndMs ?? event + 1_800_000,
@@ -522,12 +600,12 @@ function draft(input: Partial<ReminderDraft>, old?: Occurrence): Required<Remind
     vibration: input.vibration ?? old?.vibration ?? settings.vibration,
   };
   value.listName = value.listId ? (lists.get(value.listId)?.name ?? '') : '';
-  if (value.allDay) {
+  if (value.allDay && input.scheduleIntent !== 'preserve') {
     const local = civilAt(event, value.zoneId).slice(0, 10) + 'T00:00:00';
     value.eventStartMs = convert({ zoneId: value.zoneId, local }).instantMs;
     value.eventEndMs = convert({ zoneId: value.zoneId, local: localAfterDays(local, 1) }).instantMs;
     if (value.dueLinked) value.dueAtMs = value.eventEndMs;
-    if (value.alarmLinked)
+    if (value.alarmLinked && input.alarmAtMs == null)
       value.alarmAtMs = convert({
         zoneId: value.zoneId,
         local: local.slice(0, 10) + 'T09:00:00',
@@ -660,11 +738,22 @@ function slots(
   }
   return result;
 }
+const repeatTrash = new Map<string, { row: Occurrence; ids: string[] }>();
+const seriesStops = new Map<string, string>();
+function hiddenSeries(value: StoredSeries) {
+  const group = repeatTrash.get(value.seriesId);
+  return !!group && !group.row.seriesFamily?.fromDate;
+}
 function seriesView(value: StoredSeries): Series {
   const upcoming =
-    value.state === 'Archived'
+    value.state === 'Archived' || hiddenSeries(value)
       ? []
       : slots(value.template, value.rule, 10)
+          .filter(
+            (slot) =>
+              !seriesStops.has(value.seriesId) ||
+              slot.nominalSlot < seriesStops.get(value.seriesId)!,
+          )
           .filter(
             (slot) =>
               !items.some(
@@ -677,6 +766,8 @@ function seriesView(value: StoredSeries): Series {
           .slice(0, 3);
   return clone({
     ...value,
+    familyRevision: value.revision,
+    followingInTrash: repeatTrash.has(value.seriesId),
     template: {
       ...value.template,
       listName: value.template.listId ? (lists.get(value.template.listId)?.name ?? '') : '',
@@ -688,8 +779,10 @@ function seriesView(value: StoredSeries): Series {
 }
 function familyViews(): RepeatFamily[] {
   const grouped = new Map<string, StoredSeries[]>();
-  series.forEach((value) =>
-    grouped.set(value.seriesId, [...(grouped.get(value.seriesId) ?? []), value]),
+  series.forEach(
+    (value) =>
+      !hiddenSeries(value) &&
+      grouped.set(value.seriesId, [...(grouped.get(value.seriesId) ?? []), value]),
   );
   return [...grouped].map(([seriesId, members]) => {
     const current =
@@ -724,6 +817,11 @@ function familyViews(): RepeatFamily[] {
 }
 function view(item: Occurrence, now = Date.now()): Occurrence {
   const value = clone(item);
+  const family = value.segmentId ? series.get(value.segmentId) : undefined;
+  if (family) {
+    value.familyRevision = family.revision;
+    value.followingInTrash = repeatTrash.has(family.seriesId);
+  }
   value.listName = value.listId ? (lists.get(value.listId)?.name ?? '') : '';
   value.overdueAtMs = value.routine ? null : overdueReference(value);
   value.quickSnoozeMinutes = settings.snoozeMinutes;
@@ -750,7 +848,11 @@ function view(item: Occurrence, now = Date.now()): Occurrence {
   if (kind) {
     const times =
       value.history?.filter((entry) => entry.kind === kind).map((entry) => entry.atMs) ?? [];
-    value.collectionAtMs = times.length ? Math.max(...times) : value.eventStartMs;
+    value.recordedActionAtMs =
+      value.seriesFamily?.trashedAtMs ??
+      value.routineFamily?.trashedAtMs ??
+      (times.length ? Math.max(...times) : undefined);
+    value.collectionAtMs = value.recordedActionAtMs ?? value.eventStartMs;
   }
   return value;
 }
@@ -771,6 +873,32 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
   start.setHours(0, 0, 0, 0);
   const end = new Date(start);
   end.setDate(end.getDate() + 1);
+  const historical = ['completed', 'history', 'deleted'].includes(filter.view);
+  const permission = review.get('reviewPermissions');
+  const scheduledTarget = (item: Occurrence) => {
+    if (
+      historical ||
+      permission === 'blocked' ||
+      permission === 'app' ||
+      (item.mode === 'Alarm' && ['exact', 'alarm-channel', 'mixed'].includes(permission ?? '')) ||
+      (item.mode === 'Notification' &&
+        !item.routine &&
+        ['reminder-channel', 'mixed'].includes(permission ?? ''))
+    )
+      return null;
+    return nextAlertTime(item, now);
+  };
+  let earliestScheduledAlertMs: number | null = null;
+  let nextProjectionChangeAtMs = end.getTime();
+  for (const item of items) {
+    const target = scheduledTarget(item);
+    if (target != null && (earliestScheduledAlertMs == null || target < earliestScheduledAlertMs))
+      earliestScheduledAlertMs = target;
+    if (!historical && !item.deleted && !item.completed && !item.skipped && !item.routine) {
+      const boundary = (overdueReference(item) ?? 0) + 1;
+      if (boundary > now) nextProjectionChangeAtMs = Math.min(nextProjectionChangeAtMs, boundary);
+    }
+  }
   const matches = (item: Occurrence) =>
     (!filter.search ||
       (item.title + ' ' + item.notes).toLowerCase().includes(filter.search.trim().toLowerCase())) &&
@@ -781,7 +909,24 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
         ['Missed', 'TimedOut', 'Interrupted', 'Blocked', 'Failed'].includes(item.deliveryState))) &&
     (!filter.segmentId || filter.segmentId === item.segmentId) &&
     (!filter.seriesId || series.get(item.segmentId ?? '')?.seriesId === filter.seriesId);
-  const rows = items
+  const families =
+    filter.view === 'deleted'
+      ? routines.trashRows().map((routineFamily) =>
+          make(routineFamily.id, routineFamily.title, 0, {
+            kind: 'RoutineFamily',
+            routineFamily,
+            deleted: true,
+            revision: routineFamily.revision,
+            listId: routineFamily.listId ?? null,
+          }),
+        )
+      : [];
+  const rows = [...items, ...families, ...[...repeatTrash.values()].map((g) => g.row)]
+    .filter(
+      (item) =>
+        !retiredOccurrences.has(item.id) &&
+        !(item.deliveryState === 'Paused' && !item.exception && item.alarmAtMs <= now),
+    )
     .map((item) => view(item, now))
     .filter(
       (item) =>
@@ -793,7 +938,9 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
               ? item.completed || (!!filter.includeSkipped && item.skipped)
               : filter.view === 'history'
                 ? item.completed || item.skipped
-                : !item.completed && !item.skipped)) &&
+                : filter.view === 'series'
+                  ? !!filter.seriesId
+                  : !item.completed && !item.skipped)) &&
         (filter.view !== 'overdue' || item.overdue) &&
         (!filter.overdueOnly || item.overdue) &&
         (filter.view !== 'today' ||
@@ -819,11 +966,21 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
   });
   const offset = Number(cursor ?? 0);
   return {
-    items: rows.slice(offset, offset + 50),
+    items: rows.slice(offset, offset + 50).map((item) => ({
+      ...item,
+      isNext:
+        earliestScheduledAlertMs != null && scheduledTarget(item) === earliestScheduledAlertMs,
+    })),
     total: rows.length,
     nextCursor: offset + 50 < rows.length ? String(offset + 50) : null,
     groups,
     completedCount: items.filter((item) => !item.deleted && item.completed && matches(item)).length,
+    earliestScheduledAlertMs,
+    observedAtMs: now,
+    nextProjectionChangeAtMs: Math.min(
+      nextProjectionChangeAtMs,
+      earliestScheduledAlertMs ?? end.getTime(),
+    ),
   };
 }
 function addOccurrence(value: ResolvedReminderDraft, segment?: StoredSeries): Occurrence {
@@ -1078,7 +1235,14 @@ function apply(command: Command): CommandResult {
           errorField: 'listId',
           errorMessage: 'This list was removed. Choose an existing list or No list.',
         };
-      Object.assign(item, draft(command, item));
+      const edited = draft(command, item);
+      if (edited.alarmAtMs !== item.alarmAtMs || edited.mode !== item.mode) {
+        item.generation++;
+        item.nextAlertMs = edited.mode === 'None' ? null : edited.alarmAtMs;
+        item.alertAdjustment = undefined;
+        item.deliveryState = edited.mode === 'None' ? 'NoAlert' : 'Scheduled';
+      }
+      Object.assign(item, edited);
       item.revision++;
     }
     if (['Done', 'Reopen', 'Delete', 'UndoDelete', 'Skip'].includes(command.kind)) {
@@ -1143,7 +1307,54 @@ function apply(command: Command): CommandResult {
     const family = [...series.values()].filter(
       (member) => member.seriesId === old.seriesId && member.state !== 'Archived',
     );
-    if (command.kind === 'PauseSeries' || command.kind === 'ResumeSeries') {
+    if (
+      command.kind === 'TrashSeries' ||
+      command.kind === 'TrashFollowing' ||
+      command.kind === 'EndSeries'
+    ) {
+      const source = items.find((row) => row.id === command.sourceOccurrenceId);
+      const from = command.kind === 'TrashFollowing' ? source?.nominalSlot : undefined;
+      if (command.kind === 'TrashFollowing' && !from)
+        return { status: 'Rejected', errorCode: 'NOT_FOUND' };
+      const affected = items.filter(
+        (row) =>
+          row.segmentId &&
+          series.get(row.segmentId)?.seriesId === old.seriesId &&
+          !retiredOccurrences.has(row.id) &&
+          (command.kind === 'EndSeries'
+            ? row.eventStartMs > Date.now() && !row.completed && !row.skipped && !row.deleted
+            : !from || (row.nominalSlot ?? '') >= from),
+      );
+      affected.forEach((row) => retiredOccurrences.add(row.id));
+      old.revision++;
+      if (command.kind === 'EndSeries') seriesStops.set(old.seriesId, '');
+      else {
+        if (from) seriesStops.set(old.seriesId, from);
+        const row = make(old.seriesId, old.template.title, 0, {
+          kind: 'SeriesFamily',
+          deleted: true,
+          revision: old.revision,
+          listId: old.template.listId,
+          seriesFamily: {
+            segmentId: old.id,
+            count: affected.length,
+            trashedAtMs: Date.now(),
+            fromDate: from?.slice(0, 10) ?? null,
+          },
+        });
+        repeatTrash.set(old.seriesId, { row, ids: affected.map((r) => r.id) });
+      }
+    } else if (command.kind === 'RestoreSeries' || command.kind === 'PurgeSeries') {
+      const group = repeatTrash.get(old.seriesId);
+      if (!group) return { status: 'Rejected', errorCode: 'NOT_FOUND' };
+      if (command.kind === 'RestoreSeries') {
+        group.ids.forEach((id) => retiredOccurrences.delete(id));
+        if (group.row.seriesFamily?.fromDate) seriesStops.delete(old.seriesId);
+      } else if (!group.row.seriesFamily?.fromDate)
+        family.forEach((member) => series.delete(member.id));
+      repeatTrash.delete(old.seriesId);
+      old.revision++;
+    } else if (command.kind === 'PauseSeries' || command.kind === 'ResumeSeries') {
       const state = command.kind === 'PauseSeries' ? 'Paused' : 'Active';
       family.forEach((member) => {
         member.state = state;
@@ -1160,6 +1371,15 @@ function apply(command: Command): CommandResult {
         )
         .forEach((item) => {
           item.seriesState = state;
+          if (
+            state === 'Active' &&
+            item.deliveryState === 'Paused' &&
+            item.alarmAtMs <= Date.now() &&
+            !item.alertAdjustment
+          ) {
+            retiredOccurrences.add(item.id);
+            return;
+          }
           item.deliveryState =
             state === 'Paused'
               ? 'Paused'
@@ -1178,48 +1398,121 @@ function apply(command: Command): CommandResult {
           errorField: 'listId',
           errorMessage: 'This list was removed. Choose an existing list or No list.',
         };
-      const paused = old.state === 'Paused';
-      if (command.kind === 'EditFollowing') {
-        old.rule.endExclusive = command.nominalSlot ?? null;
-        old.revision++;
-      } else
-        family.forEach((member) => {
-          member.state = 'Archived';
+      if (command.scheduleIntent === 'preserve') {
+        const from = command.kind === 'EditFollowing' ? command.nominalSlot : undefined;
+        const fields = {
+          title: command.title,
+          notes: command.notes,
+          listId: command.listId,
+          ...(command.details !== undefined ? { details: command.details } : {}),
+        };
+        for (const member of family) {
+          if (!from || member.rule.anchor >= from) Object.assign(member.template, fields);
           member.revision++;
-        });
-      const next = createSeries(nextId(), draft(command), command.recurrence, old.seriesId);
-      next.state = paused ? 'Paused' : 'Active';
-      items
-        .filter(
-          (item) =>
-            family.some((member) => member.id === item.segmentId) &&
+        }
+        for (const item of items) {
+          if (
             !item.exception &&
             !item.completed &&
             !item.deleted &&
             !item.skipped &&
-            (command.kind !== 'EditFollowing' ||
-              (item.nominalSlot ?? '') >= (command.nominalSlot ?? '')),
-        )
-        .forEach((item) => {
-          item.skipped = true;
-          item.deliveryState = 'Skipped';
+            family.some((member) => member.id === item.segmentId) &&
+            (!from || (item.nominalSlot ?? '') >= from)
+          ) {
+            Object.assign(item, fields);
+            item.revision++;
+          }
+        }
+        result = { status: 'Applied', segmentId: old.id };
+      } else {
+        const paused = old.state === 'Paused';
+        if (command.kind === 'EditFollowing') {
+          old.rule.endExclusive = command.nominalSlot ?? null;
+          old.revision++;
+        } else
+          family.forEach((member) => {
+            member.state = 'Archived';
+            member.revision++;
+          });
+        const next = createSeries(nextId(), draft(command), command.recurrence, old.seriesId);
+        next.state = paused ? 'Paused' : 'Active';
+        items
+          .filter(
+            (item) =>
+              family.some((member) => member.id === item.segmentId) &&
+              !item.exception &&
+              !item.completed &&
+              !item.deleted &&
+              !item.skipped &&
+              (command.kind !== 'EditFollowing' ||
+                (item.nominalSlot ?? '') >= (command.nominalSlot ?? '')),
+          )
+          .forEach((item) => {
+            retiredOccurrences.add(item.id);
+            item.nextAlertMs = null;
+          });
+        const item = addOccurrence(next.template, next);
+        if (next.state === 'Paused') {
+          item.deliveryState = 'Paused';
           item.nextAlertMs = null;
-        });
-      const item = addOccurrence(next.template, next);
-      if (next.state === 'Paused') {
-        item.deliveryState = 'Paused';
-        item.nextAlertMs = null;
+        }
+        result = {
+          status: next.state === 'Paused' ? 'Applied' : 'Scheduled',
+          segmentId: next.id,
+          occurrence: view(item),
+        };
       }
-      result = {
-        status: next.state === 'Paused' ? 'Applied' : 'Scheduled',
-        segmentId: next.id,
-        occurrence: view(item),
-      };
     }
   }
   receipts.set(command.operationId, clone(result));
   changed();
   return clone(result);
+}
+if (review.get('reviewText') === 'unbroken')
+  items.find((item) => item.id === 'review')!.title = 'P10C' + 'MMMM'.repeat(24);
+if (review.get('reviewTimeEdges') === '1') {
+  const tied = review.get('reviewTie') === '1';
+  const title = 'P10C · 提交';
+  const offset = new Date(today).setHours(23, 59) - today.getTime();
+  items.splice(
+    0,
+    items.length,
+    make('first', title, offset, { listName: 'Work', listId: 'work' }),
+    make('second', tied ? title : 'Midnight', offset + (tied ? 0 : 60_000), {
+      listName: 'Personal',
+      listId: 'personal',
+    }),
+  );
+}
+const nextFixture = review.get('reviewNext');
+if (nextFixture) {
+  series.clear();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const following = new Date(tomorrow);
+  following.setDate(following.getDate() + 1);
+  const target = tomorrow.getTime() - today.getTime();
+  items.splice(
+    0,
+    items.length,
+    ...Array.from({ length: nextFixture === 'paged' ? 48 : 0 }, (_, index) =>
+      make(`p4-old-${index}`, `Earlier quiet item ${index + 1}`, -dayMs, {
+        mode: 'None',
+        deliveryState: 'NoAlert',
+        nextAlertMs: null,
+      }),
+    ),
+    make('p4-blocked', 'Blocked earlier alert', target - 3_600_000, {
+      deliveryState: 'Blocked',
+      nextAlertMs: null,
+    }),
+    make('p4-winner-a', 'First tied alert', target),
+    make('p4-winner-b', 'Second tied alert', target),
+    make('p4-later', 'Later alert', following.getTime() - today.getTime(), {
+      listId: 'work',
+      listName: 'Work',
+    }),
+  );
 }
 if (review.get('reviewAgenda') === 'empty') items.splice(0, items.length);
 const preparedBackups = new Map<string, ImportPreview>();
@@ -1240,9 +1533,10 @@ const preview = {
     bytes: 240,
   }),
   prepareBackupImport: async (uri: string) => {
-    if (uri !== 'memory://backup/remilo-backup.zip') throw new Error('Invalid synthetic backup.');
+    if (!['memory://backup/remilo-backup.zip', 'memory://backup/replacement'].includes(uri))
+      throw new Error('Invalid synthetic backup.');
     const items =
-      review.get('reviewBackup') === 'lists'
+      review.get('reviewBackup') === 'lists' || uri === 'memory://backup/replacement'
         ? []
         : [
             {
@@ -1258,6 +1552,9 @@ const preview = {
               futureAlert: false,
             },
           ];
+    if (items.length && review.get('reviewBackupPages') === '1')
+      for (let i = 1; i <= 30; i++)
+        items.push({ ...items[0], id: 'conflict-' + i, title: 'Conflict ' + i });
     const content: ImportPreview = {
       count: items.length,
       items,
@@ -1289,8 +1586,15 @@ const preview = {
   queryRoutineHistory: routines.queryRoutineHistory,
   previewRoutine: routines.previewRoutine,
   createOperationId: () => 'preview-operation-' + nextId(),
-  getTimeDisplayPreferences: async () => timePreferences(),
+  getTimeDisplayPreferences: async () => {
+    if (languageUnavailable) {
+      languageUnavailable = false;
+      throw new Error('Synthetic preview: language unavailable.');
+    }
+    return timePreferences();
+  },
   addListener: (event: string, fn: (() => void) | ((snapshot: SoundPreviewSnapshot) => void)) => {
+    if (event === 'onHistoryProgress') return { remove: () => {} };
     if (event === 'onTimeDisplayPreferencesChanged') {
       const callback = fn as (
         value: import('../../modules/remilo-alarm/src/RemiloAlarm.types').TimeDisplayPreferences,
@@ -1325,6 +1629,7 @@ const preview = {
     capabilityReads++;
     if (
       permissionFixture === 'error' ||
+      (permissionFixture === 'retry' && capabilityReads <= 2) ||
       (permissionFixture === 'refresh-error' && capabilityReads > 1)
     )
       throw new Error('Synthetic preview: permissions could not be checked.');
@@ -1336,7 +1641,10 @@ const preview = {
       channelEnabled: allowed && permissionFixture !== 'alarm-channel',
       notificationChannelEnabled:
         allowed && permissionFixture !== 'reminder-channel' && permissionFixture !== 'mixed',
-      routineChannelEnabled: allowed,
+      routineChannelEnabled:
+        permissionFixture === 'unknown'
+          ? undefined
+          : allowed && permissionFixture !== 'routine-channel',
       routineChannelQuiet: true,
       fullScreen: allowed && permissionFixture !== 'full-screen' && permissionFixture !== 'mixed',
       unlocked: true,
@@ -1348,10 +1656,43 @@ const preview = {
   getTimeZones: async (atMs: number) => zones(atMs),
   convertTime: async (input: TimeConversionInput) => convert(input),
   resolvePostponeTime: async (input: PostponeTimeInput) => resolvePostponeTime(input),
-  queryReminders: async (filter: ReminderFilter, cursor: string | null) => query(filter, cursor),
+  historyTargets: async (filter: ReminderFilter) => {
+    const targets: Occurrence[] = [];
+    let page = query(filter, null);
+    targets.push(...page.items);
+    while (page.nextCursor) {
+      page = query(filter, page.nextCursor);
+      targets.push(...page.items);
+    }
+    return targets;
+  },
+  applyHistoryBatch: async (_id: string, commands: Command[]): Promise<CommandResult[]> => {
+    const results: CommandResult[] = [];
+    for (const command of commands) {
+      try {
+        results.push(await preview.applyCommand(command));
+      } catch {
+        break;
+      }
+    }
+    return results;
+  },
+  queryReminders: async (filter: ReminderFilter, cursor: string | null) => {
+    if (
+      filter.view === 'completed' &&
+      cursor &&
+      review.get('reviewHistoryAppendFailure') === '1' &&
+      historyAppendFailures < 2
+    ) {
+      // The production query retries once before exposing its page retry.
+      historyAppendFailures++;
+      throw new Error('Synthetic preview: the next History page did not load.');
+    }
+    return query(filter, cursor);
+  },
   getOccurrence: async (id: string) => {
     const item = items.find((row) => row.id === id);
-    return item ? view(item) : null;
+    return item && !retiredOccurrences.has(id) ? view(item) : null;
   },
   getLists: async () => clone(queryLists()),
   queryLists: async () => clone(queryLists()),
@@ -1360,7 +1701,7 @@ const preview = {
   queryRepeatFamilies: async () => clone(familyViews()),
   getSeries: async (id: string) => {
     const value = series.get(id);
-    return value ? seriesView(value) : null;
+    return value && !hiddenSeries(value) ? seriesView(value) : null;
   },
   getSeriesDraft: async (id: string, nominal: string) => {
     const value = series.get(id);
@@ -1405,9 +1746,22 @@ const preview = {
     };
   },
   applyCommand: async (command: Command) => {
+    if (review.get('reviewSaving') === '1')
+      await new Promise((resolve) => setTimeout(resolve, 2600));
+    if (review.get('reviewEditorStale') === '1' && !editorRemoteChange && command.kind === 'Edit') {
+      const current = items.find((item) => item.id === command.occurrenceId);
+      if (current) {
+        editorRemoteChange = true;
+        current.revision++;
+        current.title = 'Updated from another screen';
+      }
+    }
     const result = apply(command);
     if (
-      review.get('reviewLostReply') === '1' &&
+      (review.get('reviewLostReply') === '1' ||
+        (review.get('reviewHistoryLost17') === '1' &&
+          command.kind === 'Delete' &&
+          command.occurrenceId === 'history-017')) &&
       result.status !== 'Rejected' &&
       !lostReplies.has(command.operationId)
     ) {
@@ -1472,4 +1826,9 @@ const preview = {
     errorMessage: 'File restoration requires the Android app.',
   }),
 };
+// Let an isolated browser test hold or reject individual reads and trigger a native-style
+// invalidation. This adapter and all its data exist only in the opt-in web fixture.
+if (review.get('reviewControlled') === '1')
+  window.dispatchEvent(new CustomEvent('remilo-preview', { detail: { preview, changed } }));
+
 export default preview;

@@ -217,6 +217,51 @@ class WidgetRenderTest {
   }
 
   @Test
+  fun constrainedWidgetNamesItsDestinationAndUsesWholeStatusAndCountMessages() {
+    for (language in listOf("en", "zh-Hans")) {
+      val ctx = context(language, 1f)
+      val zh = language == "zh-Hans"
+      val today =
+        previewSnapshot().copy(configuration = WidgetConfiguration("Today", null), session = null)
+      for (count in listOf(0, 1, 5)) {
+        val root = render(ctx, today.copy(total = count), 180, 120, "$language-count-$count")
+        val spoken = descriptions(root).joinToString()
+        assertTrue(
+          spoken,
+          spoken.contains(
+            if (zh) "$count 项提醒" else if (count == 1) "1 reminder," else "$count reminders"
+          ),
+        )
+        assertTrue(spoken, spoken.contains(if (zh) "打开日程" else "Open Agenda"))
+      }
+      val routine = today.copy(configuration = WidgetConfiguration("Routine", "example"))
+      val missing = descriptions(render(ctx, routine, 180, 120, "$language-setup")).joinToString()
+      assertTrue(missing, missing.contains(if (zh) "打开小组件设置" else "Open widget setup"))
+      val name = "Read · 读书 Completed today"
+      for ((status, label) in
+        listOf(
+          "Completed" to (if (zh) "今天已完成" else "Completed today"),
+          "Skipped" to (if (zh) "今天已跳过" else "Skipped today"),
+        )) {
+        val root =
+          render(
+            ctx,
+            routine.copy(session = mapOf("state" to status, "title" to name)),
+            180,
+            120,
+            "$language-$status",
+          )
+        assertTrue(text(root).toString(), text(root).contains(label))
+        assertTrue(
+          descriptions(root).any {
+            it.contains(name) && it.contains(if (zh) "查看今天的进度" else "Open today’s progress")
+          }
+        )
+      }
+    }
+  }
+
+  @Test
   fun todayWidgetUsesTheCurrentTargetAndIgnoresTheHiddenNoAlertTime() {
     val ctx = context("en", 1f)
     val times = android.text.format.DateFormat.getTimeFormat(ctx)
@@ -859,7 +904,7 @@ class WidgetRenderTest {
     for (scene in listOf("sunrise", "sky", "evening", "night")) for (brightness in
       listOf("light", "dark")) for (scale in listOf(1f, 1.5f)) {
       val ctx = context("en", scale)
-      val roles = AtmosphereTokens.colors(scene, brightness)
+      val roles = AtmosphereTokens.containedColors(scene, brightness)
       val sample =
         previewSnapshot()
           .copy(
@@ -950,7 +995,7 @@ class WidgetRenderTest {
   fun everyProgressSegmentSurvivesAndUsesTheAppColorsAcrossAllEightPairs() {
     for (scene in listOf("sunrise", "sky", "evening", "night")) for (brightness in
       listOf("light", "dark")) {
-      val roles = AtmosphereTokens.colors(scene, brightness)
+      val roles = AtmosphereTokens.containedColors(scene, brightness)
       fun luminance(color: Long): Double {
         fun channel(shift: Int): Double {
           val s = ((color shr shift) and 255) / 255.0

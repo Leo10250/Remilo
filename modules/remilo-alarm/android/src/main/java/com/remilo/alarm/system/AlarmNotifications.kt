@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
@@ -17,6 +18,7 @@ import com.remilo.alarm.data.AlertRecord
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
+import java.util.Date
 
 /** Silent channels: only the native service owns alarm audio. */
 class AlarmNotifications(private val context: Context) {
@@ -87,7 +89,23 @@ class AlarmNotifications(private val context: Context) {
         if (members.size == 1) NotificationPostponeIntent.single(context, members.single().first)
         else NotificationPostponeIntent.group(context, sessionId, members.map { it.first })
       } else null
-    return ringingVariant(sessionId, members, appearance, false, atMs, postpone)
+    val subtitle =
+      members.singleOrNull()?.let { (record, _) ->
+        try {
+          val time = TimeDisplayPreferences.formatter().format(Date(record.targetMs))
+          L10n.text(NativeMessages.ringing_notification_time(time))
+        } catch (_: RuntimeException) {
+          // A device formatter failure must not prevent foreground-service startup.
+          null
+        }
+      }
+    val symbol =
+      if (context.resources.configuration.fontScale > AtmosphereTokens.agendaSymbolMaxScale) null
+      else
+        AtmosphereTokens.agendaSymbol(appearance.atmosphere, appearance.brightness)?.let {
+          Icon.createWithResource(context, it)
+        }
+    return ringingVariant(sessionId, members, appearance, false, atMs, postpone, subtitle, symbol)
   }
 
   private fun ringingVariant(
@@ -97,6 +115,8 @@ class AlarmNotifications(private val context: Context) {
     public: Boolean,
     atMs: Long,
     postpone: PendingIntent?,
+    subtitle: String?,
+    symbol: Icon?,
   ): Notification {
     require(members.isNotEmpty()) { L10n.text(NativeMessages.m_a3e18f7210d9()) }
     val open =
@@ -112,16 +132,19 @@ class AlarmNotifications(private val context: Context) {
       )
     val builder =
       Notification.Builder(context, RINGING_CHANNEL)
+        .apply {
+          // Keep Android's target timestamp without duplicating the exact time with a relative age.
+          members.singleOrNull()?.let { setWhen(it.first.targetMs).setShowWhen(subtitle == null) }
+            ?: setShowWhen(false)
+        }
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setContentTitle(
           if (members.size == 1)
             if (public) L10n.text(NativeMessages.m_31757bbfa17e()) else members.first().second
-          else L10n.text("${members.size} reminders ringing")
+          else L10n.text(NativeMessages.m_1a0163c0e909(members.size))
         )
-        .setContentText(L10n.text(NativeMessages.m_924db4369164()))
-        .setColor(
-          AtmosphereTokens.colors(appearance.atmosphere, appearance.brightness).primary.toInt()
-        )
+        .setContentText(subtitle ?: L10n.text(NativeMessages.m_924db4369164()))
+        .setLargeIcon(symbol)
         .setCategory(Notification.CATEGORY_ALARM)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -149,13 +172,14 @@ class AlarmNotifications(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
           )
         builder.addAction(
-          Notification.Action.Builder(null, L10n.text("Start routine"), start).build()
+          Notification.Action.Builder(null, L10n.text(NativeMessages.routine_alarm_start()), start)
+            .build()
         )
         if (atMs + record.snoozeMinutes * 60_000L < record.expiresAtMs)
           builder.addAction(
             Notification.Action.Builder(
                 null,
-                L10n.text("Snooze · ${record.snoozeMinutes} min"),
+                L10n.text(NativeMessages.m_ba743825e921(record.snoozeMinutes)),
                 AlarmScheduler.capturedAction(context, "routinesnooze", record),
               )
               .build()
@@ -163,7 +187,7 @@ class AlarmNotifications(private val context: Context) {
         builder.addAction(
           Notification.Action.Builder(
               null,
-              L10n.text("Dismiss alarm"),
+              L10n.text(NativeMessages.routine_alarm_dismiss()),
               AlarmScheduler.capturedAction(context, "routinedismiss", record),
             )
             .build()
@@ -191,7 +215,7 @@ class AlarmNotifications(private val context: Context) {
       builder.addAction(
         Notification.Action.Builder(
             null,
-            L10n.text("Mark all as done (${members.size})"),
+            L10n.text(NativeMessages.m_47a6585d63ac(members.size)),
             AlarmScheduler.capturedGroup(context, "doneall", sessionId, records),
           )
           .build()
@@ -206,7 +230,9 @@ class AlarmNotifications(private val context: Context) {
       )
     }
     if (!public)
-      builder.setPublicVersion(ringingVariant(sessionId, members, appearance, true, atMs, postpone))
+      builder.setPublicVersion(
+        ringingVariant(sessionId, members, appearance, true, atMs, postpone, subtitle, symbol)
+      )
     return builder.build()
   }
 
@@ -224,6 +250,8 @@ class AlarmNotifications(private val context: Context) {
       record.occurrenceId,
       1,
       Notification.Builder(context, ATTENTION_CHANNEL)
+        .setWhen(record.targetMs)
+        .setShowWhen(true)
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setContentTitle(L10n.text(NativeMessages.m_a59e55ab8cc8()))
         .setContentText(
@@ -269,8 +297,12 @@ class AlarmNotifications(private val context: Context) {
     val postpone = NotificationPostponeIntent.single(context, record)
     val public =
       Notification.Builder(context, NOTIFICATION_CHANNEL)
+        .setWhen(record.targetMs)
+        .setShowWhen(true)
         .setColor(
-          AtmosphereTokens.colors(appearance.atmosphere, appearance.brightness).primary.toInt()
+          AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
+            .primary
+            .toInt()
         )
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setContentTitle(L10n.text(NativeMessages.m_31757bbfa17e()))
@@ -296,8 +328,12 @@ class AlarmNotifications(private val context: Context) {
       record.occurrenceId,
       1,
       Notification.Builder(context, NOTIFICATION_CHANNEL)
+        .setWhen(record.targetMs)
+        .setShowWhen(true)
         .setColor(
-          AtmosphereTokens.colors(appearance.atmosphere, appearance.brightness).primary.toInt()
+          AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
+            .primary
+            .toInt()
         )
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setContentTitle(title)
@@ -333,12 +369,19 @@ class AlarmNotifications(private val context: Context) {
     if (!allowed() || record.expiresAtMs <= atMs) return
     fun variant(public: Boolean): Notification =
       Notification.Builder(context, ROUTINE_CHANNEL)
+        .setWhen(record.targetMs)
+        .setShowWhen(true)
         .setSmallIcon(R.drawable.ic_remilo_notification)
         .setColor(
-          AtmosphereTokens.colors(appearance.atmosphere, appearance.brightness).primary.toInt()
+          AtmosphereTokens.containedColors(appearance.atmosphere, appearance.brightness)
+            .primary
+            .toInt()
         )
-        .setContentTitle(if (public || title == null) L10n.text("Today's routine") else title)
-        .setContentText(L10n.text("Your routine is ready for today."))
+        .setContentTitle(
+          if (public || title == null) L10n.text(NativeMessages.routine_notification_title())
+          else title
+        )
+        .setContentText(L10n.text(NativeMessages.routine_notification_body()))
         .setCategory(Notification.CATEGORY_REMINDER)
         .setOnlyAlertOnce(onlyAlertOnce)
         .setVisibility(

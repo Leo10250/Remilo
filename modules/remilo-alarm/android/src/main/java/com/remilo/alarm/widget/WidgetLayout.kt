@@ -33,7 +33,7 @@ internal fun WidgetContent(
   val context = LocalContext.current
   val size = LocalSize.current
   val roles =
-    AtmosphereTokens.colors(snapshot.appearance.atmosphere, snapshot.appearance.brightness)
+    AtmosphereTokens.containedColors(snapshot.appearance.atmosphere, snapshot.appearance.brightness)
   val ink = ColorProvider(Color(roles.onSurface))
   val muted = ColorProvider(Color(roles.onSurfaceVariant))
   val accent = ColorProvider(Color(roles.primary))
@@ -67,18 +67,23 @@ internal fun WidgetContent(
   val total = (session?.get("totalCount") as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
   val done = ((session?.get("completedCount") as? Number)?.toInt() ?: 0).coerceIn(0, total)
   val outcome =
-    label(
+    L10n.text(
+      context,
       when (state) {
-        "Rest" -> if (general) "No routine scheduled today" else "Rest day"
-        "Paused" -> "Paused"
-        "Skipped" -> "Skipped today"
-        "Completed" -> "Completed today"
-        "Upcoming" -> "Not started yet"
-        "NotCompleted" -> "Not completed"
-        "PartiallyCompleted" -> "Partially completed"
-        else -> "$done of $total done"
-      }
+        "Rest" ->
+          if (general) NativeMessages.routine_no_schedule_today() else NativeMessages.routine_rest()
+        "Paused" -> NativeMessages.routine_paused()
+        "Skipped" -> NativeMessages.widget_skipped_today()
+        "Completed" -> NativeMessages.widget_completed_today()
+        "Upcoming" -> NativeMessages.widget_not_started()
+        "NotCompleted" -> NativeMessages.routine_not_completed()
+        "PartiallyCompleted" -> NativeMessages.routine_partial()
+        else -> NativeMessages.widget_done_count(done, total)
+      },
     )
+  val separator =
+    if (com.remilo.alarm.system.PresentationLanguage.language == "zh-Hans") "，" else ", "
+  val countLabel = L10n.text(context, NativeMessages.widget_reminder_count(snapshot.total))
   val feedback = snapshot.actionFeedback
   val busy = feedback?.busy == true
   val hasRecovery = snapshot.retryToken != null || snapshot.notice != null
@@ -92,6 +97,7 @@ internal fun WidgetContent(
       fontScale >= 1.6f ||
       fontScale > 1.2f && size.height < 440.dp
   val selected = snapshot.configuration.routineId != null
+  val needsSetup = !snapshot.configured || selected && session == null
   val activeExercise =
     step != null &&
       session?.get("ended") != true &&
@@ -108,7 +114,9 @@ internal fun WidgetContent(
     text: String,
     supporting: Boolean = false,
     lines: Int = 1,
-    font: Int = if (supporting) 14 else 16,
+    // Glance renders real text in the launcher, which resolves the font family.
+    font: Int =
+      if (supporting) AtmosphereTokens.valueRole.size else AtmosphereTokens.labelRole.size,
     modifier: GlanceModifier = GlanceModifier,
     medium: Boolean = false,
   ) {
@@ -158,7 +166,7 @@ internal fun WidgetContent(
             color =
               if (!enabled) ColorProvider(Color(roles.disabledInk))
               else if (primary) onAccent else accent,
-            fontSize = 16.sp,
+            fontSize = AtmosphereTokens.actionRole.size.sp,
             fontWeight = FontWeight.Medium,
           ),
         maxLines = 1,
@@ -234,11 +242,11 @@ internal fun WidgetContent(
       if (activeExercise)
         copy(
           step!!["name"] as? String ?: "",
-          font = 18,
+          font = AtmosphereTokens.headingRole.size,
           medium = true,
           lines = if (expanded) 2 else 1,
         )
-      else copy(outcome, font = 18, medium = true, lines = 2)
+      else copy(outcome, font = AtmosphereTokens.headingRole.size, medium = true, lines = 2)
       if (activeExercise)
         exerciseTargetText(context, step!!).takeIf { it.isNotEmpty() }?.let { copy(it, true) }
       else if (state == "Rest")
@@ -278,7 +286,7 @@ internal fun WidgetContent(
           !agendaAtEnd && snapshot.configuration.mode == "Today" ->
             Text(
               label("View Agenda (${snapshot.total})"),
-              style = TextStyle(color = accent, fontSize = 14.sp),
+              style = TextStyle(color = accent, fontSize = AtmosphereTokens.valueRole.size.sp),
               maxLines = 1,
             )
         }
@@ -309,7 +317,7 @@ internal fun WidgetContent(
         ) {
           Text(
             label("View Agenda (${snapshot.total})"),
-            style = TextStyle(color = accent, fontSize = 14.sp),
+            style = TextStyle(color = accent, fontSize = AtmosphereTokens.valueRole.size.sp),
             maxLines = 1,
           )
         }
@@ -335,7 +343,7 @@ internal fun WidgetContent(
         style =
           TextStyle(
             color = if (row["overdue"] == true) ColorProvider(Color(roles.warning)) else muted,
-            fontSize = 14.sp,
+            fontSize = AtmosphereTokens.valueRole.size.sp,
           ),
         maxLines = 1,
       )
@@ -356,8 +364,8 @@ internal fun WidgetContent(
                   actionParametersOf(WidgetExerciseAction.TOKEN to snapshot.retryToken)
                 )
               snapshot.failed || snapshot.notice != null -> actionRunCallback<WidgetRefreshAction>()
-              !snapshot.configured -> setup
-              selected -> if (session == null) setup else openRoutine
+              needsSetup -> setup
+              selected -> openRoutine
               else -> agenda
             }
           )
@@ -367,12 +375,31 @@ internal fun WidgetContent(
         contentDescription =
           when {
             snapshot.locked -> label("Unlock to view Remilo.")
-            snapshot.retryToken != null -> "$title, $fullDate, " + label("Retry the same action")
-            snapshot.failed ->
-              label(snapshot.notice ?: "Could not load the widget. Refresh to try again.")
+            snapshot.retryToken != null ->
+              title + separator + fullDate + separator + label("Retry the same action")
+            snapshot.failed || snapshot.notice != null ->
+              label(snapshot.notice ?: "Could not load the widget. Refresh to try again.") +
+                if (summary) separator + L10n.text(context, NativeMessages.widget_refresh()) else ""
+            summary && needsSetup ->
+              title +
+                separator +
+                fullDate +
+                separator +
+                L10n.text(context, NativeMessages.widget_open_setup())
             else ->
-              "$title, $fullDate, " +
-                if (selected) outcome else label("${snapshot.total} reminders")
+              title +
+                separator +
+                fullDate +
+                separator +
+                (if (selected) outcome else countLabel) +
+                if (summary)
+                  separator +
+                    L10n.text(
+                      context,
+                      if (selected) NativeMessages.widget_open_progress()
+                      else NativeMessages.widget_open_agenda(),
+                    )
+                else ""
           }
       }
   ) {
@@ -419,10 +446,8 @@ internal fun WidgetContent(
             outcome
           else "$done/$total"
         else if (selected) label("Choose routine")
-        else
-          label(
-            if (snapshot.total == 0) "No reminders for today." else "${snapshot.total} reminders"
-          ),
+        else if (snapshot.total == 0) L10n.text(context, NativeMessages.widget_empty())
+        else countLabel,
         true,
       )
     } else {
@@ -461,7 +486,7 @@ internal fun WidgetContent(
           if (selected) {
             // One surface; fixed content followed by a separately measured footer/list region.
             Column(GlanceModifier.fillMaxWidth()) {
-              copy(title, font = 22, medium = true)
+              copy(title, font = AtmosphereTokens.sheetRole.size, medium = true)
               Spacer(GlanceModifier.height(if (expanded) 12.dp else 4.dp))
               if (session == null) {
                 copy(label("Choose a routine to show its progress."), true, 2)
@@ -574,7 +599,7 @@ internal fun WidgetContent(
               if ((hasFooter || expanded) && !bottomActions) Spacer(GlanceModifier.height(8.dp))
             }
           } else {
-            copy(title, font = 22, medium = true)
+            copy(title, font = AtmosphereTokens.sheetRole.size, medium = true)
             Spacer(GlanceModifier.height(12.dp))
           }
           // List space is bounded ABOVE the footer. Compact Today shows exactly one full row.

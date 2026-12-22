@@ -32,3 +32,9 @@ export class RestoreOperation {
     return this.inFlight;
   }
 }
+
+// Keep the distinguishing suffix of a long backup name without splitting surrogate pairs.
+export function backupDisplayName(name: string, budget: number) {
+  const characters = Array.from(name);
+  return characters.length > budget ? '…' + characters.slice(1 - budget).join('') : name;
+}

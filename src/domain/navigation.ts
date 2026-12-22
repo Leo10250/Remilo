@@ -1,4 +1,19 @@
 export type RootDestination = { kind: 'agenda' | 'lists' | 'completed' | 'trash' };
+export type PeerDestination = 'agenda' | 'lists' | 'history';
+export type HistoryView = 'completed' | 'trash';
+
+export function dockViewportId(root: RootDestination['kind']) {
+  return `${root}-viewport`;
+}
+
+/** History has two retained collection roots, but only one peer destination. */
+export function peerDestination(root: RootDestination['kind']): PeerDestination {
+  return root === 'completed' || root === 'trash' ? 'history' : root;
+}
+
+export function peerRoot(peer: PeerDestination, lastHistory: HistoryView = 'completed') {
+  return peer === 'history' ? lastHistory : peer;
+}
 export type DestinationOrigin =
   RootDestination | { kind: 'list'; listId: string | null } | { kind: 'repeats' };
 export type Destination = DestinationOrigin;
@@ -28,8 +43,11 @@ export function destinationRoute(destination: Destination) {
     };
   if (destination.kind === 'repeats') return { pathname: '/series' as const };
   if (destination.kind === 'lists') return { pathname: '/lists' as const };
-  if (destination.kind === 'completed') return { pathname: '/completed' as const };
-  if (destination.kind === 'trash') return { pathname: '/trash' as const };
+  if (destination.kind === 'completed' || destination.kind === 'trash')
+    return {
+      pathname: '/records' as const,
+      params: { view: destination.kind === 'trash' ? 'deleted' : 'completed' },
+    };
   return { pathname: '/' as const };
 }
 export function listOriginParams(listId: string | null) {
@@ -59,7 +77,10 @@ export function creationOrigin(params: OriginParams): DestinationOrigin {
   };
 }
 export function rootRoute(destination: RootDestination) {
-  return destinationRoute(destination);
+  const { kind } = destination;
+  if (kind === 'agenda') return '/' as const;
+  if (kind === 'lists') return '/lists' as const;
+  return kind === 'trash' ? ('/trash' as const) : ('/completed' as const);
 }
 export function originParams(origin: DestinationOrigin): OriginParams {
   return origin.kind === 'list'

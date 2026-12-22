@@ -1,3 +1,4 @@
+import { useRouteFocus } from '../ui/route-focus';
 import { useLocalizedState, useTranslation } from '../localization/react';
 import { t, live } from '../localization';
 import { useTimeFormatting } from '../ui/time-display';
@@ -12,7 +13,6 @@ import {
   ConnectedGroup,
   Copy,
   IconButton,
-  Page,
   QueryState,
   ReadOnlyRow,
   RowSupport,
@@ -22,6 +22,7 @@ import {
 } from '../ui/components';
 import { engine, nativeAvailable } from '../ui/native';
 import { usePageHandoff } from '../ui/handoff';
+import { SecondaryPage } from '../ui/secondary-page';
 import { space } from '../ui/tokens';
 
 const stateNames: Record<string, string> = live(() => ({
@@ -45,17 +46,20 @@ const stateNames: Record<string, string> = live(() => ({
   Replaced: t('m_27386b1c065f'),
 }));
 type Feedback = { message: string; tone: 'success' | 'danger' | 'muted' };
+type PreparedReport = { snapshot: string; observedAt?: number };
 export default function Diagnostics() {
   'use no memo';
   const t = useTranslation();
   const { shortDateTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams>();
+  const { focused } = useRouteFocus();
   const report = useQuery({
     queryKey: ['diagnostics'],
     queryFn: () => engine().getDiagnostics(),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   const [sharing, setSharing] = useState(false),
+    [retryReport, setRetryReport] = useState<PreparedReport>(),
     [shareFeedback, setShareFeedback] = useLocalizedState<Feedback>(),
     [refreshFeedback, setRefreshFeedback] = useLocalizedState<Feedback>();
   const shareRunning = useRef(false),
@@ -83,15 +87,14 @@ export default function Diagnostics() {
         setRefreshFeedback({ message: t('m_4bfb4ce311cd'), tone: 'success' }),
       );
   };
-  const share = async () => {
-    if (!report.data || shareRunning.current) return;
-    const snapshot = JSON.stringify(report.data, null, 2),
-      sharedAt = observed,
-      ticket = ++shareTicket.current,
+  const share = async ({ snapshot, observedAt }: PreparedReport) => {
+    if (shareRunning.current) return;
+    const ticket = ++shareTicket.current,
       page = handoff.scope.capture();
     if (!handoff.scope.markOpened(page)) return;
     shareRunning.current = true;
     setSharing(true);
+    setRetryReport(undefined);
     setShareFeedback(undefined);
     try {
       await Share.share({ message: snapshot, title: t('m_ed806c69f3c3') });
@@ -99,17 +102,18 @@ export default function Diagnostics() {
         handoff.commit(page, () =>
           setShareFeedback({
             message:
-              sharedAt != null
-                ? t('ui_diagnostics_shared_observed', { time: shortDateTime(sharedAt) })
+              observedAt != null
+                ? t('ui_diagnostics_shared_observed', { time: shortDateTime(observedAt) })
                 : t('ui_diagnostics_shared'),
             tone: 'muted',
           }),
         );
     } catch {
       if (mounted.current && ticket === shareTicket.current)
-        handoff.commit(page, () =>
-          setShareFeedback({ message: t('m_6346e7f237c5'), tone: 'danger' }),
-        );
+        handoff.commit(page, () => {
+          setShareFeedback({ message: t('m_6346e7f237c5'), tone: 'danger' });
+          setRetryReport({ snapshot, observedAt });
+        });
     } finally {
       shareRunning.current = false;
       if (mounted.current && ticket === shareTicket.current && handoff.scope.active())
@@ -136,8 +140,7 @@ export default function Diagnostics() {
     );
   };
   return (
-    <Page
-      compact
+    <SecondaryPage
       title={t('m_268f14bbfe11')}
       onBack={() =>
         router.canGoBack()
@@ -288,13 +291,22 @@ export default function Diagnostics() {
         )}
         <ConnectedGroup
           footer={
-            (sharing || shareFeedback) && (
-              <ActionFeedback
-                message={sharing ? t('m_7f84c3c63516') : shareFeedback?.message}
-                loading={sharing}
-                tone={shareFeedback?.tone}
-              />
-            )
+            <>
+              {(sharing || shareFeedback) && (
+                <ActionFeedback
+                  message={sharing ? t('m_7f84c3c63516') : shareFeedback?.message}
+                  loading={sharing}
+                  tone={shareFeedback?.tone}
+                />
+              )}
+              {retryReport && (
+                <Button
+                  label={t('m_942087cc2d41')}
+                  variant="secondary"
+                  onPress={() => void share(retryReport)}
+                />
+              )}
+            </>
           }
         >
           <SettingRow
@@ -303,10 +315,17 @@ export default function Diagnostics() {
             icon="upload"
             description={t('m_c593c4c6d04c')}
             disabled={!report.data || sharing}
-            onPress={() => void share()}
+            onPress={() => {
+              if (report.data) {
+                void share({
+                  snapshot: JSON.stringify(report.data, null, 2),
+                  observedAt: observed,
+                });
+              }
+            }}
           />
         </ConnectedGroup>
       </SectionStack>
-    </Page>
+    </SecondaryPage>
   );
 }

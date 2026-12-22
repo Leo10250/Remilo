@@ -12,6 +12,20 @@
     "nativeMember": 56,
     "postponeTile": 80
   },
+  "alarm": {
+    "sceneHeight": 0.485,
+    "sceneMaxAspect": 1.15,
+    "sceneMinAspect": 0.58,
+    "nightMoonX": 0.703,
+    "nightMoonInset": 0.208,
+    "title": 38,
+    "longTitle": 30,
+    "compactTitle": 30,
+    "narrowLongTitle": 26,
+    "time": 40,
+    "compactTime": 32,
+    "gutter": 20
+  },
   "typography": {
     "display": 32,
     "title": 24,
@@ -94,14 +108,14 @@
   },
   "pairs": {
     "sunrise-light": {
-      "canvas": "#FFF8F2",
+      "canvas": "#F8E4CF",
       "surface": "#FFFFFF",
       "onSurface": "#251E1A",
       "onSurfaceVariant": "#66564B",
       "primary": "#A83F0C",
       "onPrimary": "#FFFFFF",
-      "container": "#F9E9DD",
-      "outline": "#8D7869",
+      "container": "#F5DAC5",
+      "outline": "#856B5B",
       "heroFocal": [
         0.5,
         0.500534
@@ -120,8 +134,8 @@
       "onSurfaceVariant": "#C8B8AB",
       "primary": "#FFB77F",
       "onPrimary": "#442008",
-      "container": "#3A2D25",
-      "outline": "#A38A78",
+      "container": "#523E30",
+      "outline": "#A58C7A",
       "heroFocal": [
         0.5,
         0.500534
@@ -134,14 +148,14 @@
       "native": "remilo_scene_sunrise_dark_v1"
     },
     "sky-light": {
-      "canvas": "#F3F8FD",
+      "canvas": "#DFECF8",
       "surface": "#FFFFFF",
       "onSurface": "#172331",
       "onSurfaceVariant": "#4E6173",
       "primary": "#175BC4",
       "onPrimary": "#FFFFFF",
-      "container": "#E4EFFA",
-      "outline": "#738599",
+      "container": "#D1E3F6",
+      "outline": "#637B90",
       "heroFocal": [
         0.5,
         0.500534
@@ -160,7 +174,7 @@
       "onSurfaceVariant": "#B6C6D8",
       "primary": "#9CCAFF",
       "onPrimary": "#092D53",
-      "container": "#2B3D51",
+      "container": "#34485F",
       "outline": "#829BB6",
       "heroFocal": [
         0.5,
@@ -174,14 +188,14 @@
       "native": "remilo_scene_sky_dark_v1"
     },
     "evening-light": {
-      "canvas": "#FFF6FA",
+      "canvas": "#F8E2ED",
       "surface": "#FFFFFF",
       "onSurface": "#2B1D2A",
       "onSurfaceVariant": "#6D5265",
       "primary": "#7F3968",
       "onPrimary": "#FFFFFF",
-      "container": "#F3E5EE",
-      "outline": "#937A8B",
+      "container": "#F2D7E7",
+      "outline": "#87687E",
       "heroFocal": [
         0.5,
         0.500534
@@ -200,7 +214,7 @@
       "onSurfaceVariant": "#D3BACD",
       "primary": "#EEB1D6",
       "onPrimary": "#44203A",
-      "container": "#432E41",
+      "container": "#543B50",
       "outline": "#AD8CA5",
       "heroFocal": [
         0.5,
@@ -214,14 +228,14 @@
       "native": "remilo_scene_evening_dark_v1"
     },
     "night-light": {
-      "canvas": "#F2F6FD",
+      "canvas": "#EAE5FA",
       "surface": "#FFFFFF",
-      "onSurface": "#17243C",
-      "onSurfaceVariant": "#52617B",
-      "primary": "#294F91",
+      "onSurface": "#241F40",
+      "onSurfaceVariant": "#5B5576",
+      "primary": "#53409C",
       "onPrimary": "#FFFFFF",
-      "container": "#E5ECFA",
-      "outline": "#7B88A4",
+      "container": "#DCD5F6",
+      "outline": "#786D9A",
       "heroFocal": [
         0.5,
         0.500534
@@ -234,14 +248,14 @@
       "native": "remilo_scene_night_light_v2"
     },
     "night-dark": {
-      "canvas": "#121B2A",
-      "surface": "#1F2B3C",
-      "onSurface": "#ECF1FC",
-      "onSurfaceVariant": "#B8C5DD",
-      "primary": "#B2C3FF",
-      "onPrimary": "#182B53",
-      "container": "#2B3A53",
-      "outline": "#869ABC",
+      "canvas": "#19162E",
+      "surface": "#2A2544",
+      "onSurface": "#F3EEFF",
+      "onSurfaceVariant": "#C7C0E0",
+      "primary": "#C6B8FF",
+      "onPrimary": "#2F225D",
+      "container": "#473C6C",
+      "outline": "#AA9ECD",
       "heroFocal": [
         0.5,
         0.500534
@@ -316,6 +330,235 @@
         "size": 14,
         "lineHeight": 22,
         "weight": 400
+      }
+    }
+  },
+  "contained": {
+    "type": {
+      "display": {
+        "size": 35,
+        "family": "RemiloDisplay"
+      },
+      "date": {
+        "size": 14,
+        "family": "RemiloText"
+      },
+      "segment": {
+        "size": 15,
+        "family": "RemiloText"
+      },
+      "heading": {
+        "size": 18,
+        "family": "RemiloTitle",
+        "lineHeight": 26,
+        "hanLineHeight": 26,
+        "hanWeight": "500"
+      },
+      "title": {
+        "size": 17,
+        "family": "RemiloTitle"
+      },
+      "clock": {
+        "size": 18,
+        "family": "RemiloClock"
+      },
+      "clockPeriod": {
+        "size": 12,
+        "family": "RemiloTitle"
+      },
+      "clockPeriodGap": {
+        "size": 8,
+        "family": "RemiloTitle"
+      },
+      "scheduleLabel": {
+        "size": 13,
+        "family": "RemiloText"
+      },
+      "next": {
+        "size": 13,
+        "family": "RemiloTitle"
+      },
+      "support": {
+        "size": 14,
+        "family": "RemiloText"
+      },
+      "dock": {
+        "size": 13,
+        "family": "RemiloTitle"
+      },
+      "body": {
+        "size": 16,
+        "family": "RemiloText",
+        "lineHeight": 24,
+        "hanLineHeight": 24,
+        "hanWeight": "400"
+      },
+      "sheet": {
+        "size": 21,
+        "family": "RemiloTitle",
+        "lineHeight": 28,
+        "hanLineHeight": 30,
+        "hanWeight": "500"
+      },
+      "label": {
+        "size": 16,
+        "family": "RemiloText",
+        "lineHeight": 22,
+        "hanLineHeight": 24,
+        "hanWeight": "400"
+      },
+      "action": {
+        "size": 16,
+        "family": "RemiloTitle",
+        "lineHeight": 22,
+        "hanLineHeight": 24,
+        "hanWeight": "500"
+      },
+      "value": {
+        "size": 14,
+        "family": "RemiloText",
+        "lineHeight": 20,
+        "hanLineHeight": 22,
+        "hanWeight": "400"
+      },
+      "detail": {
+        "size": 24,
+        "family": "RemiloTitle",
+        "lineHeight": 32,
+        "hanLineHeight": 34,
+        "hanWeight": "500"
+      }
+    },
+    "layout": {
+      "gutter": 16,
+      "control": 48,
+      "cardRadius": 20,
+      "cardHeight": 78,
+      "cardInset": 14,
+      "cardGap": 10,
+      "clockMin": 69,
+      "clockInset": 6,
+      "titleMin": 144,
+      "railGap": 16,
+      "railGapMin": 12,
+      "railInset": 15,
+      "railWidth": 1,
+      "dot": 6,
+      "nextHalo": 14,
+      "dockHeight": 62,
+      "dockGap": 12,
+      "dockPadding": 5,
+      "sheetRadius": 26,
+      "sheetGripWidth": 36,
+      "sheetGripHeight": 4
+    },
+    "dock": {
+      "radius": 32,
+      "outlineWidth": 1,
+      "light": {
+        "outlineInkFraction": 0.06,
+        "elevation": 2
+      },
+      "dark": {
+        "outlineWhiteFraction": 0.12,
+        "elevation": 1
+      }
+    },
+    "icon": {
+      "header": 22,
+      "dock": 20,
+      "action": 28,
+      "completion": 24
+    },
+    "motion": {
+      "focusReturnMs": 350,
+      "completionMs": 260
+    },
+    "scrim": "#251c2966",
+    "agendaSymbolMaxScale": 1.25,
+    "sunrise": {
+      "light": {
+        "background": "#F8E4CF",
+        "surface": "#FFFFFF",
+        "ink": "#251E1A",
+        "muted": "#66564B",
+        "accent": "#A83F0C",
+        "accentInk": "#FFFFFF",
+        "selectedSurface": "#F5DAC5",
+        "selectedInk": "#A83F0C",
+        "track": "#F5DAC5",
+        "segment": "#A83F0C",
+        "segmentInk": "#FFFFFF",
+        "focus": "#A83F0C",
+        "rail": "#F5DAC5",
+        "dot": "#856B5B",
+        "checkOutline": "#856B5B",
+        "next": "#A83F0C",
+        "warning": "#774900",
+        "danger": "#A8231B",
+        "success": "#17603A",
+        "disabledInk": "#55514E",
+        "disabledSurface": "#E3E1DF"
+      },
+      "dark": {
+        "background": "#191716",
+        "surface": "#282422",
+        "ink": "#F9EFE7",
+        "muted": "#C8B8AB",
+        "accent": "#FFB77F",
+        "accentInk": "#442008",
+        "selectedSurface": "#523E30",
+        "selectedInk": "#FFB77F",
+        "track": "#523E30",
+        "segment": "#FFB77F",
+        "segmentInk": "#442008",
+        "focus": "#FFB77F",
+        "rail": "#523E30",
+        "dot": "#A58C7A",
+        "checkOutline": "#A58C7A",
+        "next": "#FFB77F",
+        "warning": "#F3CC83",
+        "danger": "#FFB4AB",
+        "success": "#87D5A3",
+        "disabledInk": "#C5C9D2",
+        "disabledSurface": "#363D48"
+      }
+    },
+    "tonalPress": {
+      "accentFraction": 0.16,
+      "inkFraction": 0.32
+    },
+    "row": {
+      "slot": 40,
+      "glyph": 24,
+      "gap": 12,
+      "endCue": 20,
+      "compactGap": 8,
+      "sheetTintFraction": 0.84,
+      "sheetInset": 16,
+      "commandGap": 3,
+      "commandHeight": 60,
+      "commandPadding": 12
+    }
+  },
+  "agendaSymbols": {
+    "fontSha256": "3e4c42da9773509ca812b24e555c6b32e96967fcac300a972606a4a740e79d1e",
+    "scenes": {
+      "sunrise": {
+        "glyph": 57798,
+        "path": "M734 556 678 614 764 698 820 642ZM80 160V240H880V160ZM440 680V800H520V680ZM226 558 142 644 198 700 284 614ZM297 400H663Q640 454 591 487Q542 520 480 520Q418 520 369 487Q320 454 297 400ZM200 320Q200 437 281.5 518.5Q363 600 480 600Q597 600 678.5 518.5Q760 437 760 320Z"
+      },
+      "sky": {
+        "glyph": 58416,
+        "path": "M440 800V920H520V800ZM440 40V160H520V40ZM800 440V520H920V440ZM40 440V520H160V440ZM748 692 692 748 762 820 820 762ZM198 140 140 198 212 268 268 212ZM762 140 692 212 748 268 820 198ZM212 692 140 762 198 820 268 748ZM480 240Q380 240 310 310Q240 380 240 480Q240 580 310 650Q380 720 480 720Q580 720 650 650Q720 580 720 480Q720 380 650 310Q580 240 480 240ZM480 320Q547 320 593.5 366.5Q640 413 640 480Q640 547 593.5 593.5Q547 640 480 640Q413 640 366.5 593.5Q320 547 320 480Q320 413 366.5 366.5Q413 320 480 320Z"
+      },
+      "evening": {
+        "glyph": 60928,
+        "path": "M240 480Q240 580 310 650Q380 720 480 720Q580 720 650 650Q720 580 720 480ZM80 320V400H880V320ZM240 160V240H720V160Z"
+      },
+      "night": {
+        "glyph": 62287,
+        "path": "M600 640 480 760 600 880 720 760ZM800 520 720 600 800 680 880 600ZM483 80Q399 80 325.5 112Q252 144 197.5 198.5Q143 253 111 326.5Q79 400 79 484Q79 630 172 741.5Q265 853 409 880Q391 781 420 686.5Q449 592 520 521Q591 450 685.5 421Q780 392 879 410Q853 266 741 173Q629 80 483 80ZM483 160Q571 160 646 204Q721 248 764 325Q678 333 601 368.5Q524 404 463 465Q402 526 366 603Q330 680 323 766Q246 723 202.5 647.5Q159 572 159 484Q159 349 253.5 254.5Q348 160 483 160Z"
       }
     }
   }

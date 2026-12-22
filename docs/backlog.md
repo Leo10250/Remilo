@@ -6,7 +6,9 @@ retain history. Missing historical test paperwork is not an open defect.
 
 ## Actionable
 
-No actionable items are currently listed.
+| ID | State | Work |
+|---|---|---|
+| QA-BROWSE-FRAMES | Ready | Investigate missed frame deadlines and late first readable rows on dense Agenda and Records visits. Hold peer motion fixed, measure scheduler work separately from presented content, and repeat dense switching alongside the frame measurements. |
 
 ## Later
 
@@ -19,7 +21,7 @@ authorize scaffolding or change current behavior.
 | AI-02 | External create-reminder/alarm actions | After AI-01: supported entry points create a draft, obtain explicit confirmation and save once through the native engine. |
 | AI-03 | Assistant-specific discovery/registration | After AI-01/02, where supported; test relevant providers and handle unsupported assistants honestly. |
 | AI-04 | Optional local natural-language drafting | After AI-02. Offline deterministic parsing remains usable; AI is opt-in, capability-gated and cannot bypass confirmation. |
-| FUT-ICON | Optional dynamic/themed launcher icons | Separate scope decision; current production has one static Classic identity. |
+| FUT-ICON | Optional dynamic launcher icons | Clear Ring stays fixed across atmospheres. Android already handles themed tinting. |
 | FUT-TASK-ICON | Optional local task categories/icons | Low priority after Android daily-workflow/assistant foundations. Suggestions allow preset correction, preserve explicit choices and retain a neutral fallback. Independent of save/scheduling/delivery; no per-reminder themes or alarm scenes. |
 | QA-ANDROID-SMOKE | Android emulator smoke test for offline reminder persistence | Start with a manual run on a clean API 34 emulator using the bundled APK. Go offline, save a uniquely titled future **No alert** reminder, restart the app process without clearing its data, then verify the title, date, time, and alert mode. Keep alarm delivery and physical-device checks separate. |
 | P5 | Optional Android cloud/primary-device coordination | After local Android foundations. Define foreground/manual sync and honest device handoff; preserve offline authority. |

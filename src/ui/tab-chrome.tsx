@@ -1,77 +1,69 @@
 import {
   createContext,
-  useCallback,
   useContext,
-  useEffect,
-  useMemo,
+  useLayoutEffect,
   useRef,
   useState,
+  type Dispatch,
   type PropsWithChildren,
+  type SetStateAction,
 } from 'react';
+import type { View } from 'react-native';
+import type { RootDestination } from '../domain/navigation';
 
-type TabChromeContextValue = {
-  registerGuard: (id: string, check: () => boolean) => () => void;
-  setHidden: (id: string, hidden: boolean) => void;
-  isAnyGuarded: () => boolean;
+type Kind = RootDestination['kind'];
+type Chrome = {
   hidden: boolean;
+  disabled: boolean;
+  isGuarded: () => boolean;
+  creation?: { onPress: () => void; bindTrigger: (node: View | null) => void };
 };
+type DestinationChrome = Partial<Record<Kind, Chrome>>;
 
-const TabChromeContext = createContext<TabChromeContextValue | null>(null);
+const ChromeState = createContext<DestinationChrome>({});
+const SetChrome = createContext<Dispatch<SetStateAction<DestinationChrome>> | null>(null);
 
 export function TabChromeProvider({ children }: PropsWithChildren) {
-  const guards = useRef(new Map<string, () => boolean>());
-  const [hiddenOwners, setHiddenOwners] = useState<Record<string, true>>({});
-  const registerGuard = useCallback((id: string, check: () => boolean) => {
-    guards.current.set(id, check);
-    return () => {
-      guards.current.delete(id);
-    };
-  }, []);
-  const setHidden = useCallback((id: string, hidden: boolean) => {
-    setHiddenOwners((previous) => {
-      if (hidden && previous[id]) return previous;
-      if (!hidden && !previous[id]) return previous;
-      const next = { ...previous };
-      if (hidden) next[id] = true;
-      else delete next[id];
-      return next;
-    });
-  }, []);
-  const isAnyGuarded = useCallback(() => {
-    for (const check of guards.current.values()) {
-      if (check()) return true;
-    }
-    return false;
-  }, []);
-  const hidden = Object.keys(hiddenOwners).length > 0;
-  const value = useMemo<TabChromeContextValue>(
-    () => ({ registerGuard, setHidden, isAnyGuarded, hidden }),
-    [registerGuard, setHidden, isAnyGuarded, hidden],
+  const [chrome, setChrome] = useState<DestinationChrome>({});
+  return (
+    <SetChrome.Provider value={setChrome}>
+      <ChromeState.Provider value={chrome}>{children}</ChromeState.Provider>
+    </SetChrome.Provider>
   );
-  return <TabChromeContext.Provider value={value}>{children}</TabChromeContext.Provider>;
 }
 
-export function useTabChrome() {
-  return useContext(TabChromeContext);
+export function useTabChrome(kind: Kind) {
+  return useContext(ChromeState)[kind];
 }
 
-export function useTabGuard(id: string, active: boolean, check: () => boolean) {
-  const chrome = useContext(TabChromeContext);
-  const checkRef = useRef(check);
-  useEffect(() => {
-    checkRef.current = check;
+/** The dock only reads controls registered by its selected destination. */
+export function useTabControls(
+  kind: Kind | undefined,
+  disabled: boolean,
+  isGuarded: () => boolean,
+  hidden = false,
+  creation?: Chrome['creation'],
+) {
+  const setChrome = useContext(SetChrome);
+  const guard = useRef(isGuarded);
+  const create = useRef(creation?.onPress);
+  const bindTrigger = creation?.bindTrigger;
+  useLayoutEffect(() => {
+    guard.current = isGuarded;
+    create.current = creation?.onPress;
   });
-  useEffect(() => {
-    if (!chrome || !active) return;
-    return chrome.registerGuard(id, () => checkRef.current());
-  }, [chrome, id, active]);
-}
-
-export function useTabBarHidden(id: string, hidden: boolean) {
-  const chrome = useContext(TabChromeContext);
-  useEffect(() => {
-    if (!chrome) return;
-    chrome.setHidden(id, hidden);
-    return () => chrome.setHidden(id, false);
-  }, [chrome, id, hidden]);
+  useLayoutEffect(() => {
+    if (!setChrome || !kind) return;
+    const controls = {
+      hidden,
+      disabled,
+      isGuarded: () => guard.current(),
+      creation: bindTrigger ? { bindTrigger, onPress: () => create.current?.() } : undefined,
+    };
+    setChrome((current) => ({ ...current, [kind]: controls }));
+    return () =>
+      setChrome((current) =>
+        current[kind] === controls ? { ...current, [kind]: undefined } : current,
+      );
+  }, [setChrome, kind, hidden, disabled, bindTrigger]);
 }

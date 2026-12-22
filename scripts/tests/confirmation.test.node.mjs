@@ -182,6 +182,37 @@ test('unmount invalidates retained actions without executing cancellation or mut
   assert.equal(view.state.restoreTarget(), null);
 });
 
+test('a blurred owner cannot choose, dismiss or receive delayed focus', () => {
+  const view = fixture();
+  let focused = true,
+    actions = 0;
+  const cancel = () => actions++;
+  const ask = () =>
+    view.confirm(
+      'Discard?',
+      undefined,
+      [{ text: 'Cancel', style: 'cancel', onPress: cancel }],
+      { onDismiss: cancel },
+      () => focused,
+    );
+  for (const invoke of [(id) => view.state.choose(id, 0), (id) => view.state.dismiss(id)]) {
+    focused = true;
+    ask();
+    const id = view.entry().id;
+    focused = false;
+    invoke(id);
+    assert.equal(view.entry(), null);
+    assert.equal(actions, 0);
+  }
+  focused = true;
+  ask();
+  const accepted = view.entry().id;
+  view.state.choose(accepted, 0);
+  assert.equal(view.state.canRestore(accepted), true);
+  focused = false;
+  assert.equal(view.state.canRestore(accepted), false);
+});
+
 test('callback errors and reentrant confirmations cannot replay or discard a newer decision', () => {
   const view = fixture(),
     error = new Error('action failed');
@@ -265,6 +296,7 @@ test('the screen hook invalidates choices on blur and ignores late requests unti
   const view = fixture(),
     module = { exports: {} };
   let focus,
+    focused = false,
     keyboardDismissals = 0;
   const code = ts.transpileModule(
     readFileSync(path.resolve(import.meta.dirname, '../../src/ui/confirmation.ts'), 'utf8'),
@@ -281,8 +313,16 @@ test('the screen hook invalidates choices on blur and ignores late requests unti
       if (name === 'expo-router')
         return {
           useFocusEffect: (callback) => {
-            focus = callback;
+            focus = () => {
+              focused = true;
+              const cleanup = callback();
+              return () => {
+                focused = false;
+                cleanup();
+              };
+            };
           },
+          useNavigation: () => ({ isFocused: () => focused }),
         };
       if (name === 'react-native') return { Keyboard: { dismiss: () => keyboardDismissals++ } };
       if (name === './confirmation-state') return { confirmations: view.state };

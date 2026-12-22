@@ -3,6 +3,9 @@ import { confirmLanguage } from '../localization';
 import { Preferences } from './preferences';
 import type { AppSettings } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 const initial: AppSettings = {
+  trashDays: 30,
+  completedDays: 0,
+  routineHistoryDays: 0,
   revision: 1,
   snoozeMinutes: 10,
   tomorrowMorning: 600,
@@ -44,6 +47,17 @@ const settled = async (controller: Preferences) =>
   vi.waitFor(() => expect(controller.snapshot().saving).toBe(false));
 afterEach(() => confirmLanguage('en'));
 describe('serialized preference writes', () => {
+  it('keeps independent cleanup periods when changing one back to Never', async () => {
+    const f = fixture();
+    f.controller.change({ completedDays: 90 });
+    f.controller.change({ routineHistoryDays: 365 });
+    await settled(f.controller);
+    f.controller.change({ completedDays: 0 });
+    await settled(f.controller);
+    expect(f.saved).toMatchObject({ trashDays: 30, completedDays: 0, routineHistoryDays: 365 });
+    expect(f.write.mock.calls[1][0].patch).toEqual({ completedDays: 0 });
+  });
+
   it('coalesces rapid edits and sends only changed fields', async () => {
     const f = fixture();
     f.controller.change({ snoozeMinutes: 5 });

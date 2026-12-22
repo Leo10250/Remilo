@@ -23,13 +23,20 @@ export function fontWeightFor(
   return String(size <= 16 && english !== '400' ? 500 : weight) as '400' | '500' | '600';
 }
 
-/** Locale override for ordinary scaled Text; English keeps its original style. */
-export function chineseTextMetrics(size: number, scale: number, weight: string = '400') {
-  return currentLanguage() === 'zh-Hans'
-    ? {
-        lineHeight: lineHeightFor(size) * scale,
-        fontWeight: fontWeightFor(size, weight === '400' ? '400' : '500'),
-        letterSpacing: 0,
-      }
-    : {};
+/** Inline text and input probes use the same installed faces as the semantic roles. */
+export function textMetrics(size: number, scale: number, weight: string = '400') {
+  const strong = weight !== '400';
+  return {
+    fontFamily: strong
+      ? presentation.contained.type.action.family
+      : presentation.contained.type.body.family,
+    // The bundled instances are already weighted. Avoid synthetic bold.
+    fontWeight:
+      currentLanguage() === 'zh-Hans'
+        ? fontWeightFor(size, strong ? '500' : '400')
+        : ('400' as const),
+    ...(currentLanguage() === 'zh-Hans'
+      ? { lineHeight: lineHeightFor(size) * scale, letterSpacing: 0 }
+      : {}),
+  };
 }

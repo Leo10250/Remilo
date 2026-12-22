@@ -56,17 +56,13 @@ internal object WidgetText {
       else time(row["eventStartMs"])
     val target = row["agendaAtMs"] ?: row["nextAlertMs"] ?: row["alarmAtMs"] ?: row["eventStartMs"]
     if (row["overdue"] != true) return time(target)
-    val boundary = dated(row["overdueAtMs"])
-    val label = L10n.text(localized, "Overdue") + " · " + boundary
     val next = (row["nextAlertMs"] as? Number)?.toLong()
-    return if (
-      row["mode"] != "None" &&
-        row["deliveryState"] == "Scheduled" &&
-        next != null &&
-        next > now &&
-        next != row["overdueAtMs"]
-    )
-      label + " · " + L10n.text(localized, "Next alert: ${dated(next)}")
-    else label
+    val effective =
+      if (
+        row["mode"] != "None" && row["deliveryState"] == "Scheduled" && next != null && next > now
+      )
+        next
+      else row["overdueAtMs"] ?: target
+    return L10n.text(localized, "Overdue") + " · " + dated(effective)
   }
 }

@@ -1,3 +1,4 @@
+import { keepClockTogether, repeatBoundaryDate } from '../../domain/time-display';
 import { errorText, t, live } from '../../localization';
 import { useLocalizedState, useTranslation } from '../../localization/react';
 import { RootNotice, notifyTrash } from '../../ui/navigation';
@@ -9,10 +10,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import type {
   ContentCommand,
+  SeriesRemovalCommand,
   DeliveryCommand,
   Occurrence,
 } from '../../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { recoveryPresentation, commandFeedback, type Tone } from '../../domain/actions';
+import {
+  recoveryPresentation,
+  commandFeedback,
+  repeatEditTargets,
+  type RepeatEditScope,
+  type Tone,
+} from '../../domain/actions';
 
 import {
   creationOrigin,
@@ -25,6 +33,7 @@ import {
   modeLabel,
   canAdjustAlert,
   deliveryExplanation,
+  usesApproximateNotification,
   overduePresentation,
   recordedCompletionTime,
   repeatSummary,
@@ -35,15 +44,17 @@ import {
 import { canPostponeReminder } from '../../domain/postpone';
 import { PostponeHost, usePostponeController } from '../../ui/postpone-host';
 import {
+  TimingCard,
   ActionFeedback,
   ActionPair,
   BottomActionBar,
   Button,
+  Choice,
   ConnectedGroup,
+  DelayedProgress,
   Copy,
   Icon,
   IconButton,
-  Page,
   QueryState,
   SettingRow,
   Sheet,
@@ -51,12 +62,16 @@ import {
 } from '../../ui/components';
 
 import { CommandError, engine, nativeAvailable, useCommand, useSettings } from '../../ui/native';
-import { space, typography } from '../../ui/tokens';
-import { InformationRow, Schedule, ScheduleDetails, SchedulePrimary } from '../../ui/schedule';
+import { shape, space, typography } from '../../ui/tokens';
+import { AdditionalDetailsSheet, hasInformation } from '../../ui/additional-details';
+import { deviceZone, civilAt } from '../../domain/time';
+import { ContainedText } from '../../ui/contained-style';
+import { RouteSheet } from '../../ui/route-sheet';
+import { useChildRouteReturnFocus } from '../../ui/route-focus';
 import { useAppearanceHold, useFontScaleOverride, useTheme } from '../../ui/theme';
 import { useAppearanceConfirmation } from '../../ui/confirmation';
 import { PurgeConfirmation } from '../../ui/purge-confirmation';
-import { TrashConfirmation } from '../../ui/trash-confirmation';
+import { TrashConfirmation, trashCommand } from '../../ui/trash-confirmation';
 
 const activity: Record<string, string> = live(() => ({
   Purge: t('m_ddba37fd352b'),
@@ -82,18 +97,20 @@ const activity: Record<string, string> = live(() => ({
 type Feedback = { message: string; tone: Tone };
 export default function ReminderDetails() {
   'use no memo';
+  const focused = useIsFocused();
   const t = useTranslation();
-  const { formatDate, formatTime, scheduleDateTime } = useTimeFormatting();
+  const { formatDate, formatTime, pinnedDateTime, scheduleDateTime } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams & { id: string; action?: string }>(),
     { id, action } = params;
   const origin = useMemo(
     () =>
       creationOrigin({
         originRoot: params.originRoot,
+        originView: params.originView,
         originListId: params.originListId,
         originNoList: params.originNoList,
       }),
-    [params.originRoot, params.originListId, params.originNoList],
+    [params.originRoot, params.originView, params.originListId, params.originNoList],
   );
   const routeParams = useMemo(
     () => ({
@@ -114,16 +131,16 @@ export default function ReminderDetails() {
   const query = useQuery({
     queryKey: ['occurrence', id],
     queryFn: () => engine().getOccurrence(id),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   useEffect(() => {
     const routine = query.data?.routine;
-    if (routine && !query.data?.deleted)
+    if (focused && routine && !query.data?.deleted)
       router.replace({
         pathname: '/routine-session',
         params: { id: routine.routineId, date: routine.date },
       });
-  }, [query.data]);
+  }, [focused, query.data]);
   const item = query.data,
     settings = useSettings(),
     command = useCommand(),
@@ -136,27 +153,34 @@ export default function ReminderDetails() {
   const series = useQuery({
     queryKey: ['series', item?.segmentId],
     queryFn: () => engine().getSeries(item!.segmentId!),
-    enabled: nativeAvailable && !!item?.segmentId,
+    enabled: focused && nativeAvailable && !!item?.segmentId,
   });
   const families = useQuery({
     queryKey: ['repeat-families'],
     queryFn: () => engine().queryRepeatFamilies(),
-    enabled: nativeAvailable && !!item?.segmentId,
+    enabled: focused && nativeAvailable && !!item?.segmentId,
   });
   const family = families.data?.find((candidate) => candidate.seriesId === series.data?.seriesId);
+  const [factsOpen, setFactsOpen] = useState(false);
+  const factsTrigger = useRef<View>(null);
+  const editFacts = useRef(false);
   const scopeTrigger = useRef<View>(null),
+    trashTrigger = useRef<View>(null),
     postponeTrigger = useRef<View>(null),
-    menuTrigger = useRef<View>(null),
-    focused = useIsFocused();
+    menuTrigger = useRef<View>(null);
+  const restoreEditTrigger = useChildRouteReturnFocus(scopeTrigger);
+  const restoreActivityTrigger = useChildRouteReturnFocus(menuTrigger);
   const postponeAction = usePostponeController();
-  const [scope, setScope] = useState(action === 'edit'),
-    [menu, setMenu] = useState(false);
+  const [scope, setScope] = useState<RepeatEditScope | null>(
+    action === 'edit' ? 'occurrence' : null,
+  );
+  const [menu, setMenu] = useState(false);
   const postponeFromRoute = useRef(false);
   const [purgeItem, setPurgeItem] = useState<Occurrence | null>(null);
   const [trashItem, setTrashItem] = useState<Occurrence | null>(null);
   const [feedback, setFeedback] = useLocalizedState<Feedback | null>(null);
   const pendingOperation = useRef<{
-    command: ContentCommand | DeliveryCommand;
+    command: ContentCommand | DeliveryCommand | SeriesRemovalCommand;
     item: Occurrence;
     success: string;
   } | null>(null);
@@ -200,7 +224,7 @@ export default function ReminderDetails() {
         notifyTrash(operation.item, result);
         // Allow the confirmed-operation guard to settle before navigation.
         setDeleted(true);
-      } else if (operation.command.kind === 'Purge') {
+      } else if (['Purge', 'TrashFollowing', 'TrashSeries'].includes(operation.command.kind)) {
         setDeleted(true);
       }
     } catch (error) {
@@ -215,12 +239,16 @@ export default function ReminderDetails() {
     }
   };
   const [deleted, setDeleted] = useState(false);
+  const openedSeries = useRef(false);
   useEffect(() => {
-    if (deleted && !command.isPending && !uncertain) {
+    // Ending or trashing a series can remove the date that opened its details.
+    const retired = openedSeries.current && query.isSuccess && item === null;
+    if (focused && (deleted || retired) && !command.isPending && !uncertain) {
+      openedSeries.current = false;
       if (router.canGoBack()) router.back();
       else router.replace(secondaryOriginRoute(routeParams));
     }
-  }, [deleted, command.isPending, uncertain, routeParams]);
+  }, [deleted, command.isPending, uncertain, routeParams, focused, query.isSuccess, item]);
   const content = async (kind: ContentCommand['kind'], captured = item) => {
     if (
       !captured ||
@@ -245,7 +273,7 @@ export default function ReminderDetails() {
     if (command.isPending || pendingOperation.current || runningOperation.current) return;
     setMenu(false);
     if (!item) return;
-    if (item.completed || item.skipped) {
+    if ((item.completed || item.skipped) && (!item.segmentId || item.routine)) {
       void content('Delete');
       return;
     }
@@ -286,11 +314,28 @@ export default function ReminderDetails() {
     };
     await runPending();
   };
-  const edit = () => {
+  const editTargets = scope && item?.segmentId ? repeatEditTargets(item, series.data) : null;
+  const selectedTarget = scope && editTargets?.[scope];
+  const openEditor = (target: { id: string } | { segmentId: string; following?: string }) => {
+    setScope(null);
+    restoreEditTrigger();
+    router.push({
+      pathname: '/edit',
+      params: {
+        ...target,
+        ...routeParams,
+        originReminderId: id,
+        information: editFacts.current ? '1' : undefined,
+      },
+    });
+  };
+  const edit = (information = false) => {
+    editFacts.current = information;
+    setFactsOpen(false);
     if (command.isPending || uncertain) return;
     setMenu(false);
-    if (item?.segmentId) setScope(true);
-    else router.push({ pathname: '/edit', params: { id, ...routeParams, originReminderId: id } });
+    if (item?.segmentId) setScope('occurrence');
+    else openEditor({ id });
   };
   const openPostpone = () => {
     if (
@@ -301,7 +346,7 @@ export default function ReminderDetails() {
       !canPostponeReminder(item)
     )
       return;
-    postponeAction.controller.open(
+    postponeAction.open(
       { kind: 'Single', occurrenceId: item.id, expectedGeneration: item.generation },
       'details',
     );
@@ -313,30 +358,50 @@ export default function ReminderDetails() {
   const explanation = item ? deliveryExplanation(item) : null;
   const overdueStatus = item ? overduePresentation(item) : null;
   const recovery = recoveryPresentation(recoveryKind);
+  const effective = item
+    ? item.mode === 'None'
+      ? item.eventStartMs
+      : active
+        ? (item.nextAlertMs ?? item.agendaAtMs ?? item.alarmAtMs)
+        : item.alarmAtMs
+    : 0;
+  const converted =
+    item?.zoneId && civilAt(effective, item.zoneId) !== civilAt(effective, deviceZone());
+  const unavailable = command.isPending || uncertain || postponeAction.guarded;
   return (
-    <Page
+    <RouteSheet
+      inset={72}
       title={t('m_31757bbfa17e')}
       scrollKey={'reminder:' + id}
-      onBack={() =>
+      onClose={() =>
         router.canGoBack() ? router.back() : router.replace(secondaryOriginRoute(routeParams))
       }
       actions={
         item ? (
           <>
             {!item.deleted && (
-              <IconButton
-                icon="edit"
-                label={t('m_1f1353b055df')}
-                buttonRef={scopeTrigger}
-                disabled={command.isPending || uncertain}
-                onPress={edit}
-              />
+              <>
+                <IconButton
+                  icon="edit"
+                  label={t('reminder_edit')}
+                  buttonRef={scopeTrigger}
+                  disabled={unavailable}
+                  onPress={() => edit()}
+                />
+                <IconButton
+                  buttonRef={trashTrigger}
+                  icon="delete"
+                  label={t('m_9adcdf33dce1')}
+                  disabled={unavailable}
+                  onPress={moveToTrash}
+                />
+              </>
             )}
             <IconButton
               icon="more_vert"
-              label={t('m_3ddd2c824c07')}
+              label={t('reminder_more')}
               buttonRef={menuTrigger}
-              disabled={command.isPending || uncertain}
+              disabled={unavailable}
               onPress={() => setMenu(true)}
             />
           </>
@@ -344,7 +409,7 @@ export default function ReminderDetails() {
       }
       footer={
         <>
-          <RootNotice disabled={command.isPending || uncertain} />
+          <RootNotice currentReminderId={id} disabled={command.isPending || uncertain} />
           {item && (active || item.completed || item.skipped || item.deleted) ? (
             <BottomActionBar>
               {active && (
@@ -354,27 +419,25 @@ export default function ReminderDetails() {
                       {t('m_1ce1890d9f80')}
                     </Copy>
                   )}
-                  <ActionPair>
+                  <ActionPair primaryLast>
+                    {postponeEligible && (
+                      <Button
+                        buttonRef={postponeTrigger}
+                        label={t('postpone_action')}
+                        variant="secondary"
+                        disabled={unavailable || !settings.data}
+                        onPress={openPostpone}
+                      />
+                    )}
                     <Button
-                      icon="check"
                       label={t('m_62aa4b87cc52')}
-                      disabled={command.isPending || uncertain}
+                      disabled={unavailable}
                       onPress={() =>
                         void (item.deliveryState === 'Alerting'
                           ? delivery('CompleteDelivery')
                           : content('Done'))
                       }
                     />
-                    {postponeEligible && (
-                      <Button
-                        buttonRef={postponeTrigger}
-                        icon="schedule"
-                        label={t('postpone_action')}
-                        variant="secondary"
-                        disabled={command.isPending || uncertain || !settings.data}
-                        onPress={openPostpone}
-                      />
-                    )}
                   </ActionPair>
                 </>
               )}
@@ -393,7 +456,6 @@ export default function ReminderDetails() {
                     <Button
                       icon="undo"
                       label={item.skipped ? t('m_3d2391eae496') : t('m_a1dceb5971c8')}
-                      variant="secondary"
                       disabled={command.isPending || uncertain}
                       onPress={() => void content('Reopen')}
                     />
@@ -424,7 +486,11 @@ export default function ReminderDetails() {
           />
         </>
       )}
-      {command.isPending && <ActionFeedback loading message={t('m_290b3d0729bd')} />}
+      {command.isPending && (
+        <DelayedProgress>
+          <ActionFeedback loading message={t('m_290b3d0729bd')} />
+        </DelayedProgress>
+      )}
       {item && (
         <>
           {!settings.data && (
@@ -448,113 +514,142 @@ export default function ReminderDetails() {
             {(width >= 400 || Math.max(fontScale, scale) < 1.6) && (
               <View
                 style={{
-                  height: typography.title * scale * fontScale * 1.4,
+                  width: 48,
+                  height: 48,
+                  borderRadius: shape.field,
+                  backgroundColor: colors.soft,
+                  alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Icon name="event" color={colors.muted} size={28} />
+                <Icon name={item.segmentId ? 'repeat' : 'event'} color={colors.muted} size={24} />
               </View>
             )}
-            <View style={{ flex: 1 }}>
-              <Copy heading size={typography.title}>
+            <View style={{ flex: 1, alignSelf: 'center' }}>
+              <ContainedText role="detail" style={{ color: colors.ink }}>
                 {item.title}
-              </Copy>
+              </ContainedText>
             </View>
           </View>
-          <ConnectedGroup title={t('ui_reminder_task_status')}>
-            <View style={{ padding: space.gutter, gap: space.sm }}>
-              {item.deleted ? (
-                <Status icon="delete" label={t('m_5693d1b43930')} />
-              ) : item.completed ? (
+          <View style={{ gap: space.sm }}>
+            {item.deleted ? (
+              <Status icon="delete" label={t('m_5693d1b43930')} />
+            ) : item.completed ? (
+              <Status
+                label={
+                  completion == null
+                    ? t('m_22a970d2e5b1')
+                    : t('ui_reminder_completed_at', { time: scheduleDateTime(completion) })
+                }
+                tone="success"
+              />
+            ) : item.skipped ? (
+              <Status icon="cancel" label={t('m_12698ce1ea5c')} />
+            ) : overdueStatus ? (
+              <View accessible accessibilityLabel={overdueStatus.spokenLabel}>
+                <Status icon="warning" label={overdueStatus.label} tone="warning" />
+              </View>
+            ) : null}
+            {item.deleted && (
+              <>
                 <Status
                   label={
-                    completion == null
-                      ? t('m_22a970d2e5b1')
-                      : t('ui_reminder_completed_at', { time: scheduleDateTime(completion) })
+                    item.skipped
+                      ? t('m_6f7c81dca6fc')
+                      : item.completed
+                        ? completion == null
+                          ? t('m_dd7ffd5a0bba')
+                          : t('m_66fa7cc10b3a') + scheduleDateTime(completion)
+                        : t('m_1649e237dea3')
                   }
-                  tone="success"
+                  tone={item.completed ? 'success' : 'muted'}
                 />
-              ) : item.skipped ? (
-                <Status icon="cancel" label={t('m_12698ce1ea5c')} />
-              ) : overdueStatus ? (
-                <View accessible accessibilityLabel={overdueStatus.spokenLabel}>
-                  <Status icon="warning" label={overdueStatus.label} tone="warning" />
-                </View>
-              ) : (
-                <Status icon="radio_button_unchecked" label={t('ui_reminder_unfinished')} />
-              )}
-              {item.deleted && (
-                <>
-                  <Status
-                    label={
-                      item.skipped
-                        ? t('m_6f7c81dca6fc')
-                        : item.completed
-                          ? completion == null
-                            ? t('m_dd7ffd5a0bba')
-                            : t('m_66fa7cc10b3a') + scheduleDateTime(completion)
-                          : t('m_1649e237dea3')
-                    }
-                    tone={item.completed ? 'success' : 'muted'}
-                  />
-                  <Copy muted size={typography.supporting}>
-                    {t('m_66a114557e1d')}
-                  </Copy>
-                </>
-              )}
-            </View>
-          </ConnectedGroup>
-          <SchedulePrimary item={item}>
-            {!item.deleted &&
-              (explanation || (active && item.mode !== 'None' && stateLabel(item))) && (
-                <Status
-                  icon={stateIcon(item)}
-                  label={explanation || stateLabel(item)}
-                  tone={stateTone(item)}
-                />
-              )}
-          </SchedulePrimary>
-          {item.deliveryState === 'Blocked' && active && (
-            <Button
-              icon="settings"
-              label={t('m_0146bbb12bf3')}
-              variant="secondary"
-              disabled={command.isPending || uncertain}
-              onPress={() => {
-                if (!pendingOperation.current && !runningOperation.current)
-                  router.push({
-                    pathname: '/alarm-check',
-                    params: { ...routeParams, originReminderId: id },
-                  });
-              }}
-            />
-          )}
-          <Schedule item={item} details={false} connected occurrence />
+                <Copy muted size={typography.supporting}>
+                  {t('m_66a114557e1d')}
+                </Copy>
+              </>
+            )}
+          </View>
+          <TimingCard>
+            <ContainedText role="detail" style={{ color: colors.ink }}>
+              {item.allDay && item.mode === 'None'
+                ? formatDate(effective, item.zoneId)
+                : keepClockTogether(scheduleDateTime(effective, deviceZone()))}
+            </ContainedText>
+            {active && (
+              <Status
+                icon={stateIcon(item)}
+                label={
+                  explanation ||
+                  stateLabel(item) ||
+                  (item.deliveryState === 'Scheduled' && item.nextAlertMs != null && !overdueStatus
+                    ? t(
+                        item.mode === 'Notification'
+                          ? 'notification_registered'
+                          : 'reminder_registered',
+                      )
+                    : modeLabel(item.mode))
+                }
+                tone={stateTone(item)}
+              />
+            )}
+            {usesApproximateNotification(item) && (
+              <Copy muted>{t('notification_timing_detail')}</Copy>
+            )}
+            {item.segmentId && <Copy muted>{repeatSummary(item) ?? t('m_544d9e42216c')}</Copy>}
+            {active && item.details?.deadlineMs != null && effective > item.details.deadlineMs && (
+              <Status
+                icon="warning"
+                tone="warning"
+                label={t('deadline_risk', {
+                  time: scheduleDateTime(item.details.deadlineMs, item.zoneId),
+                })}
+              />
+            )}
+            {converted && (
+              <Copy muted>
+                {t('details_fixed_zone', {
+                  time: pinnedDateTime(effective, item.zoneId) + ' · ' + item.zoneId,
+                })}
+              </Copy>
+            )}
+            {item.deliveryState === 'Blocked' && active && (
+              <Button
+                icon="settings"
+                label={t('m_0146bbb12bf3')}
+                variant="secondary"
+                disabled={command.isPending || uncertain}
+                onPress={() => {
+                  if (!pendingOperation.current && !runningOperation.current)
+                    router.push({
+                      pathname: '/alarm-check',
+                      params: { ...routeParams, originReminderId: id },
+                    });
+                }}
+              />
+            )}
+          </TimingCard>
           {item.segmentId && (
-            <ConnectedGroup
-              title={t('m_b6b7a0065808')}
-              footer={
-                series.isLoading || series.error || series.data?.state === 'Archived' ? (
-                  <>
-                    <QueryState
-                      loading={series.isLoading}
-                      error={series.error}
-                      onRetry={() => void series.refetch()}
-                    />
-                    {series.data?.state === 'Archived' && (
-                      <Copy muted size={typography.supporting}>
-                        {t('m_cf71ed31217a')}
-                      </Copy>
-                    )}
-                  </>
-                ) : undefined
-              }
-            >
+            <>
+              <QueryState
+                loading={series.isLoading}
+                error={series.error}
+                onRetry={() => void series.refetch()}
+              />
+              {series.data?.state === 'Archived' && (
+                <Copy muted size={typography.supporting}>
+                  {t('m_cf71ed31217a')}
+                </Copy>
+              )}
+            </>
+          )}
+          <ConnectedGroup>
+            {item.segmentId && (
               <SettingRow
                 intent="navigation"
                 key="repeat"
                 icon="repeat"
-                label={repeatSummary(item) ?? t('m_544d9e42216c')}
+                label={t('m_9fcf6f51ee18')}
                 description={
                   (family?.state === 'Paused'
                     ? t('m_83e8432c0130')
@@ -573,7 +668,8 @@ export default function ReminderDetails() {
                 }
                 disabled={command.isPending || uncertain}
                 onPress={() => {
-                  if (!pendingOperation.current && !runningOperation.current)
+                  if (!pendingOperation.current && !runningOperation.current) {
+                    openedSeries.current = true;
                     router.push({
                       pathname: '/series/[id]',
                       params: {
@@ -583,133 +679,126 @@ export default function ReminderDetails() {
                         originReminderId: id,
                       },
                     });
+                  }
                 }}
               />
-            </ConnectedGroup>
-          )}
-          <ConnectedGroup>
-            <InformationRow
+            )}
+            <SettingRow
               intent="navigation"
-              key="list"
               icon="checklist"
-              label={t('m_6f202f54a7b2')}
               value={item.listName || t('m_eacd31d849f9')}
-              onPress={
-                command.isPending || uncertain
-                  ? undefined
-                  : () => {
-                      if (!pendingOperation.current && !runningOperation.current)
-                        router.push(reminderListRoute(item.listId ?? null, id, routeParams));
-                    }
-              }
+              label={t('m_6f202f54a7b2')}
+              disabled={unavailable}
+              onPress={() => {
+                if (!pendingOperation.current && !runningOperation.current)
+                  router.push(reminderListRoute(item.listId ?? null, id, routeParams));
+              }}
             />
-            {!!item.notes && (
-              <InformationRow
+            {hasInformation(item) && (
+              <SettingRow
                 intent="navigation"
-                key="notes"
-                icon="notes"
-                label={t('m_8a7525b1492f')}
-                value={item.notes}
+                label={t('additional_details')}
+                icon="info"
+                buttonRef={factsTrigger}
+                disabled={unavailable}
+                onPress={() => setFactsOpen(true)}
               />
             )}
           </ConnectedGroup>
-          <ScheduleDetails item={item} occurrence />
+          {hasInformation(item) && (
+            <AdditionalDetailsSheet
+              visible={factsOpen}
+              onClose={() => setFactsOpen(false)}
+              record={item}
+              target={effective}
+              returnFocusRef={factsTrigger}
+              edit={item.deleted ? undefined : () => edit(true)}
+              disabled={unavailable}
+            />
+          )}
         </>
       )}
       <Sheet
+        purpose="commands"
         title={t('m_3ddd2c824c07')}
         visible={menu}
         onClose={() => setMenu(false)}
         returnFocusRef={menuTrigger}
-        returnFocusWhen={() => focused && !!item}
+        returnFocusWhen={() => focused && !!item && !purgeItem && !unavailable}
       >
-        {item && !item.deleted && (
-          <SettingRow intent="action" icon="edit" label={t('m_464c4ffd019e')} onPress={edit} />
-        )}
-        <SettingRow
-          intent="action"
-          icon="content_copy"
-          label={t('m_02cdaabfca80')}
-          disabled={command.isPending || uncertain}
-          onPress={() => {
-            setMenu(false);
-            router.push({ pathname: '/edit', params: { duplicate: id, ...routeParams } });
-          }}
-        />
-        <SettingRow
-          intent="action"
-          icon="history"
-          label={t('m_38da1505ca83')}
-          disabled={command.isPending || uncertain}
-          onPress={() => {
-            setMenu(false);
-            router.push({
-              pathname: '/activity',
-              params: { id, ...routeParams, originReminderId: id },
-            });
-          }}
-        />
-        {adjust && item?.deliveryState !== 'Alerting' && (
+        <ConnectedGroup>
           <SettingRow
-            intent="action"
-            icon="snooze"
-            label={t('m_44f91ee971e4') + item.quickSnoozeMinutes + t('m_2e75737a6b58')}
+            intent="navigation"
+            icon="history"
+            label={t('m_38da1505ca83')}
+            disabled={command.isPending || uncertain}
+            onPress={() => {
+              restoreActivityTrigger();
+              setMenu(false);
+              router.push({
+                pathname: '/activity',
+                params: { id, ...routeParams, originReminderId: id },
+              });
+            }}
+          />
+          <SettingRow
+            intent="navigation"
+            icon="content_copy"
+            label={t('m_02cdaabfca80')}
             disabled={command.isPending || uncertain}
             onPress={() => {
               setMenu(false);
-              void delivery('Snooze');
+              router.push({ pathname: '/edit', params: { duplicate: id, ...routeParams } });
             }}
           />
-        )}
-        {active && item.segmentId && (
-          <SettingRow
-            intent="action"
-            label={t('m_fb6f0c89eb3c')}
-            disabled={command.isPending || uncertain}
-            onPress={() => {
-              setMenu(false);
-              void content('Skip');
-            }}
-          />
-        )}
-        {item && !item.deleted && (
-          <View
-            style={{
-              marginTop: 12,
-              paddingTop: 8,
-              borderTopWidth: 0.5,
-              borderTopColor: colors.border,
-            }}
-          >
+          {adjust && item?.deliveryState !== 'Alerting' && (
             <SettingRow
               intent="action"
-              icon="delete"
-              label={t('m_9adcdf33dce1')}
-              description={t('m_1faff714eac7')}
+              icon="snooze"
+              label={t('m_ba743825e921', { arg0: item.quickSnoozeMinutes })}
               disabled={command.isPending || uncertain}
-              onPress={moveToTrash}
+              onPress={() => {
+                setMenu(false);
+                void delivery('Snooze');
+              }}
             />
-          </View>
-        )}
-        {item?.deleted && (
-          <SettingRow
-            intent="action"
-            icon="delete_forever"
-            label={t('m_280b10c89cc4')}
-            description={t('m_a3e8748f021d')}
-            disabled={command.isPending || uncertain}
-            onPress={() => {
-              if (command.isPending || pendingOperation.current || runningOperation.current) return;
-              setMenu(false);
-              setPurgeItem({ ...item });
-            }}
-          />
-        )}
+          )}
+          {active && item.segmentId && (
+            <SettingRow
+              intent="action"
+              icon="block"
+              label={t('m_fb6f0c89eb3c')}
+              disabled={command.isPending || uncertain}
+              onPress={() => {
+                setMenu(false);
+                void content('Skip');
+              }}
+            />
+          )}
+          {item?.deleted && (
+            <SettingRow
+              intent="action"
+              icon="delete_forever"
+              destructive
+              label={t('m_280b10c89cc4')}
+              description={t('m_a3e8748f021d')}
+              disabled={command.isPending || uncertain}
+              onPress={() => {
+                if (command.isPending || pendingOperation.current || runningOperation.current)
+                  return;
+                setMenu(false);
+                setPurgeItem({ ...item });
+              }}
+            />
+          )}
+        </ConnectedGroup>
       </Sheet>
       <TrashConfirmation
         item={trashItem}
+        returnFocusRef={trashTrigger}
+        returnFocusWhen={() => !unavailable}
         onCancel={() => setTrashItem(null)}
-        onConfirm={() => {
+        onConfirm={(scope) => {
           if (
             !trashItem ||
             command.isPending ||
@@ -719,11 +808,18 @@ export default function ReminderDetails() {
             return;
           const captured = trashItem;
           setTrashItem(null);
-          void content('Delete', captured);
+          pendingOperation.current = {
+            command: trashCommand(captured, scope, engine().createOperationId()),
+            item: captured,
+            success: t('m_2d65f262cc64'),
+          };
+          void runPending();
         }}
       />
       <PurgeConfirmation
         items={purgeItem ? [purgeItem] : []}
+        returnFocusRef={menuTrigger}
+        returnFocusWhen={() => !unavailable}
         onCancel={() => setPurgeItem(null)}
         onConfirm={() => {
           if (
@@ -739,11 +835,26 @@ export default function ReminderDetails() {
         }}
       />
       <Sheet
+        purpose="picker"
         title={t('m_4794fc66cf81')}
-        visible={scope && !!item?.segmentId}
+        visible={!!editTargets}
         returnFocusRef={scopeTrigger}
         returnFocusWhen={() => focused}
-        onClose={() => setScope(false)}
+        onClose={() => setScope(null)}
+        footer={
+          <BottomActionBar integrated>
+            <View style={{ flex: 1 }}>
+              <Button
+                label={t('m_464c4ffd019e')}
+                disabled={unavailable || !selectedTarget || !!item?.deleted}
+                onPress={() => {
+                  if (focused && selectedTarget && !item?.deleted && !unavailable)
+                    openEditor(selectedTarget);
+                }}
+              />
+            </View>
+          </BottomActionBar>
+        }
       >
         <Copy heading>{item?.title}</Copy>
         {item && (
@@ -759,56 +870,42 @@ export default function ReminderDetails() {
                 formatTime(item.alarmAtMs, item.zoneId)}
           </Copy>
         )}
-        <SettingRow
-          intent="action"
-          label={t('m_f1f3c6717092')}
-          description={t('m_2e865a55dab6')}
-          onPress={() => {
-            setScope(false);
-            router.push({
-              pathname: '/edit',
-              params: { id, ...routeParams, originReminderId: id },
-            });
-          }}
-        />
+        <ConnectedGroup radioGroup>
+          <Choice
+            label={t('m_f1f3c6717092')}
+            description={t('m_2e865a55dab6')}
+            selected={scope === 'occurrence'}
+            onPress={() => setScope('occurrence')}
+          />
+          {editTargets?.thisAndFollowing && (
+            <Choice
+              label={t('m_3374941b0ba2')}
+              description={t('m_5f4c9ca214d4', {
+                date: repeatBoundaryDate(editTargets.thisAndFollowing.following),
+              })}
+              selected={scope === 'thisAndFollowing'}
+              onPress={() => setScope('thisAndFollowing')}
+            />
+          )}
+          {editTargets?.series && (
+            <Choice
+              label={t('m_b76950f065f0')}
+              description={t('m_9b8c73c985f1')}
+              selected={scope === 'series'}
+              onPress={() => setScope('series')}
+            />
+          )}
+        </ConnectedGroup>
+        {editTargets?.series && (
+          <Copy muted size={typography.supporting}>
+            {t('repeat_edit_retained')}
+          </Copy>
+        )}
         <QueryState
           loading={series.isLoading}
           error={series.error}
           onRetry={() => void series.refetch()}
         />
-        {item?.segmentId && series.data && series.data.state !== 'Archived' && (
-          <>
-            <SettingRow
-              intent="action"
-              label={t('m_3374941b0ba2')}
-              description={t('m_5f4c9ca214d4')}
-              onPress={() => {
-                setScope(false);
-                router.push({
-                  pathname: '/edit',
-                  params: {
-                    segmentId: item.segmentId!,
-                    following: item.nominalSlot!,
-                    ...routeParams,
-                    originReminderId: id,
-                  },
-                });
-              }}
-            />
-            <SettingRow
-              intent="action"
-              label={t('m_b76950f065f0')}
-              description={t('m_9b8c73c985f1')}
-              onPress={() => {
-                setScope(false);
-                router.push({
-                  pathname: '/edit',
-                  params: { segmentId: item.segmentId!, ...routeParams, originReminderId: id },
-                });
-              }}
-            />
-          </>
-        )}
         {series.data?.state === 'Archived' && (
           <Copy muted size={typography.supporting}>
             {t('m_eabe16e1ec41')}
@@ -826,6 +923,6 @@ export default function ReminderDetails() {
           })
         }
       />
-    </Page>
+    </RouteSheet>
   );
 }

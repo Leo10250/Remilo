@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useEffect, useRef, type RefObject } from 'react';
 import type { View } from 'react-native';
 import type { OriginParams } from '../domain/navigation';
@@ -16,6 +16,7 @@ export function CreationMenu({
   params?: OriginParams;
   trigger: RefObject<View | null>;
 }) {
+  const navigation = useNavigation();
   const t = useTranslation(),
     choosing = useRef(false),
     destination = useRef<'/edit' | '/routine-edit' | null>(null);
@@ -26,8 +27,8 @@ export function CreationMenu({
     if (visible || !destination.current) return;
     const path = destination.current;
     destination.current = null;
-    router.push({ pathname: path, params });
-  }, [visible, params]);
+    if (navigation.isFocused()) router.push({ pathname: path, params });
+  }, [visible, params, navigation]);
   const choose = (path: '/edit' | '/routine-edit') => {
     if (choosing.current) return;
     choosing.current = true;
@@ -36,6 +37,7 @@ export function CreationMenu({
   };
   return (
     <Sheet
+      purpose="commands"
       title={t('create_title')}
       visible={visible}
       onClose={onClose}
@@ -44,7 +46,7 @@ export function CreationMenu({
     >
       <ConnectedGroup>
         <SettingRow
-          intent="action"
+          intent="navigation"
           minHeight={64}
           label={t('create_reminder')}
           description={t('create_reminder_help')}
@@ -52,7 +54,7 @@ export function CreationMenu({
           onPress={() => choose('/edit')}
         />
         <SettingRow
-          intent="action"
+          intent="navigation"
           minHeight={64}
           label={t('routine_new')}
           description={t('create_routine_help')}

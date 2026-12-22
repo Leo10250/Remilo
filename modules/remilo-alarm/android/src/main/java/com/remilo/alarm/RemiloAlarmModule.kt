@@ -197,7 +197,12 @@ class RemiloAlarmModule : Module() {
           }
         }
     }
-    Events("onChange", "onSoundPreviewState", "onTimeDisplayPreferencesChanged")
+    Events(
+      "onChange",
+      "onSoundPreviewState",
+      "onTimeDisplayPreferencesChanged",
+      "onHistoryProgress",
+    )
     OnCreate {
       val context = requireNotNull(appContext.reactContext).applicationContext
       timeObservation =
@@ -246,6 +251,20 @@ class RemiloAlarmModule : Module() {
     }
     AsyncFunction("applyCommand") { command: Map<String, Any?>, promise: Promise ->
       dispatch(promise) { it.apply(command) }
+    }
+    AsyncFunction("historyTargets") { filter: Map<String, Any?>, promise: Promise ->
+      dispatch(promise) { it.historyTargets(filter) }
+    }
+    AsyncFunction("applyHistoryBatch") {
+      id: String,
+      commands: List<Map<String, Any?>>,
+      promise: Promise ->
+      engine()
+        .historyBatch(
+          commands,
+          { done -> sendEvent("onHistoryProgress", mapOf("id" to id, "done" to done)) },
+          { results -> promise.resolve(results) },
+        )
     }
     AsyncFunction("scheduleTestAlarm") { operationId: String, promise: Promise ->
       dispatch(promise) { it.testAlarm(operationId) }
@@ -299,9 +318,11 @@ class RemiloAlarmModule : Module() {
       copyIds: List<String>,
       operation: String,
       promise: Promise ->
-      dispatch(promise) { it.importBackup(json, copyIds, operation) }
+      dispatch(promise) { it.importJson(json, copyIds, operation) }
     }
-    AsyncFunction("reconcile") { engine().recover(preserveDueCallbacks = true) }
+    AsyncFunction("reconcile") { promise: Promise ->
+      engine().recover(preserveDueCallbacks = true) { promise.resolve(null) }
+    }
     AsyncFunction("openSettings") { kind: String ->
       val context = requireNotNull(appContext.reactContext)
       val intent =

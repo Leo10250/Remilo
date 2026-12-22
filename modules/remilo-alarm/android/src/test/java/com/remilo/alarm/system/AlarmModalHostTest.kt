@@ -21,7 +21,13 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.unit.dp
 import com.remilo.alarm.core.DeliverySnapshot
 import com.remilo.alarm.core.PostponeDraft
+import com.remilo.alarm.core.RoutinePolicy
+import com.remilo.alarm.data.AlertRecord
+import com.remilo.alarm.engine.AlarmEngine
 import com.remilo.alarm.presentation.AtmosphereTokens
+import com.remilo.alarm.presentation.L10n
+import com.remilo.alarm.presentation.NativeMessages
+import com.remilo.alarm.presentation.remiloTypography
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -69,11 +75,61 @@ class AlarmModalHostTest {
   }
 
   @Test
+  fun tiedMembersHaveDistinctActionsAndKeepTheirRecordIdentity() {
+    val first = AlertRecord("first", 1000, 1, "Alerting")
+    val second =
+      first.copy(occurrenceId = "second", profile = RoutinePolicy.PROFILE, expiresAtMs = 900000)
+    val snapshot =
+      AlarmEngine.SessionSnapshot(
+        "session",
+        "Active",
+        listOf(first to "Twin", second to "Twin"),
+        "dark",
+        "sky",
+      )
+    val hits = mutableListOf<Pair<AlarmControlAction, String?>>()
+    host {
+      MaterialTheme(typography = remiloTypography()) {
+        AlarmControlsScreen(
+          snapshot,
+          false,
+          null,
+          { action, record -> hits.add(action to record?.occurrenceId) },
+          {},
+          AtmosphereTokens.containedColors("sky", "dark"),
+        )
+      }
+    }
+    fun checkMember(index: Int, vararg actions: AlarmControlAction) {
+      val title = L10n.text(NativeMessages.repeated_reminder_title("Twin", index))
+      val buttons =
+        compose.onAllNodes(hasClickAction() and hasContentDescription(title, substring = true))
+      buttons.assertCountEquals(actions.size)
+      actions.forEachIndexed { i, action ->
+        buttons[i].performScrollTo().performClick()
+        compose.runOnIdle {
+          assertEquals(action to snapshot.members[index - 1].first.occurrenceId, hits.single())
+          hits.clear()
+        }
+      }
+    }
+    // Ordinary completion and Postpone must never acquire the routine via a bulk button.
+    compose.onAllNodes(hasClickAction()).assertCountEquals(5)
+    checkMember(1, AlarmControlAction.CompleteDelivery, AlarmControlAction.Postpone)
+    checkMember(
+      2,
+      AlarmControlAction.StartRoutine,
+      AlarmControlAction.RoutineSnooze,
+      AlarmControlAction.DismissRoutine,
+    )
+  }
+
+  @Test
   fun chooserStaysInTheAlarmWindowAndFencesBackgroundAccessibilityAndKeyboardFocus() {
     var open by mutableStateOf(false)
     val backgroundFocus = FocusRequester()
     host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmModalFrame(
           open,
           content = {
@@ -128,7 +184,7 @@ class AlarmModalHostTest {
     var closeCount = 0
     var backCount = 0
     val activity = host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmModalFrame(
           open,
           content = { Text("Alarm controls") },
@@ -172,7 +228,7 @@ class AlarmModalHostTest {
   fun zeroPeekCollapseDismissesInsteadOfLeavingAnInvisibleModal() {
     var open by mutableStateOf(true)
     host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmModalFrame(
           open,
           content = { Text("Alarm controls") },
@@ -205,21 +261,27 @@ class AlarmModalHostTest {
   fun actualChooserShowsPresetAndConfirmationAndKeepsCustomReachableInTheHostWindow() {
     var open by mutableStateOf(true)
     val now = System.currentTimeMillis()
-    val draft =
-      PostponeDraft(
-        "session",
-        listOf(DeliverySnapshot.Member("ordinary", 4)),
-        false,
-        "UTC",
-        "15",
-        now + 900_000,
-        now,
-        tomorrowMinutes = listOf(600, 840, 1020),
+    var draft by
+      mutableStateOf(
+        PostponeDraft(
+          "session",
+          listOf(DeliverySnapshot.Member("ordinary", 4)),
+          false,
+          "UTC",
+          "15",
+          now + 900_000,
+          now,
+          tomorrowMinutes = listOf(600, 840, 1020),
+        )
       )
+    var confirmations = 0
+    var unconfirmed by mutableStateOf(false)
+    var retries = 0
+    val fields = mutableListOf<String>()
     val clock =
       SimpleDateFormat("h:mm a", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
     host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmModalFrame(
           open,
           content = { Text("Alarm controls") },
@@ -229,16 +291,18 @@ class AlarmModalHostTest {
               "Reminder",
               true,
               false,
-              false,
+              unconfirmed,
               null,
               AtmosphereTokens.colors("sky", "light"),
               onClose = { open = false },
-              onChoice = {},
-              onConfirm = {},
-              onRetry = {},
-              onBackChoices = {},
-              onPickField = {},
-              onUseCustom = {},
+              onChoice = { if (it == "custom") draft = draft.beginCustom(now) },
+              onConfirm = {
+                confirmations++
+                unconfirmed = true
+              },
+              onRetry = { retries++ },
+              onBackChoices = { draft = draft.copy(picker = null) },
+              onPickField = { fields.add(it) },
               clockFormat = clock,
               minutesClockFormat = clock,
             )
@@ -250,6 +314,23 @@ class AlarmModalHostTest {
     compose.onNodeWithText("Postpone", useUnmergedTree = true).assertIsDisplayed()
     compose.onNodeWithText("Custom").performScrollTo().assertIsDisplayed()
     compose.onNodeWithText("Postpone", useUnmergedTree = true).assertIsDisplayed()
+    compose.onNodeWithText("Custom").performClick()
+    val date = compose.onNodeWithContentDescription("Date, ", substring = true)
+    val time = compose.onNodeWithContentDescription("Time, ", substring = true)
+    date.assertIsDisplayed().performClick()
+    time.assertIsDisplayed().performClick()
+    assertEquals(listOf("date", "time"), fields)
+    compose.onNodeWithText("Back to choices").performClick()
+    assertEquals(0, confirmations)
+    compose.onNodeWithText("Custom").performScrollTo().performClick()
+    compose.onNodeWithText("Postpone", useUnmergedTree = true).performClick()
+    compose.onNodeWithText("Custom").assertDoesNotExist()
+    compose.onNodeWithText("Back to choices").assertDoesNotExist()
+    date.assertIsNotEnabled()
+    time.assertIsNotEnabled()
+    compose.onNodeWithText("Retry postponement").performClick()
+    assertEquals(1, confirmations)
+    assertEquals(1, retries)
     assertNull(ShadowDialog.getLatestDialog())
   }
 }

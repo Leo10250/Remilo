@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { commandFeedback, editDestination, reopenCompleted, restoreDeleted } from './actions';
+import {
+  commandFeedback,
+  editDestination,
+  repeatEditTargets,
+  reopenCompleted,
+  restoreDeleted,
+} from './actions';
 describe('contextual actions', () => {
   const done = {
     id: 'a',
@@ -21,6 +27,37 @@ describe('contextual actions', () => {
       id: 'a',
       action: 'edit',
     });
+  });
+  it('keeps the occurrence, original following boundary and entire series distinct', () => {
+    const item = { id: 'walk', segmentId: 'daily', nominalSlot: '2026-12-22T23:00:00' };
+    for (const state of ['Active', 'Paused'] as const) {
+      expect(repeatEditTargets(item, { id: 'daily', state })).toEqual({
+        occurrence: { id: 'walk' },
+        thisAndFollowing: { segmentId: 'daily', following: '2026-12-22T23:00:00' },
+        series: { segmentId: 'daily' },
+      });
+    }
+    expect(
+      repeatEditTargets({ ...item, nominalSlot: null }, { id: 'daily', state: 'Active' }),
+    ).toEqual({
+      occurrence: { id: 'walk' },
+      thisAndFollowing: null,
+      series: { segmentId: 'daily' },
+    });
+  });
+  it('offers only the occurrence while the series is unavailable, stale or archived', () => {
+    const item = { id: 'walk', segmentId: 'daily', nominalSlot: '2026-12-22T23:00' };
+    for (const series of [
+      undefined,
+      null,
+      { id: 'daily', state: 'Archived' },
+      { id: 'old', state: 'Active' },
+    ] as const)
+      expect(repeatEditTargets(item, series)).toEqual({
+        occurrence: { id: 'walk' },
+        thisAndFollowing: null,
+        series: null,
+      });
   });
   it('undoes only the captured deletion, without converting completed or skipped content to open', () => {
     expect(restoreDeleted({ ...done, deleted: true }, 4, 'undo-delete')).toEqual({

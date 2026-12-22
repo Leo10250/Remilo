@@ -8,16 +8,16 @@ describes how changes are checked. Exact versions and data structures remain exe
 
 ## Source map and mutation ownership
 
-| Area | Source |
-|---|---|
-| Engine and one serialized mutation path | [AlarmEngine](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/AlarmEngine.kt), [SeriesCoordinator](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/SeriesCoordinator.kt), [RoutineCoordinator](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/RoutineCoordinator.kt) |
-| Private content and operational storage | [ContentDatabase](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/ContentDatabase.kt), [OperationalDatabase](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/OperationalDatabase.kt) |
-| Pure timing/identity policies | [core](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core) |
-| Android registration, delivery, audio and presentation | [system](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/system) |
-| Native bridge and public types | [RemiloAlarmModule](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/RemiloAlarmModule.kt), [bridge types](../modules/remilo-alarm/src/RemiloAlarm.types.ts) |
-| Main routes, presentation and process-only controllers | [src/app](../src/app), [src/ui](../src/ui), [src/domain](../src/domain) |
-| Native widget projection/actions | [widget](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/widget) |
-| Native policy, migration and lifecycle regressions | [native tests](../modules/remilo-alarm/android/src/test/java/com/remilo/alarm) |
+| Area                                                   | Source                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine and one serialized mutation path                | [AlarmEngine](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/AlarmEngine.kt), [SeriesCoordinator](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/SeriesCoordinator.kt), [RoutineCoordinator](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/engine/RoutineCoordinator.kt) |
+| Private content and operational storage                | [ContentDatabase](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/ContentDatabase.kt), [OperationalDatabase](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/OperationalDatabase.kt)                                                                                                            |
+| Pure timing/identity policies                          | [core](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core)                                                                                                                                                                                                                                                             |
+| Android registration, delivery, audio and presentation | [system](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/system)                                                                                                                                                                                                                                                         |
+| Native bridge and public types                         | [RemiloAlarmModule](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/RemiloAlarmModule.kt), [bridge types](../modules/remilo-alarm/src/RemiloAlarm.types.ts)                                                                                                                                                              |
+| Main routes, presentation and process-only controllers | [src/app](../src/app), [src/ui](../src/ui), [src/domain](../src/domain)                                                                                                                                                                                                                                                                 |
+| Native widget projection/actions                       | [widget](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/widget)                                                                                                                                                                                                                                                         |
+| Native policy, migration and lifecycle regressions     | [native tests](../modules/remilo-alarm/android/src/test/java/com/remilo/alarm)                                                                                                                                                                                                                                                          |
 
 UI and system actions enter the same serialized native mutation worker. Coordinators
 reuse it rather than introduce independent queues or state owners. Database reads
@@ -31,7 +31,12 @@ Commands capture operation identity, complete input and appropriate content revi
 delivery generation, session/date and member scope. Reusing an operation ID with
 different input is rejected. Exact receipt lookup precedes validation against newer
 live state, so a lost reply can acknowledge its original result without repeating
-work. A new action still validates current eligibility. UI uncertainty retains the
+work. New reminder, list, series and settings receipts bind the complete captured
+command in CE, including the expected revision and nested fields. The generated test
+alarm time and localized title are outputs of its operation-only request.
+Legacy receipts retain the identity checks supported by their stored fields.
+No migration can reconstruct an omitted original request.
+A new action still validates current eligibility. UI uncertainty retains the
 same request. An acknowledgement is distinct from successful OS registration.
 Report Scheduled, Blocked, Pending, Partial and rejection
 according to actual native outcomes.
@@ -44,14 +49,14 @@ outcomes never justify an automatically allocated replacement operation.
 
 ## Storage, privacy and compatibility
 
-| Store | Authority and allowed data | Exclusions |
-|---|---|---|
-| Credential-protected Room (CE) | Private definitions, event/due/authored alert, lists, history, immutable routine versions/dated progress and durable private operation data | Must not be opened before unlock |
-| Device-protected Room (DP) | Current operational eligibility/targets/generations, allowlisted recurrence/delivery profiles, sessions, native action receipts, pending completion, minimal global appearance/language/Postpone mirrors | Titles, notes, list/category identities, routine steps/checks, user image paths, credentials |
-| Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files | No permanent picker URI as authored image identity |
-| Portable backup | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
+| Store                            | Authority and allowed data                                                                                                                                                                               | Exclusions                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Credential-protected Room (CE)   | Private definitions, event/due/authored alert, lists, history, immutable routine versions/dated progress and durable private operation data                                                              | Must not be opened before unlock                                                                                                         |
+| Device-protected Room (DP)       | Current operational eligibility/targets/generations, allowlisted recurrence/delivery profiles, sessions, native action receipts, pending completion, minimal global appearance/language/Postpone mirrors | Titles, notes, list/category identities, routine steps/checks, user image paths, credentials                                             |
+| Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files                                                                                                               | No permanent picker URI as authored image identity                                                                                       |
+| Portable backup                  | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images                                                                    | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
 
-Current source declares CE **18**, DP **10** and portable format **9** in the linked
+Current source declares CE **20**, DP **10** and portable format **10** in the linked
 databases and [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt).
 Room schemas/migrations and their tests own exact compatibility. Do not infer
 compatibility from a matching version integer alone. DP10 accepts the two known
@@ -71,6 +76,22 @@ history/outbox and payload removal. Materialization/import/completion replay res
 those exclusions. Recurring exclusions restore before replenishment. Late engine callbacks cannot restore erased content. This is logical deletion, not
 secure erasure of database pages or external backups.
 
+CE 20 stores independent cleanup preferences and a local Trash/Restore time
+separate from portable history. Migration starts a fresh recovery window for
+existing Trash without changing action timestamps. Neither preferences nor this
+clock enter DP or portable backups. Unlocked recovery schedules daily WorkManager
+cleanup, with another pass requested on policy changes. Each bounded batch runs
+on the engine worker, rechecks settings and eligible records after reconciliation,
+and uses the same revision guards, delivery fences and purge transactions as manual
+actions. Whole trashed routine plans and grouped repeat dates are excluded.
+
+CE 21 stores the original rules and scope of a trashed repeat family and links
+its retained records. The engine fences affected DP dates, commits the rule
+boundaries and receipt in CE, then reconciles the plans. Recovery uses the
+committed group to distinguish held dates from interrupted transitions. Restore
+reinstates the rules. A whole-family purge retains an identity tombstone. Backups
+omit grouped content and include only the retained schedule after a partial move.
+
 Native failure diagnostics use a bounded allowlist of failure category, numeric
 migration versions and safe exception class. Arbitrary exception messages, SQL,
 paths, identity hashes, content and credentials must not enter diagnostics. Rejected
@@ -87,13 +108,21 @@ source under `android/` is owned; do not regenerate it with Prebuild.
 Independent registrations carry occurrence/generation identity. Scheduling policies
 are pure Kotlin; Android adapters translate them to supported platform APIs. Alarm
 requires its capabilities without silent mode substitution. Notification may use
-its explicit approximate fallback. Recovery reconciles durable future eligibility;
+its explicit approximate fallback. A scheduled Notification exposes the current
+inexact delivery policy on reads and save results. This warning leaves the
+registered target, generation and global Next eligibility unchanged.
+Recovery reconciles durable future eligibility;
 it never restarts interrupted audio or replays elapsed work.
 
 The engine constructs an actionable notification snapshot before dispatching the
 non-exported service intent. Foreground promotion does not wait for another Room
 query on the main thread or display an actionless placeholder. Public/pre-unlock
-variants use generic text. Refresh updates the same notification with captured
+variants use generic text. Ringing notifications also withhold private content when
+keyguard returns after first unlock. The full-screen alarm can read member titles
+from CE after first unlock, including over keyguard. The alarm window drops cached
+names and title-bearing progress on pause or screen off, preserving operational
+choices, and refreshes on resume or screen on.
+Refresh updates the same notification with captured
 member generations; stale PendingIntents remain harmless through native validation.
 
 Ringing session state owns member identity and first-member presentation/audio.
@@ -117,7 +146,11 @@ transaction. Capture kind, member fingerprint, original action/common target,
 generations and recoverable per-member registration outcomes before detachment.
 PostponeAll is not a UI loop of single commands. Exact retries retain targets/results,
 exclude later arrivals and cannot override newer generations or move elapsed targets.
-Receipt lookup precedes new-action future-time validation.
+Receipt lookup precedes new-action future-time validation. Single delivery
+actions also validate any captured session. New protected single-member Snooze
+and Postpone receipts retain the session constraint, member generation and
+requested duration or target after history projection. They need no group
+worklist. Older receipts can enforce only the fields originally stored.
 
 [PostponeTimePolicy](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/PostponeTimePolicy.kt)
 is the shared read-only elapsed/Tomorrow/custom resolver. Native draft saved state
@@ -151,6 +184,14 @@ folds choose the earlier offset. Untouched existing instants, including later-fo
 instants, are preserved. Floating travel changes eligible future ordinary work only;
 old unresolved/postponed occurrences retain their resolved identity/timing.
 
+CE 19 adds nullable reminder details and following changes to series. Null retains
+unknown provenance. An empty object has no supplied facts. Saved legacy times,
+link flags and zone stay separately readable. Only scheduling fields feed rule
+offsets. Private values inherited by nominal date never enter the protected rule.
+An editor save explicitly sets the schedule or preserves the committed definition.
+The latter omits schedule inputs, respects the expected revision and records the
+same operation receipt without fencing delivery. Older callers retain their defaults.
+
 Protected plans contain an explicit non-private rule/delivery allowlist. Replenish
 two independently registered future ordinary occurrences before presentation;
 postponed/single-edited exceptions are additional registrations. A nominal cursor
@@ -168,13 +209,20 @@ never widens the ordinary coverage window or replays an elapsed target. Source v
 bounds (years 1970–9999, intervals 1–999, counts 1–100,000 and bounded timing offsets)
 are parser/product limits, not Android registration limits.
 
-Native Agenda/collection queries capture clock and zone once. Filter, group, order
-and aggregate the full matching dataset before slicing a page. Overdue uses the
+Native Agenda/collection queries capture clock and zone once. Active query pages
+carry the earliest confirmed future scheduled alert across visible eligible
+occurrences, using operational targets and current delivery capabilities. Compute
+it before optional view, search, list, and cursor restrictions. Each eligible
+item at that instant is marked, including ties on later pages. Scheduled routine
+prompts must still own an eligible day and plan. Blocked, elapsed, postponed
+original targets, and hidden or terminal occurrences cannot win. Overdue uses the
 current operational target for alerting modes. The [authored boundary](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/OverduePolicy.kt)
 covers No alert and records without a projected target. Collection timestamps
-derive from recorded history with deterministic legacy fallback. Family queries aggregate retained
-segments without creating another definition or scheduler. Foreground invalidation
-and minute refresh change presentation only; explicit pull owns its separate spinner.
+derive from recorded history with deterministic legacy fallback. The page projects
+recorded action time independently of that sort fallback. Family queries aggregate retained
+segments without creating another definition or scheduler. Filter, group, order
+and aggregate the full matching dataset before slicing a page. Agenda and list
+counts reuse operational alerts captured after preparation on the same worker.
 
 Lists have CE identities/revisions. Remove clears memberships across current,
 terminal, exceptional and archived content/templates without series edits or target
@@ -227,9 +275,10 @@ are local and excluded from portable backup.
 ## Portable data and platform handoffs
 
 [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt)
-validates complete portable data before content mutation. Format 9 carries structured
+validates complete portable data before content mutation. Format 10 adds optional private details and nominally scoped metadata changes.
+Older readers reject the version before import. Format 9 introduced structured
 targets in existing immutable version/session JSON, preserving authored legacy text.
-Readers retain formats 1–8. The current .remilo transport is a streaming ZIP containing
+Readers retain formats 1–9. The current .remilo transport is a streaming ZIP containing
 content.json plus exactly its referenced media files; legacy JSON remains readable
 when it requires no missing custom-image payloads.
 
@@ -238,12 +287,15 @@ bounds compressed/expanded archives to 200 MiB and content JSON to 10,000,000 by
 BackupCodec bounds principal collections to 10,000 records and history to 100,000.
 Validate entry paths/uniqueness, references, hashes, dimensions, decodability and
 structured-target/shared-link consistency before installing files and atomic content
-commit. Restore remaps family/segment/occurrence/list/media references consistently,
+commit. Require a complete ZIP directory consistent with the streamed entries and
+a history array in format 10. An independent reminder and a family cannot share a
+restore choice ID. Keep destination identities unambiguous across imports too. Restore remaps family/segment/occurrence/list/media references consistently,
 restores exclusions before replenishment and never imports operational sessions.
 
 The UI holds a prepared native import handle rather than archive/image bytes. An
 uncertain import retains handle, copy choices and operation ID until definitive
-acknowledgement/rejection. Native receipts survive process loss; the UI's process
+acknowledgement/rejection. A mismatched prepared handle or copy set is a definitive
+rejection. The JSON bridge binds the file content and copy set. Native receipts survive process loss; the UI's process
 memory is not a promise to recover every screen draft after process death. A
 confirmed content import with registration warnings is not an unknown import.
 
@@ -268,13 +320,81 @@ formatting context. Clock preferences remain independent of interface language.
 Observer teardown cannot cancel engine work. Offline catalog generation and Chinese
 terminology are owned by the [localization contract](../localization/README.md).
 
-One form owner handles system/IME insets and measured footer clearance. Native
-geometry observation exposes only opaque field identities/bounds, not engine state
-or text. Stable form parents preserve IME ownership; parent scroll does not force
+One form owner handles system/IME insets and measured footer clearance. While
+the Android keyboard animates, the sheet footer follows the current inset on the
+UI thread without applying a second resize. Native geometry observation
+exposes only opaque field identities and bounds. Stable form parents preserve
+IME ownership. Parent scroll does not force
 focus back. App confirmations use one process-only host with captured owner/request
 identity and focus return; cancellation/blur invalidates callbacks without mutation.
 Preferences, Postpone, save/restore and bulk controllers retain exact pending commands.
 None is a second durable authority. Route/search/selection guards precede navigation.
+The reminder and routine sheets are secondary routes. Each new editor reads
+its own initial revision and draft. Refreshing or returning to an open editor
+does not replace its draft. A new visit cannot borrow a previous visit’s seed. Their visual presentation
+uses the route's form viewport and leaves navigation guards, confirmation ownership
+and exact-command recovery with the editor. Routine creation acknowledgement carries
+the first eligible civil date from Kotlin alongside the saved plan identity.
+For Android touch exploration, the form geometry module can request accessibility
+focus on an attached, visible control using its transient view identity.
+
+The parent Expo Router Stack owns secondary routes and their transitions. Inside
+it, one shell owns three visible peer destinations and their shared reserved dock.
+Four internal browse roots (Agenda, Lists, Completed and Trash) preserve the
+retained screen and query ownership model. Each root
+mounts on first entry and retains at most one screen instance in the process.
+Peer selection changes the focused tab without a Stack replacement or animation.
+History maps to the last focused Completed or Trash root (Completed initially).
+Explicit collection links override that memory. Existing Records links resolve to the
+matching root, and explicitly scoped Records routes stay children of their
+invoking stack. Cold child routes still use their captured fallback origins.
+
+Inactive roots detach their native screens, exclude their descendants from input
+and accessibility, and disable automatic reads from their browse query observers.
+The active route owns Back, keyboard focus, sheets, and appearance holds.
+Captured commands and operation identities survive blur. Foreground link intake,
+native invalidation and Postpone refresh use one app-level owner, with chooser presentation scoped to
+the focused Agenda, list-scoped Agenda or Details. Process loss discards
+in-memory screen and browse state. Durable action reconciliation remains in the
+engine.
+
+Agenda search retains one result scroll anchor per applied scope, separately from
+the underlying Agenda anchor. The query key carries the exact current input and
+applied filters; a total is displayed only from a successful confirmed response.
+The active search IME hides the reserved dock and Add without changing navigation
+or native mutation ownership. Direct creation uses the existing guarded editor.
+
+Native change events carry no affected identifiers. They dirty the native query
+dependencies, including series pages, routine progress, list counts, occurrence
+history, and ringing views. Only enabled observers refresh. Bursts coalesce and
+an older in-flight bridge read finishes before its successor. Newer changes
+retain a follow-up pass, even if an earlier response clears invalidation. Route
+blur keeps cached data and defers reads. Activation waits for serialized native
+reconciliation, and pull-to-refresh waits for reconciliation and the active query
+refresh while showing its own spinner.
+
+Minute ticks still check capabilities and time-sensitive routine sessions. The
+focused Lists root also updates its counts. Agenda and collection projections
+refresh at their native time boundary instead of rereading every loaded page
+each minute. Agenda removes
+Next when the captured instant expires and requests fresh native truth. When
+loaded pages disagree about the minimum it hides the marker until their refresh
+agrees. Android recovery events cover clock/zone changes and unlock. Foreground
+timers affect presentation only.
+The current search, applied filters and selection belong to their destination
+and fixed-list scope. Scroll positions are keyed by destination, view and
+applied filters. Search typing does not create additional browse anchors.
+
+Records use the form viewport's geometry and footer with one windowed list. The
+collection captures all matching identities and revisions through the native
+History filter without mounting more pages. A process-level controller retains
+the submitted job through navigation. A single bridge request yields the engine
+queue between chunks of up to 50 commands. Contiguous content-only changes share
+a transaction. Results acknowledge committed prefixes, with exact per-item
+receipts for retries and one final invalidation.
+Agenda builds groups from loaded native pages in their original order,
+retains native counts for collapsed groups, and uses a measured row anchor when
+restoring its scroll position.
 
 The opt-in UI fixture preview is web-only, memory-only and uses a Metro replacement
 restricted to platform=web. Android always resolves the real bridge. Fixture controls

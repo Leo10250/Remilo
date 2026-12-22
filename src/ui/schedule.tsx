@@ -3,7 +3,7 @@ import { useTranslation } from '../localization/react';
 import { useTimeFormatting } from './time-display';
 import { useQuery } from '@tanstack/react-query';
 import { Children, type PropsWithChildren } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
   modeLabel,
@@ -12,10 +12,39 @@ import {
   type ScheduleItem,
 } from '../domain/presentation';
 import { deviceZone } from '../domain/time';
-import { ConnectedGroup, Copy, Disclosure, Group, InformationRow, RowSupport } from './components';
+import { ConnectedGroup, Copy, Disclosure, Group, InformationRow } from './components';
 import { engine, nativeAvailable } from './native';
-import { typography } from './tokens';
+import { space, typography } from './tokens';
+import { useFontScaleOverride } from './theme';
 export { InformationRow } from './components';
+
+export function DetailLine({
+  label,
+  value,
+  children,
+}: PropsWithChildren<{ label: string; value?: string }>) {
+  const { width, fontScale } = useWindowDimensions();
+  const scale = Math.max(useFontScaleOverride(), fontScale);
+  const stacked = width < 340 * scale;
+  return (
+    <View
+      style={{
+        flexDirection: stacked ? 'column' : 'row',
+        gap: stacked ? space.xs : space.md,
+        paddingVertical: space.sm,
+        alignItems: stacked ? 'flex-start' : 'baseline',
+      }}
+    >
+      <View style={stacked ? undefined : { flex: 2 }}>
+        <Copy muted>{label}</Copy>
+      </View>
+      <View style={stacked ? undefined : { flex: 3, alignItems: 'flex-end' }}>
+        {value && <Copy>{value}</Copy>}
+        {children}
+      </View>
+    </View>
+  );
+}
 
 export function SchedulePrimary({ item, children }: PropsWithChildren<{ item: Occurrence }>) {
   'use no memo';
@@ -30,24 +59,14 @@ export function SchedulePrimary({ item, children }: PropsWithChildren<{ item: Oc
         ? t(item.mode === 'Notification' ? 'ui_notification_time' : 'm_eaf9eb2fb8f9')
         : primary.label;
   return (
-    <ConnectedGroup title={t('m_44a57b22e03d')}>
-      <View>
-        <InformationRow
-          intent="action"
-          icon={
-            item.mode === 'None'
-              ? 'event'
-              : item.mode === 'Notification'
-                ? 'notifications'
-                : 'alarm'
-          }
-          label={label}
-          value={target != null ? scheduleDateTime(target, primary.targetZone) : primary.value}
-          supporting={item.mode === 'None' ? primary.supporting : undefined}
-        />
-        {children && <RowSupport>{children}</RowSupport>}
-      </View>
-    </ConnectedGroup>
+    <>
+      <DetailLine
+        label={label}
+        value={target != null ? scheduleDateTime(target, primary.targetZone) : primary.value}
+      />
+      {item.mode === 'None' && primary.supporting && <Copy muted>{primary.supporting}</Copy>}
+      {children}
+    </>
   );
 }
 

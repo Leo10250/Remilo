@@ -1,5 +1,5 @@
 import { useRef, useState, type Ref } from 'react';
-import { Keyboard, Pressable, View, useWindowDimensions } from 'react-native';
+import { Keyboard, View, useWindowDimensions } from 'react-native';
 import type {
   RoutineDay,
   RoutineDraft,
@@ -12,10 +12,12 @@ import {
   Button,
   Choice,
   ConnectedGroup,
+  ControlSurface,
   Copy,
   Disclosure,
   Field,
   Icon,
+  RowPressable,
   SettingRow,
   Sheet,
   useConnectedRowCorners,
@@ -50,10 +52,12 @@ export function RoutineChangeReview({
   plan,
   draft,
   listName,
+  initial = false,
 }: {
   plan: RoutinePlan;
   draft: RoutineDraft;
   listName?: string;
+  initial?: boolean;
 }) {
   const t = useTranslation(),
     { shortTime } = useTimeFormatting();
@@ -111,11 +115,13 @@ export function RoutineChangeReview({
     .join(' · ');
   return (
     <View style={{ gap: 8 }}>
-      <Copy muted size={14}>
-        {t('routine_changes_immediate')}
-      </Copy>
+      {!initial && (
+        <Copy muted size={14}>
+          {t('routine_changes_immediate')}
+        </Copy>
+      )}
       {!!summary && (
-        <Disclosure title={t('routine_change_details')} summary={summary}>
+        <Disclosure title={t('routine_change_details')} summary={summary} initial={initial}>
           {fields.map((field) => (
             <View key={field.label}>
               <Copy>{field.label}</Copy>
@@ -145,6 +151,11 @@ export function RoutineChangeReview({
             </View>
           ))}
         </Disclosure>
+      )}
+      {initial && !summary && (
+        <Copy muted size={14}>
+          {t('p7_routine_no_definition_changes')}
+        </Copy>
       )}
     </View>
   );
@@ -252,7 +263,7 @@ export function RoutineBuilderStepRow({
   const target = exerciseTargetText(exercise),
     corners = useConnectedRowCorners();
   return (
-    <Pressable
+    <RowPressable
       ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={[
@@ -267,18 +278,17 @@ export function RoutineBuilderStepRow({
       onPress={onPress}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
+      style={{
         ...corners,
         minHeight: 64,
         padding: 14,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        backgroundColor: pressed ? colors.soft : colors.surface,
         borderWidth: 2,
         borderColor: focused ? colors.accent : 'transparent',
         opacity: disabled ? 0.5 : 1,
-      })}
+      }}
     >
       <View
         aria-hidden
@@ -290,7 +300,7 @@ export function RoutineBuilderStepRow({
           borderRadius: badge / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: colors.soft,
+          backgroundColor: colors.surface,
         }}
       >
         <Copy size={14}>{position + 1}</Copy>
@@ -304,7 +314,7 @@ export function RoutineBuilderStepRow({
         )}
       </View>
       <Icon name="edit" size={20} />
-    </Pressable>
+    </RowPressable>
   );
 }
 /** One form for nested weekly drafts and a directly saved exercise. Image selection stays draft-only. */
@@ -508,6 +518,7 @@ export function RoutineDayEditor({
   useExerciseImageLeases([...draft.exercises, ...(editing ? [editing.value] : [])]);
   return (
     <Sheet
+      purpose="form"
       title={
         editing
           ? t(preset === 'General' ? 'routine_step_editor' : 'routine_exercise_editor_title')
@@ -539,7 +550,7 @@ export function RoutineDayEditor({
           />
           <Button
             label={t('m_19766ed6ccb2')}
-            variant="neutral"
+            variant="outlined"
             onPress={editing ? closeExercise : closeDay}
           />
         </View>
@@ -568,41 +579,47 @@ export function RoutineDayEditor({
             onImageOpenChange={setIllustrationOpen}
           />
           {!editing.isNew && (
-            <ConnectedGroup>
-              <SettingRow
-                intent="action"
-                key="up"
-                label={t('routine_move_up')}
-                disabled={editing.position === 0}
-                onPress={() => setEditing({ ...editing, position: editing.position - 1 })}
-              />
-              <SettingRow
-                intent="action"
-                key="down"
-                label={t('routine_move_down')}
-                disabled={editing.position >= draft.exercises.length - 1}
-                onPress={() => setEditing({ ...editing, position: editing.position + 1 })}
-              />
-              <SettingRow
-                intent="action"
-                key="remove"
-                label={t(preset === 'General' ? 'routine_remove_step' : 'routine_remove_exercise')}
-                icon="remove_circle_outline"
-                onPress={() => {
-                  const position = draft.exercises.findIndex(
-                    (exercise) => exercise.id === editing.value.id,
-                  );
-                  setRemoved({ exercise: draft.exercises[position], index: position });
-                  setDraft({
-                    ...draft,
-                    exercises: draft.exercises.filter(
-                      (exercise) => exercise.id !== editing.value.id,
-                    ),
-                  });
-                  setEditing(null);
-                }}
-              />
-            </ConnectedGroup>
+            <ControlSurface.Provider value="commands">
+              <ConnectedGroup>
+                <SettingRow
+                  intent="action"
+                  key="up"
+                  icon="expand_less"
+                  label={t('routine_move_up')}
+                  disabled={editing.position === 0}
+                  onPress={() => setEditing({ ...editing, position: editing.position - 1 })}
+                />
+                <SettingRow
+                  intent="action"
+                  key="down"
+                  icon="expand_more"
+                  label={t('routine_move_down')}
+                  disabled={editing.position >= draft.exercises.length - 1}
+                  onPress={() => setEditing({ ...editing, position: editing.position + 1 })}
+                />
+                <SettingRow
+                  intent="action"
+                  key="remove"
+                  label={t(
+                    preset === 'General' ? 'routine_remove_step' : 'routine_remove_exercise',
+                  )}
+                  icon="remove_circle_outline"
+                  onPress={() => {
+                    const position = draft.exercises.findIndex(
+                      (exercise) => exercise.id === editing.value.id,
+                    );
+                    setRemoved({ exercise: draft.exercises[position], index: position });
+                    setDraft({
+                      ...draft,
+                      exercises: draft.exercises.filter(
+                        (exercise) => exercise.id !== editing.value.id,
+                      ),
+                    });
+                    setEditing(null);
+                  }}
+                />
+              </ConnectedGroup>
+            </ControlSurface.Provider>
           )}
         </View>
       ) : (
@@ -613,7 +630,7 @@ export function RoutineDayEditor({
             </Copy>
           )}
           {!sequenceOnly && (
-            <ConnectedGroup>
+            <ConnectedGroup radioGroup>
               <Choice
                 key="exercises"
                 label={t('routine_exercises')}

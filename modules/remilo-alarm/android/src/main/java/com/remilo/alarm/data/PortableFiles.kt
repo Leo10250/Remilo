@@ -6,6 +6,7 @@ import android.net.Uri
 import java.io.File
 import java.util.UUID
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import org.json.JSONObject
@@ -30,7 +31,7 @@ class PortableFiles(private val context: Context) {
     val destination =
       File(
         File(context.cacheDir, "remilo-exports").apply { mkdirs() },
-        "remilo-${System.currentTimeMillis()}.remilo",
+        "remilo-${UUID.randomUUID()}.remilo",
       )
     try {
       var total = json.toByteArray().size.toLong()
@@ -71,27 +72,37 @@ class PortableFiles(private val context: Context) {
       if (zip) {
         var total = 0L
         val names = mutableSetOf<String>()
-        ZipInputStream(source.inputStream()).use { input ->
-          while (true) {
-            val entry = input.nextEntry ?: break
-            require(
-              !entry.isDirectory &&
-                (entry.name == "content.json" ||
-                  entry.name.matches(Regex("media/[a-f0-9]{64}\\.webp"))) &&
-                names.add(entry.name)
-            )
-            val destination = File(dir, entry.name).apply { parentFile!!.mkdirs() }
-            val maximum = if (entry.name == "content.json") 10_000_000L else 4L * 1024 * 1024
-            val bytes =
-              destination.outputStream().use { copy(input, it, minOf(maximum, LIMIT - total)) }
-            total += bytes
-            require(total <= LIMIT)
-            input.closeEntry()
+        // A stream alone accepts a file cut off just after the last payload.
+        // Require the directory as well as the streamed entries and their CRCs.
+        ZipFile(source).use { archive ->
+          require(archive.size() in 1..10_001)
+          ZipInputStream(source.inputStream()).use { input ->
+            while (true) {
+              val entry = input.nextEntry ?: break
+              require(
+                !entry.isDirectory &&
+                  (entry.name == "content.json" ||
+                    entry.name.matches(Regex("media/[a-f0-9]{64}\\.webp"))) &&
+                  names.add(entry.name)
+              )
+              val destination = File(dir, entry.name).apply { parentFile!!.mkdirs() }
+              val maximum = if (entry.name == "content.json") 10_000_000L else 4L * 1024 * 1024
+              val bytes =
+                destination.outputStream().use { copy(input, it, minOf(maximum, LIMIT - total)) }
+              total += bytes
+              require(total <= LIMIT)
+              input.closeEntry()
+              val listed = requireNotNull(archive.getEntry(entry.name))
+              require(
+                listed.size == bytes && listed.crc == entry.crc && listed.method == entry.method
+              )
+            }
+            require(names.size == archive.size())
           }
         }
         require("content.json" in names)
         val root = JSONObject(File(dir, "content.json").readText())
-        require(root.getInt("version") in 7..9)
+        require(root.getInt("version") in 7..BackupCodec.VERSION)
         val bundle = BackupCodec.decode(root.toString())
         require(names == setOf("content.json") + bundle.images.map { "media/${it.id}.webp" })
       } else {

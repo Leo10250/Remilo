@@ -1,3 +1,5 @@
+import { rememberConfirmationFocus } from '../ui/confirmation-state';
+import { queryRefresh } from '../domain/query-refresh';
 import { errorText } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
 
@@ -6,9 +8,9 @@ import { usePreventRemove } from 'expo-router/react-navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import type { ImportPreview } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { RestoreOperation } from '../domain/restore';
+import { backupDisplayName, RestoreOperation } from '../domain/restore';
 import { retainedOriginParams, type OriginParams } from '../domain/navigation';
 import { BackupContentsDisclosure } from '../ui/backup-contents';
 import {
@@ -19,15 +21,16 @@ import {
   Choice,
   ConnectedGroup,
   Copy,
-  Page,
+  Icon,
   ReadOnlyRow,
   RowSupport,
   SectionStack,
   SettingRow,
 } from '../ui/components';
 import { engine, nativeAvailable } from '../ui/native';
-import { useAppearanceHold } from '../ui/theme';
+import { useAppearanceHold, useFontScaleOverride } from '../ui/theme';
 import { useAppearanceConfirmation } from '../ui/confirmation';
+import { SecondaryPage } from '../ui/secondary-page';
 import { space } from '../ui/tokens';
 
 type PreparedPreview = ImportPreview & { imageCount: number; fileName: string };
@@ -45,6 +48,7 @@ export default function Backup() {
   const [copies, setCopies] = useState<string[]>([]);
   const [previewLimit, setPreviewLimit] = useState(25);
   const [uncertain, setUncertain] = useState(false);
+  const [fileError, setFileError] = useLocalizedState('');
   const [feedback, setFeedback] = useLocalizedState<{
     message: string;
     tone: 'success' | 'warning' | 'danger';
@@ -69,6 +73,13 @@ export default function Backup() {
     },
     [operation],
   );
+  const { height, width, fontScale } = useWindowDimensions();
+  const nameBudget = Math.max(
+    10,
+    Math.floor((width - 60) / (10 * Math.max(fontScale, useFontScaleOverride()))),
+  );
+  const displayName = backupDisplayName(preview?.fileName ?? '', nameBudget);
+  const fileMessage = fileError ? 'file_retained' : 'file_current';
   const busy = phase !== 'idle';
   useAppearanceHold(busy || uncertain);
   usePreventRemove(busy || uncertain, () => {
@@ -81,7 +92,6 @@ export default function Backup() {
     if (working.current || operation.pending) return;
     working.current = true;
     setPhase('reading');
-    setFeedback(undefined);
     try {
       const selected = await DocumentPicker.getDocumentAsync({
         copyToCacheDirectory: true,
@@ -91,12 +101,14 @@ export default function Backup() {
       const asset = selected.assets[0];
       const next = await engine().prepareBackupImport(asset.uri);
       if (json) void engine().releasePreparedImport(json);
+      setFeedback(undefined);
       setJson(next.handle);
+      setFileError('');
       setPreview({ ...next, fileName: asset.name });
       setCopies([]);
       setPreviewLimit(25);
     } catch {
-      setFeedback({ message: preview ? t('m_8244869b563b') : t('m_3370f7ef5943'), tone: 'danger' });
+      setFileError(preview ? t('m_8244869b563b') : t('m_3370f7ef5943'));
     } finally {
       working.current = false;
       setPhase('idle');
@@ -106,6 +118,7 @@ export default function Backup() {
     if (working.current || !preview) return;
     working.current = true;
     setPhase('restoring');
+    setFileError('');
     setFeedback(undefined);
     try {
       const result = await operation.run(json, copies);
@@ -124,7 +137,7 @@ export default function Backup() {
       setPreview(null);
       setJson('');
       setCopies([]);
-      void client.invalidateQueries();
+      queryRefresh(client).request();
     } catch (error) {
       const pending = operation.pending;
       setUncertain(pending);
@@ -138,8 +151,7 @@ export default function Backup() {
     }
   };
   return (
-    <Page
-      compact
+    <SecondaryPage
       title={t('m_6da1c554212c')}
       onBack={() =>
         router.canGoBack()
@@ -150,14 +162,57 @@ export default function Backup() {
         preview ? (
           <BottomActionBar>
             <View style={{ flex: 1, gap: space.sm }}>
-              {(phase === 'restoring' || uncertain || feedback) && (
-                <ActionFeedback
-                  loading={phase === 'restoring'}
-                  message={phase === 'restoring' ? t('m_e9156b17f25a') : feedback?.message}
-                  tone={phase === 'restoring' ? 'muted' : feedback?.tone}
+              <ScrollView
+                key={String(!!fileError) + String(uncertain) + json}
+                style={{ maxHeight: Math.max(64, height * 0.2) }}
+                keyboardShouldPersistTaps="handled"
+              >
+                {!!fileError && <ActionFeedback tone="danger" message={t('file_failed')} />}
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t(fileMessage, { name: preview.fileName })}
+                  onPress={(event) => {
+                    rememberConfirmationFocus(event.currentTarget);
+                    confirm(t('ui_backup_file'), t(fileMessage, { name: preview.fileName }));
+                  }}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    gap: space.sm,
+                    minHeight: 48,
+                    alignItems: 'center',
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Copy muted size={14}>
+                      {t(fileMessage, { name: displayName })}
+                    </Copy>
+                  </View>
+                  <Icon name="info" size={20} />
+                </Pressable>
+                {(phase === 'restoring' || uncertain || feedback) && (
+                  <ActionFeedback
+                    loading={phase === 'restoring'}
+                    message={phase === 'restoring' ? t('m_e9156b17f25a') : feedback?.message}
+                    tone={phase === 'restoring' ? 'muted' : feedback?.tone}
+                  />
+                )}
+              </ScrollView>
+              <ActionPair primaryLast>
+                <Button
+                  label={t('m_f657ed08c403')}
+                  variant="outlined"
+                  disabled={busy || uncertain}
+                  onPress={() => {
+                    if (json) void engine().releasePreparedImport(json);
+                    setPreview(null);
+                    setJson('');
+                    setCopies([]);
+                    setFeedback(undefined);
+                    setFileError('');
+                  }}
                 />
-              )}
-              <ActionPair>
                 <Button
                   label={
                     phase === 'restoring'
@@ -167,18 +222,20 @@ export default function Backup() {
                         : t('m_6da1c554212c')
                   }
                   disabled={!nativeAvailable || busy}
-                  onPress={() => void restore()}
-                />
-                <Button
-                  label={t('m_f657ed08c403')}
-                  variant="secondary"
-                  disabled={busy || uncertain}
                   onPress={() => {
-                    if (json) void engine().releasePreparedImport(json);
-                    setPreview(null);
-                    setJson('');
-                    setCopies([]);
-                    setFeedback(undefined);
+                    if (uncertain) {
+                      void restore();
+                      return;
+                    }
+                    confirm(t('m_6da1c554212c'), t('restore_confirm', { name: preview.fileName }), [
+                      { text: t('m_19766ed6ccb2'), style: 'cancel' },
+                      {
+                        text: t('m_6da1c554212c'),
+                        onPress: () => {
+                          if (stagedHandle.current === json) void restore();
+                        },
+                      },
+                    ]);
                   }}
                 />
               </ActionPair>
@@ -194,35 +251,32 @@ export default function Backup() {
           {!nativeAvailable && <Copy muted>{t('m_fd7ada1a6f59')}</Copy>}
         </View>
         <ConnectedGroup title={t('ui_backup_file')}>
-          <SettingRow
-            key="choose"
-            intent="action"
-            label={
-              phase === 'reading'
-                ? t('m_e72fbb36b74a')
-                : preview
-                  ? t('m_3d56dc86536d')
-                  : t('m_5eba2dbd12f9')
-            }
-            icon="download"
-            disabled={!nativeAvailable || busy || uncertain}
-            onPress={() => void choose()}
-          />
+          <View key="choose">
+            <SettingRow
+              intent="action"
+              label={preview ? t('m_3d56dc86536d') : t('m_5eba2dbd12f9')}
+              icon="download"
+              disabled={!nativeAvailable || busy || uncertain}
+              onPress={() => void choose()}
+            />
+            {(phase === 'reading' || (!preview && fileError)) && (
+              <RowSupport>
+                <ActionFeedback
+                  loading={phase === 'reading'}
+                  message={phase === 'reading' ? t('m_e72fbb36b74a') : fileError}
+                  tone={fileError ? 'danger' : 'muted'}
+                />
+              </RowSupport>
+            )}
+          </View>
           <BackupContentsDisclosure key="contents" />
         </ConnectedGroup>
-        {(!preview || phase === 'reading') && (
-          <ActionFeedback
-            loading={phase === 'reading'}
-            message={phase === 'reading' ? t('m_e72fbb36b74a') : feedback?.message}
-            tone={phase === 'reading' ? 'muted' : feedback?.tone}
-          />
-        )}
+        {!preview && feedback && <ActionFeedback message={feedback.message} tone={feedback.tone} />}
         {preview && (
           <>
             <ConnectedGroup title={t('ui_backup_restore_review')}>
               <View style={{ paddingTop: space.md }}>
                 <RowSupport>
-                  <Copy heading>{preview.fileName}</Copy>
                   {preview.count > 0 && (
                     <Copy>{t('ui_backup_review_count', { count: preview.count })}</Copy>
                   )}
@@ -291,8 +345,8 @@ export default function Backup() {
                           {copies.includes(item.id) ? t('m_e9aae96f529b') : t('m_ff3222a89b5a')}
                         </Copy>
                       ) : (
-                        <View
-                          accessibilityRole="radiogroup"
+                        <ConnectedGroup
+                          radioGroup
                           accessibilityLabel={t('m_6c0ea235fd27', { arg0: String(item.title) })}
                         >
                           <Choice
@@ -311,7 +365,7 @@ export default function Backup() {
                               )
                             }
                           />
-                        </View>
+                        </ConnectedGroup>
                       ))}
                   </RowSupport>
                 </View>
@@ -327,6 +381,6 @@ export default function Backup() {
           </>
         )}
       </SectionStack>
-    </Page>
+    </SecondaryPage>
   );
 }

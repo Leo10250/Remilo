@@ -54,9 +54,9 @@ export function WidgetSetupRow({
             });
         }}
       />
-      {(busy || error) && (
+      {error && (
         <RowSupport>
-          <ActionFeedback loading={busy} message={error} tone="danger" />
+          <ActionFeedback message={error} tone="danger" />
         </RowSupport>
       )}
     </View>

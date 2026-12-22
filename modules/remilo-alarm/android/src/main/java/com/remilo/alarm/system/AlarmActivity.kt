@@ -3,17 +3,22 @@ package com.remilo.alarm.system
 import android.app.DatePickerDialog
 import android.app.Dialog
 import android.app.TimePickerDialog
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.*
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
 import com.remilo.alarm.core.AlarmPresentationPolicy
 import com.remilo.alarm.core.AppearancePolicy
@@ -27,6 +32,7 @@ import com.remilo.alarm.engine.AlarmEngine
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
+import com.remilo.alarm.presentation.remiloTypography
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
@@ -71,6 +77,21 @@ class AlarmActivity : ComponentActivity() {
   private var pickerDialog: Dialog? = null
   private var pickerViewState: Bundle? = null
   private var dismissingPicker = false
+  private var resumed = false
+  private val screenChanges =
+    object : BroadcastReceiver() {
+      override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_SCREEN_OFF) {
+          concealContent()
+        } else if (resumed) refresh()
+      }
+    }
+
+  private fun concealContent() {
+    snapshot.value = snapshot.value?.redacted(L10n.text(this, NativeMessages.m_31757bbfa17e()))
+    // A pending progress message can include a title. Keep the command and picker intact.
+    progress.value = null
+  }
 
   private fun select(intent: Intent) {
     val id =
@@ -133,6 +154,8 @@ class AlarmActivity : ComponentActivity() {
         runOnUiThread {
           if (!isDestroyed && guard.accepts(ticket) && current.id == ticket.sessionId) {
             snapshot.value = current
+            if (!resumed || !getSystemService(android.os.PowerManager::class.java).isInteractive)
+              concealContent()
             refreshError.value = null
             scheduleSnoozeCutoff(current)
             val draft = postpone.value
@@ -196,6 +219,7 @@ class AlarmActivity : ComponentActivity() {
               else "Could not refresh alarm controls."
         }
       },
+      forAlarmWindow = true,
     )
   }
 
@@ -219,10 +243,13 @@ class AlarmActivity : ComponentActivity() {
 
   override fun onResume() {
     super.onResume()
+    resumed = true
     refresh()
   }
 
   override fun onPause() {
+    resumed = false
+    concealContent()
     cutoffTask?.let(cutoffHandler::removeCallbacks)
     cutoffTask = null
     super.onPause()
@@ -241,15 +268,18 @@ class AlarmActivity : ComponentActivity() {
       current.members.firstOrNull { it.first.occurrenceId == record?.occurrenceId }?.second
         ?: "Reminder"
     progress.value =
-      when (kind) {
-        "DoneAll" -> "Completing ${current.members.size} reminders…"
-        "SnoozeAll" -> "Snoozing ${current.members.size} reminders…"
-        "Snooze",
-        "SnoozeRoutineAlarm" -> "Snoozing $title…"
-        "StartRoutine",
-        "DismissRoutineAlarm" -> "Dismissing alarm…"
-        else -> "Completing $title…"
-      }
+      L10n.text(
+        this,
+        when (kind) {
+          "DoneAll" -> NativeMessages.m_514153881575(current.members.size)
+          "SnoozeAll" -> NativeMessages.m_a126d92355c5(current.members.size)
+          "Snooze",
+          "SnoozeRoutineAlarm" -> NativeMessages.m_45e526025bd7(title)
+          "StartRoutine",
+          "DismissRoutineAlarm" -> NativeMessages.routine_alarm_dismissing()
+          else -> NativeMessages.m_0ecd3e28afdc(title)
+        },
+      )
     val command =
       mutableMapOf<String, Any?>(
         "kind" to if (kind == "StartRoutine") "DismissRoutineAlarm" else kind,
@@ -361,7 +391,7 @@ class AlarmActivity : ComponentActivity() {
         pendingCommand != null ||
         unconfirmed.value ||
         draft.stale ||
-        draft.picker != null
+        (draft.picker != null && draft.picker.step != "custom")
     )
       return
     val current = snapshot.value ?: return
@@ -386,11 +416,20 @@ class AlarmActivity : ComponentActivity() {
       postpone.value = draft.copy(stale = true)
       return
     }
-    if (draft.targetMs <= System.currentTimeMillis()) {
+    val now = System.currentTimeMillis()
+    val selected =
+      try {
+        if (draft.picker == null) draft else draft.useCustom(now)
+      } catch (_: IllegalArgumentException) {
+        error.value = L10n.text(this, NativeMessages.postpone_future_time())
+        return
+      }
+    if (selected.targetMs <= now) {
       error.value = L10n.text(this, NativeMessages.postpone_future_time())
       return
     }
-    val command = draft.command(UUID.randomUUID().toString())
+    // Keep the custom editor visible through submission, rejection and exact retry.
+    val command = selected.command(UUID.randomUUID().toString())
     error.value = null
     refreshError.value = null
     progress.value =
@@ -437,26 +476,6 @@ class AlarmActivity : ComponentActivity() {
     showPicker()
   }
 
-  private fun useCustomTime() {
-    val draft = postpone.value ?: return
-    val custom = draft.picker ?: return
-    if (
-      busy.value ||
-        pendingCommand != null ||
-        unconfirmed.value ||
-        draft.stale ||
-        custom.step != "custom"
-    )
-      return
-    try {
-      val at = System.currentTimeMillis()
-      postpone.value = draft.useCustom(at)
-      error.value = null
-    } catch (_: Exception) {
-      error.value = L10n.text(this, NativeMessages.postpone_future_time())
-    }
-  }
-
   private fun discardPostpone() {
     postpone.value = null
     dismissPicker()
@@ -485,10 +504,12 @@ class AlarmActivity : ComponentActivity() {
         return
       }
     var accepted = false
+    // Use the same DayNight picker defaults as Home, retaining this lock-capable window.
+    val pickerContext = ContextThemeWrapper(this, applicationInfo.theme)
     val dialog: Dialog =
       if (picking.step == "date")
         DatePickerDialog(
-          this,
+          pickerContext,
           { _, year, month, day ->
             accepted = true
             val active = postpone.value
@@ -498,7 +519,8 @@ class AlarmActivity : ComponentActivity() {
                 active.picker == picking &&
                 !active.stale
             ) {
-              val chosen = LocalDateTime.of(year, month + 1, day, local.hour, local.minute)
+              val chosen =
+                LocalDateTime.of(year, month + 1, day, local.hour, local.minute, local.second)
               postpone.value = active.copy(picker = PostponePickerDraft(chosen.toString()))
               error.value = null
             }
@@ -509,7 +531,7 @@ class AlarmActivity : ComponentActivity() {
         )
       else
         TimePickerDialog(
-          this,
+          pickerContext,
           { _, hour, minute ->
             accepted = true
             val active = postpone.value
@@ -602,7 +624,7 @@ class AlarmActivity : ComponentActivity() {
               val message =
                 if (command["kind"] in setOf("Postpone", "PostponeAll"))
                   L10n.text(this, NativeMessages.postpone_pending())
-                else "Snooze is saved; scheduling is pending. Retry the same action."
+                else L10n.text(this, NativeMessages.m_4de0046f02ad())
               error.value = message
               Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
@@ -643,8 +665,12 @@ class AlarmActivity : ComponentActivity() {
                 command["kind"] in setOf("CompleteDelivery", "DoneAll")
             ) {
               val message =
-                if (command["kind"] == "DoneAll") "${status["count"]} reminders completed"
-                else "Reminder completed"
+                L10n.text(
+                  this,
+                  completionFeedback(
+                    (status["count"] as? Number)?.toInt()?.takeIf { command["kind"] == "DoneAll" }
+                  ),
+                )
               Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
             if (
@@ -683,9 +709,19 @@ class AlarmActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    enableEdgeToEdge()
     setShowWhenLocked(true)
     setTurnScreenOn(true)
     engine = AlarmEngine.get(this)
+    registerReceiver(
+      screenChanges,
+      IntentFilter().apply {
+        addAction(Intent.ACTION_SCREEN_OFF)
+        addAction(Intent.ACTION_SCREEN_ON)
+        addAction(Intent.ACTION_USER_PRESENT)
+      },
+      Context.RECEIVER_NOT_EXPORTED,
+    )
     deferredIntent = savedInstanceState?.getParcelable("deferredIntent", Intent::class.java)
     postpone.value =
       savedInstanceState?.getBundle("postponeDraft")?.let(PostponeSavedState::restore)
@@ -735,7 +771,7 @@ class AlarmActivity : ComponentActivity() {
       val current = snapshot.value
       val dark = (current?.theme ?: loadingAppearance.value.brightness) == "dark"
       val roles =
-        AtmosphereTokens.colors(
+        AtmosphereTokens.containedColors(
           current?.atmosphere ?: loadingAppearance.value.atmosphere,
           if (dark) "dark" else "light",
         )
@@ -764,130 +800,16 @@ class AlarmActivity : ComponentActivity() {
             outline = Color(roles.outline),
             error = Color(roles.error),
           )
+      val sceneVisible = remember { mutableStateOf(false) }
+      val lightStatusBar =
+        if (sceneVisible.value) Color(roles.headerInk).luminance() < .5f else !dark
       SideEffect {
         WindowCompat.getInsetsController(window, window.decorView).apply {
-          isAppearanceLightStatusBars = !dark
+          isAppearanceLightStatusBars = lightStatusBar
           isAppearanceLightNavigationBars = !dark
         }
       }
-      val baseType = Typography()
-      val englishType =
-        Typography(
-          // The larger single-alarm headline remains a deliberate native hierarchy.
-          headlineLarge = baseType.headlineLarge.copy(fontSize = 28.sp, lineHeight = 36.sp),
-          headlineMedium =
-            baseType.headlineMedium.copy(
-              fontSize = AtmosphereTokens.typeTitle.sp,
-              lineHeight = AtmosphereTokens.spaceXl.sp,
-            ),
-          titleLarge =
-            baseType.titleLarge.copy(
-              fontSize = AtmosphereTokens.typeTitle.sp,
-              lineHeight = AtmosphereTokens.spaceXl.sp,
-            ),
-          titleMedium =
-            baseType.titleMedium.copy(
-              fontSize = AtmosphereTokens.typeHeading.sp,
-              lineHeight = (AtmosphereTokens.typeHeading + AtmosphereTokens.spaceSm).sp,
-            ),
-          bodyLarge =
-            baseType.bodyLarge.copy(
-              fontSize = AtmosphereTokens.typeBody.sp,
-              lineHeight = AtmosphereTokens.spaceLg.sp,
-            ),
-          bodyMedium =
-            baseType.bodyMedium.copy(
-              fontSize = AtmosphereTokens.typeSupporting.sp,
-              lineHeight = 20.sp,
-            ),
-          bodySmall =
-            baseType.bodySmall.copy(
-              fontSize = AtmosphereTokens.typeSupporting.sp,
-              lineHeight = 20.sp,
-            ),
-          labelLarge =
-            baseType.labelLarge.copy(fontSize = AtmosphereTokens.typeLabel.sp, lineHeight = 20.sp),
-          labelMedium =
-            baseType.labelMedium.copy(fontSize = AtmosphereTokens.typeLabel.sp, lineHeight = 20.sp),
-          labelSmall =
-            baseType.labelSmall.copy(fontSize = AtmosphereTokens.typeLabel.sp, lineHeight = 20.sp),
-        )
-      val type =
-        if (com.remilo.alarm.system.PresentationLanguage.language != "zh-Hans") englishType
-        else
-          englishType.copy(
-            headlineLarge =
-              englishType.headlineLarge.copy(
-                fontSize = AtmosphereTokens.chineseDisplaySize.sp,
-                lineHeight = AtmosphereTokens.chineseDisplayLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseDisplayWeight),
-                letterSpacing = 0.sp,
-              ),
-            headlineMedium =
-              englishType.headlineMedium.copy(
-                fontSize = AtmosphereTokens.chineseTitleSize.sp,
-                lineHeight = AtmosphereTokens.chineseTitleLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseTitleWeight),
-                letterSpacing = 0.sp,
-              ),
-            titleLarge =
-              englishType.titleLarge.copy(
-                fontSize = AtmosphereTokens.chineseAppBarSize.sp,
-                lineHeight = AtmosphereTokens.chineseAppBarLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseAppBarWeight),
-                letterSpacing = 0.sp,
-              ),
-            titleMedium =
-              englishType.titleMedium.copy(
-                fontSize = AtmosphereTokens.chineseHeadingSize.sp,
-                lineHeight = AtmosphereTokens.chineseHeadingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseHeadingWeight),
-                letterSpacing = 0.sp,
-              ),
-            bodyLarge =
-              englishType.bodyLarge.copy(
-                fontSize = AtmosphereTokens.chineseBodySize.sp,
-                lineHeight = AtmosphereTokens.chineseBodyLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseBodyWeight),
-                letterSpacing = 0.sp,
-              ),
-            bodyMedium =
-              englishType.bodyMedium.copy(
-                fontSize = AtmosphereTokens.chineseSupportingSize.sp,
-                lineHeight = AtmosphereTokens.chineseSupportingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseSupportingWeight),
-                letterSpacing = 0.sp,
-              ),
-            bodySmall =
-              englishType.bodySmall.copy(
-                fontSize = AtmosphereTokens.chineseSupportingSize.sp,
-                lineHeight = AtmosphereTokens.chineseSupportingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseSupportingWeight),
-                letterSpacing = 0.sp,
-              ),
-            labelLarge =
-              englishType.labelLarge.copy(
-                fontSize = AtmosphereTokens.chineseBodySize.sp,
-                lineHeight = AtmosphereTokens.chineseBodyLineHeight.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.sp,
-              ),
-            labelMedium =
-              englishType.labelMedium.copy(
-                fontSize = AtmosphereTokens.chineseSupportingSize.sp,
-                lineHeight = AtmosphereTokens.chineseSupportingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseSupportingWeight),
-                letterSpacing = 0.sp,
-              ),
-            labelSmall =
-              englishType.labelSmall.copy(
-                fontSize = AtmosphereTokens.chineseSupportingSize.sp,
-                lineHeight = AtmosphereTokens.chineseSupportingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseSupportingWeight),
-                letterSpacing = 0.sp,
-              ),
-          )
-      MaterialTheme(colorScheme = scheme, typography = type) {
+      MaterialTheme(colorScheme = scheme, typography = remiloTypography()) {
         AlarmModalFrame(
           modalOpen = postpone.value != null,
           content = {
@@ -901,6 +823,7 @@ class AlarmActivity : ComponentActivity() {
               progress.value,
               refreshError.value,
               unconfirmed.value,
+              onSceneVisible = { sceneVisible.value = it },
             )
           },
           modal = {
@@ -924,7 +847,6 @@ class AlarmActivity : ComponentActivity() {
                 ::retry,
                 ::backToPostponeChoices,
                 ::pickCustomField,
-                ::useCustomTime,
               )
             }
           },
@@ -968,9 +890,14 @@ class AlarmActivity : ComponentActivity() {
   }
 
   override fun onDestroy() {
+    unregisterReceiver(screenChanges)
     cutoffTask?.let(cutoffHandler::removeCallbacks)
     observation?.close()
     dismissPicker()
     super.onDestroy()
   }
 }
+
+internal fun completionFeedback(count: Int?): L10n.Message =
+  if (count == null || count == 1) NativeMessages.m_1ecfa283c074()
+  else NativeMessages.m_7e963429aff3(count)

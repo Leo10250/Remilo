@@ -160,6 +160,7 @@ export function ExerciseImageChooser({
   };
   return (
     <Sheet
+      purpose="picker"
       title={t(preset === 'General' ? 'routine_step_image' : 'routine_illustration')}
       visible
       onClose={() => {
@@ -190,7 +191,7 @@ export function ExerciseImageChooser({
         {t('routine_image_generic_help')}
       </Copy>
       <Disclosure title={t('routine_exercise_library')} initial={preset === 'Exercise'}>
-        <ConnectedGroup>
+        <ConnectedGroup radioGroup>
           {exerciseIllustrations.map((entry) => (
             <Choice
               key={entry.id}
@@ -219,6 +220,7 @@ export function ExerciseImageChooser({
         />
       )}
       <Sheet
+        purpose="form"
         title={t(preset === 'General' ? 'routine_step_image' : 'routine_illustration')}
         visible={!!candidate}
         onClose={() => {
@@ -280,7 +282,12 @@ export function CustomExerciseImageFrame({
           </View>
         </Pressable>
       )}
-      <Sheet title={t('routine_photo_for', { name })} visible={open} onClose={() => setOpen(false)}>
+      <Sheet
+        purpose="form"
+        title={t('routine_photo_for', { name })}
+        visible={open}
+        onClose={() => setOpen(false)}
+      >
         <CustomExerciseImage id={id} name={name} large />
       </Sheet>
     </>

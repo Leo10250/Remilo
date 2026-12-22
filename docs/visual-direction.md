@@ -13,7 +13,7 @@ as the implementation baseline. An incidental bug is not a new design rule.
   [navigation](../src/ui/navigation.tsx) and [confirmations](../src/ui/confirmation-dialog.tsx)
   implement common behavior and anatomy.
 - Current manifests beside [atmospheres](../assets/atmospheres/manifest.json),
-  [Classic branding](../assets/brand/classic/manifest.json) and
+  [Clear Ring branding](../assets/brand/classic/manifest.json) and
   [exercise illustrations](../assets/exercises/manifest.json) own technical source/export facts.
 - `npm run preview:ui` displays production components with isolated fixture state.
   Inspect relevant states on demand instead of maintaining another screenshot catalog.
@@ -23,38 +23,124 @@ state/recovery, and [localization](../localization/README.md) owns language sema
 
 ## Atmosphere and identity
 
-One global selection offers By time of day or Sunrise, Sky, Evening and Night.
+One global selection offers By time of day or Sunrise, Sky, Sunset and Moonlit.
 Color mode is independently Match device, Light or Dark. The four atmospheres
 share component structure across their eight light/dark combinations:
 
-| Atmosphere | Visual character |
-|---|---|
-| Sunrise | Warm dawn, lake and sun; warm neutral surfaces and orange/apricot actions |
-| Sky | Open daytime mountains/clouds; cool surfaces and blue actions |
-| Evening | Rose/plum sunset; related warm surfaces and plum/rose actions |
-| Night | Moon/stars and cool landscape; icy/navy surfaces and blue/periwinkle actions |
+| Atmosphere | Visual character                                                             |
+| ---------- | ---------------------------------------------------------------------------- |
+| Sunrise    | Warm dawn, lake and sun; warm neutral surfaces and orange/apricot actions    |
+| Sky        | Open daytime mountains/clouds; cool surfaces and blue actions                |
+| Sunset     | Rose/plum sunset; related warm surfaces and plum/rose actions                |
+| Moonlit    | Moon/stars and cool landscape; lavender or deep indigo surfaces and violet actions |
 
 Use the configured role pairs rather than sampling pixels or inventing per-page
 colors. Preserve recognizable scene details through the current focal settings.
+In light mode use a tinted canvas behind white cards and controls, with a deeper
+tint for pressed and selected surfaces. Keep essential outlines and marks legible
+against both resting and pressed surfaces.
 Automatic selection follows local clock periods, not weather or location.
 
-The static Classic ring/check/sun mark is the identity across launcher, splash and
-configuration surfaces. Android adaptive/monochrome treatment follows its host.
-There are no per-reminder themes, task-specific alarm scenes or automatic icon
-switches. See [brand maintenance](../assets/brand/README.md) for faithful exports.
+The decorative mark beside the Agenda title follows the resolved atmosphere.
+Sunrise has rays above a horizon, Sky a full sun, Sunset a solid low sun with
+a reflection, and Moonlit a crescent with stars. Use the scene’s primary color
+for the current brightness. Browsing dates leaves the mark alone. Keep it
+silent and noninteractive, and release its space for large text.
+
+Clear Ring is the fixed launcher, splash, configuration and favicon identity.
+Keep the open blue-to-violet ring, dark check and orange sun with two separate
+rays on a solid pale field. Android controls launcher masks and themed tinting.
+The splash isolates the mark and uses lighter ink in dark mode. Its geometry
+stays fixed. Neither treatment follows the Agenda atmosphere.
+
+The small app icon on the ringing banner and other notifications uses the white
+Clear Ring silhouette. Android supplies the tint. The alarm header and widgets
+use that same vector. Keep the optional large ringing symbol separate from the
+app icon. There are no per-reminder themes or task-specific alarm scenes.
+See [brand maintenance](../assets/brand/README.md) for faithful exports.
 
 ## Reading hierarchy and shared controls
 
-Scenic browsing openings lead into solid content planes. Artwork stays fixed while
-the shared toolbar cover blends continuously toward an opaque canvas. Toolbar
-foreground stays readable throughout; use the existing reduced-motion behavior.
-Sheets/dialogs restore ordinary surface roles rather than inherit scenic header ink.
+The Agenda root uses the Peach × Alba L / 02 Contained presentation for its
+header, date range, section headings, ordinary scheduling cards and filter sheet.
+The shared shell uses a raised dock and a separate circular Agenda creation
+control in a reserved footer. Agenda, Lists and History are peer destinations.
+History retains Completed and Trash as independently browsable views. Scoped
+lists and other scenic openings retain their toolbar cover
+and opaque reading plane. Sheets restore ordinary surface roles.
+
+The contained roles are part of the canonical presentation configuration.
+Sunrise keeps a cream reading plane by day and warm neutrals after dark.
+Use its orange or apricot primary across commitments, selected controls and
+focus. Structural glyphs use neutral ink. Tinted insets distinguish time groups
+and icon surrounds. Paired actions stretch to the taller control and stack
+at narrow widths. In paired confirmations, place outlined Cancel on the
+left and the commit action on the right. When stacked, put the commit action
+first. Transaction bars stay fixed on the owning surface. Short
+Postpone, ringing and widget actions continue the parent background.
+Sky keeps a blue cast distinct from Moonlit's violet in both modes. The atmosphere resolver,
+independent brightness, native artwork, captured alert appearance and pre-unlock
+presentation continue to use the existing native and shared configurations.
 
 Cards emphasize title and actual alert/No alert information, followed by supporting
-timing, recurrence and status. Group related rows into connected items, with shared
-corners/seams and a larger section gap. Standalone reminder lists own their card
-spacing. Read-only label/value rows share an inset and can stack. Long content wraps or stacks;
-large text must not squeeze essential controls or obscure Save behind the keyboard.
+timing, recurrence and status. Contained cards center the clock and its supporting
+label on the left. Each rail starts and ends inside its own card. An eligible Next
+shows the text label, clock emphasis and dot. The native query remains authoritative.
+English 12-hour clocks pair the digits with a smaller semibold day period and
+a tighter no-break space. Chinese clocks keep the localized prefix at full
+size. Both 12-hour formats center the whole clock and its caption within the
+compact column.
+Rows with richer status or scheduling details use the existing detailed treatment.
+Each contained card keeps a separate completion target and opens full details from
+the body. A body press highlights the whole card, including the space behind the
+circle. Pressing the circle highlights only that control. The completion review
+shows the reminder and schedule together. A checked circle appears in the success
+message with Undo, without motion when reduced motion is enabled. The menu also
+remains available from the body's accessibility actions.
+
+Measure the available area and intrinsic text widths with the same rendered faces
+and system font scaling as the visible controls. Measure a shared sample of
+localized clock forms and date labels once per environment. Bound the
+proportional digits with the widest bundled digit (zero), preserving period
+placement and punctuation. Use the original clock samples for alignment
+eligibility and the measured 24-hour width as a reference for the compact
+column. Give the widest clock or caption clearance on both sides so a centered
+label clears the Next halo. The stacked fallback continues to use the available
+width at constrained sizes. Use the observed device zone for the header,
+schedule, speech and group dates.
+Root Agenda headings scroll with the rows so focus cannot pass under a pinned
+heading. Identify completion by title, schedule and assigned list in speech.
+For repeated titles, include the item's displayed position in spoken actions.
+When a pinned time falls on a different date from the device time beside it,
+show its calendar date explicitly.
+When the schedule column and a usable title column cannot both fit, move the
+schedule above the title and omit the rail. Keep clock and day period together.
+Date ranges may wrap between complete choices. The dock sizes Agenda, Lists
+and History to their labels and provides a labelled menu when the three
+destinations do not fit. The separate Add slot keeps the dock targets in place
+across root switches.
+Preserve the full 48 dp targets and the reserved footer. Long content can grow
+and scroll clear of the footer and the Android keyboard.
+
+Scoped Agenda uses the Contained cards and keeps a child toolbar. History cards
+put the original clock and caption together and keep recorded action evidence
+with the record description. In selection mode the whole card is one checkbox.
+Selection and recovery actions stay in the measured bottom area. Lists and
+management views use connected groups for related destinations and actions.
+Paired History controls use matching pill corners through press and focus.
+Fill, outline and label convey the action hierarchy, including permanent deletion.
+
+The Contained dock uses the ordinary reminder-card surface for the opaque
+pill, a subtle inner outline and the original soft capsule for the active
+destination. Light appearances blend a small amount of theme ink into the
+pill edge. Dark appearances use a restrained white blend. Shallow native
+Android elevation helps separate the pill and Add from the list.
+The shared Android dock draws the adjacent part of the active Agenda, Lists or
+History viewport behind the pill and Add. All scroll and row interaction ends
+above the reserved footer. The continuation fades to solid canvas across the lower half of the
+controls and stops before the system gesture area. Use the plain footer when
+the list and dock do not align or Add is absent. Matched performance optimization
+and integrated verification remain pending.
 
 Use neutral structural icons and supporting text. The atmosphere primary role is
 for meaningful actions, focus and selection. Done/Save use the filled primary pair;
@@ -62,29 +148,127 @@ Postpone is secondary outlined; permanent deletion uses semantic error treatment
 Overdue, failure and scheduling status use text/icon as well as semantic color.
 A confirmed scheduled result does not promise audibility.
 
-Chevrons indicate navigation, picker arrows indicate choosing, disclosures indicate
-expansion, and checks/radios/switches communicate selection. Ordinary menu commands
-do not acquire generic navigation chevrons. Reuse the neutral reminder/list glyphs;
-use the numbered-list glyph for routines. In split destinations, a separate overflow
+Pressing a plain card or row adds the atmosphere tint. Pressing an already
+tinted row or control strengthens that tint, lighter in dark mode and deeper
+in light mode. Keep the target distinct from its surrounding sheet and neighboring
+rows, with readable supporting text throughout. Preserve focus outlines and
+selection marks during the press. Separate targets respond independently.
+
+Settings rows opening a page or picker use a forward chevron and place the
+current value below the label. Reserve up and down cues for inline expansion.
+Switches, checkboxes and leading radio indicators communicate state. Commands
+stay arrowless. Reuse the neutral reminder/list glyphs and
+the numbered-list glyph for routines. In split destinations, a separate overflow
 target has an item-specific accessible label and its own visible boundary.
 
-Agenda, Lists, Completed and Trash share destination controls. Constrained widths
+Agenda, Lists and History share destination controls. Constrained widths
 or large text may use the existing compact destination menu; preserve labels,
 selected state and origin navigation. Creation, completion, selection and destructive
 actions have distinct roles rather than interchangeable floating controls.
 
+Settings, its child screens and Activity use a compact Contained toolbar with
+Back, an opaque reading plane and connected sections. Appearance shows the
+current scene with its brightness and atmosphere choices. Locale, sound and
+Snooze choices use the shared Contained sheet. Show quick preference changes in
+the control itself. Use a fixed toolbar indicator for slower saves and keep
+errors and Retry by the affected setting. Activity groups recorded actions
+by local date and shows the action time separately from a recorded alert target.
+Native alarm controls, Postpone and widgets use the shared role pairs.
+Custom Postpone uses the same labeled Date and Time fields in the app and on
+the ringing screen. Stack them when space is tight. Each opens the corresponding
+Android calendar or clock picker with the app's system picker theme.
+Widget configuration uses single radio targets and an inert sample preview.
+The launcher still determines the space available to the live widget.
+
+## Ringing alarms
+
+On the full-screen alarm, a single reminder leads with its title followed by
+the scheduled target and a quiet alarm-clock glyph. Fade the captured landscape
+into the opaque reading surface. Short titles are centered. After four measured
+lines, use a smaller, start-aligned title and align the clock with it. Reduce
+the scene first and omit it when the focal detail or text would be crowded.
+Let a long title scroll independently of the clock and bottom actions when they
+fit. At extreme sizes let the controls scroll into reach. Groups prioritize the
+count and each member’s title, target and actions. Recovery feedback and actions
+take priority over scenery.
+
+Keep Android’s standard ringing notification template, background, button
+colors and small-icon tint. The optional large icon uses the Agenda symbol
+from the ringing session’s captured atmosphere and brightness. Keep that pair
+across arrivals and refreshes, including grouped and public versions. Edge the
+symbol for contrast when Android uses the opposite brightness. Omit the symbol
+at the same large-text threshold as Agenda. Keep timing, titles and actions
+independent of the icon so Android can also omit it. The single-alarm
+subtitle shows the scheduled target in the device clock format. Grouped alarms
+have no common clock. Keep the public version generic and independent of any
+private content. Other notification channels retain their own presentation.
+
 ## Language, accessibility and platform boundaries
 
-Use the platform sans-serif and configured English/Chinese metrics. Preserve natural
-Chinese spacing, complete labels and quantity units. Components grow/scroll for
-large text and retain their accessible names, focus, pressed/disabled and selected
-states. Use shared target sizes and contrast roles from code/configuration.
+Use the packaged Outfit and DM Sans faces wherever Remilo controls text,
+including body copy, inputs, ringing alarms, Postpone and widget setup.
+React Native and Compose use the same configured roles and measure with
+the rendered faces. Keep system scaling, Chinese metrics and platform fallback
+for Han and other uncovered glyphs. Launcher-hosted widgets use the available
+host faces with matching text hierarchy. Preserve complete labels, quantity units,
+localized date and clock formatting, and accessible names and control states.
+Use the shared target sizes and contrast roles.
 
-Brief app-owned confirmations use the shared opaque dialog; richer reviews/forms
-use the common sheet. Cancellation preserves the draft and captured choice; focus
-returns only to a valid initiating control. Paired actions share a height and
-stack when constrained. Forced-open sections present a static heading. Native alarms use captured appearance
+[Bundled typefaces and licenses](licenses/contained-fonts.md)
+
+Child pages and sheets share a title role above section headings. Align row
+labels across switches and destinations. Values and statuses use supporting
+metrics. Use Settings as the reference for equivalent rows and cards, and
+a tonal timing panel for Reminder and Repeat details. At large text sizes,
+release decorative icon space and stack values or controls as needed.
+Use distinct localized short day names with full spoken names. Center four
+days above three when a full week cannot fit comfortably in one row.
+
+Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
+rich reviews share a sheet with a draggable grip and a reserved Close target.
+On every bottom sheet, the fixed header shares the grip's drag area. A downward
+pull in the body moves the same surface when it starts at the top of the content
+and outside a text field. Preserve scrolling, text selection and ordinary taps.
+Short or interrupted pulls return the sheet to rest. Respect reduced motion
+without disabling dismissal.
+Group related commands, radio choices and checkboxes in connected rows on a
+contrasting tonal surface. Align leading glyphs and indicators and share the
+same minimum height, padding and label weight across choices. Allow rows to
+grow for descriptions and larger text. Keep context and shared explanations
+outside the group. Make the whole row tappable.
+Disabled commands keep the row surface with muted text and icons. Use neutral actions for
+moves to Trash. Reserve red actions for permanent deletion or irreversible loss.
+Forward chevrons lead to a new screen or picker. Immediate commands such as
+Snooze and Skip omit the chevron. Up and down chevrons show expansion in place.
+Use leading radios for a single choice and checkboxes for independent choices.
+Outline the entire selected or focused tile. Sound previews have a separate
+Play or Stop target inside the outline, divided from the selection target.
+When a choice needs confirmation, keep that action in the footer, as with Edit
+for a repeating reminder. Use a tonal pill with a reset arrow for Reset filters
+in both the sheet body and the active filter row. Keep Apply and Cancel in the
+footer. Use tonal pills for supporting actions such as Copy and Undo removal
+so they are visible before a press. Long titles can share the scrolling body.
+Cancellation preserves the draft and captured choice.
+Focus returns only to a valid initiating control. Paired actions share stable
+pill corners and equal height side by side, stacking when constrained. Fill,
+outline and wording communicate priority. Forced-open sections present a static heading. Native alarms use captured appearance
 and language with privacy-safe pre-unlock content.
+
+Reminder and routine editors use an addressable sheet with a rounded surface,
+visible Close, one scrollable form and a persistent Save above the keyboard.
+Use the same contrasting connected rows inside editors for related destinations,
+switches and editable exercises. Keep text inputs and static explanations outside
+these groups. Outline editable date and time fields and leave fixed dates as text.
+Outline weekday tabs, fill the active day and mark days with steps with a dot.
+The ordinary composer gives the title a clear underline, presents Date and Time
+directly, and keeps the three alert modes visible. For all-day events, show
+the alert clock alone when the dates match in the reminder's time zone. Include
+the alert date when it differs and both years when they differ. Keep the form
+and footer steady during local draft conversions. Repeat, list and timing
+options stay inside the draft.
+Large text can stack controls and place routine
+creation in the scrollable body to preserve space for Save. Details groups timing
+in a tonal card and exposes the eligible primary actions in the footer.
 
 Android owns permission/authentication, keyboard, system picker, notification,
 share and launcher surfaces. Web fixtures cannot establish their behavior. Use

@@ -55,9 +55,12 @@ describe('reviewed presentation messages', () => {
     confirmLanguage('zh-Hans');
     expect(dayNames[0]).toBe('星期一');
     expect(repeatNames.daily).toBe('每天');
-    expect(atmosphereNames.night).toBe('夜幕');
+    expect(atmosphereNames.evening).toBe('落日');
+    expect(atmosphereNames.night).toBe('月色');
     confirmLanguage('en');
     expect(dayNames[0]).toBe('Monday');
+    expect(atmosphereNames.evening).toBe('Sunset');
+    expect(atmosphereNames.night).toBe('Moonlit');
   });
   it('formats explicit Chinese timing while preserving the authored instants', () => {
     const instant = new Date(2026, 9, 15, 18, 0, 0).getTime();

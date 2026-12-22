@@ -1,18 +1,23 @@
 import {
-  chineseTextMetrics,
-  lineHeightFor,
-  fontWeightFor,
-  typography,
-  space,
-  shape,
-} from './tokens';
+  contained,
+  ContainedButton,
+  ContainedIcon,
+  ContainedText,
+  containedTextStyle,
+  TextWidthProbe,
+  useContainedColors,
+} from './contained-style';
+import { textMetrics, lineHeightFor, typography, space, shape } from './tokens';
+import type { Colors } from './colors';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { t, ownedMessage, currentLanguage, type LocalizedMessage } from '../localization';
 import { useTimeFormatting, useTimeDisplay } from './time-display';
+import { keepClockTogether } from '../domain/time-display';
 
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { SymbolView, unstable_getMaterialSymbolSourceAsync } from 'expo-symbols';
 import { router } from 'expo-router';
+import { restoreControlFocus, useModalReturnFocus, useRouteFocus } from './route-focus';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Children,
@@ -23,6 +28,8 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
+  type ComponentProps,
   type PropsWithChildren,
   type ReactNode,
   type Ref,
@@ -38,7 +45,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
+  type TextInput,
   View,
   useWindowDimensions,
   type ImageSourcePropType,
@@ -46,6 +53,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SheetSurface, SheetTextInput } from './sheet-surface';
 import {
   PresentationProvider,
   useAppearanceHold,
@@ -56,19 +65,20 @@ import {
   useTheme,
 } from './theme';
 import { civilAt, deviceZone, mergeCivil, pickerCivil } from '../domain/time';
-import { engine } from './native';
+import { engine, nativeAvailable } from './native';
 import type { Tone } from '../domain/actions';
 import { useReducedMotion } from './motion';
-import { FormViewport, useRevealInput } from './form-viewport';
+import { FormViewport, useRevealInput, type ViewportListProps } from './form-viewport';
 import { presentation } from './atmosphere.generated';
 import { ScrollChromeProvider, usePageChrome, useScrollChrome } from './scroll-chrome';
 import { headerScrimGeometry, headerTransition } from './header-transition';
 import { scheduleSnackbarDismiss } from './snackbar-timeout';
-import { rememberConfirmationFocus } from './confirmation-state';
+import { confirmations, rememberConfirmationFocus } from './confirmation-state';
 import { disclosureAutoOpen } from './disclosure-state';
 
 type ConnectedCorners = Pick<
   ViewStyle,
+  | 'borderRadius'
   | 'borderTopLeftRadius'
   | 'borderTopRightRadius'
   | 'borderBottomLeftRadius'
@@ -76,6 +86,120 @@ type ConnectedCorners = Pick<
 >;
 const ConnectedRowContext = createContext<ConnectedCorners | null>(null);
 const StretchActionContext = createContext(false);
+type SheetPurpose = 'commands' | 'picker' | 'form';
+export const ControlSurface = createContext<'page' | SheetPurpose | null>(null);
+
+function isSheet(surface: 'page' | SheetPurpose | null) {
+  return surface !== null && surface !== 'page';
+}
+
+const PressedRowInk = createContext<Colors['tonalPressedInk'] | null>(null);
+
+function useRowInk() {
+  const colors = useTheme();
+  return useContext(PressedRowInk) ?? colors;
+}
+
+/** Keep press feedback local to the target, including its supporting text and statuses. */
+export function RowPressable({
+  style,
+  tonal,
+  children,
+  ...props
+}: PropsWithChildren<
+  Omit<ComponentProps<typeof Pressable>, 'style' | 'children'> & {
+    style: ViewStyle;
+    tonal?: boolean;
+  }
+>) {
+  const colors = useTheme();
+  const connected = useConnectedRowCorners();
+  const surface = useContext(ControlSurface);
+  const tinted = tonal ?? (!!connected && isSheet(surface));
+  return (
+    <Pressable
+      {...props}
+      style={({ pressed }) =>
+        pressed && !props.disabled
+          ? { ...style, backgroundColor: tinted ? colors.tonalPressed : colors.soft }
+          : style
+      }
+    >
+      {({ pressed }) => (
+        <PressedRowInk.Provider
+          value={tinted && pressed && !props.disabled ? colors.tonalPressedInk : null}
+        >
+          {children}
+        </PressedRowInk.Provider>
+      )}
+    </Pressable>
+  );
+}
+
+function RowLabel({
+  label,
+  color,
+  destructive,
+  prominent = false,
+}: {
+  label: string;
+  color?: string;
+  destructive?: boolean;
+  prominent?: boolean;
+}) {
+  const colors = useRowInk();
+  return (
+    <ContainedText
+      role={prominent ? 'heading' : 'label'}
+      style={{ color: color ?? (destructive ? colors.danger : colors.ink) }}
+    >
+      {label}
+    </ContainedText>
+  );
+}
+
+function RowIcon({
+  icon,
+  compact = false,
+  narrow,
+  command = false,
+  disabledInk,
+  destructive = false,
+}: {
+  icon: IconName;
+  compact?: boolean;
+  narrow: boolean;
+  command?: boolean;
+  disabledInk?: string;
+  destructive?: boolean;
+}) {
+  const colors = useTheme();
+  const row = contained.row;
+  const size = compact && !command ? 20 : row.glyph;
+  if (narrow || command)
+    return (
+      <Icon
+        name={icon}
+        size={size}
+        color={disabledInk ?? (destructive ? colors.danger : colors.muted)}
+      />
+    );
+  const slot = compact ? 32 : row.slot;
+  return (
+    <View
+      style={{
+        width: slot,
+        height: slot,
+        borderRadius: compact ? 12 : 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.soft,
+      }}
+    >
+      <Icon name={icon} size={size} />
+    </View>
+  );
+}
 export const useConnectedRowCorners = () => useContext(ConnectedRowContext);
 
 function RowFocus({ corners }: { corners: ConnectedCorners }) {
@@ -131,6 +255,7 @@ export type IconName =
   | 'folder'
   | 'notes'
   | 'undo'
+  | 'restart_alt'
   | 'refresh'
   | 'history'
   | 'stop'
@@ -236,6 +361,7 @@ export function IconButton({
   onPress,
   disabled = false,
   variant = 'standard',
+  destructive = false,
   expanded,
   buttonRef,
 }: {
@@ -244,6 +370,7 @@ export function IconButton({
   onPress: () => void;
   disabled?: boolean;
   variant?: 'standard' | 'outlined';
+  destructive?: boolean;
   expanded?: boolean;
   buttonRef?: Ref<View>;
 }) {
@@ -255,6 +382,9 @@ export function IconButton({
     scenic = useContext(ScenicChrome),
     [focused, setFocused] = useState(false);
   const c = foundation?.colors;
+  const connected = useConnectedRowCorners();
+  const surface = useContext(ControlSurface);
+  const tonal = !!connected && isSheet(surface);
   return (
     <Pressable
       ref={buttonRef}
@@ -286,7 +416,9 @@ export function IconButton({
             ? disabled
               ? c.disabledSurface
               : pressed || state === 'pressed'
-                ? c.secondaryPressed
+                ? tonal
+                  ? colors.tonalPressed
+                  : c.secondaryPressed
                 : 'transparent'
             : pressed
               ? colors.soft
@@ -305,7 +437,10 @@ export function IconButton({
         opacity: scenic ? (disabled ? 0.4 : 1) : c ? 1 : disabled ? 0.4 : 1,
       })}
     >
-      <Icon name={icon} color={!scenic && c && disabled ? c.disabledInk : colors.ink} />
+      <Icon
+        name={icon}
+        color={!scenic && c && disabled ? c.disabledInk : destructive ? colors.danger : colors.ink}
+      />
     </Pressable>
   );
 }
@@ -315,49 +450,44 @@ export function Copy({
   size = typography.body,
   heading = false,
 }: PropsWithChildren<{ muted?: boolean; size?: number; heading?: boolean }>) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
+  const colors = useRowInk();
+  const role = heading
+    ? size === typography.title
+      ? 'detail'
+      : size === typography.heading
+        ? 'heading'
+        : 'action'
+    : size === typography.supporting
+      ? 'value'
+      : 'body';
+  const scale = useFontScaleOverride();
+  const exact = contained.type[role].size === size;
   return (
-    <Text
+    <ContainedText
+      role={role}
       accessibilityRole={heading ? 'header' : undefined}
       style={{
         color: muted ? colors.muted : colors.ink,
-        fontSize: size * scale,
-        lineHeight: lineHeightFor(size, 1.4) * scale,
-        fontWeight: heading ? fontWeightFor(size, '600') : undefined,
-        ...chineseTextMetrics(size, scale, heading ? fontWeightFor(size, '600') : undefined),
+        ...(!exact && { fontSize: size * scale, lineHeight: lineHeightFor(size) * scale }),
       }}
     >
       {children}
-    </Text>
+    </ContainedText>
   );
 }
 export function Heading({ children }: PropsWithChildren) {
-  'use no memo';
-  useLocale();
-  const scale = useFontScaleOverride();
-  const foundation = useFoundationStyle();
   return (
-    <Text
-      accessibilityRole="header"
-      style={{
-        color: useTheme().ink,
-        fontSize: typography.heading * scale,
-        lineHeight: foundation ? lineHeightFor(typography.heading, 1.4) * scale : undefined,
-        fontWeight: '600',
-        ...chineseTextMetrics(typography.heading, scale, '600'),
-      }}
-    >
+    <Copy heading size={typography.heading}>
       {children}
-    </Text>
+    </Copy>
   );
 }
+const actionIconSize = 20;
 export function Button({
   label,
   onPress,
   disabled = false,
+  guarded = false,
   variant = 'primary',
   icon,
   busy = false,
@@ -368,7 +498,9 @@ export function Button({
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'neutral' | 'danger' | 'outlined';
+  /** Block a conflicting tap during a local draft conversion without flashing a save state. */
+  guarded?: boolean;
+  variant?: 'primary' | 'secondary' | 'neutral' | 'danger' | 'outlined' | 'dangerOutline';
   icon?: IconName;
   busy?: boolean;
   accessibilityLabel?: string;
@@ -383,35 +515,48 @@ export function Button({
     state = usePresentationState(),
     stretch = useContext(StretchActionContext),
     [focused, setFocused] = useState(false);
+
+  const filled = variant === 'primary' || variant === 'danger';
   const c = foundation?.colors,
     blocked = disabled || busy;
-  const foreground = c
-    ? blocked
+  const palette = c ?? colors;
+  const foreground =
+    blocked && c
       ? c.disabledInk
-      : variant === 'primary'
-        ? state === 'pressed'
-          ? c.onPrimaryPressed
-          : c.accentInk
-        : variant === 'danger'
-          ? c.dangerInk
-          : variant === 'secondary'
-            ? c.accent
-            : c.ink
-    : variant === 'primary'
-      ? colors.accentInk
-      : variant === 'danger'
-        ? colors.dangerInk
-        : variant === 'secondary'
-          ? colors.accent
-          : colors.ink;
+      : {
+          primary: state === 'pressed' && c ? c.onPrimaryPressed : palette.accentInk,
+          danger: palette.dangerInk,
+          secondary: palette.accent,
+          outlined: palette.ink,
+          dangerOutline: blocked ? colors.ink : colors.danger,
+          neutral: palette.ink,
+        }[variant];
+  const restingFill = {
+    primary: palette.accent,
+    danger: c?.dangerSurface ?? colors.danger,
+    secondary: c?.surface ?? colors.soft,
+    neutral: palette.soft,
+    outlined: 'transparent',
+    dangerOutline: 'transparent',
+  }[variant];
+  const outline =
+    variant === 'dangerOutline'
+      ? foreground
+      : variant === 'outlined'
+        ? blocked
+          ? (c?.disabledInk ?? colors.muted)
+          : (c?.outline ?? colors.border)
+        : c && variant === 'secondary'
+          ? foreground
+          : 'transparent';
   const button = (
     <Pressable
       ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: blocked, busy }}
-      disabled={blocked}
+      accessibilityState={{ disabled: blocked || guarded, busy }}
+      disabled={blocked || guarded}
       onPress={(event) => {
         rememberConfirmationFocus(event.currentTarget);
         onPress();
@@ -424,52 +569,32 @@ export function Button({
       style={({ pressed }) => {
         const active = !blocked && (pressed || state === 'pressed');
         const round = variant === 'danger' || variant === 'outlined';
-        const backgroundColor =
-          c && blocked
-            ? c.disabledSurface
-            : variant === 'danger'
-              ? active
-                ? colors.dangerPressed
-                : (c?.dangerSurface ?? colors.danger)
-              : variant === 'outlined'
-                ? active
-                  ? (c?.secondaryPressed ?? colors.soft)
-                  : 'transparent'
-                : c
-                  ? variant === 'primary'
-                    ? active
-                      ? c.primaryPressed
-                      : c.accent
-                    : active
-                      ? c.secondaryPressed
-                      : c.soft
-                  : variant === 'primary'
-                    ? colors.accent
-                    : colors.soft;
-        const borderColor =
-          !blocked && (focused || state === 'focused')
-            ? variant === 'danger'
-              ? foreground
-              : (c?.focus ?? colors.accent)
-            : variant === 'outlined'
-              ? blocked
-                ? (c?.disabledInk ?? colors.muted)
-                : (c?.outline ?? colors.border)
-              : c && variant === 'secondary'
-                ? blocked
-                  ? c.disabledInk
-                  : c.accent
-                : 'transparent';
+        const highlight = !blocked && (focused || state === 'focused');
+        // Reserve the stroke at rest. Several palettes intentionally use
+        // the same primary fill on press, so keep an ink cue as well.
+        const emphasized = highlight || active;
+        const tint =
+          !filled &&
+          (active || (highlight && (variant === 'secondary' || variant === 'dangerOutline')));
+        let backgroundColor = restingFill;
+        if (c && blocked) backgroundColor = c.disabledSurface;
+        else if (active && variant === 'danger') backgroundColor = colors.dangerPressed;
+        else if (active && variant === 'primary')
+          backgroundColor = c?.primaryPressed ?? colors.accent;
+        else if (active && variant === 'neutral') backgroundColor = colors.tonalPressed;
+        else if (tint) backgroundColor = c?.secondaryPressed ?? colors.soft;
+        const borderColor = emphasized
+          ? filled || variant === 'dangerOutline'
+            ? foreground
+            : (c?.focus ?? colors.accent)
+          : outline;
         return [
           styles.button,
           {
             backgroundColor,
             borderColor,
-            borderRadius:
-              round && !active
-                ? shape.roundAction
-                : (foundation?.tokens.shape.action ?? shape.action),
-            borderWidth: c || round ? 2 : 0,
+            borderRadius: shape.roundAction,
+            borderWidth: 2,
             flexGrow: stretch ? 1 : undefined,
             flexDirection: 'row',
             alignItems: 'center',
@@ -480,24 +605,21 @@ export function Button({
       }}
     >
       {(icon || busy) && (
-        <View style={{ width: 20, height: 20, flexShrink: 0 }}>
+        <View style={{ width: actionIconSize, height: actionIconSize, flexShrink: 0 }}>
           {busy ? (
-            <ActivityIndicator color={foreground} size={20} />
+            <ActivityIndicator color={foreground} size={actionIconSize} />
           ) : (
-            icon && <Icon name={icon} color={foreground} size={20} />
+            icon && <Icon name={icon} color={foreground} size={actionIconSize} />
           )}
         </View>
       )}
       <Text
         style={{
           color: foreground,
-          lineHeight: c ? lineHeightFor(typography.body, 1.4) * scale : undefined,
           minWidth: 0,
           flexShrink: 1,
-          fontSize: typography.body * scale,
-          fontWeight: fontWeightFor(typography.body, '600'),
           textAlign: 'center',
-          ...chineseTextMetrics(typography.body, scale, fontWeightFor(typography.body, '600')),
+          ...containedTextStyle('action', scale, currentLanguage() === 'zh-Hans'),
         }}
       >
         {label}
@@ -505,6 +627,21 @@ export function Button({
     </Pressable>
   );
   return button;
+}
+export function TimingCard({ children }: PropsWithChildren) {
+  const colors = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: colors.soft,
+        borderRadius: shape.group,
+        paddingHorizontal: space.gutter,
+        paddingVertical: space.sm,
+      }}
+    >
+      {children}
+    </View>
+  );
 }
 export function Card({ children }: PropsWithChildren) {
   'use no memo';
@@ -517,6 +654,7 @@ export function Field({
   inputRef,
   compactMultiline = false,
   required = false,
+  composer = false,
   ...props
 }: TextInputProps & {
   label: string;
@@ -524,6 +662,7 @@ export function Field({
   inputRef?: Ref<TextInput>;
   compactMultiline?: boolean;
   required?: boolean;
+  composer?: boolean;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -562,16 +701,19 @@ export function Field({
   );
   return (
     <View ref={wrapper} style={{ gap: space.xs }}>
-      <Copy muted size={typography.supporting}>
-        {required ? t('field_required_label', { label }) : label}
-      </Copy>
-      <TextInput
+      {!composer && (
+        <Copy muted size={typography.supporting}>
+          {required ? t('field_required_label', { label }) : label}
+        </Copy>
+      )}
+      <SheetTextInput
         ref={inputRef}
         accessibilityLabel={required ? t('field_required_label', { label }) : label}
         placeholderTextColor={colors.muted}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
         {...props}
+        placeholder={composer && Math.max(scale, fontScale) >= 1.6 ? label : props.placeholder}
         onContentSizeChange={
           props.multiline && (foundation || compactMultiline) ? resize : props.onContentSizeChange
         }
@@ -605,22 +747,33 @@ export function Field({
               ? { height: titleHeight, lineHeight: lineHeightFor(typography.body, 1.4) * scale }
               : {}),
             fontSize: typography.body * scale,
-            ...chineseTextMetrics(typography.body, scale),
+            ...textMetrics(typography.body, scale),
+          },
+          composer && {
+            paddingHorizontal: 0,
+            backgroundColor: 'transparent',
+            borderWidth: 0,
+            borderBottomWidth: focused || error ? 2 : 1,
+            borderRadius: 0,
+            ...containedTextStyle('heading', scale, currentLanguage() === 'zh-Hans'),
           },
           props.style,
         ]}
       />
       {!!error && (
-        <Text
-          accessibilityRole="alert"
-          style={{
-            color: colors.danger,
-            fontSize: foundation ? typography.supporting * scale : undefined,
-            lineHeight: foundation ? lineHeightFor(typography.supporting, 1.4) * scale : undefined,
-          }}
-        >
-          {ownedMessage(error)}
-        </Text>
+        <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
+          <Icon name="error" color={colors.danger} size={20} />
+          <Text
+            accessibilityRole="alert"
+            style={{
+              flex: 1,
+              color: colors.danger,
+              ...containedTextStyle('value', scale, currentLanguage() === 'zh-Hans'),
+            }}
+          >
+            {ownedMessage(error)}
+          </Text>
+        </View>
       )}
     </View>
   );
@@ -635,19 +788,23 @@ export function PickerField({
   label,
   value,
   accessibilityLabel,
+  accessibilityHint,
   onPress,
   disabled = false,
   buttonRef,
+  tonal = false,
 }: {
   label: string;
   value: string;
   accessibilityLabel: string;
+  accessibilityHint?: string;
   onPress: () => void;
   disabled?: boolean;
   buttonRef?: Ref<View>;
+  tonal?: boolean;
 }) {
   'use no memo';
-  useLocale();
+  const t = useTranslation();
   const colors = useTheme(),
     foundation = useFoundationStyle(),
     scale = useFontScaleOverride(),
@@ -655,13 +812,16 @@ export function PickerField({
   const ink = disabled ? (foundation?.colors.disabledInk ?? colors.muted) : colors.ink;
   return (
     <View style={{ gap: space.xs }}>
-      <Copy muted size={typography.supporting}>
-        {label}
-      </Copy>
+      <View aria-hidden importantForAccessibility="no-hide-descendants">
+        <Copy muted size={typography.supporting}>
+          {label}
+        </Copy>
+      </View>
       <Pressable
         ref={buttonRef}
         accessibilityRole="button"
-        accessibilityLabel={[accessibilityLabel, value].join(', ')}
+        accessibilityLabel={t('picker_field_value', { label: accessibilityLabel, value })}
+        accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={(event) => {
@@ -678,10 +838,18 @@ export function PickerField({
           singleLineFieldMetrics(scale),
           {
             borderRadius: foundation?.tokens.shape.field ?? shape.field,
-            backgroundColor: pressed ? colors.soft : colors.surface,
+            backgroundColor: tonal
+              ? pressed && !disabled
+                ? colors.tonalPressed
+                : colors.soft
+              : pressed && !disabled
+                ? colors.soft
+                : colors.surface,
             borderColor: focused
               ? (foundation?.colors.focus ?? colors.accent)
-              : (foundation?.colors.outline ?? colors.muted),
+              : tonal
+                ? 'transparent'
+                : (foundation?.colors.outline ?? colors.muted),
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.sm,
@@ -695,12 +863,12 @@ export function PickerField({
             color: ink,
             fontSize: typography.body * scale,
             lineHeight: lineHeightFor(typography.body) * scale,
-            ...chineseTextMetrics(typography.body, scale),
+            ...textMetrics(typography.body, scale),
           }}
         >
           {value}
         </Text>
-        <Icon name="expand_more" size={20} color={disabled ? ink : colors.muted} />
+        <Icon name="chevron_right" size={20} color={disabled ? ink : colors.muted} />
       </Pressable>
     </View>
   );
@@ -750,62 +918,55 @@ export function SettingRow({
   const foundation = useFoundationStyle();
   const corners = useContext(ConnectedRowContext),
     [focused, setFocused] = useState(false);
-  const { fontScale } = useWindowDimensions();
+  const surface = useContext(ControlSurface);
+  const sheetRow = surface === 'commands' || (!!corners && isSheet(surface));
+  const mutedCommand = foundation?.colors.disabledInk ?? colors.muted;
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = !!surface && width < 400 && Math.max(scale, fontScale) >= 1.6;
+  const row = contained.row;
   const stackedStatus = Math.max(scale, fontScale) >= 1.6;
   const body = (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: compact ? space.sm : space.md,
-        minHeight: onPress ? Math.max(48, minHeight) : minHeight,
-        paddingVertical: compact ? space.sm : space.md,
-        paddingHorizontal: compact ? space.md : space.gutter,
+        gap: compact || narrow ? row.compactGap : row.gap,
+        minHeight: sheetRow
+          ? Math.max(row.commandHeight, minHeight)
+          : onPress
+            ? Math.max(48, minHeight)
+            : minHeight,
+        paddingVertical: sheetRow ? row.commandPadding : compact ? space.sm : space.md,
+        paddingHorizontal: sheetRow ? row.sheetInset : compact ? space.md : space.gutter,
       }}
     >
       {icon && (
-        <View
-          style={{
-            width: compact ? 32 : 40,
-            height: compact ? 32 : 40,
-            borderRadius: compact ? 12 : 16,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.soft,
-          }}
-        >
-          <Icon name={icon} size={compact ? 20 : 24} />
-        </View>
+        <RowIcon
+          icon={icon}
+          compact={compact}
+          command={sheetRow}
+          disabledInk={sheetRow && disabled ? mutedCommand : undefined}
+          narrow={narrow}
+          destructive={destructive}
+        />
       )}
       <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
-        {destructive ? (
-          <Text
-            style={{
-              color: colors.danger,
-              fontSize: typography.body * scale,
-              lineHeight: lineHeightFor(typography.body) * scale,
-              ...chineseTextMetrics(typography.body, scale),
-            }}
-          >
-            {label}
-          </Text>
-        ) : (
-          <Copy heading={prominent} size={prominent ? typography.heading : typography.body}>
-            {label}
-          </Copy>
-        )}
-        {!!value && (
-          <Text
-            style={{
-              color: colors.muted,
-              fontSize: typography.supporting * scale,
-              lineHeight: lineHeightFor(typography.supporting, 1.4) * scale,
-              ...chineseTextMetrics(typography.supporting, scale),
-            }}
-          >
-            {value}
-          </Text>
-        )}
+        <RowLabel
+          label={label}
+          prominent={prominent}
+          color={sheetRow && disabled ? mutedCommand : undefined}
+          destructive={destructive}
+        />
+        {!!value &&
+          (sheetRow && disabled ? (
+            <ContainedText role="value" style={{ color: mutedCommand }}>
+              {value}
+            </ContainedText>
+          ) : (
+            <Copy muted size={typography.supporting}>
+              {value}
+            </Copy>
+          ))}
         {!!description && (
           <Copy muted size={typography.supporting}>
             {description}
@@ -816,12 +977,16 @@ export function SettingRow({
       </View>
       {!stackedStatus && children}
       {onPress && intent !== 'action' && (
-        <Icon name={intent === 'picker' ? 'expand_more' : 'chevron_right'} size={20} />
+        <Icon
+          name="chevron_right"
+          color={sheetRow && disabled ? mutedCommand : undefined}
+          size={row.endCue}
+        />
       )}
     </View>
   );
   return onPress ? (
-    <Pressable
+    <RowPressable
       ref={buttonRef}
       accessibilityRole="button"
       disabled={disabled}
@@ -838,20 +1003,16 @@ export function SettingRow({
         setFocused(true);
       }}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
+      style={{
         ...corners,
         backgroundColor:
-          foundation && disabled
-            ? foundation.colors.disabledSurface
-            : pressed
-              ? colors.soft
-              : 'transparent',
+          !sheetRow && foundation && disabled ? foundation.colors.disabledSurface : 'transparent',
         opacity: foundation ? 1 : disabled ? 0.5 : 1,
-      })}
+      }}
     >
       {body}
-      {corners && focused && <RowFocus corners={corners} />}
-    </Pressable>
+      {(corners || sheetRow) && focused && <RowFocus corners={corners ?? {}} />}
+    </RowPressable>
   ) : (
     body
   );
@@ -879,7 +1040,12 @@ export function SplitDestinationRow({
           icon={largeText && width < 400 ? undefined : row.icon}
         />
       </View>
-      <View style={{ borderStartWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
+      <View
+        aria-hidden
+        pointerEvents="none"
+        style={{ width: StyleSheet.hairlineWidth, height: 24, backgroundColor: colors.border }}
+      />
+      <View>
         <IconButton
           icon="more_vert"
           label={overflowLabel}
@@ -905,13 +1071,15 @@ export function ReadOnlyRow({
   value: ReactNode;
   compact?: boolean;
 }) {
+  const surface = useContext(ControlSurface);
+  const colors = useTheme();
   const { fontScale } = useWindowDimensions();
   const stacked = Math.max(fontScale, useFontScaleOverride()) >= 1.6;
   return (
     <View
       style={{
         flexDirection: stacked ? 'column' : 'row',
-        alignItems: stacked ? 'flex-start' : 'baseline',
+        alignItems: stacked ? 'flex-start' : 'center',
         gap: stacked ? space.xs : space.md,
         minHeight: 48,
         paddingHorizontal: compact ? space.xs : space.gutter,
@@ -919,22 +1087,52 @@ export function ReadOnlyRow({
       }}
     >
       <View style={stacked ? undefined : { flex: 1, minWidth: 0 }}>
-        <Copy>{label}</Copy>
+        <RowLabel label={label} />
       </View>
       <View style={{ flexShrink: 1, maxWidth: stacked ? '100%' : '60%' }}>
-        {typeof value === 'string' || typeof value === 'number' ? <Copy>{value}</Copy> : value}
+        {typeof value === 'string' || typeof value === 'number' ? (
+          surface ? (
+            <ContainedText role="value" style={{ color: colors.muted }}>
+              {value}
+            </ContainedText>
+          ) : (
+            <Copy>{value}</Copy>
+          )
+        ) : (
+          value
+        )}
       </View>
     </View>
   );
 }
 
 /** Pair primary and secondary actions without squeezing long localized labels. */
-export function ActionPair({ children }: PropsWithChildren) {
+export function ActionPair({
+  children,
+  primaryLast = false,
+}: PropsWithChildren<{ primaryLast?: boolean }>) {
   const { width, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
   const [measuredWidth, setWidth] = useState<number>();
   const items = Children.toArray(children);
-  const stacked = scale >= 1.6 || (measuredWidth ?? width - 2 * space.gutter) < 152 * items.length;
+  const language = useLocale();
+  // Check the widest English word at the actual scale. A pair can meet the
+  // minimum width and still split a word such as "permanently" at 150%.
+  const buttons = items.flatMap((item) =>
+    isValidElement<ComponentProps<typeof Button>>(item) && item.type === Button ? [item.props] : [],
+  );
+  const words =
+    language === 'en' && scale < 1.6 && buttons.length > 1
+      ? buttons.flatMap(({ label }) => label.split(/\s+/)).join('\n')
+      : '';
+  const [wordWidth, setWordWidth] = useState(0);
+  const available = measuredWidth ?? width - 2 * space.gutter;
+  const iconWidth = buttons.some(({ icon, busy }) => icon || busy) ? actionIconSize + space.sm : 0;
+  const minimum = wordWidth + iconWidth + 2 * (space.gutter + 2);
+  const stacked =
+    scale >= 1.6 ||
+    available < 152 * items.length ||
+    (!!words && minimum * items.length + space.sm * (items.length - 1) > available);
   return (
     <StretchActionContext.Provider value={!stacked && items.length > 1}>
       <View
@@ -946,7 +1144,19 @@ export function ActionPair({ children }: PropsWithChildren) {
           gap: space.sm,
         }}
       >
-        {items.map((item, index) => (
+        {!!words && (
+          <View
+            pointerEvents="none"
+            aria-hidden
+            style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}
+          >
+            <TextWidthProbe
+              samples={[{ role: 'action', text: words }]}
+              onMeasure={(_, size) => setWordWidth(size)}
+            />
+          </View>
+        )}
+        {(stacked && primaryLast ? items.reverse() : items).map((item, index) => (
           <View
             key={isValidElement(item) ? item.key : index}
             style={stacked ? undefined : { flex: 1 }}
@@ -961,28 +1171,10 @@ export function ActionPair({ children }: PropsWithChildren) {
 export function Group({ title, children }: PropsWithChildren<{ title?: string }>) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
+  const colors = useTheme();
   return (
     <View style={{ gap: space.sm }}>
-      {title && (
-        <Text
-          accessibilityRole="header"
-          style={{
-            color: colors.ink,
-            fontSize: typography.heading * scale,
-            lineHeight: lineHeightFor(typography.heading, 1.4) * scale,
-            fontWeight: fontWeightFor(typography.heading, '600'),
-            ...chineseTextMetrics(
-              typography.heading,
-              scale,
-              fontWeightFor(typography.heading, '600'),
-            ),
-          }}
-        >
-          {title}
-        </Text>
-      )}
+      {title && <Heading>{title}</Heading>}
       <View
         style={{ backgroundColor: colors.surface, borderRadius: shape.group, overflow: 'hidden' }}
       >
@@ -1011,8 +1203,7 @@ export function InformationRow({
 }) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    corners = useContext(ConnectedRowContext),
+  const corners = useContext(ConnectedRowContext),
     [focused, setFocused] = useState(false);
   const body = (
     <View
@@ -1038,23 +1229,21 @@ export function InformationRow({
           </Copy>
         )}
       </View>
-      {onPress && intent !== 'action' && (
-        <Icon name={intent === 'picker' ? 'expand_more' : 'chevron_right'} size={20} />
-      )}
+      {onPress && intent !== 'action' && <Icon name="chevron_right" size={20} />}
     </View>
   );
   return onPress ? (
-    <Pressable
+    <RowPressable
       accessibilityRole="button"
       accessibilityLabel={[label, value, supporting].filter(Boolean).join(', ')}
       onPress={onPress}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({ ...corners, backgroundColor: pressed ? colors.soft : undefined })}
+      style={{ ...corners }}
     >
       {body}
       {corners && focused && <RowFocus corners={corners} />}
-    </Pressable>
+    </RowPressable>
   ) : (
     body
   );
@@ -1065,29 +1254,29 @@ export function ConnectedGroup({
   title,
   children,
   footer,
-}: PropsWithChildren<{ title?: string; footer?: ReactNode }>) {
+  radioGroup = false,
+  accessibilityLabel,
+}: PropsWithChildren<{
+  title?: string;
+  footer?: ReactNode;
+  radioGroup?: boolean;
+  accessibilityLabel?: string;
+}>) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
+  const colors = useTheme();
   const items = Children.toArray(children);
+  const surface = useContext(ControlSurface);
+  const sheet = isSheet(surface);
+  const backgroundColor = sheet ? colors.sheetRow : colors.surface;
   return (
     <View style={{ gap: space.sm }}>
-      {title && (
-        <Text
-          accessibilityRole="header"
-          style={{
-            color: colors.ink,
-            fontSize: typography.heading * scale,
-            lineHeight: lineHeightFor(typography.heading, 1.4) * scale,
-            fontWeight: '600',
-            ...chineseTextMetrics(typography.heading, scale, '600'),
-          }}
-        >
-          {title}
-        </Text>
-      )}
-      <View style={{ gap: space.connected }}>
+      {title && <Heading>{title}</Heading>}
+      <View
+        accessibilityRole={radioGroup ? 'radiogroup' : undefined}
+        accessibilityLabel={accessibilityLabel}
+        style={{ gap: sheet ? contained.row.commandGap : space.connected }}
+      >
         {items.map((item, index) => {
           const corners: ConnectedCorners = {
             borderTopLeftRadius: index === 0 ? shape.group : shape.connectedInner,
@@ -1101,9 +1290,7 @@ export function ConnectedGroup({
               key={isValidElement(item) ? item.key : index}
               value={corners}
             >
-              <View style={{ ...corners, backgroundColor: colors.surface, overflow: 'hidden' }}>
-                {item}
-              </View>
+              <View style={{ ...corners, backgroundColor, overflow: 'hidden' }}>{item}</View>
             </ConnectedRowContext.Provider>
           );
         })}
@@ -1141,7 +1328,7 @@ export function SectionHeader({
   const colors = useTheme(),
     scale = useFontScaleOverride();
   return (
-    <Pressable
+    <RowPressable
       accessibilityRole="button"
       accessibilityLabel={title + ', ' + count}
       accessibilityState={{ expanded }}
@@ -1161,9 +1348,8 @@ export function SectionHeader({
         style={{
           color: overdue ? colors.warning : colors.ink,
           fontSize: typography.heading * scale,
-          fontWeight: '600',
           flex: 1,
-          ...chineseTextMetrics(typography.heading, scale, '600'),
+          ...textMetrics(typography.heading, scale, '600'),
         }}
       >
         {title}
@@ -1172,13 +1358,13 @@ export function SectionHeader({
         style={{
           color: colors.muted,
           fontSize: typography.supporting * scale,
-          ...chineseTextMetrics(typography.supporting, scale),
+          ...textMetrics(typography.supporting, scale),
         }}
       >
         {count}
       </Text>
       <Icon name={expanded ? 'expand_less' : 'expand_more'} size={18} />
-    </Pressable>
+    </RowPressable>
   );
 }
 export function Toggle({
@@ -1199,10 +1385,16 @@ export function Toggle({
   const colors = useTheme();
   const foundation = useFoundationStyle(),
     [focused, setFocused] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const scale = Math.max(fontScale, useFontScaleOverride());
+  const stack = width < 245 * scale;
+  const surface = useContext(ControlSurface);
+  const narrow = !!surface && width < 400 && scale >= 1.6;
   const corners = useContext(ConnectedRowContext);
+  const sheetRow = !!corners && isSheet(surface);
   const disabledInk = foundation?.colors.disabledInk ?? colors.muted;
   return (
-    <Pressable
+    <RowPressable
       disabled={disabled}
       accessibilityRole="switch"
       aria-checked={value}
@@ -1211,12 +1403,12 @@ export function Toggle({
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       onPress={() => onChange(!value)}
-      style={({ pressed }) => ({
-        minHeight: 56,
-        paddingVertical: space.md,
-        paddingHorizontal: space.gutter,
-        flexDirection: 'row',
-        alignItems: 'center',
+      style={{
+        minHeight: sheetRow ? contained.row.commandHeight : 56,
+        paddingVertical: sheetRow ? contained.row.commandPadding : space.md,
+        paddingHorizontal: sheetRow ? contained.row.sheetInset : space.gutter,
+        flexDirection: stack ? 'column' : 'row',
+        alignItems: stack ? 'stretch' : 'center',
         gap: space.md,
         ...(corners ?? { borderRadius: shape.field }),
         borderWidth: corners ? 0 : 2,
@@ -1224,29 +1416,23 @@ export function Toggle({
         backgroundColor:
           corners && foundation && disabled
             ? foundation.colors.disabledSurface
-            : pressed
-              ? colors.soft
-              : corners
-                ? 'transparent'
-                : colors.surface,
-      })}
+            : corners
+              ? 'transparent'
+              : colors.surface,
+      }}
     >
-      {icon && (
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 16,
-            backgroundColor: colors.soft,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name={icon} />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: surface && !narrow ? contained.row.gap : space.sm,
+          flex: stack ? undefined : 1,
+        }}
+      >
+        {icon && <RowIcon icon={icon} narrow={narrow} command={sheetRow} />}
+        <View style={{ flex: 1 }}>
+          <RowLabel label={label} />
         </View>
-      )}
-      <View style={{ flex: 1 }}>
-        <Copy>{label}</Copy>
       </View>
       <View
         pointerEvents="none"
@@ -1265,7 +1451,9 @@ export function Toggle({
             ? (foundation?.colors.disabledSurface ?? colors.soft)
             : value
               ? colors.accent
-              : colors.soft,
+              : sheetRow
+                ? colors.surface
+                : colors.soft,
           borderWidth: value ? 0 : 2,
           borderColor: disabled ? disabledInk : colors.border,
         }}
@@ -1280,7 +1468,7 @@ export function Toggle({
         />
       </View>
       {corners && focused && <RowFocus corners={corners} />}
-    </Pressable>
+    </RowPressable>
   );
 }
 export function DateField({
@@ -1288,31 +1476,43 @@ export function DateField({
   value,
   onChange,
   timeOnly = false,
+  offerDateChange = false,
+  includeYear = false,
+  emptyLabel,
   dateOnly = false,
   zoneId = deviceZone(),
   onError,
   disabled = false,
   compact = false,
   accessibilityLabel,
+  composer = false,
+  onResolvingChange,
 }: {
   label: string;
   value: number;
-  onChange: (value: number) => void;
+  onChange: (value: number) => void | Promise<void>;
   timeOnly?: boolean;
+  offerDateChange?: boolean;
+  includeYear?: boolean;
+  emptyLabel?: string;
   dateOnly?: boolean;
   zoneId?: string;
   onError?: (message: string) => void;
   disabled?: boolean;
   compact?: boolean;
   accessibilityLabel?: string;
+  composer?: boolean;
+  onResolvingChange?: (resolving: boolean) => void;
 }) {
   'use no memo';
   const t = useTranslation();
-  const { shortTime, shortDateTime } = useTimeFormatting();
+  const { shortTime, shortDateTime, formatDate, formatTime } = useTimeFormatting();
   const timeDisplay = useTimeDisplay();
   const connected = useContext(ConnectedRowContext) !== null;
   const [message, setMessage] = useLocalizedState('');
   const [picking, setPicking] = useState(false);
+  const trigger = useRef<View>(null);
+  const { isFocused } = useRouteFocus();
   useAppearanceHold(picking);
   const live = useRef(true),
     ticket = useRef(0);
@@ -1323,29 +1523,57 @@ export function DateField({
     };
   }, []);
   const pick = () => {
-    if (Platform.OS !== 'android' || disabled) return;
+    if (!nativeAvailable || !DateTimePickerAndroid?.open || disabled || picking) return;
     const current = ++ticket.current;
     setPicking(true);
     setMessage('');
     const fail = () => {
       if (live.current && current === ticket.current) {
         setPicking(false);
+        onResolvingChange?.(false);
         const text = t('m_67a437769493');
         setMessage(text);
         onError?.(text);
       }
     };
-    const open = (mode: 'date' | 'time', instant: number, local: string) => {
+    const restorePickerFocus = () => {
+      if (!composer) return;
+      setTimeout(() => {
+        const target = trigger.current;
+        if (live.current && current === ticket.current && isFocused() && target) {
+          restoreControlFocus(target);
+        }
+      }, contained.motion.focusReturnMs);
+    };
+    const open = (mode: 'date' | 'time', instant: number, local: string, canChangeDate = false) => {
       DateTimePickerAndroid.open({
         value: new Date(instant),
         timeZoneName: zoneId,
         mode,
+        // Only the initial clock offers Change date. The calendar and final
+        // clock commit a single edit once both values are confirmed.
+        ...(canChangeDate && {
+          neutralButton: { label: t('editor_change_alert_date') },
+          onNeutralButtonPress: () => {
+            if (!live.current || current !== ticket.current) return;
+            if (!isFocused()) {
+              setPicking(false);
+              return;
+            }
+            open('date', instant, local);
+          },
+        }),
         ...(timeDisplay.uses24HourClock == null ? {} : { is24Hour: timeDisplay.uses24HourClock }),
         onError: fail,
         onDismiss: () => {
-          if (live.current && current === ticket.current) setPicking(false);
+          if (live.current && current === ticket.current) {
+            setPicking(false);
+            onResolvingChange?.(false);
+            restorePickerFocus();
+          }
         },
         onValueChange: (event) => {
+          onResolvingChange?.(true);
           void (async () => {
             const selected = pickerCivil(event.nativeEvent.timestamp, event.nativeEvent.utcOffset);
             const resolved = await engine().convertTime({
@@ -1356,7 +1584,10 @@ export function DateField({
             if (mode === 'date' && !dateOnly) open('time', resolved.instantMs, resolved.local);
             else {
               setPicking(false);
-              onChange(resolved.instantMs);
+              onResolvingChange?.(false);
+              await onChange(resolved.instantMs);
+              if (!live.current || current !== ticket.current) return;
+              restorePickerFocus();
               if (resolved.adjustment !== 'none')
                 setMessage(
                   resolved.adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc'),
@@ -1367,28 +1598,52 @@ export function DateField({
       });
     };
     try {
-      open(timeOnly ? 'time' : 'date', value, civilAt(value, zoneId));
+      open(timeOnly ? 'time' : 'date', value, civilAt(value, zoneId), timeOnly && offerDateChange);
     } catch {
       fail();
     }
   };
-  const formatted = timeOnly
-    ? shortTime(value, zoneId)
-    : dateOnly
-      ? shortDate(value, zoneId)
-      : shortDateTime(value, zoneId);
+  const formatted =
+    emptyLabel ??
+    (timeOnly
+      ? shortTime(value, zoneId)
+      : dateOnly
+        ? includeYear
+          ? formatDate(value, zoneId)
+          : shortDate(value, zoneId)
+        : keepClockTogether(
+            includeYear ? formatTime(value, zoneId) : shortDateTime(value, zoneId),
+          ));
   return (
     <>
-      <SettingRow
-        intent="picker"
-        icon={timeOnly ? 'schedule' : 'event'}
-        label={label}
-        disabled={disabled}
-        compact={compact}
-        value={formatted}
-        accessibilityLabel={accessibilityLabel ? accessibilityLabel + ', ' + formatted : undefined}
-        onPress={pick}
-      />
+      {composer ? (
+        <PickerField
+          label={label}
+          value={formatted}
+          accessibilityLabel={accessibilityLabel ?? label}
+          accessibilityHint={offerDateChange ? t('editor_alert_time_hint') : undefined}
+          disabled={disabled}
+          buttonRef={trigger}
+          onPress={pick}
+        />
+      ) : (
+        <SettingRow
+          intent="picker"
+          icon={timeOnly ? 'schedule' : 'event'}
+          label={label}
+          disabled={disabled}
+          compact={compact}
+          value={formatted}
+          accessibilityLabel={
+            emptyLabel
+              ? accessibilityLabel
+              : accessibilityLabel
+                ? accessibilityLabel + ', ' + formatted
+                : undefined
+          }
+          onPress={pick}
+        />
+      )}
       {!!message &&
         (connected ? (
           <RowSupport>
@@ -1448,17 +1703,10 @@ export function AppBar({
             accessibilityRole="header"
             style={{
               color: colors.ink,
-              fontSize: (home ? typography.display : typography.appBar) * scale,
-              lineHeight: (home ? typography.display : typography.appBar) * scale * 1.3,
-              fontWeight: fontWeightFor(
-                home ? typography.display : typography.appBar,
-                home ? '700' : '600',
-              ),
-              backgroundColor: 'transparent',
-              ...chineseTextMetrics(
-                home ? typography.display : typography.appBar,
+              ...containedTextStyle(
+                home ? 'display' : 'sheet',
                 scale,
-                fontWeightFor(home ? typography.display : typography.appBar, home ? '700' : '600'),
+                currentLanguage() === 'zh-Hans',
               ),
             }}
           >
@@ -1654,7 +1902,7 @@ export function AtmosphericHeader({
     </View>
   );
 }
-export function Page({
+export function Page<Item>({
   title,
   subtitle,
   children,
@@ -1668,7 +1916,12 @@ export function Page({
   scrollResetToken,
   header,
   compact = false,
+  contained: containedPage = false,
+  containedControls = false,
   sectionSpacing = false,
+  virtualList,
+  docked,
+  viewportTestID,
 }: PropsWithChildren<{
   title: string;
   subtitle?: string;
@@ -1682,57 +1935,159 @@ export function Page({
   scrollResetToken?: number;
   header?: ReactNode;
   compact?: boolean;
+  contained?: boolean;
+  containedControls?: boolean;
   sectionSpacing?: boolean;
+  virtualList?: ViewportListProps<Item>;
+  docked?: boolean;
+  viewportTestID?: string;
 }>) {
   'use no memo';
   useLocale();
   const colors = useTheme(),
-    chrome = usePageChrome(scrollKey, compact);
+    containedColors = useContainedColors(),
+    chrome = usePageChrome(scrollKey, compact || containedPage);
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{
+        flex: 1,
+        backgroundColor: containedPage ? containedColors.background : colors.background,
+      }}
     >
-      <ScrollChromeProvider value={chrome}>
-        <View style={{ flex: 1 }}>
-          <View
-            pointerEvents="box-none"
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: chrome.opening }}
-          >
-            {header ?? (
-              <AtmosphericHeader
-                title={title}
-                back={back}
-                actions={actions}
-                onBack={onBack}
-                leading={leading}
-              />
-            )}
-          </View>
-          <View pointerEvents="box-none" style={{ flex: 1, paddingTop: chrome.toolbar }}>
-            <FormViewport
-              footer={footer}
-              scrollKey={scrollKey}
-              scrollReady={scrollReady}
-              scrollResetToken={scrollResetToken}
-              contentStyle={sectionSpacing ? [styles.page, { gap: space.lg }] : styles.page}
+      <ControlSurface.Provider value={containedControls ? 'page' : null}>
+        <ScrollChromeProvider value={chrome}>
+          <View style={{ flex: 1 }}>
+            <View
+              pointerEvents="box-none"
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: chrome.opening }}
             >
-              {subtitle && (
-                <Copy muted size={14}>
-                  {subtitle}
-                </Copy>
+              {header ?? (
+                <AtmosphericHeader
+                  title={title}
+                  back={back}
+                  actions={actions}
+                  onBack={onBack}
+                  leading={leading}
+                />
               )}
-              {children}
-            </FormViewport>
+            </View>
+            <View pointerEvents="box-none" style={{ flex: 1, paddingTop: chrome.toolbar }}>
+              <FormViewport
+                footer={footer}
+                scrollKey={scrollKey}
+                scrollReady={scrollReady}
+                scrollResetToken={scrollResetToken}
+                contentStyle={sectionSpacing ? [styles.page, { gap: space.lg }] : styles.page}
+                virtualList={virtualList}
+                docked={docked}
+                viewportTestID={viewportTestID}
+                canvasColor={containedPage ? containedColors.background : undefined}
+              >
+                {subtitle && (
+                  <Copy muted size={14}>
+                    {subtitle}
+                  </Copy>
+                )}
+                {!virtualList && children}
+              </FormViewport>
+            </View>
+            {virtualList && children}
           </View>
-        </View>
-      </ScrollChromeProvider>
+        </ScrollChromeProvider>
+      </ControlSurface.Provider>
     </SafeAreaView>
   );
 }
-export function Sheet({
+/** Measure the localized title independently of the reserved control strip.
+ * Extra-long headings share the body's scroll region, leaving Close fixed. */
+export function useSheetHeader(
+  title: string,
+  controls: ReactNode,
+  ink: string,
+  heading?: Ref<Text>,
+  canScroll = true,
+) {
+  const { width, height, fontScale } = useWindowDimensions();
+  const scale = Math.max(fontScale, useFontScaleOverride());
+  const [available, setAvailable] = useState<number>();
+  const [strip, setStrip] = useState<number>();
+  const [intrinsic, setIntrinsic] = useState(0);
+  const inner = (available ?? width) - space.gutter - space.sm;
+  const stacked = intrinsic + (strip ?? contained.layout.control) + space.sm > inner;
+  const [tall, setTall] = useState<string>();
+  const key = JSON.stringify([title, inner, scale, height]);
+  const scroll =
+    canScroll && (tall === key || intrinsic > 2 * (inner - space.sm) || title.includes('\n'));
+  const label = (
+    <ContainedText
+      ref={heading}
+      role="sheet"
+      accessible
+      accessibilityRole="header"
+      onLayout={({ nativeEvent }) => {
+        if (canScroll && !scroll && nativeEvent.layout.height > height * 0.26) setTall(key);
+      }}
+      style={{
+        minWidth: 0,
+        flexShrink: 1,
+        color: ink,
+        ...(Platform.OS === 'web' ? { overflowWrap: 'anywhere' as const } : {}),
+      }}
+    >
+      {title}
+    </ContainedText>
+  );
+  return {
+    header: (
+      <View
+        onLayout={({ nativeEvent }) => setAvailable(nativeEvent.layout.width)}
+        style={{
+          paddingLeft: space.gutter,
+          paddingRight: space.sm,
+          paddingVertical: space.xs,
+          overflow: 'hidden',
+        }}
+      >
+        <TextWidthProbe
+          samples={[{ role: 'sheet', text: title }]}
+          onMeasure={(_, value) => setIntrinsic(value)}
+        />
+        <View
+          style={{
+            flexDirection: stacked ? 'column-reverse' : 'row',
+            alignItems: stacked ? 'stretch' : 'center',
+          }}
+        >
+          {!scroll && (
+            <View style={{ flex: stacked ? undefined : 1, minWidth: 0, paddingRight: space.sm }}>
+              {label}
+            </View>
+          )}
+          <View
+            onLayout={({ nativeEvent }) => setStrip(nativeEvent.layout.width)}
+            style={{
+              marginLeft: 'auto',
+              maxWidth: '100%',
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: space.xs,
+            }}
+          >
+            {controls}
+          </View>
+        </View>
+      </View>
+    ),
+    scrollingTitle: scroll ? label : null,
+  };
+}
+
+export function Sheet<Item>({
   title,
-  visible,
+  visible: requested,
   onClose,
   onBack,
   children,
@@ -1741,6 +2096,9 @@ export function Sheet({
   returnFocusWhen,
   fullHeight = false,
   actions,
+  purpose,
+  scrollResetToken,
+  virtualList,
 }: PropsWithChildren<{
   title: string;
   visible: boolean;
@@ -1751,149 +2109,142 @@ export function Sheet({
   returnFocusWhen?: () => boolean;
   fullHeight?: boolean;
   actions?: ReactNode;
+  scrollResetToken?: number;
+  purpose: SheetPurpose;
+  virtualList?: ViewportListProps<Item>;
 }>) {
   'use no memo';
   const t = useTranslation();
-  const inheritedColors = useTheme(),
-    foundation = useFoundationStyle(),
+  const foundation = useFoundationStyle(),
     scale = useFontScaleOverride();
   // Modals retain React context, including scenic header foreground overrides.
-  const colors = foundation?.colors ?? inheritedColors;
+  const colors = useContainedColors(foundation?.colors);
   const reduced = useReducedMotion(),
     heading = useRef<Text>(null);
-  const wasVisible = useRef(visible);
-  const focusGuard = useRef(returnFocusWhen);
-  useEffect(() => {
-    focusGuard.current = returnFocusWhen;
-  }, [returnFocusWhen]);
-  useEffect(() => {
-    const closed = wasVisible.current && !visible;
-    wasVisible.current = visible;
-    if (!closed || !returnFocusRef) return;
-    const timer = setTimeout(
-      () => {
-        const target = returnFocusRef.current;
-        if (
-          target &&
-          (target as View & { isConnected?: boolean }).isConnected !== false &&
-          (focusGuard.current?.() ?? true)
-        ) {
-          if (Platform.OS === 'web') {
-            (target as View & { focus(options: { preventScroll: boolean }): void }).focus({
-              preventScroll: true,
-            });
-          } else {
-            target.focus();
-            if (Platform.OS === 'android')
-              AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
-          }
-        }
-      },
-      reduced ? 0 : 350,
-    );
-    return () => clearTimeout(timer);
-  }, [visible, returnFocusRef, reduced]);
+  const { visible, isFocused } = useModalReturnFocus(
+    requested,
+    returnFocusRef,
+    returnFocusWhen,
+    reduced,
+  );
   useAppearanceHold(visible);
+  const { height, fontScale } = useWindowDimensions();
+  const expanded = !fullHeight && (height < 580 || Math.max(fontScale, scale) >= 1.6);
+  const { header, scrollingTitle } = useSheetHeader(
+    title,
+    <>
+      {actions}
+      <ContainedButton accessibilityLabel={t('m_79c84b48c2f0') + title} onPress={onClose}>
+        <ContainedIcon name="close" size={contained.icon.header} color={colors.ink} />
+      </ContainedButton>
+    </>,
+    colors.ink,
+    heading,
+    !virtualList,
+  );
+  const fixedHeader = fullHeight ? (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: 18,
+        paddingRight: 4,
+      }}
+    >
+      <IconButton icon="arrow_back" label={t('m_76900f1bfd16')} onPress={onBack ?? onClose} />
+      <ContainedText
+        ref={heading}
+        role="sheet"
+        accessible
+        accessibilityRole="header"
+        style={{ flex: 1, color: colors.ink }}
+      >
+        {title}
+      </ContainedText>
+      {actions}
+    </View>
+  ) : (
+    header
+  );
+  // Keep the trigger mounted for cancellation, but only show the dialog's backdrop.
+  const covered =
+    useSyncExternalStore(
+      confirmations.subscribe,
+      confirmations.getSnapshot,
+      confirmations.getSnapshot,
+    ) !== null;
   return (
     <PresentationProvider colors={colors}>
-      <ScenicChrome.Provider value={false}>
-        <ConnectedRowContext.Provider value={null}>
-          <ScrollChromeProvider value={null}>
-            <Modal
-              visible={visible}
-              transparent
-              animationType={reduced ? 'none' : 'slide'}
-              onRequestClose={onBack ?? onClose}
-              onShow={() => {
-                if (Platform.OS === 'android' && heading.current)
-                  AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
-              }}
-            >
-              <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-                <Pressable
-                  accessibilityLabel={t('m_48845bff334a')}
-                  accessibilityRole="button"
-                  onPress={onClose}
-                  style={StyleSheet.absoluteFill}
-                >
-                  <View style={{ flex: 1, backgroundColor: '#00000066' }} />
-                </Pressable>
-                <SafeAreaView
-                  edges={fullHeight ? ['top', 'left', 'right'] : []}
-                  accessibilityViewIsModal
-                  style={{
-                    maxHeight: fullHeight ? '100%' : '88%',
-                    flex: fullHeight ? 1 : undefined,
-                    flexShrink: 1,
-                    backgroundColor: fullHeight ? colors.background : colors.surface,
-                    borderTopLeftRadius: fullHeight ? 0 : shape.sheet,
-                    borderTopRightRadius: fullHeight ? 0 : shape.sheet,
-                  }}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      paddingLeft: 18,
-                      paddingRight: 4,
-                    }}
+      <ControlSurface.Provider value={purpose}>
+        <ScenicChrome.Provider value={false}>
+          <ConnectedRowContext.Provider value={null}>
+            <ScrollChromeProvider value={null}>
+              <Modal
+                visible={visible}
+                transparent
+                animationType={reduced ? 'none' : 'slide'}
+                onRequestClose={() => {
+                  if (isFocused()) (onBack ?? onClose)();
+                }}
+                onShow={() => {
+                  if (Platform.OS === 'android' && heading.current && isFocused())
+                    AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
+                }}
+              >
+                <GestureHandlerRootView>
+                  <SafeAreaView
+                    edges={expanded ? ['top'] : []}
+                    accessibilityElementsHidden={covered}
+                    importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+                    pointerEvents={covered ? 'none' : 'auto'}
+                    style={{ flex: 1, justifyContent: 'flex-end', opacity: covered ? 0 : 1 }}
                   >
-                    {fullHeight && (
-                      <IconButton
-                        icon="arrow_back"
-                        label={t('m_76900f1bfd16')}
-                        onPress={onBack ?? onClose}
-                      />
-                    )}
-                    <Text
-                      ref={heading}
-                      accessible
-                      accessibilityRole="header"
+                    <SheetSurface
+                      header={fixedHeader}
+                      gripColor={fullHeight ? undefined : colors.dot}
+                      backdropLabel={t('m_48845bff334a')}
+                      onClose={onClose}
+                      reduced={reduced}
+                      edges={fullHeight ? ['top', 'left', 'right'] : ['left', 'right']}
                       style={{
-                        color: colors.ink,
-                        flex: 1,
-                        fontSize: typography.appBar * scale,
-                        fontWeight: '600',
-                        ...chineseTextMetrics(typography.appBar, scale, '600'),
+                        maxHeight: fullHeight || expanded ? '100%' : '88%',
+                        flex: fullHeight ? 1 : undefined,
+                        flexShrink: 1,
+                        backgroundColor: fullHeight ? colors.background : colors.surface,
                       }}
                     >
-                      {title}
-                    </Text>
-                    {fullHeight ? (
-                      actions
-                    ) : (
-                      <IconButton
-                        icon="close"
-                        label={t('m_79c84b48c2f0') + title}
-                        onPress={onClose}
-                      />
-                    )}
-                  </View>
-                  <FormViewport
-                    fill={fullHeight}
-                    footer={footer}
-                    contentStyle={{ padding: 16, gap: 12 }}
-                  >
-                    {children}
-                  </FormViewport>
-                </SafeAreaView>
-              </View>
-            </Modal>
-          </ScrollChromeProvider>
-        </ConnectedRowContext.Provider>
-      </ScenicChrome.Provider>
+                      <FormViewport
+                        fill={fullHeight}
+                        footer={footer}
+                        scrollResetToken={scrollResetToken}
+                        contentStyle={
+                          !fullHeight && purpose !== 'form'
+                            ? {
+                                paddingHorizontal: space.gutter,
+                                paddingTop: space.xs,
+                                paddingBottom: space.md,
+                                gap: space.sm,
+                              }
+                            : { padding: 16, gap: 12 }
+                        }
+                        virtualList={virtualList}
+                      >
+                        {!fullHeight && scrollingTitle}
+                        {children}
+                      </FormViewport>
+                    </SheetSurface>
+                  </SafeAreaView>
+                </GestureHandlerRootView>
+              </Modal>
+            </ScrollChromeProvider>
+          </ConnectedRowContext.Provider>
+        </ScenicChrome.Provider>
+      </ControlSurface.Provider>
     </PresentationProvider>
   );
 }
-export function Choice({
-  label,
-  description,
-  selected,
-  onPress,
-  disabled = false,
-  icon,
-  thumbnail,
-}: {
+
+type SelectionRowProps = {
   label: string;
   description?: string;
   selected: boolean;
@@ -1901,134 +2252,118 @@ export function Choice({
   disabled?: boolean;
   icon?: IconName;
   thumbnail?: ReactNode;
-}) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme();
-  const [focused, setFocused] = useState(false);
-  return (
-    <Pressable
-      disabled={disabled}
-      accessibilityRole="radio"
-      aria-checked={selected}
-      accessibilityState={{ checked: selected, disabled }}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: 48,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderRadius: shape.field,
-        backgroundColor: pressed ? colors.soft : undefined,
-        opacity: disabled ? 0.6 : 1,
-      })}
-    >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 12,
-          borderWidth: 2,
-          borderColor: selected ? colors.accent : colors.muted,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {selected && (
-          <View
-            style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.accent }}
-          />
-        )}
-      </View>
-      {icon && <Icon name={icon} color={colors.muted} />}
-      {thumbnail}
-      <View style={{ flex: 1, gap: 4 }}>
-        <Copy>{label}</Copy>
-        {!!description && (
-          <Copy muted size={typography.supporting}>
-            {description}
-          </Copy>
-        )}
-      </View>
-      {focused && <RowFocus corners={{}} />}
-    </Pressable>
-  );
+  accessibilityLabel?: string;
+  trailingAction?: ReactNode;
+};
+
+export function Choice(props: SelectionRowProps) {
+  return <SelectionRow {...props} role="radio" />;
 }
-/** Independent selection; radio Choice remains reserved for one-of-many controls. */
-export function CheckRow({
+
+export function CheckRow(props: SelectionRowProps) {
+  return <SelectionRow {...props} role="checkbox" />;
+}
+
+function SelectionRow({
+  role,
   label,
   description,
   selected,
   onPress,
   disabled = false,
-}: {
-  label: string;
-  description?: string;
-  selected: boolean;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
+  icon,
+  thumbnail,
+  accessibilityLabel,
+  trailingAction,
+}: SelectionRowProps & { role: 'radio' | 'checkbox' }) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    corners = useContext(ConnectedRowContext),
-    [focused, setFocused] = useState(false);
+  const colors = useTheme();
+  const foundation = useFoundationStyle();
+  const surface = useContext(ControlSurface);
+  const corners = useConnectedRowCorners();
+  const sheet = surface === 'picker' || surface === 'form';
+  const [focused, setFocused] = useState(false);
+  const checkbox = role === 'checkbox';
+  const muted = disabled ? (foundation?.colors.disabledInk ?? colors.muted) : colors.muted;
+  const indicator = selected && !disabled ? colors.accent : muted;
+  const backgroundColor = selected ? colors.soft : sheet ? colors.sheetRow : 'transparent';
+  const row = contained.row;
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      aria-checked={selected}
-      accessibilityLabel={[label, description].filter(Boolean).join(', ')}
-      accessibilityState={{ checked: selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        ...corners,
-        minHeight: 56,
-        padding: 16,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: pressed ? colors.soft : 'transparent',
-      })}
-    >
-      <View
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
+    <View style={{ ...corners, flexDirection: 'row', alignItems: 'center', backgroundColor }}>
+      <RowPressable
+        tonal={isSheet(surface) || selected}
+        disabled={disabled}
+        accessibilityRole={role}
+        accessibilityLabel={accessibilityLabel ?? [label, description].filter(Boolean).join(', ')}
+        aria-checked={selected}
+        accessibilityState={{ checked: selected, disabled }}
+        onPress={onPress}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         style={{
-          width: 24,
-          height: 24,
-          borderRadius: 5,
-          borderWidth: 2,
-          borderColor: selected ? colors.accent : colors.muted,
-          backgroundColor: selected ? colors.accent : 'transparent',
+          flex: 1,
+          minHeight: row.commandHeight,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
+          gap: row.gap,
+          paddingHorizontal: row.sheetInset,
+          paddingVertical: row.commandPadding,
+          backgroundColor,
         }}
       >
-        {selected && <Icon name="check" size={18} color={colors.accentInk} />}
-      </View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Copy heading size={typography.heading}>
-          {label}
-        </Copy>
-        {!!description && (
-          <Copy muted size={14}>
-            {description}
-          </Copy>
-        )}
-      </View>
-      {corners && focused && <RowFocus corners={corners} />}
-    </Pressable>
+        <View
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: checkbox ? 5 : 12,
+            borderWidth: 2,
+            borderColor: indicator,
+            backgroundColor: checkbox && selected ? indicator : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {selected &&
+            (checkbox ? (
+              <Icon name="check" size={18} color={disabled ? colors.surface : colors.accentInk} />
+            ) : (
+              <View
+                style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: indicator }}
+              />
+            ))}
+        </View>
+        {icon && <Icon name={icon} color={muted} />}
+        {thumbnail}
+        <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+          <ContainedText
+            role={sheet ? 'action' : 'label'}
+            style={{ color: disabled ? muted : colors.ink }}
+          >
+            {label}
+          </ContainedText>
+          {!!description && (
+            <Copy muted size={typography.supporting}>
+              {description}
+            </Copy>
+          )}
+        </View>
+      </RowPressable>
+      {trailingAction && (
+        <>
+          <View
+            aria-hidden
+            pointerEvents="none"
+            style={{ width: StyleSheet.hairlineWidth, height: 24, backgroundColor: colors.border }}
+          />
+          <View style={{ paddingHorizontal: space.xs }}>{trailingAction}</View>
+        </>
+      )}
+      {(focused || selected) && <RowFocus corners={corners ?? {}} />}
+    </View>
   );
 }
 export function SelectRow<T extends string | number>({
@@ -2036,44 +2371,52 @@ export function SelectRow<T extends string | number>({
   value,
   choices,
   onChange,
-  icon,
 }: {
   label: string;
   value: T;
   choices: { value: T; label: string }[];
   onChange: (value: T) => void;
-  icon?: IconName;
 }) {
   'use no memo';
   useLocale();
   const [open, setOpen] = useState(false);
+  const trigger = useRef<View>(null);
   return (
     <>
-      <SettingRow
-        intent="picker"
+      <PickerField
+        buttonRef={trigger}
         label={label}
-        icon={icon}
+        accessibilityLabel={label}
         value={choices.find((choice) => choice.value === value)?.label ?? String(value)}
         onPress={() => setOpen(true)}
       />
-      <Sheet title={label} visible={open} onClose={() => setOpen(false)}>
-        {choices.map((choice) => (
-          <Choice
-            key={choice.value}
-            label={choice.label}
-            selected={choice.value === value}
-            onPress={() => {
-              onChange(choice.value);
-              setOpen(false);
-            }}
-          />
-        ))}
+      <Sheet
+        purpose="picker"
+        title={label}
+        visible={open}
+        returnFocusRef={trigger}
+        onClose={() => setOpen(false)}
+      >
+        <ConnectedGroup radioGroup>
+          {choices.map((choice) => (
+            <Choice
+              key={choice.value}
+              label={choice.label}
+              selected={choice.value === value}
+              onPress={() => {
+                onChange(choice.value);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ConnectedGroup>
       </Sheet>
     </>
   );
 }
 export function Disclosure({
   title,
+  status,
   summary,
   value,
   children,
@@ -2087,6 +2430,7 @@ export function Disclosure({
   icon,
 }: PropsWithChildren<{
   title: string;
+  status?: ReactNode;
   summary?: string;
   value?: string;
   initial?: boolean;
@@ -2101,56 +2445,47 @@ export function Disclosure({
   'use no memo';
   useLocale();
   const colors = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const scale = Math.max(fontScale, useFontScaleOverride());
+  const surface = useContext(ControlSurface);
+  const narrow = !!surface && width < 400 && scale >= 1.6;
+  const stackStatus = width < 375 * scale;
   const connected = useContext(ConnectedRowContext);
   const corners = inset ? null : connected;
+  const formSection = surface === 'form' && !corners && !inset;
   const [visibility, setVisibility] = useState({ autoOpen, open: initial || autoOpen });
   const nextVisibility = disclosureAutoOpen(visibility, autoOpen);
   if (nextVisibility !== visibility) setVisibility(nextVisibility);
   const [focused, setFocused] = useState(false);
   const open = (expanded ?? nextVisibility.open) || forceOpen;
-  const headerCorners = corners && {
-    ...corners,
-    ...(open
-      ? {
-          borderBottomLeftRadius: shape.connectedInner,
-          borderBottomRightRadius: shape.connectedInner,
-        }
-      : {}),
-  };
+  const headerCorners = formSection
+    ? { borderRadius: shape.group }
+    : corners && {
+        ...corners,
+        ...(open
+          ? {
+              borderBottomLeftRadius: shape.connectedInner,
+              borderBottomRightRadius: shape.connectedInner,
+            }
+          : {}),
+      };
   const headerStyle: ViewStyle = {
     ...headerCorners,
-    minHeight: corners ? 56 : 48,
+    minHeight: formSection ? contained.row.commandHeight : corners ? 56 : 48,
     flexDirection: 'row',
-    paddingHorizontal: corners ? space.gutter : space.xs,
-    paddingVertical: corners ? space.md : 0,
+    paddingHorizontal: formSection ? contained.row.sheetInset : corners ? space.gutter : space.xs,
+    paddingVertical: corners ? space.md : formSection ? space.sm : 0,
     alignItems: 'center',
-    gap: corners ? space.md : space.sm,
+    gap: (corners || formSection) && !narrow ? space.md : space.sm,
   };
   const header = (
     <>
-      {icon &&
-        (corners ? (
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              flexShrink: 0,
-              borderRadius: 16,
-              backgroundColor: colors.soft,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name={icon} />
-          </View>
-        ) : (
-          <Icon name={icon} />
-        ))}
+      {icon && (corners ? <RowIcon icon={icon} narrow={narrow} /> : <Icon name={icon} />)}
       <View
         style={{
           flex: 1,
           minWidth: 0,
-          paddingVertical: !corners && summary ? space.sm : 0,
+          paddingVertical: !corners && !formSection && summary ? space.sm : 0,
           gap: space.xs,
         }}
       >
@@ -2164,21 +2499,40 @@ export function Disclosure({
             rowGap: space.xs,
           }}
         >
-          <Copy heading={inset || prominent || forceOpen}>{title}</Copy>
-          {!!value && <Copy>{value}</Copy>}
+          {surface ? (
+            <ContainedText
+              role={inset || prominent || forceOpen ? 'action' : 'label'}
+              style={{ color: colors.ink, flexShrink: 1 }}
+            >
+              {title}
+            </ContainedText>
+          ) : (
+            <Copy heading={inset || prominent || forceOpen}>{title}</Copy>
+          )}
+          {!!value &&
+            (surface ? (
+              <Copy muted size={typography.supporting}>
+                {value}
+              </Copy>
+            ) : (
+              <Copy>{value}</Copy>
+            ))}
         </View>
+        {stackStatus && status}
         {!!summary && (corners || !open) && (
           <Copy muted size={typography.supporting}>
             {summary}
           </Copy>
         )}
       </View>
+      {!stackStatus && status}
     </>
   );
   return (
     <View
       style={
-        !corners && {
+        !corners &&
+        !formSection && {
           borderTopWidth: inset ? StyleSheet.hairlineWidth : undefined,
           borderBottomWidth: inset ? undefined : StyleSheet.hairlineWidth,
           borderColor: colors.border,
@@ -2188,7 +2542,8 @@ export function Disclosure({
       {forceOpen ? (
         <View style={headerStyle}>{header}</View>
       ) : (
-        <Pressable
+        <RowPressable
+          tonal={formSection ? !open : undefined}
           accessibilityRole="button"
           aria-expanded={open}
           accessibilityState={{ expanded: open }}
@@ -2198,21 +2553,22 @@ export function Disclosure({
           }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={({ pressed }) => [
-            headerStyle,
-            { backgroundColor: pressed ? colors.soft : 'transparent' },
-          ]}
+          style={{
+            ...headerStyle,
+            backgroundColor: formSection && !open ? colors.sheetRow : 'transparent',
+          }}
         >
           {header}
           <Icon name={open ? 'expand_less' : 'expand_more'} size={corners ? 20 : 24} />
           {focused && <RowFocus corners={headerCorners ?? {}} />}
-        </Pressable>
+        </RowPressable>
       )}
       {open && (
         <View
           style={{
-            paddingHorizontal: corners ? space.gutter : inset ? 0 : space.xs,
-            paddingBottom: space.md,
+            paddingHorizontal: corners ? space.gutter : inset || formSection ? 0 : space.xs,
+            paddingBottom: formSection ? 0 : space.md,
+            paddingTop: formSection ? space.xs : 0,
             gap: space.sm,
           }}
         >
@@ -2226,37 +2582,60 @@ export function Status({
   label,
   tone = 'muted',
   icon,
+  firstLine = false,
 }: {
   label: string;
   tone?: Tone;
   icon?: IconName;
+  firstLine?: boolean;
 }) {
   'use no memo';
   useLocale();
   const colors = useTheme(),
     scale = useFontScaleOverride();
+  const ink = useRowInk();
+  const { fontScale } = useWindowDimensions();
+  const surface = useContext(ControlSurface);
+  const value = containedTextStyle('value', scale, currentLanguage() === 'zh-Hans');
+  const line = surface ? value.lineHeight! / scale : lineHeightFor(typography.supporting, 1.4);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}>
-      <Icon
-        name={
-          icon ??
-          (tone === 'success'
-            ? 'check_circle'
-            : tone === 'danger'
-              ? 'error'
-              : tone === 'warning'
-                ? 'warning'
-                : 'info')
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: firstLine ? 'flex-start' : 'center',
+        gap: 5,
+        flexShrink: 1,
+      }}
+    >
+      <View
+        style={
+          firstLine
+            ? { height: line * Math.max(scale, fontScale), justifyContent: 'center' }
+            : undefined
         }
-        color={colors[tone]}
-        size={16}
-      />
+      >
+        <Icon
+          name={
+            icon ??
+            (tone === 'success'
+              ? 'check_circle'
+              : tone === 'danger'
+                ? 'error'
+                : tone === 'warning'
+                  ? 'warning'
+                  : 'info')
+          }
+          color={colors[tone]}
+          size={16}
+        />
+      </View>
       <Text
         style={{
-          color: colors[tone],
+          color: ink[tone],
           fontSize: typography.supporting * scale,
+          lineHeight: line * scale,
           flexShrink: 1,
-          ...chineseTextMetrics(typography.supporting, scale),
+          ...(surface ? value : textMetrics(typography.supporting, scale)),
         }}
       >
         {label}
@@ -2264,8 +2643,40 @@ export function Status({
     </View>
   );
 }
+function CompletionMark({ color, reducedMotion }: { color: string; reducedMotion: boolean }) {
+  const [progress] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
+  useEffect(() => {
+    if (reducedMotion) {
+      progress.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: contained.motion.completionMs,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [progress, reducedMotion]);
+  return (
+    <Animated.View
+      aria-hidden
+      style={{
+        opacity: progress,
+        transform: [
+          {
+            scale: progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.55, 1.12, 1] }),
+          },
+        ],
+      }}
+    >
+      <ContainedIcon name="check_circle" color={color} size={contained.icon.completion} />
+    </Animated.View>
+  );
+}
 export function Snackbar({
   message,
+  completion,
   action,
   onAction,
   onClose,
@@ -2273,6 +2684,7 @@ export function Snackbar({
   actionDisabled = false,
 }: {
   message: string | LocalizedMessage;
+  completion?: { title: string; reducedMotion: boolean };
   action?: string;
   onAction?: () => void;
   onClose: () => void;
@@ -2284,6 +2696,8 @@ export function Snackbar({
   const colors = useTheme(),
     scale = useFontScaleOverride();
   const c = useFoundationStyle()?.colors;
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = !!completion && width < 360 * Math.max(scale, fontScale);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -2317,21 +2731,52 @@ export function Snackbar({
         borderRadius: 12,
         backgroundColor: c?.inverseSurface ?? colors.ink,
         flexDirection: 'row',
+        flexWrap: stacked ? 'wrap' : 'nowrap',
         alignItems: 'center',
-        gap: 8,
+        columnGap: 8,
       }}
     >
-      <Text
+      <View
         style={{
-          color: c?.inverseInk ?? colors.surface,
-          flex: 1,
-          fontSize: typography.supporting * scale,
-          paddingVertical: space.md,
-          ...chineseTextMetrics(typography.supporting, scale),
+          ...(stacked ? { width: '100%', paddingRight: space.md } : { flex: 1 }),
+          flexDirection: 'row',
+          gap: space.sm,
+          alignItems: 'center',
+          paddingTop: space.md,
+          paddingBottom: stacked ? 0 : space.md,
         }}
       >
-        {ownedMessage(message)}
-      </Text>
+        {completion && (
+          <CompletionMark
+            color={c?.inverseAction ?? colors.surface}
+            reducedMotion={completion.reducedMotion}
+          />
+        )}
+        <View style={{ flex: 1 }}>
+          <Text
+            style={{
+              color: c?.inverseInk ?? colors.surface,
+              fontSize: typography.supporting * scale,
+              ...textMetrics(typography.supporting, scale, completion ? '600' : '400'),
+            }}
+          >
+            {ownedMessage(message)}
+          </Text>
+          {!!completion?.title && (
+            <Text
+              numberOfLines={1}
+              style={{
+                color: c?.inverseInk ?? colors.surface,
+                fontSize: typography.supporting * scale,
+                ...textMetrics(typography.supporting, scale),
+              }}
+            >
+              {completion.title}
+            </Text>
+          )}
+        </View>
+      </View>
+      {stacked && <View style={{ flex: 1 }} />}
       {action && (
         <Pressable
           accessibilityRole="button"
@@ -2349,8 +2794,7 @@ export function Snackbar({
             style={{
               color: c?.inverseAction ?? colors.surface,
               fontSize: typography.supporting * scale,
-              fontWeight: '700',
-              ...chineseTextMetrics(typography.supporting, scale, '700'),
+              ...textMetrics(typography.supporting, scale, '700'),
             }}
           >
             {action}
@@ -2368,6 +2812,16 @@ export function Snackbar({
     </View>
   );
 }
+/** Mount only during the operation so a fast acknowledgement never flashes progress. */
+export function DelayedProgress({ children }: PropsWithChildren) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 500);
+    return () => clearTimeout(timer);
+  }, []);
+  return visible ? children : null;
+}
+
 export function ActionFeedback({
   message,
   tone = 'muted',
@@ -2395,7 +2849,7 @@ export function ActionFeedback({
       {loading && <ActivityIndicator color={colors.accent} />}
       {message && (
         <View style={{ flex: 1 }}>
-          <Status label={ownedMessage(message)} tone={tone} />
+          <Status firstLine label={ownedMessage(message)} tone={tone} />
         </View>
       )}
     </View>
@@ -2430,7 +2884,10 @@ export function QueryState({
     </View>
   ) : null;
 }
-export function BottomActionBar({ children }: PropsWithChildren) {
+export function BottomActionBar({
+  children,
+  integrated = false,
+}: PropsWithChildren<{ integrated?: boolean }>) {
   'use no memo';
   useLocale();
   const colors = useTheme();
@@ -2442,7 +2899,7 @@ export function BottomActionBar({ children }: PropsWithChildren) {
         gap: space.sm,
         flexDirection: 'row',
         flexWrap: 'wrap',
-        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopWidth: integrated ? 0 : StyleSheet.hairlineWidth,
         borderColor: colors.border,
         backgroundColor: colors.surface,
       }}
@@ -2500,7 +2957,6 @@ export const styles = StyleSheet.create({
   button: {
     paddingHorizontal: space.gutter,
     paddingVertical: space.md,
-    borderRadius: shape.action,
     minHeight: 56,
     minWidth: 0,
     maxWidth: '100%',

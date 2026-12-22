@@ -13,14 +13,23 @@ import { routineFocusStep } from '../domain/routine-focus';
 import { modeLabel } from '../domain/presentation';
 import { useTranslation } from '../localization/react';
 import { exerciseTargetText } from '../domain/exercise-target';
-import { Button, Card, ConnectedGroup, Copy, Disclosure, Icon, Sheet } from './components';
+import {
+  Button,
+  Card,
+  ConnectedGroup,
+  Copy,
+  Disclosure,
+  Icon,
+  RowPressable,
+  Sheet,
+} from './components';
 import { getExerciseIllustration, type ExerciseIllustration } from './exercise-illustrations';
 import { CustomExerciseImageFrame } from './exercise-images';
 import { useRevealInput } from './form-viewport';
 import { RoutineProgress } from './routine-progress';
 import { useFontScaleOverride, useTheme } from './theme';
 import { useTimeFormatting } from './time-display';
-import { chineseTextMetrics, fontWeightFor, lineHeightFor } from './tokens';
+import { textMetrics, lineHeightFor, shape } from './tokens';
 
 const stateKeys = {
   Ready: 'routine_ready',
@@ -46,7 +55,7 @@ function ExerciseGuidance({ notes, name }: { notes: string; name: string }) {
     color: colors.muted,
     fontSize: 16 * scale,
     lineHeight: lineHeightFor(16) * scale,
-    ...chineseTextMetrics(16, scale),
+    ...textMetrics(16, scale),
   };
   return (
     <View style={{ gap: 4 }}>
@@ -71,7 +80,7 @@ function ExerciseGuidance({ notes, name }: { notes: string; name: string }) {
           onPress={() => setOpen(true)}
         />
       )}
-      <Sheet title={name} visible={open} onClose={() => setOpen(false)}>
+      <Sheet purpose="form" title={name} visible={open} onClose={() => setOpen(false)}>
         <Copy>{notes}</Copy>
       </Sheet>
     </View>
@@ -149,6 +158,7 @@ export function ExerciseIllustrationFrame({
         </Pressable>
       )}
       <Sheet
+        purpose="form"
         title={t('routine_illustration_title', { name })}
         visible={zoom}
         onClose={() => setZoom(false)}
@@ -210,7 +220,8 @@ function RoutineSequenceRow({
         backgroundColor: selected ? colors.soft : colors.surface,
       }}
     >
-      <Pressable
+      <RowPressable
+        tonal={selected}
         accessibilityRole="button"
         disabled={guarded}
         accessibilityState={{ disabled: guarded, selected }}
@@ -225,7 +236,7 @@ function RoutineSequenceRow({
         onPress={onSelect}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={({ pressed }) => ({
+        style={{
           flex: 1,
           minWidth: 0,
           minHeight: 48,
@@ -234,9 +245,8 @@ function RoutineSequenceRow({
           gap: 12,
           borderWidth: 2,
           borderColor: focused ? colors.accent : 'transparent',
-          backgroundColor: pressed || selected ? colors.soft : colors.surface,
-          opacity: pressed ? 0.75 : 1,
-        })}
+          backgroundColor: selected ? colors.soft : colors.surface,
+        }}
       >
         <View
           aria-hidden
@@ -256,7 +266,11 @@ function RoutineSequenceRow({
             <Icon name="check" size={20} color={selected ? colors.accentInk : colors.muted} />
           ) : (
             <Text
-              style={{ color: selected ? colors.accentInk : colors.muted, fontSize: 14 * scale }}
+              style={{
+                color: selected ? colors.accentInk : colors.muted,
+                fontSize: 14 * scale,
+                ...textMetrics(14, scale),
+              }}
             >
               {index + 1}
             </Text>
@@ -276,7 +290,7 @@ function RoutineSequenceRow({
           )}
           {selected && <Copy size={14}>{t('routine_viewing')}</Copy>}
         </View>
-      </Pressable>
+      </RowPressable>
       {onEdit && (
         <Pressable
           ref={editRef}
@@ -296,14 +310,15 @@ function RoutineSequenceRow({
             minHeight: 48,
             minWidth: 48,
             padding: 8,
-            borderRadius: 8,
+            borderRadius: shape.roundAction,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 4,
             borderWidth: 2,
-            borderColor: editFocused ? colors.accent : 'transparent',
-            backgroundColor: pressed ? colors.soft : 'transparent',
-            opacity: guarded ? 0.45 : pressed ? 0.75 : 1,
+            borderColor: editFocused || pressed ? colors.accent : 'transparent',
+            backgroundColor:
+              pressed && !guarded ? colors.tonalPressed : selected ? colors.surface : colors.soft,
+            opacity: guarded ? 0.45 : 1,
           })}
         >
           <Icon name="edit" size={20} color={colors.muted} />
@@ -527,8 +542,7 @@ export function RoutineSessionContent({
                     color: colors.ink,
                     fontSize: 24 * scale,
                     lineHeight: lineHeightFor(24) * scale,
-                    fontWeight: fontWeightFor(24, '500'),
-                    ...chineseTextMetrics(24, scale, '500'),
+                    ...textMetrics(24, scale, '500'),
                   }}
                 >
                   {exerciseTargetText(current)}

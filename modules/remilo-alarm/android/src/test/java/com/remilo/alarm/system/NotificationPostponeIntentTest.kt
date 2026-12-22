@@ -2,13 +2,17 @@ package com.remilo.alarm.system
 
 import android.Manifest
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.remilo.alarm.R
 import com.remilo.alarm.core.AppearancePolicy
 import com.remilo.alarm.core.RoutinePolicy
 import com.remilo.alarm.data.AlertRecord
+import com.remilo.alarm.presentation.L10n
+import com.remilo.alarm.presentation.NativeMessages
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Before
@@ -54,10 +58,135 @@ class NotificationPostponeIntentTest {
   }
 
   @Test
+  fun completionAndPendingSnoozeUseTheResolvedLanguage() {
+    PresentationLanguage.update(context, "zh-Hans")
+    try {
+      assertEquals("提醒已完成", L10n.text(context, completionFeedback(null)))
+      assertEquals("3 项提醒已完成", L10n.text(context, completionFeedback(3)))
+      assertTrue(L10n.text(context, NativeMessages.m_4de0046f02ad()).contains("稍后提醒"))
+      assertTrue(L10n.text(context, NativeMessages.m_45e526025bd7("Read 今天")).contains("Read 今天"))
+    } finally {
+      PresentationLanguage.update(context, "en")
+    }
+  }
+
+  @Test
+  fun ringingUsesTheSystemPaletteAndOnlyTheSingleTargetInEitherLanguage() {
+    val target =
+      java.time.LocalDate.of(2026, 6, 12)
+        .atTime(19, 30)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+    val alarm = record().copy(targetMs = target)
+    val notifications = AlarmNotifications(context)
+    for (scene in listOf("sunrise", "sky", "evening", "night")) {
+      for (mode in listOf("light", "dark")) {
+        val language = if (mode == "dark") "zh-Hans" else "en"
+        val full = scene == "sky" || scene == "night"
+        PresentationLanguage.update(context, language, uses24HourClock = full)
+        val n =
+          notifications.ringing(
+            "session",
+            listOf(alarm to "Private title"),
+            AppearancePolicy.captured(scene, mode),
+            atMs = target + 120000,
+          )
+        val time = if (full) "19:30" else if (language == "en") "7:30 PM" else "下午7:30"
+        val subtitle = if (language == "en") "Remilo · $time alarm" else "Remilo · $time 的闹钟"
+        for (version in listOf(n, n.publicVersion)) {
+          assertEquals(target, version.`when`)
+          assertEquals(Notification.COLOR_DEFAULT, version.color)
+          assertFalse(version.extras.getBoolean(Notification.EXTRA_COLORIZED))
+          assertFalse(version.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
+          assertEquals(R.drawable.ic_remilo_notification, version.smallIcon.resId)
+          assertNotNull(version.smallIcon.loadDrawable(context))
+          assertEquals(
+            "ic_agenda_${scene}_$mode",
+            context.resources.getResourceEntryName(version.getLargeIcon().resId),
+          )
+          assertNotNull(version.getLargeIcon().loadDrawable(context))
+          assertEquals(
+            subtitle,
+            version.extras
+              .getCharSequence(Notification.EXTRA_TEXT)
+              .toString()
+              .replace('\u202f', ' ')
+              .replace('\u00a0', ' '),
+          )
+        }
+        assertFalse(n.publicVersion.extras.toString().contains("Private title"))
+        assertEquals("Private title", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        val group =
+          notifications.ringing(
+            "two",
+            listOf(alarm to "Private title", record("other") to "Other title"),
+            AppearancePolicy.captured(scene, mode),
+          )
+        for (version in listOf(group, group.publicVersion)) {
+          assertEquals(n.getLargeIcon().resId, version.getLargeIcon().resId)
+          assertEquals(R.drawable.ic_remilo_notification, version.smallIcon.resId)
+          assertEquals(Notification.COLOR_DEFAULT, version.color)
+          assertFalse(version.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
+          assertEquals(
+            if (language == "en") "2 reminders ringing" else "2 项提醒正在响铃",
+            version.extras.getCharSequence(Notification.EXTRA_TITLE),
+          )
+          assertEquals(
+            if (language == "en") "Remilo · alarm ringing" else "Remilo · 闹钟正在响铃",
+            version.extras.getCharSequence(Notification.EXTRA_TEXT),
+          )
+          assertFalse(version.extras.toString().contains("Private title"))
+          assertFalse(version.extras.toString().contains("Other title"))
+        }
+      }
+    }
+    PresentationLanguage.update(context, "en")
+    val group =
+      notifications.ringing("two", listOf(alarm to "A", record("other") to "B"), appearance)
+    assertEquals("Remilo · alarm ringing", group.extras.getCharSequence(Notification.EXTRA_TEXT))
+    assertFalse(group.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
+  }
+
+  @Test
+  fun optionalArtworkCanBeAbsentWithoutChangingRingingContentOrActions() {
+    val notifications = AlarmNotifications(context)
+    val members = listOf(record() to "Private title", record("other") to "Other title")
+    for (count in 1..2) {
+      RuntimeEnvironment.setFontScale(1.25f)
+      val withIcon = notifications.ringing("session", members.take(count), appearance)
+      RuntimeEnvironment.setFontScale(2f)
+      val withoutIcon = notifications.ringing("session", members.take(count), appearance)
+      for ((shown, omitted) in
+        listOf(withIcon to withoutIcon, withIcon.publicVersion to withoutIcon.publicVersion)) {
+        assertNotNull(shown.getLargeIcon())
+        assertNull(omitted.getLargeIcon())
+        assertEquals(R.drawable.ic_remilo_notification, omitted.smallIcon.resId)
+        assertEquals(shown.contentIntent, omitted.contentIntent)
+        assertEquals(shown.visibility, omitted.visibility)
+        if (count == 1) assertEquals(shown.`when`, omitted.`when`)
+        assertEquals(
+          shown.extras.getBoolean(Notification.EXTRA_SHOW_WHEN),
+          omitted.extras.getBoolean(Notification.EXTRA_SHOW_WHEN),
+        )
+        for (key in listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT)) {
+          assertEquals(shown.extras.getCharSequence(key), omitted.extras.getCharSequence(key))
+        }
+        assertEquals(
+          shown.actions.map { it.title to it.actionIntent },
+          omitted.actions.map { it.title to it.actionIntent },
+        )
+      }
+    }
+  }
+
+  @Test
   fun ordinaryRingingPrivateAndPublicActionsOpenHomeWithSameCapturedRequest() {
     val notification =
       AlarmNotifications(context)
         .ringing("session", listOf(record() to "Private title"), appearance)
+    assertEquals(1000L, notification.`when`)
+    assertEquals(1000L, notification.publicVersion.`when`)
     assertEquals(
       listOf("Mark as done", "Postpone"),
       notification.actions.map { it.title.toString() },
@@ -94,6 +223,8 @@ class NotificationPostponeIntentTest {
         .activeNotifications
         .single()
         .notification
+    assertEquals(1000L, notification.`when`)
+    assertEquals(1000L, notification.publicVersion.`when`)
     assertEquals(
       listOf("Mark as done", "Postpone"),
       notification.actions.map { it.title.toString() },

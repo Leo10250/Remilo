@@ -3,6 +3,7 @@ import type {
   CommandResult,
   Occurrence,
   ContentCommand,
+  Series,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 export type Tone = 'success' | 'warning' | 'danger' | 'muted' | 'accent';
 export function recoveryPresentation(kind?: string) {
@@ -123,3 +124,20 @@ export function editDestination(item: Pick<Occurrence, 'id' | 'segmentId'>) {
     ? { pathname: '/reminder/[id]' as const, params: { id: item.id, action: 'edit' } }
     : { pathname: '/edit' as const, params: { id: item.id } };
 }
+
+/** A missing original slot must never turn a following edit into a series edit. */
+export function repeatEditTargets(
+  item: Pick<Occurrence, 'id' | 'segmentId' | 'nominalSlot'>,
+  series: Pick<Series, 'id' | 'state'> | null | undefined,
+) {
+  const segmentId = item.segmentId;
+  const schedule =
+    segmentId && series?.id === segmentId && series.state !== 'Archived' ? { segmentId } : null;
+  return {
+    occurrence: { id: item.id },
+    thisAndFollowing:
+      schedule && item.nominalSlot ? { ...schedule, following: item.nominalSlot } : null,
+    series: schedule,
+  };
+}
+export type RepeatEditScope = keyof ReturnType<typeof repeatEditTargets>;

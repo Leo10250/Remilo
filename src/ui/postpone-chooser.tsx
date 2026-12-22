@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -19,11 +11,23 @@ import {
 import type { PostponeChoice, PostponeCapture } from '../domain/postpone';
 import { emptyPostponeDraft, PostponeDraft, postponeChoices } from '../domain/postpone';
 import { useLocalizedState, useTranslation } from '../localization/react';
-import { ActionFeedback, BottomActionBar, Button, Copy, Icon, Sheet, Status } from './components';
+import {
+  ActionFeedback,
+  BottomActionBar,
+  Button,
+  Copy,
+  DelayedProgress,
+  Icon,
+  Sheet,
+  Status,
+} from './components';
 import { engine } from './native';
-import { useFontScaleOverride, useFoundationStyle, useTheme } from './theme';
-import { chineseTextMetrics, lineHeightFor, typography, shape, space } from './tokens';
+import { useContainedColors } from './contained-style';
+import { useFontScaleOverride } from './theme';
+import { textMetrics, lineHeightFor, typography, shape, space } from './tokens';
 import { useTimeFormatting } from './time-display';
+import { keepClockTogether } from '../domain/time-display';
+import { deviceZone } from '../domain/time';
 import { ZoneSummary } from './schedule';
 import { DateTimeFields } from './date-time-fields';
 import { presentation } from './atmosphere.generated';
@@ -45,8 +49,6 @@ export function PostponeChooser({
   onRetry,
   onAlarmSettings,
   onSelectionChange,
-  returnFocusRef,
-  returnFocusWhen,
   acknowledgedLabel,
   draftOwner,
 }: {
@@ -66,15 +68,11 @@ export function PostponeChooser({
   onRetry: () => void;
   onAlarmSettings: () => void;
   onSelectionChange: () => void;
-  returnFocusRef?: RefObject<View | null>;
-  returnFocusWhen?: () => boolean;
 }) {
   'use no memo';
   const t = useTranslation(),
-    inherited = useTheme(),
-    foundation = useFoundationStyle();
-  const colors = foundation?.colors ?? inherited;
-  const { fontScale } = useWindowDimensions(),
+    colors = useContainedColors();
+  const { fontScale, height } = useWindowDimensions(),
     scale = useFontScaleOverride(),
     layoutScale = Math.max(scale, fontScale);
   const { shortTime, formatTime, clockPreferenceLabel } = useTimeFormatting();
@@ -87,6 +85,7 @@ export function PostponeChooser({
     }),
     [focused, setFocused] = useState<PostponeChoice | null>(null);
   const [pickerError, setPickerError] = useLocalizedState<string | null>(null);
+  const [converting, setConverting] = useState(false);
   const customTrigger = useRef<View>(null),
     wasCustom = useRef(false);
   const draft = useMemo(
@@ -174,10 +173,7 @@ export function PostponeChooser({
               ? t('postpone_custom')
               : t('postpone_tomorrow');
   const subtitle = (choice: PostponeChoice) => {
-    if (choice === 'custom')
-      return state.targets.custom
-        ? shortTime(state.targets.custom.instantMs, capture?.zoneId)
-        : t('postpone_date_time');
+    if (choice === 'custom') return t('postpone_date_time');
     const resolved = state.targets[choice];
     if (choice === '1440')
       return [
@@ -194,66 +190,57 @@ export function PostponeChooser({
   const back = () => {
     if (!frozen) {
       setPickerError(null);
+      setConverting(false);
       draft?.backToChoices();
     }
   };
+  const compact = height < 430 * layoutScale || layoutScale >= 1.6;
+  const summary = (
+    <>
+      {capture && previewMs != null && (
+        <View
+          style={{
+            backgroundColor: colors.background,
+            padding: 12,
+            borderRadius: 16,
+            gap: 4,
+          }}
+        >
+          <Copy muted size={typography.supporting}>
+            {groupCount != null
+              ? t('postpone_next_group', { count: groupCount })
+              : t('postpone_next_alert')}
+          </Copy>
+          <Copy>{keepClockTogether(formatTime(previewMs, capture.zoneId))}</Copy>
+          {capture.zoneId !== deviceZone() && (
+            <ZoneSummary zoneId={capture.zoneId} atMs={previewMs} />
+          )}
+        </View>
+      )}
+      {selected?.adjustment !== 'none' && selected && (
+        <Copy muted size={typography.supporting}>
+          {selected.adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc')}
+        </Copy>
+      )}
+      {previewMs != null && !future && !frozen && (
+        <Status label={t('postpone_future_time')} tone="danger" />
+      )}
+      {feedback}
+    </>
+  );
   return (
     <Sheet
+      purpose="form"
+      scrollResetToken={Number(state.customOpen)}
       visible={visible}
       title={state.customOpen ? t('postpone_custom_date_time') : t('m_a5200499d443')}
       onClose={onClose}
-      returnFocusRef={returnFocusRef}
-      returnFocusWhen={returnFocusWhen}
-      onBack={state.customOpen ? back : onClose}
+      onBack={state.customOpen && !acknowledged ? back : onClose}
       footer={
-        <BottomActionBar>
+        <BottomActionBar integrated>
           <View style={{ width: '100%', gap: 8 }}>
-            {capture && previewMs != null && (
-              <View
-                style={{
-                  backgroundColor: colors.background,
-                  padding: 12,
-                  borderRadius: 16,
-                  gap: 4,
-                }}
-              >
-                <Copy muted size={typography.supporting}>
-                  {groupCount != null
-                    ? t('postpone_next_group', { count: groupCount })
-                    : t('postpone_next_alert')}
-                </Copy>
-                <Copy>{formatTime(previewMs, capture.zoneId)}</Copy>
-                <ZoneSummary zoneId={capture.zoneId} atMs={previewMs} />
-              </View>
-            )}
-            {selected?.adjustment !== 'none' && selected && (
-              <Copy muted size={typography.supporting}>
-                {selected.adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc')}
-              </Copy>
-            )}
-            {previewMs != null && !future && !frozen && (
-              <Status label={t('postpone_future_time')} tone="danger" />
-            )}
-            {feedback}
-            {state.customOpen ? (
-              <>
-                <Button
-                  label={t('postpone_use_time')}
-                  disabled={frozen || state.resolving || !!state.error || !future}
-                  onPress={() => {
-                    void draft?.useCustom(Date.now()).then((applied) => {
-                      if (applied) onSelectionChange();
-                    });
-                  }}
-                />
-                <Button
-                  label={t('postpone_back_choices')}
-                  variant="secondary"
-                  disabled={frozen}
-                  onPress={back}
-                />
-              </>
-            ) : acknowledged ? (
+            {!compact && summary}
+            {acknowledged ? (
               <>
                 <Button label={acknowledgedLabel ?? t('m_59f6ec7bb281')} onPress={onClose} />
                 <Button label={t('m_0146bbb12bf3')} variant="secondary" onPress={onAlarmSettings} />
@@ -271,13 +258,25 @@ export function PostponeChooser({
                 }
                 busy={busy}
                 disabled={
-                  busy || (!uncertain && (!eligible || !future || state.resolving || !!state.error))
+                  busy ||
+                  (!uncertain &&
+                    (!eligible ||
+                      !future ||
+                      !selected ||
+                      converting ||
+                      state.resolving ||
+                      !!state.error ||
+                      !!pickerError))
                 }
                 onPress={() => {
                   if (uncertain) onRetry();
+                  else if (state.customOpen) void draft?.submitCustom(Date.now(), onSubmit);
                   else if (state.target) onSubmit(state.target.instantMs);
                 }}
               />
+            )}
+            {state.customOpen && !frozen && (
+              <Button label={t('postpone_back_choices')} variant="secondary" onPress={back} />
             )}
           </View>
         </BottomActionBar>
@@ -285,6 +284,7 @@ export function PostponeChooser({
     >
       {capture && (
         <>
+          {compact && summary}
           <Copy heading>
             {'title' in capture
               ? capture.title || t('m_31757bbfa17e')
@@ -301,10 +301,9 @@ export function PostponeChooser({
                 <DateTimeFields
                   value={state.customInstantMs}
                   zoneId={capture.zoneId}
-                  allDay={false}
-                  labelPrefix={t('postpone_custom_date_time')}
                   onError={setPickerError}
-                  disabled={frozen || state.resolving}
+                  onResolvingChange={setConverting}
+                  disabled={frozen || !eligible || converting || state.resolving}
                   onChange={(value) => {
                     setPickerError(null);
                     onSelectionChange();
@@ -369,55 +368,72 @@ export function PostponeChooser({
                       gap: 4,
                       justifyContent: 'center',
                       borderColor: selected || focused === choice ? colors.accent : colors.border,
-                      backgroundColor: selected || pressed ? colors.soft : colors.background,
+                      backgroundColor:
+                        pressed && !frozen && eligible
+                          ? colors.tonalPressed
+                          : selected
+                            ? colors.soft
+                            : colors.background,
                       opacity: frozen || !eligible ? 0.55 : 1,
                     })}
                   >
-                    <Text
-                      onTextLayout={(event) => {
-                        if (!oneColumn && event.nativeEvent.lines.length > 2)
-                          setColumnRequiredFor(fitKey);
-                      }}
-                      style={{
-                        color: colors.ink,
-                        fontSize: typography.body * scale,
-                        lineHeight: lineHeightFor(typography.body) * scale,
-                        fontWeight: selected ? '500' : '400',
-                        ...chineseTextMetrics(typography.body, scale, selected ? '500' : '400'),
-                      }}
-                    >
-                      {title(choice)}
-                    </Text>
-                    <Text
-                      onTextLayout={(event) => {
-                        if (!oneColumn && event.nativeEvent.lines.length > 2)
-                          setColumnRequiredFor(fitKey);
-                      }}
-                      style={{
-                        color: colors.muted,
-                        fontSize: typography.supporting * scale,
-                        lineHeight: lineHeightFor(typography.supporting) * scale,
-                        ...chineseTextMetrics(typography.supporting, scale),
-                      }}
-                    >
-                      {subtitle(choice)}
-                    </Text>
-                    {selected && (
-                      <View style={{ position: 'absolute', right: 12, top: 8 }}>
-                        <Icon name="check" color={colors.accent} size={20} />
-                      </View>
-                    )}
-                    {choice === 'custom' && (
-                      <View style={{ position: 'absolute', right: 12, top: '50%', marginTop: -10 }}>
-                        <Icon name="chevron_right" size={20} />
-                      </View>
+                    {({ pressed }) => (
+                      <>
+                        <Text
+                          onTextLayout={(event) => {
+                            if (!oneColumn && event.nativeEvent.lines.length > 2)
+                              setColumnRequiredFor(fitKey);
+                          }}
+                          style={{
+                            color: colors.ink,
+                            fontSize: typography.body * scale,
+                            lineHeight: lineHeightFor(typography.body) * scale,
+                            ...textMetrics(typography.body, scale, selected ? '500' : '400'),
+                          }}
+                        >
+                          {title(choice)}
+                        </Text>
+                        <Text
+                          onTextLayout={(event) => {
+                            if (!oneColumn && event.nativeEvent.lines.length > 2)
+                              setColumnRequiredFor(fitKey);
+                          }}
+                          style={{
+                            color:
+                              pressed && !frozen && eligible
+                                ? colors.tonalPressedInk.muted
+                                : colors.muted,
+                            fontSize: typography.supporting * scale,
+                            lineHeight: lineHeightFor(typography.supporting) * scale,
+                            ...textMetrics(typography.supporting, scale),
+                          }}
+                        >
+                          {subtitle(choice)}
+                        </Text>
+                        {selected && (
+                          <View style={{ position: 'absolute', right: 12, top: 8 }}>
+                            <Icon name="check" color={colors.accent} size={20} />
+                          </View>
+                        )}
+                        {choice === 'custom' && (
+                          <View
+                            style={{ position: 'absolute', right: 12, top: '50%', marginTop: -10 }}
+                          >
+                            <Icon name="chevron_right" size={20} />
+                          </View>
+                        )}
+                      </>
                     )}
                   </Pressable>
                 );
               })}
             </View>
           )}
-          {state.resolving && <ActionFeedback loading />}
+          {state.resolving && (
+            <DelayedProgress>
+              <ActionFeedback loading />
+            </DelayedProgress>
+          )}
           {!!state.error && future && <Status label={t('postpone_failed_time')} tone="danger" />}
           {!acknowledged && !uncertain && !eligible && (
             <Status label={t('postpone_stale')} tone="warning" />

@@ -96,6 +96,33 @@ in the failed run's `android-verification-reports` artifact for seven days.
 components. Preview variables remain child-only and are stripped from release
 builds. Fixtures cannot initialize real scheduling, persistence or Android actions.
 
+Add `--static` for repeatable browser captures. It exports one fixture bundle
+to ignored local storage and serves it on loopback. Re-run the export after
+source changes. Check `/status` and the document/bundle response to diagnose the
+server, then check a visible route landmark to diagnose rendering. Retained
+screens can contain the same text as the selected screen. Scope automation to
+the active route or a visible locator. `reviewWidth` and `reviewScale` accept
+intermediate viewport and type settings for the browser fixture.
+
+In the web preview, `reviewPicker=13:30,2026-12-19,14:00,cancel` supplies
+successive civil time, date, time and dismissal responses. The draft and
+validation still run in the app. An empty queue dismisses the picker.
+Use `reviewSaving=1` to hold a command pending briefly, `reviewTrashCount=52`
+to cross a page boundary and `reviewBackup=replacement` to choose a valid file,
+a rejected replacement and a different valid file in sequence.
+Combine with `reviewBackupPages=1` to exceed one page of conflicts.
+For deterministic read races, register a `remilo-preview` event listener before
+the fixture loads and use `reviewControlled=1`. Its detail exposes the memory
+adapter (`preview`) and invalidation signal (`changed`). Hold or fail individual
+promises there. Check the active result, IDs, cursor and retries after releasing
+each response.
+`reviewStartup=retry` fails the initial language read. On the alarm check page,
+`reviewPermissions=retry` fails the initial query and its automatic retry.
+Both let the user retry successfully.
+For time and naming checks, use `reviewTimeEdges=1` on Agenda, optionally with
+`reviewTie=1` for repeated titles. Use `reviewText=unbroken` for wrapping and
+`reviewReminderState=zone` or `deadline` on `/reminder/review` for date boundaries.
+
 Inspect affected empty/loading/error/recovery states. Cover atmosphere/brightness
 variants for shared theme changes and larger text/narrow widths for layout/copy.
 Keep temporary captures ignored. Screenshots do not establish focus, Back, keyboard,
@@ -134,6 +161,16 @@ preparation chains. It builds current source, installs an update and leaves UI
 closed. `--device SERIAL` selects the target; `--launch` opens it when requested.
 Otherwise selection uses `ANDROID_SERIAL` or the sole listed authorized transport.
 Multiple transports, including unauthorized companions, need explicit selection.
+
+On Windows, run Android commands in a normal user shell or approve them outside
+a restricted agent sandbox. Gradle needs write access to the user's Gradle home,
+Robolectric needs a writable temp directory with room for long database paths,
+and ADB clients need loopback access to the host server on port 5037.
+Use Android Studio's SDK for `android emulator list` and
+`android emulator start AVD_NAME --cold --headless` for a stopped AVD with
+Quick Boot issues. Check `adb -s SERIAL emu avd name` and
+`adb -s SERIAL shell getprop sys.boot_completed` (expect `1`) before deployment.
+Use the repository toolchain in a separate build shell if its SDK differs.
 
 Compare actual storage compatibility when switching branches. Equal APK versions
 do not prove compatible schemas. Unsupported newer/unknown storage retains its

@@ -69,7 +69,7 @@ object WidgetWork {
       { value ->
         val snapshot = value as WidgetSnapshot
         val roles =
-          com.remilo.alarm.presentation.AtmosphereTokens.colors(
+          com.remilo.alarm.presentation.AtmosphereTokens.containedColors(
             snapshot.appearance.atmosphere,
             snapshot.appearance.brightness,
           )

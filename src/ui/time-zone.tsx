@@ -2,11 +2,12 @@ import { useTranslation } from '../localization/react';
 import { t } from '../localization';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+
 import {
   ActionFeedback,
   Field,
-  Icon,
+  Choice,
+  ConnectedGroup,
   QueryState,
   RowSupport,
   SettingRow,
@@ -14,8 +15,7 @@ import {
   Button,
 } from './components';
 import { engine, nativeAvailable } from './native';
-import { useTheme } from './theme';
-import { typography } from './tokens';
+
 function offset(seconds: number) {
   const minutes = Math.abs(Math.trunc(seconds / 60));
   return t('m_a222609354f5', {
@@ -39,8 +39,7 @@ export function TimeZoneField({
 }) {
   'use no memo';
   const t = useTranslation();
-  const colors = useTheme(),
-    [open, setOpen] = useState(false),
+  const [open, setOpen] = useState(false),
     [search, setSearch] = useState(''),
     [limit, setLimit] = useState(30);
   const query = useQuery({
@@ -70,7 +69,7 @@ export function TimeZoneField({
       <SettingRow
         intent="picker"
         label={t('m_b9fe1464783e')}
-        icon="event"
+        icon="schedule"
         disabled={disabled}
         value={selected?.label ?? value.split('/').at(-1)?.replaceAll('_', ' ')}
         description={
@@ -89,7 +88,12 @@ export function TimeZoneField({
           <ActionFeedback message={error} tone="danger" />
         </RowSupport>
       )}
-      <Sheet title={t('m_b9fe1464783e')} visible={open} onClose={() => setOpen(false)}>
+      <Sheet
+        purpose="picker"
+        title={t('m_b9fe1464783e')}
+        visible={open}
+        onClose={() => setOpen(false)}
+      >
         <Field
           label={t('m_44f3ead26a0c')}
           placeholder={t('m_801381b59762')}
@@ -108,38 +112,26 @@ export function TimeZoneField({
           emptyMessage={t('m_903a0a0cdb66')}
           onRetry={() => void query.refetch()}
         />
-        {choices.slice(0, limit).map((zone) => (
-          <Pressable
-            key={zone.id}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: value === zone.id }}
-            accessibilityLabel={[zone.label, zone.region, offset(zone.offsetSeconds)]
-              .filter(Boolean)
-              .join(', ')}
-            onPress={() => {
-              onChange(zone.id);
-              setOpen(false);
-            }}
-            style={({ pressed }) => ({
-              minHeight: 64,
-              paddingVertical: 8,
-              paddingHorizontal: 4,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              backgroundColor: pressed ? colors.soft : 'transparent',
-            })}
-          >
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ color: colors.ink, fontSize: typography.body }}>{zone.label}</Text>
-              <Text style={{ color: colors.muted, fontSize: typography.supporting }}>
-                {[zone.region, offset(zone.offsetSeconds)].filter(Boolean).join(' · ')}
-              </Text>
-              <Text style={{ color: colors.muted, fontSize: typography.label }}>{zone.id}</Text>
-            </View>
-            {value === zone.id && <Icon name="check" color={colors.accent} />}
-          </Pressable>
-        ))}
+        <ConnectedGroup radioGroup>
+          {choices.slice(0, limit).map((zone) => (
+            <Choice
+              key={zone.id}
+              label={zone.label}
+              description={[
+                [zone.region, offset(zone.offsetSeconds)].filter(Boolean).join(' · '),
+                zone.id,
+              ].join('\n')}
+              selected={value === zone.id}
+              accessibilityLabel={[zone.label, zone.region, offset(zone.offsetSeconds), zone.id]
+                .filter(Boolean)
+                .join(', ')}
+              onPress={() => {
+                onChange(zone.id);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ConnectedGroup>
         {choices.length > limit && (
           <Button
             label={t('m_f53a93bd763f')}

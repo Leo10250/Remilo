@@ -3,6 +3,7 @@ package com.remilo.alarm.system
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,8 +12,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -23,17 +25,27 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.remilo.alarm.R
 import com.remilo.alarm.core.AlarmPresentationPolicy
@@ -43,6 +55,7 @@ import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
 import java.text.DateFormat
+import java.text.FieldPosition
 import java.util.Date
 import java.util.TimeZone
 import kotlin.math.roundToInt
@@ -73,52 +86,87 @@ internal fun AlarmControlsScreen(
   progress: String? = null,
   refreshError: String? = null,
   unconfirmed: Boolean = false,
+  onSceneVisible: (Boolean) -> Unit = {},
 ) {
+  val timeFormat = rememberDeviceTimeFormat()
   val density = LocalDensity.current
+  val insets = WindowInsets.safeDrawing
+  val top = insets.asPaddingValues().calculateTopPadding()
+  val bottom = insets.asPaddingValues().calculateBottomPadding()
   var footerHeight by remember { mutableIntStateOf(0) }
   val members = current?.members.orEmpty()
-  val single = members.size == 1
+  val single = members.singleOrNull()
+  val disabled = busy || unconfirmed
   Surface(color = Color(roles.canvas), modifier = Modifier.fillMaxSize()) {
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-      // Measured footer is a sibling of the form viewport. At extreme heights it
-      // joins one accessible scroller instead of clipping targets or overlapping cards.
-      val footerOverflows =
-        with(density) { footerHeight.toDp() } >
-          maxHeight - (AtmosphereTokens.nativeSingle + AtmosphereTokens.spaceSm).dp
-      val art =
-        when {
-          footerOverflows || density.fontScale >= 1.8f || maxHeight < 440.dp -> 0.dp
-          single && density.fontScale < 1.3f && maxHeight >= 640.dp -> AtmosphereTokens.home.dp
-          single -> AtmosphereTokens.secondary.dp
-          density.fontScale < 1.3f -> AtmosphereTokens.secondary.dp
-          else -> 0.dp
-        }
-      val body: @Composable () -> Unit = {
-        AlarmBody(current, busy || unconfirmed, roles, art, onAction, refreshError, onRetry)
-      }
+    BoxWithConstraints(
+      Modifier.fillMaxSize()
+        .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+    ) {
+      val screenHeight = maxHeight + bottom
+      val compact = screenHeight < 660.dp || maxWidth < 350.dp || density.fontScale > 1.25f
+      val showBulk = AlarmPresentationPolicy.canShowOrdinaryBulk(members.map { it.first.profile })
+      val hasFooter = single != null || showBulk || progress != null || error != null
+      val together =
+        hasFooter &&
+          with(density) { footerHeight.toDp() } +
+            top +
+            (AtmosphereTokens.nativeSingle + AtmosphereTokens.spaceSm).dp > maxHeight
       val footer: @Composable () -> Unit = {
-        AlarmFooter(
-          current,
-          busy,
-          error,
-          progress,
-          roles,
-          onAction,
-          onRetry,
-          Modifier.onSizeChanged { footerHeight = it.height },
-          unconfirmed,
-        )
+        if (hasFooter) {
+          AlarmFooter(
+            current,
+            busy,
+            error,
+            progress,
+            roles,
+            onAction,
+            onRetry,
+            Modifier.onSizeChanged { footerHeight = it.height },
+            unconfirmed,
+            compact,
+          )
+        }
       }
-      if (footerOverflows) {
+      val body: @Composable () -> Unit = {
+        refreshError?.let {
+          Box(Modifier.padding(top = top).padding(AtmosphereTokens.spaceGutter.dp)) {
+            RefreshBanner(it, disabled, roles, onRetry)
+          }
+        }
+        val safeTop = if (refreshError == null) top else 0.dp
+        if (single != null) {
+          key(single.first.occurrenceId) {
+            SingleAlarm(
+              single.second,
+              single.first.targetMs,
+              timeFormat,
+              current!!.state == "Active",
+              roles,
+              compact,
+              safeTop,
+              screenHeight,
+              error == null && progress == null && refreshError == null,
+              onSceneVisible,
+            )
+          }
+        } else {
+          AlarmList(current, disabled, roles, timeFormat, safeTop, onAction)
+        }
+      }
+      if (together) {
+        // Let the controls themselves scroll only if they would consume the entire viewport.
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
           body()
           footer()
         }
       } else {
         Column(Modifier.fillMaxSize()) {
-          Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            body()
-          }
+          val viewport = Modifier.weight(1f).fillMaxWidth()
+          if (single == null || refreshError != null) {
+            key(current?.id) {
+              Column(viewport.verticalScroll(rememberScrollState())) { body() }
+            }
+          } else Box(viewport) { body() }
           footer()
         }
       }
@@ -127,174 +175,83 @@ internal fun AlarmControlsScreen(
 }
 
 @Composable
-private fun AlarmBody(
+private fun AlarmList(
   current: AlarmEngine.SessionSnapshot?,
   busy: Boolean,
   roles: AtmosphereTokens.Roles,
-  artHeight: androidx.compose.ui.unit.Dp,
+  timeFormat: DateFormat,
+  top: Dp,
   onAction: (AlarmControlAction, AlertRecord?) -> Unit,
-  refreshError: String?,
-  onRetry: () -> Unit,
 ) {
-  val timeFormat = rememberDeviceTimeFormat()
   val members = current?.members.orEmpty()
-  Column(Modifier.fillMaxWidth()) {
-    val stateHeading =
-      if (members.size > 1)
-        if (current?.state == "Active") L10n.text("${members.size} alarms ringing")
-        else L10n.text("Starting ${members.size} alarms…")
-      else null
-    AlarmHeader(stateHeading, roles, artHeight)
-    Column(
-      Modifier.fillMaxWidth().padding(AtmosphereTokens.spaceGutter.dp),
-      verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
-    ) {
-      refreshError?.let { RefreshBanner(it, busy, roles, onRetry) }
-      if (current == null) {
-        CircularProgressIndicator()
-        Text(L10n.text(NativeMessages.m_ef3765955e59()))
-      } else if (members.isEmpty()) Text(L10n.text(NativeMessages.m_79527b2274c6()))
-      else
-        members.forEach { (record, title) ->
-          key(record.occurrenceId) {
-            Surface(
-              shape = RoundedCornerShape(AtmosphereTokens.shapeGroup.dp),
-              color = Color(roles.surface),
+  AlarmBrand(Color(roles.onSurface), top, compact = true)
+  Column(
+    Modifier.fillMaxWidth().padding(AtmosphereTokens.spaceGutter.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
+  ) {
+    if (current == null) {
+      CircularProgressIndicator()
+      Text(L10n.text(NativeMessages.m_ef3765955e59()))
+    } else if (members.isEmpty()) Text(L10n.text(NativeMessages.m_79527b2274c6()))
+    else {
+      Text(
+        if (current.state == "Active") L10n.text(NativeMessages.m_a4a311697a61(members.size))
+        else L10n.text(NativeMessages.m_66ddb200ef99(members.size)),
+        style = MaterialTheme.typography.headlineLarge,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        color = Color(roles.onSurface),
+        modifier = Modifier.semantics { heading() },
+      )
+      val titleCounts = members.groupingBy { it.second }.eachCount()
+      members.forEachIndexed { index, (record, title) ->
+        key(record.occurrenceId) {
+          Surface(
+            shape = RoundedCornerShape(AtmosphereTokens.alarmGutter.dp),
+            color = Color(roles.surface),
+          ) {
+            Column(
+              Modifier.fillMaxWidth().padding(AtmosphereTokens.spaceGutter.dp),
+              verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceGutter.dp),
             ) {
-              Column(
-                Modifier.fillMaxWidth().padding(AtmosphereTokens.spaceGutter.dp),
-                verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceSm.dp),
+              FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceXs.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
               ) {
-                val state =
-                  if (current.state == "Active") L10n.text(NativeMessages.m_1ce1890d9f80())
-                  else L10n.text(NativeMessages.m_aa3e565dfaa9())
-                if (members.size == 1)
-                  Text(
-                    state,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(roles.onSurfaceVariant),
-                  )
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
-                ) {
-                  ReminderGlyph(Color(roles.onSurfaceVariant))
-                  Text(
-                    title,
-                    style =
-                      if (members.size == 1) MaterialTheme.typography.headlineLarge
-                      else if (PresentationLanguage.language == "zh-Hans")
-                        MaterialTheme.typography.headlineMedium
-                      else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                  )
-                }
-                val time = timeFormat.format(Date(record.targetMs))
-                if (members.size == 1) {
-                  Text(
-                    L10n.text(NativeMessages.m_eaf9eb2fb8f9()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(roles.onSurfaceVariant),
-                  )
-                  Text(
-                    time,
-                    fontSize = AtmosphereTokens.typeDisplay.sp,
-                    lineHeight =
-                      (if (PresentationLanguage.language == "zh-Hans")
-                          AtmosphereTokens.chineseDisplayLineHeight
-                        else AtmosphereTokens.typeDisplay + AtmosphereTokens.spaceSm)
-                        .sp,
-                    fontWeight = FontWeight.SemiBold,
-                  )
-                } else {
-                  Text(
-                    state,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(roles.onSurfaceVariant),
-                  )
-                  TimingRow(L10n.text(NativeMessages.m_eaf9eb2fb8f9()), time, roles)
-                }
-                current.content[record.occurrenceId]?.let { TimingContext(it, roles) }
-                if (members.size > 1)
-                  AlarmActions(
-                    record,
-                    title,
-                    current.state,
-                    busy,
-                    roles,
-                    AtmosphereTokens.nativeMember,
-                    onAction,
-                    current.observedAtMs,
-                  )
+                Text(
+                  title,
+                  style = MaterialTheme.typography.titleMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = Color(roles.onSurface),
+                  modifier =
+                    Modifier.padding(end = AtmosphereTokens.spaceSm.dp).semantics { heading() },
+                )
+                AlarmClock(
+                  record.targetMs,
+                  timeFormat,
+                  roles,
+                  AtmosphereTokens.typeHeading,
+                  grouped = true,
+                )
               }
+              AlarmActions(
+                record,
+                if (titleCounts[title] == 1) title
+                else L10n.text(NativeMessages.repeated_reminder_title(title, index + 1)),
+                current.state,
+                busy,
+                roles,
+                AtmosphereTokens.nativeMember,
+                onAction,
+                current.observedAtMs,
+                grouped = true,
+              )
             }
           }
         }
-    }
-  }
-}
-
-@Composable
-private fun AlarmHeader(
-  stateHeading: String?,
-  roles: AtmosphereTokens.Roles,
-  artHeight: androidx.compose.ui.unit.Dp,
-) {
-  val hasArt = artHeight > 0.dp
-  var textHeight by remember { mutableIntStateOf(0) }
-  Box(Modifier.fillMaxWidth().heightIn(min = artHeight)) {
-    if (hasArt) {
-      SceneArtwork(roles, artHeight <= AtmosphereTokens.secondary.dp, Modifier.matchParentSize())
-      if (roles.headerScrimAlpha > 0f)
-        Canvas(Modifier.matchParentSize()) {
-          // Protect the actual label area, then fade back to unobscured scenery.
-          // Alpha/ink are measured against the approved hero/compact derivatives.
-          val baseline =
-            (if (stateHeading == null) AtmosphereTokens.toolbar
-              else AtmosphereTokens.toolbar + AtmosphereTokens.spaceGutter)
-              .dp
-              .toPx()
-          val plateau =
-            (if (textHeight > 0) textHeight.toFloat() else baseline).coerceAtMost(size.height)
-          val scrim = Color(roles.headerScrim).copy(alpha = roles.headerScrimAlpha.toFloat())
-          drawRect(scrim, size = Size(size.width, plateau))
-          if (plateau < size.height)
-            drawRect(
-              Brush.verticalGradient(
-                listOf(scrim, Color.Transparent),
-                startY = plateau,
-                endY = (plateau + AtmosphereTokens.spaceLg.dp.toPx()).coerceAtMost(size.height),
-              ),
-              topLeft = Offset(0f, plateau),
-              size = Size(size.width, size.height - plateau),
-            )
-        }
-    }
-    Column(
-      Modifier.align(Alignment.TopStart)
-        .fillMaxWidth(if (hasArt) 0.65f else 1f)
-        .onSizeChanged { textHeight = it.height }
-        .padding(
-          horizontal = AtmosphereTokens.spaceGutter.dp,
-          vertical = AtmosphereTokens.spaceSm.dp,
-        )
-    ) {
-      val ink = Color(if (hasArt) roles.headerInk else roles.onSurface)
-      Text(
-        "Remilo",
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = ink,
-        modifier = Modifier.semantics { heading() },
-      )
-      stateHeading?.let {
-        Text(
-          it,
-          style = MaterialTheme.typography.bodyLarge,
-          color = ink,
-          modifier = Modifier.semantics { heading() },
-        )
       }
     }
   }
@@ -344,12 +301,40 @@ private fun AlarmFooter(
   onRetry: () -> Unit,
   modifier: Modifier,
   unconfirmed: Boolean,
+  compact: Boolean,
 ) {
-  Surface(color = Color(roles.surface), modifier = modifier.fillMaxWidth()) {
+  Surface(color = Color(roles.canvas), modifier = modifier.fillMaxWidth()) {
     Column(
-      Modifier.padding(AtmosphereTokens.spaceGutter.dp),
+      Modifier.padding(
+        if (compact) AtmosphereTokens.spaceGutter.dp else AtmosphereTokens.alarmGutter.dp
+      ),
       verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
     ) {
+      progress?.let { message ->
+        Text(
+          message,
+          color = Color(roles.onSurfaceVariant),
+          modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        )
+      }
+      error?.let {
+        Text(
+          L10n.text(it),
+          color = Color(roles.error),
+          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        OutlinedButton(
+          onClick = onRetry,
+          enabled = !busy,
+          shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+          modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp),
+        ) {
+          Text(
+            if (unconfirmed) L10n.text(NativeMessages.m_94d292cade49())
+            else L10n.text(NativeMessages.m_24873c1de2a9())
+          )
+        }
+      }
       val members = current?.members.orEmpty()
       if (members.size == 1) {
         val (record, title) = members.single()
@@ -365,8 +350,8 @@ private fun AlarmFooter(
         )
       } else if (AlarmPresentationPolicy.canShowOrdinaryBulk(members.map { it.first.profile })) {
         FilledAlarmButton(
-          L10n.text("Mark all as done (${members.size})"),
-          L10n.text("Mark all ${members.size} shown reminders as done"),
+          L10n.text(NativeMessages.m_47a6585d63ac(members.size)),
+          L10n.text(NativeMessages.m_befa490a5b8a(members.size)),
           busy || unconfirmed,
           roles,
           AtmosphereTokens.nativeSingle,
@@ -376,35 +361,6 @@ private fun AlarmFooter(
         }
         PostponeGroupButton(members.size, busy || unconfirmed, roles) {
           onAction(AlarmControlAction.PostponeAll, null)
-        }
-      }
-      // Reserve one scalable status line so starting an action cannot move its
-      // targets. The full member remains readable in the retained information card.
-      Text(
-        progress?.let(L10n::text) ?: " ",
-        color = Color(roles.onSurfaceVariant),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier =
-          Modifier.fillMaxWidth().semantics {
-            if (progress != null) {
-              contentDescription = L10n.text(progress)
-              liveRegion = LiveRegionMode.Polite
-            }
-          },
-      )
-      error?.let {
-        Text(L10n.text(it), color = Color(roles.error))
-        OutlinedButton(
-          onClick = onRetry,
-          enabled = !busy,
-          shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
-          modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp),
-        ) {
-          Text(
-            if (unconfirmed) L10n.text(NativeMessages.m_94d292cade49())
-            else L10n.text(NativeMessages.m_24873c1de2a9())
-          )
         }
       }
     }
@@ -421,15 +377,22 @@ private fun AlarmActions(
   minimum: Int,
   onAction: (AlarmControlAction, AlertRecord?) -> Unit,
   observedAtMs: Long = System.currentTimeMillis(),
+  grouped: Boolean = false,
 ) {
   if (record.profile == com.remilo.alarm.core.RoutinePolicy.PROFILE) {
+    fun description(action: String) =
+      if (grouped) L10n.text(NativeMessages.routine_alarm_member_action(action, title)) else action
+
+    val start = L10n.text(NativeMessages.routine_alarm_start())
+    val snooze = L10n.text(NativeMessages.m_ba743825e921(record.snoozeMinutes))
+    val dismiss = L10n.text(NativeMessages.routine_alarm_dismiss())
     Column(
       Modifier.fillMaxWidth(),
       verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceMd.dp),
     ) {
       FilledAlarmButton(
-        L10n.text("Start routine"),
-        L10n.text("Start routine"),
+        start,
+        description(start),
         busy,
         roles,
         minimum,
@@ -440,23 +403,37 @@ private fun AlarmActions(
       OutlinedButton(
         onClick = { onAction(AlarmControlAction.RoutineSnooze, record) },
         enabled = !busy && snoozeAllowed,
-        shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = minimum.dp),
+        shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
+        modifier =
+          Modifier.fillMaxWidth().heightIn(min = minimum.dp).semantics {
+            if (grouped) contentDescription = description(snooze)
+          },
       ) {
-        Text(L10n.text("Snooze · ${record.snoozeMinutes} min"))
+        Text(snooze, textAlign = TextAlign.Center)
       }
       if (!snoozeAllowed)
         Text(
-          L10n.text("Snooze would pass the end of today."),
+          L10n.text(NativeMessages.routine_snooze_day_end()),
           color = Color(roles.onSurfaceVariant),
           style = MaterialTheme.typography.bodyMedium,
         )
-      TextButton(
+      FilledTonalButton(
         onClick = { onAction(AlarmControlAction.DismissRoutine, record) },
         enabled = !busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp),
+        shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
+        colors =
+          ButtonDefaults.filledTonalButtonColors(
+            containerColor = Color(roles.container),
+            contentColor = Color(roles.onSurface),
+            disabledContainerColor = Color(roles.disabledSurface),
+            disabledContentColor = Color(roles.disabledInk),
+          ),
+        modifier =
+          Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp).semantics {
+            if (grouped) contentDescription = description(dismiss)
+          },
       ) {
-        Text(L10n.text("Dismiss alarm"))
+        Text(dismiss, textAlign = TextAlign.Center)
       }
     }
     return
@@ -477,7 +454,7 @@ private fun AlarmActions(
       ) {
         FilledAlarmButton(
           L10n.text(NativeMessages.m_62aa4b87cc52()),
-          L10n.text("Mark as done, $title, $stateLabel"),
+          L10n.text(NativeMessages.m_f86d3dead362(title, stateLabel)),
           busy,
           roles,
           minimum,
@@ -506,7 +483,7 @@ private fun AlarmActions(
       ) {
         FilledAlarmButton(
           L10n.text(NativeMessages.m_62aa4b87cc52()),
-          L10n.text("Mark as done, $title, $stateLabel"),
+          L10n.text(NativeMessages.m_f86d3dead362(title, stateLabel)),
           busy,
           roles,
           minimum,
@@ -534,9 +511,10 @@ private fun PostponeAlarmButton(
   OutlinedButton(
     onClick = { onAction(AlarmControlAction.Postpone, record) },
     enabled = !busy,
-    shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+    shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
     colors =
       ButtonDefaults.outlinedButtonColors(
+        containerColor = Color(roles.surface),
         contentColor = Color(roles.primary),
         disabledContentColor = Color(roles.disabledInk),
       ),
@@ -552,13 +530,14 @@ private fun PostponeAlarmButton(
       ),
     modifier =
       modifier.fillMaxWidth().heightIn(min = minimum.dp).semantics {
-        contentDescription = L10n.text(NativeMessages.postpone_action()) + ", $title, $stateLabel"
+        contentDescription =
+          L10n.text(NativeMessages.postpone_member_accessibility(title, stateLabel))
       },
   ) {
     Text(
       L10n.text(NativeMessages.postpone_action()),
-      fontSize = AtmosphereTokens.typeBody.sp,
-      lineHeight = AtmosphereTokens.spaceLg.sp,
+      textAlign = TextAlign.Center,
+      style = MaterialTheme.typography.labelLarge,
     )
   }
 }
@@ -573,9 +552,10 @@ private fun PostponeGroupButton(
   OutlinedButton(
     onClick = onClick,
     enabled = !busy,
-    shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+    shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
     colors =
       ButtonDefaults.outlinedButtonColors(
+        containerColor = Color(roles.surface),
         contentColor = Color(roles.primary),
         disabledContentColor = Color(roles.disabledInk),
       ),
@@ -595,9 +575,9 @@ private fun PostponeGroupButton(
       },
   ) {
     Text(
-      L10n.text(NativeMessages.postpone_all_plain()),
-      fontSize = AtmosphereTokens.typeBody.sp,
-      lineHeight = AtmosphereTokens.spaceLg.sp,
+      L10n.text(NativeMessages.postpone_all_action(count)),
+      textAlign = TextAlign.Center,
+      style = MaterialTheme.typography.labelLarge,
     )
   }
 }
@@ -617,7 +597,7 @@ private fun FilledAlarmButton(
   Button(
     onClick = onClick,
     enabled = !busy,
-    shape = RoundedCornerShape(AtmosphereTokens.shapeAction.dp),
+    shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
     contentPadding =
       PaddingValues(
         horizontal = (if (compact) AtmosphereTokens.spaceSm else AtmosphereTokens.spaceGutter).dp,
@@ -657,6 +637,7 @@ private fun FilledAlarmButton(
     }
     Text(
       label,
+      textAlign = TextAlign.Center,
       fontSize =
         (if (PresentationLanguage.language == "zh-Hans") AtmosphereTokens.typeBody
           else AtmosphereTokens.typeHeading)
@@ -670,68 +651,279 @@ private fun FilledAlarmButton(
 }
 
 @Composable
-private fun TimingContext(
-  content: AlarmEngine.SessionMemberContent,
+private fun SingleAlarm(
+  title: String,
+  targetMs: Long,
+  timeFormat: DateFormat,
+  active: Boolean,
   roles: AtmosphereTokens.Roles,
+  compact: Boolean,
+  top: Dp,
+  screenHeight: Dp,
+  allowScene: Boolean,
+  onSceneVisible: (Boolean) -> Unit,
 ) {
-  val zone = TimeZone.getTimeZone(content.zoneId.ifEmpty { TimeZone.getDefault().id })
-  val time = rememberDeviceTimeFormat(zone)
-  val date =
-    DateFormat.getDateInstance(
-        DateFormat.MEDIUM,
-        java.util.Locale.forLanguageTag(PresentationLanguage.localeTag),
+  BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val chinese = PresentationLanguage.language == "zh-Hans"
+    val gutter = if (compact) AtmosphereTokens.spaceGutter.dp else AtmosphereTokens.alarmGutter.dp
+    val gap = if (compact) 10.dp else AtmosphereTokens.spaceGutter.dp
+    val headline = MaterialTheme.typography.headlineLarge
+    fun titleStyle(size: Int, long: Boolean) =
+      headline.copy(
+        fontSize = size.sp,
+        lineHeight =
+          (size *
+              when {
+                chinese -> 1.32f
+                long -> 1.22f
+                else -> 1.16f
+              })
+            .sp,
+        fontWeight = if (long || chinese) FontWeight.SemiBold else FontWeight(650),
+        letterSpacing =
+          when {
+            chinese -> 0.sp
+            long -> (-.022).em
+            else -> (-.033).em
+          },
+        textAlign = if (long) TextAlign.Start else TextAlign.Center,
+        lineBreak = if (long) LineBreak.Paragraph else LineBreak.Heading,
       )
-      .apply { timeZone = zone }
-  val shortDate =
-    DateFormat.getDateInstance(
-        DateFormat.SHORT,
-        java.util.Locale.forLanguageTag(PresentationLanguage.localeTag),
+    fun measure(style: TextStyle, inset: Dp) =
+      measurer.measure(
+        title,
+        style,
+        constraints =
+          Constraints(
+            maxWidth = with(density) { (maxWidth - inset * 2).roundToPx().coerceAtLeast(1) }
+          ),
       )
-      .apply { timeZone = zone }
-  val dateTime: (Date) -> String = { shortDate.format(it) + " · " + time.format(it) }
-  val startDate = date.format(Date(content.eventStartMs))
-  val lastDate = date.format(Date(content.eventEndMs - 1)) // All-day end is exclusive.
-  val event =
-    if (content.allDay)
-      L10n.text("All day · $startDate") + if (startDate == lastDate) "" else " – $lastDate"
-    else "${dateTime(Date(content.eventStartMs))} – ${dateTime(Date(content.eventEndMs))}"
-  TimingRow("Event", event, roles)
-  if (
-    !content.dueLinked ||
-      content.dueAtMs != (if (content.allDay) content.eventEndMs else content.eventStartMs)
-  )
-    TimingRow("Due", dateTime(Date(content.dueAtMs)), roles)
+    // Count actual shaped lines, including Han, hard breaks and accessibility scaling.
+    val shortStyle =
+      titleStyle(
+        if (compact) AtmosphereTokens.alarmCompactTitle else AtmosphereTokens.alarmTitle,
+        false,
+      )
+    val short = measure(shortStyle, gutter)
+    val long = short.lineCount > 4
+    val inset = if (!long) gutter else if (compact) 18.dp else AtmosphereTokens.spaceLg.dp
+    val style =
+      if (long)
+        titleStyle(
+          when {
+            maxWidth < 350.dp -> AtmosphereTokens.alarmNarrowLongTitle
+            compact -> AtmosphereTokens.alarmCompactTitle
+            else -> AtmosphereTokens.alarmLongTitle
+          },
+          true,
+        )
+      else shortStyle
+    val titleLayout = if (long) measure(style, inset) else short
+    val clockSize =
+      when {
+        long && maxWidth < 350.dp -> AtmosphereTokens.alarmNarrowLongTitle
+        compact -> AtmosphereTokens.alarmCompactTime
+        else -> AtmosphereTokens.alarmTime
+      }
+    val clockHeight = with(density) { (clockSize * 1.2f).sp.toDp() }
+    val brandHeight =
+      top + with(density) { (if (compact) 24 else 27).sp.toDp() } + if (compact) 4.dp else 14.dp
+    val readingHeight =
+      with(density) { titleLayout.size.height.toDp() } + gap + clockHeight + gap * 2
+    val minScene = maxOf(maxWidth * AtmosphereTokens.alarmSceneMinAspect, brandHeight * 2.5f)
+    val scene =
+      minOf(
+        screenHeight * AtmosphereTokens.alarmSceneHeight,
+        maxWidth * AtmosphereTokens.alarmSceneMaxAspect,
+        maxHeight - readingHeight - if (compact) 14.dp else 30.dp,
+      )
+    val useScene =
+      allowScene &&
+        active &&
+        density.fontScale < 1.8f &&
+        constraints.hasBoundedHeight &&
+        scene >= minScene
+    val artwork = rememberAlarmArtwork(if (useScene) sceneResource(roles.drawableName) else null)
+    val bitmap = artwork.bitmap
+    if (bitmap != null) {
+      DisposableEffect(Unit) {
+        onSceneVisible(true)
+        onDispose { onSceneVisible(false) }
+      }
+    }
+    val fixed =
+      constraints.hasBoundedHeight &&
+        maxHeight >=
+          brandHeight +
+            clockHeight +
+            gap * 3 +
+            with(density) { style.lineHeight.toDp() + if (active) 0.dp else 24.sp.toDp() }
+    val container =
+      when {
+        fixed -> Modifier.fillMaxSize()
+        constraints.hasBoundedHeight -> Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        else -> Modifier.fillMaxWidth()
+      }
+    Column(container) {
+      // Reserve the crop while decoding so the title appears in its final position immediately.
+      Box(
+        Modifier.fillMaxWidth()
+          .heightIn(min = if (artwork.loading || bitmap != null) scene else 0.dp)
+      ) {
+        if (bitmap != null) SceneArtwork(bitmap, roles, Modifier.matchParentSize())
+        AlarmBrand(Color(if (bitmap != null) roles.headerInk else roles.onSurface), top, compact)
+      }
+      Column(
+        (if (fixed) Modifier.weight(1f) else Modifier)
+          .fillMaxWidth()
+          .padding(horizontal = inset, vertical = gap),
+        horizontalAlignment = if (long) Alignment.Start else Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+      ) {
+        val scroll = rememberScrollState()
+        val titleModifier =
+          if (fixed) Modifier.weight(1f, fill = false).scrollingTitle(scroll, roles) else Modifier
+        Text(
+          title,
+          style = style,
+          color = Color(roles.onSurface),
+          modifier = titleModifier.fillMaxWidth().semantics { heading() },
+        )
+        if (!active)
+          Text(
+            L10n.text(NativeMessages.m_aa3e565dfaa9()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(roles.onSurfaceVariant),
+          )
+        AlarmClock(targetMs, timeFormat, roles, clockSize)
+      }
+    }
+  }
 }
 
+private fun Modifier.scrollingTitle(scroll: ScrollState, roles: AtmosphereTokens.Roles) =
+  drawWithCache {
+    val canvas = Color(roles.canvas)
+    val clear = canvas.copy(alpha = 0f)
+    val fade = minOf(28.dp.toPx(), size.height / 5)
+    val above = Brush.verticalGradient(listOf(canvas, clear), endY = fade)
+    val below = Brush.verticalGradient(listOf(clear, canvas), startY = size.height - fade)
+    onDrawWithContent {
+      drawContent()
+      if (scroll.maxValue > 0) {
+        if (scroll.value > 0) drawRect(above)
+        if (scroll.value < scroll.maxValue) drawRect(below)
+        val thumb =
+          (size.height * size.height / (size.height + scroll.maxValue)).coerceIn(
+            minOf(size.height, 16.dp.toPx()),
+            size.height,
+          )
+        val y = (size.height - thumb) * scroll.value / scroll.maxValue
+        val x = size.width + 6.dp.toPx()
+        drawLine(
+          Color(roles.outline),
+          Offset(x, y),
+          Offset(x, y + thumb),
+          3.dp.toPx(),
+          StrokeCap.Round,
+        )
+      }
+    }
+  }
+  .verticalScroll(scroll)
+
 @Composable
-private fun TimingRow(label: String, value: String, roles: AtmosphereTokens.Roles) {
+private fun AlarmBrand(ink: Color, top: Dp, compact: Boolean) {
   Row(
-    Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceSm.dp),
-    verticalAlignment = Alignment.Top,
+    Modifier.fillMaxWidth().padding(top = top + if (compact) 4.dp else 14.dp),
+    horizontalArrangement =
+      Arrangement.spacedBy(AtmosphereTokens.spaceXs.dp, Alignment.CenterHorizontally),
+    verticalAlignment = Alignment.CenterVertically,
   ) {
+    Icon(painterResource(R.drawable.ic_remilo_notification), null, Modifier.size(24.dp), tint = ink)
     Text(
-      L10n.text(label),
-      style = MaterialTheme.typography.bodyMedium,
-      color = Color(roles.onSurfaceVariant),
-      modifier = Modifier.width(80.dp),
-    )
-    Text(
-      value,
-      style = MaterialTheme.typography.bodyLarge,
-      color = Color(roles.onSurface),
-      modifier = Modifier.weight(1f),
+      "Remilo",
+      style = MaterialTheme.typography.titleMedium,
+      color = ink,
+      fontSize = (if (compact) 17 else 19).sp,
+      lineHeight = (if (compact) 24 else 27).sp,
     )
   }
 }
 
 @Composable
-private fun ReminderGlyph(color: Color) {
-  Canvas(Modifier.size(28.dp)) {
-    val stroke = 1.8.dp.toPx()
-    drawCircle(color, radius = size.minDimension * 0.37f, style = Stroke(stroke))
-    drawLine(color, center, Offset(center.x, size.height * 0.28f), stroke)
-    drawLine(color, center, Offset(size.width * 0.68f, center.y), stroke)
+private fun AlarmClock(
+  targetMs: Long,
+  format: DateFormat,
+  roles: AtmosphereTokens.Roles,
+  size: Int,
+  grouped: Boolean = false,
+) {
+  val periodFamily = MaterialTheme.typography.labelLarge.fontFamily
+  val clock =
+    remember(format, targetMs, periodFamily) {
+      val period = FieldPosition(DateFormat.Field.AM_PM)
+      val value = format.format(Date(targetMs), StringBuffer(), period).toString()
+      buildAnnotatedString {
+        append(value)
+        if (period.beginIndex > 0) {
+          addStyle(
+            SpanStyle(fontFamily = periodFamily, fontSize = (if (grouped) .73f else .6f).em),
+            period.beginIndex,
+            period.endIndex,
+          )
+        }
+      }
+    }
+  val ink = Color(roles.onSurfaceVariant)
+  val description = L10n.text(NativeMessages.ringing_target_time(clock.text))
+  BoxWithConstraints(Modifier.clearAndSetSemantics { contentDescription = description }) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val style =
+      MaterialTheme.typography.displaySmall.copy(
+        letterSpacing = (-.025).em,
+        color = ink,
+      )
+    val gap = if (grouped) 6.dp else AtmosphereTokens.spaceMd.dp
+    val glyph = with(density) { (size * if (grouped) 1.04f else .66f).sp.toDp() }
+    val available = with(density) { (maxWidth - gap - glyph).toPx() }
+    val required =
+      measurer.measure(clock, style.copy(fontSize = size.sp), softWrap = false).size.width
+    val fit = ((available - 1f) / required.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val font = (size * fit).coerceAtLeast(AtmosphereTokens.typeBody.toFloat())
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+      if (available > 0) AlarmGlyph(ink, glyph)
+      Text(clock, style = style, fontSize = font.sp, lineHeight = (font * 1.2f).sp)
+    }
+  }
+}
+
+@Composable
+private fun AlarmGlyph(ink: Color, dimension: Dp) {
+  Canvas(Modifier.size(dimension)) {
+    val unit = size.minDimension / 24
+    val stroke = unit * 1.85f
+    fun line(x: Float, y: Float, toX: Float, toY: Float) =
+      drawLine(
+        ink,
+        Offset(x * unit, y * unit),
+        Offset(toX * unit, toY * unit),
+        stroke,
+        StrokeCap.Round,
+      )
+    drawCircle(ink, 8.2f * unit, Offset(12 * unit, 13 * unit), style = Stroke(stroke))
+    line(12f, 8.7f, 12f, 13.3f)
+    line(12f, 13.3f, 15.15f, 15.25f)
+    line(2.2f, 6.1f, 6.1f, 2.65f)
+    line(17.9f, 2.65f, 21.8f, 6.1f)
+    line(6.8f, 19.5f, 5.4f, 21.15f)
+    line(17.2f, 19.5f, 18.6f, 21.15f)
   }
 }
 
@@ -748,35 +940,55 @@ private fun sceneResource(name: String): Int? =
     else -> null
   }
 
+private data class AlarmArtwork(val bitmap: ImageBitmap? = null, val loading: Boolean = false)
+
 @Composable
-private fun SceneArtwork(roles: AtmosphereTokens.Roles, compact: Boolean, modifier: Modifier) {
+private fun rememberAlarmArtwork(resource: Int?): AlarmArtwork {
+  if (resource == null) return AlarmArtwork()
   val resources = LocalContext.current.resources
-  val resource = sceneResource(roles.drawableName)
-  val bitmap by
-    produceState<ImageBitmap?>(null, resource) {
-      value =
-        withContext(Dispatchers.IO) {
-          try {
-            resource?.let { BitmapFactory.decodeResource(resources, it)?.asImageBitmap() }
-          } catch (_: Exception) {
-            null
-          } catch (_: OutOfMemoryError) {
-            null
+  return key(resources, resource) {
+    produceState(AlarmArtwork(loading = true)) {
+        value =
+          withContext(Dispatchers.IO) {
+            try {
+              AlarmArtwork(BitmapFactory.decodeResource(resources, resource)?.asImageBitmap())
+            } catch (_: Exception) {
+              AlarmArtwork()
+            } catch (_: OutOfMemoryError) {
+              AlarmArtwork()
+            }
           }
-        }
-    }
-  val focalX = if (compact) roles.compactX else roles.heroX
-  val focalY = if (compact) roles.compactY else roles.heroY
+      }
+      .value
+  }
+}
+
+@Composable
+private fun SceneArtwork(
+  bitmap: ImageBitmap,
+  roles: AtmosphereTokens.Roles,
+  modifier: Modifier,
+) {
+  val night = roles.drawableName.startsWith("remilo_scene_night_")
   val cropAlignment =
-    remember(focalX, focalY) {
+    remember(roles) {
       object : Alignment {
         override fun align(
           size: IntSize,
           space: IntSize,
           layoutDirection: LayoutDirection,
         ): IntOffset {
-          // Focal values identify source pixels, rather than fractional alignment of
-          // the crop overflow. This matches the app and the approved crop previews.
+          // Keep the moon inside the right edge when a tall crop cuts off both sides.
+          val focalX =
+            if (night)
+              maxOf(
+                roles.heroX,
+                AtmosphereTokens.alarmNightMoonX -
+                  (.5f - AtmosphereTokens.alarmNightMoonInset) * space.width /
+                    size.width.coerceAtLeast(1),
+              )
+            else roles.heroX
+          val focalY = if (night && space.height < size.height) roles.compactY else roles.heroY
           val x =
             (space.width / 2f - size.width * focalX)
               .roundToInt()
@@ -789,17 +1001,31 @@ private fun SceneArtwork(roles: AtmosphereTokens.Roles, compact: Boolean, modifi
         }
       }
     }
-  Box(modifier) {
-    bitmap?.let {
-      Image(
-        bitmap = it,
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop,
-        alignment = cropAlignment,
+  val scrim = Color(roles.headerScrim)
+  val paper = Color(roles.canvas)
+  val gradient =
+    remember(roles) {
+      Brush.verticalGradient(
+        0f to scrim.copy(alpha = roles.headerScrimAlpha),
+        .16f to scrim.copy(alpha = roles.headerScrimAlpha * .93f),
+        .39f to scrim.copy(alpha = 0f),
+        .66f to paper.copy(alpha = 0f),
+        .75f to paper.copy(alpha = .14f),
+        .92f to paper.copy(alpha = .82f),
+        1f to paper,
       )
     }
-  }
+  Image(
+    bitmap = bitmap,
+    contentDescription = null,
+    modifier =
+      modifier.drawWithContent {
+        drawContent()
+        drawRect(gradient)
+      },
+    contentScale = ContentScale.Crop,
+    alignment = cropAlignment,
+  )
 }
 
 /** Observer follows this rendering owner, including Direct Boot without private reads. */
@@ -825,16 +1051,8 @@ internal fun rememberDeviceTimeFormat(
     observation,
     zone.id,
     PresentationLanguage.localeTag,
-    TimeDisplayPreferences.read(context)["uses24HourClock"],
+    PresentationLanguage.uses24HourClock,
   ) {
-    java.text
-      .SimpleDateFormat(
-        android.text.format.DateFormat.getBestDateTimePattern(
-          java.util.Locale.forLanguageTag(PresentationLanguage.localeTag),
-          if (TimeDisplayPreferences.read(context)["uses24HourClock"] == true) "Hm" else "hm",
-        ),
-        java.util.Locale.forLanguageTag(PresentationLanguage.localeTag),
-      )
-      .apply { timeZone = zone }
+    TimeDisplayPreferences.formatter(zone)
   }
 }

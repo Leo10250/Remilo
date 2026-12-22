@@ -9,114 +9,100 @@ import {
   Text,
   View,
 } from 'react-native';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale, useTranslation } from '../localization/react';
+import { contained, ContainedText } from './contained-style';
 import { Button, Copy } from './components';
-import { confirmations, type ConfirmationContent } from './confirmation-state';
+import { confirmationActions, confirmations, type ConfirmationContent } from './confirmation-state';
+import { restoreControlFocus } from './route-focus';
 import { useReducedMotion } from './motion';
-import {
-  PresentationProvider,
-  useAppearanceHold,
-  useFoundationStyle,
-  useFontScaleOverride,
-  useTheme,
-} from './theme';
-import {
-  chineseTextMetrics,
-  fontWeightFor,
-  lineHeightFor,
-  shape,
-  space,
-  typography,
-} from './tokens';
+import { usePullToDismiss } from './sheet-surface';
+import { PresentationProvider, useAppearanceHold, useFoundationStyle, useTheme } from './theme';
+import { shape, space } from './tokens';
 
 /** Shared content is also rendered by the isolated fixture; every control is a production Button. */
 export function ConfirmationCard({
   content,
   onChoose,
   headingRef,
+  dismiss,
+  reduced,
 }: {
   content: ConfirmationContent;
   onChoose: (index: number) => void;
   headingRef?: Ref<Text>;
+  dismiss?: () => void;
+  reduced: boolean;
 }) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
-  // Match the existing destructive-sheet order without changing callback identities.
-  const ordered = content.buttons
-    .map((button, index) => ({ button, index }))
-    .sort((a, b) => Number(a.button.style === 'cancel') - Number(b.button.style === 'cancel'));
+  const colors = useTheme();
+  const ordered = confirmationActions(content.buttons);
+  const { drag, motion } = usePullToDismiss(dismiss, reduced);
   return (
-    <View
+    <Animated.View
       accessibilityViewIsModal
-      style={{
-        width: '100%',
-        maxWidth: 344,
-        flexShrink: 1,
-        borderRadius: shape.sheet,
-        backgroundColor: colors.surface,
-        overflow: 'hidden',
-      }}
+      style={[
+        {
+          width: '100%',
+          maxWidth: 344,
+          flexShrink: 1,
+          borderRadius: shape.sheet,
+          backgroundColor: colors.surface,
+          overflow: 'hidden',
+        },
+        motion,
+      ]}
     >
       <ScrollView
         style={{ flexShrink: 1 }}
-        contentContainerStyle={{ padding: space.lg, gap: space.md }}
+        contentContainerStyle={{
+          paddingHorizontal: space.lg,
+          paddingBottom: space.lg,
+          gap: space.md,
+        }}
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-        <Text
-          ref={headingRef}
-          accessible
-          accessibilityRole="header"
-          style={{
-            color: colors.ink,
-            fontSize: typography.appBar * scale,
-            lineHeight: lineHeightFor(typography.appBar, 1.3) * scale,
-            fontWeight: fontWeightFor(typography.appBar, '600'),
-            ...chineseTextMetrics(typography.appBar, scale, '600'),
-          }}
-        >
-          {content.title}
-        </Text>
+        <GestureDetector gesture={drag}>
+          <View style={{ paddingTop: space.lg }}>
+            <ContainedText
+              role="sheet"
+              ref={headingRef}
+              accessible
+              accessibilityRole="header"
+              style={{ color: colors.ink }}
+            >
+              {content.title}
+            </ContainedText>
+          </View>
+        </GestureDetector>
         {!!content.message && <Copy muted>{content.message}</Copy>}
         <View style={{ gap: space.sm, marginTop: space.md }}>
-          {ordered.map(({ button, index }) => (
+          {ordered.map(({ button, index, variant }) => (
             <Button
               key={index}
               label={button.text ?? ''}
-              variant={
-                button.style === 'destructive'
-                  ? 'danger'
-                  : button.style === 'cancel'
-                    ? 'outlined'
-                    : 'primary'
-              }
+              variant={variant}
               onPress={() => onChoose(index)}
             />
           ))}
         </View>
       </ScrollView>
-    </View>
+    </Animated.View>
   );
 }
 
 export function ConfirmationHost() {
   'use no memo';
   useLocale();
-  const t = useTranslation(),
-    entry = useSyncExternalStore(
-      confirmations.subscribe,
-      confirmations.getSnapshot,
-      confirmations.getSnapshot,
-    );
-  const inherited = useTheme(),
-    foundation = useFoundationStyle(),
-    colors = foundation?.colors ?? inherited;
-  const reduced = useReducedMotion(),
-    insets = useSafeAreaInsets(),
-    heading = useRef<Text>(null);
+  const entry = useSyncExternalStore(
+    confirmations.subscribe,
+    confirmations.getSnapshot,
+    confirmations.getSnapshot,
+  );
   useAppearanceHold(!!entry);
   useEffect(() => {
     if (entry) return;
@@ -128,11 +114,7 @@ export function ConfirmationHost() {
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
         const target = restore.target;
-        if (!confirmations.canRestore(restore.id) || !target || target.isConnected === false)
-          return;
-        target.focus();
-        if (Platform.OS === 'android')
-          AccessibilityInfo.sendAccessibilityEvent(target as View, 'focus');
+        if (target && confirmations.canRestore(restore.id)) restoreControlFocus(target as View);
       });
     });
     return () => {
@@ -141,9 +123,32 @@ export function ConfirmationHost() {
     };
   }, [entry]);
   if (!entry) return null;
-  const content = confirmations.content(entry),
-    dismiss = () => confirmations.dismiss(entry.id),
-    cancelable = content.options?.cancelable !== false;
+  return (
+    <ConfirmationDialog
+      content={confirmations.content(entry)}
+      dismiss={() => confirmations.dismiss(entry.id)}
+      onChoose={(index) => confirmations.choose(entry.id, index)}
+    />
+  );
+}
+
+export function ConfirmationDialog({
+  content,
+  dismiss,
+  onChoose,
+}: {
+  content: ConfirmationContent;
+  dismiss: () => void;
+  onChoose: (index: number) => void;
+}) {
+  const t = useTranslation();
+  const cancelable = content.options?.cancelable !== false;
+  const inherited = useTheme(),
+    foundation = useFoundationStyle(),
+    colors = foundation?.colors ?? inherited;
+  const reduced = useReducedMotion(),
+    insets = useSafeAreaInsets(),
+    heading = useRef<Text>(null);
   return (
     <PresentationProvider colors={colors}>
       <Modal
@@ -156,7 +161,7 @@ export function ConfirmationHost() {
             AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
         }}
       >
-        <View
+        <GestureHandlerRootView
           style={{
             flex: 1,
             justifyContent: 'center',
@@ -172,14 +177,16 @@ export function ConfirmationHost() {
             importantForAccessibility="no"
             onPress={dismiss}
             accessibilityLabel={t('m_48845bff334a')}
-            style={[StyleSheet.absoluteFill, { backgroundColor: '#00000066' }]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: contained.scrim }]}
           />
           <ConfirmationCard
             content={content}
             headingRef={heading}
-            onChoose={(index) => confirmations.choose(entry.id, index)}
+            onChoose={onChoose}
+            dismiss={cancelable ? dismiss : undefined}
+            reduced={reduced}
           />
-        </View>
+        </GestureHandlerRootView>
       </Modal>
     </PresentationProvider>
   );

@@ -1,16 +1,17 @@
 import { useTranslation } from '../localization/react';
+import { allDayAlertDate } from '../domain/time';
 
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { DateField } from './components';
-import { useFontScaleOverride, useTheme } from './theme';
+import { useFontScaleOverride } from './theme';
 import { space } from './tokens';
 
 /** Independent pickers share a row only while both targets have readable room. */
 export function DateTimeFields({
   value,
   zoneId,
-  allDay,
+  timeMode = 'time',
   onChange,
   onError,
   disabled,
@@ -19,33 +20,49 @@ export function DateTimeFields({
   dateValue,
   dateZoneId,
   onDateChange,
+  onResolvingChange,
 }: {
   value: number;
   zoneId: string;
-  allDay: boolean;
-  onChange: (value: number) => void;
+  timeMode?: 'time' | 'allDayAlert' | 'hidden';
+  onChange: (value: number) => void | Promise<void>;
   onError: (message: string) => void;
   disabled: boolean;
   labelPrefix?: string;
   dateLabel?: string;
   dateValue?: number;
   dateZoneId?: string;
-  onDateChange?: (value: number) => void;
+  onDateChange?: (value: number) => void | Promise<void>;
+  onResolvingChange?: (resolving: boolean) => void;
 }) {
   'use no memo';
   const t = useTranslation();
-  const colors = useTheme(),
-    scale = useFontScaleOverride(),
+  const scale = useFontScaleOverride(),
     { width, fontScale } = useWindowDimensions();
   const [availableWidth, setAvailableWidth] = useState<number | null>(null);
+  const alertDate =
+    timeMode === 'allDayAlert' ? allDayAlertDate(dateValue ?? value, value, zoneId) : undefined;
+  const showAlertDate = alertDate === 'otherDay' || alertDate === 'otherYear';
   const textScale = Math.max(scale, fontScale);
   const stacked =
-    allDay || textScale >= 1.6 || (availableWidth ?? width - space.gutter * 2) < 320 * textScale;
-  const props = { value, zoneId, onChange, onError, disabled, compact: !stacked };
+    timeMode === 'hidden' ||
+    alertDate === 'otherYear' ||
+    textScale >= 1.6 ||
+    (availableWidth ?? width - space.gutter * 2) < 320 * textScale;
+  const props = {
+    value,
+    zoneId,
+    onChange,
+    onError,
+    disabled,
+    composer: true,
+    includeYear: alertDate === 'otherYear',
+    onResolvingChange,
+  };
   return (
     <View
       onLayout={(event) => setAvailableWidth(event.nativeEvent.layout.width)}
-      style={{ flexDirection: stacked ? 'column' : 'row' }}
+      style={{ flexDirection: stacked ? 'column' : 'row', gap: space.sm }}
     >
       <View style={{ flex: stacked ? undefined : 1, minWidth: 0 }}>
         <DateField
@@ -60,26 +77,18 @@ export function DateTimeFields({
           dateOnly
         />
       </View>
-      {!allDay && (
-        <>
-          {!stacked && (
-            <View
-              pointerEvents="none"
-              aria-hidden
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={{ width: 1, marginVertical: space.md, backgroundColor: colors.border }}
-            />
-          )}
-          <View style={{ flex: stacked ? undefined : 1, minWidth: 0 }}>
-            <DateField
-              {...props}
-              label={t('m_33b93476cf59')}
-              accessibilityLabel={labelPrefix ? labelPrefix + t('m_4a8f540240f1') : undefined}
-              timeOnly
-            />
-          </View>
-        </>
+      {timeMode !== 'hidden' && (
+        <View style={{ flex: stacked ? undefined : showAlertDate ? 1.7 : 1, minWidth: 0 }}>
+          <DateField
+            {...props}
+            label={t(
+              showAlertDate ? 'p7_alert_date_time' : alertDate ? 'p7_alert_time' : 'm_33b93476cf59',
+            )}
+            accessibilityLabel={labelPrefix ? labelPrefix + t('m_4a8f540240f1') : undefined}
+            timeOnly={!showAlertDate}
+            offerDateChange={alertDate === 'sameDay'}
+          />
+        </View>
       )}
     </View>
   );

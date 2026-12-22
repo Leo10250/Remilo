@@ -99,11 +99,36 @@ class PortableFilesTest {
   @Test
   fun archiveIncludesValidatedImagesAndLegacyJsonStillPrepares() {
     val image = ExerciseImages(context).normalize(Uri.fromFile(photo()))
-    val json = BackupCodec.encode(emptyList(), emptyMap(), emptyList(), 0, images = listOf(image))
+    val details = JSONObject().put("startMs", 1000).put("endMs", 1801000).toString()
+    val record =
+      ReminderRecord(
+        "a",
+        "Dentist",
+        1000,
+        2000,
+        1500,
+        500,
+        definedAlarmAtMs = 1000,
+        zoneId = "UTC",
+        details = details,
+      )
+    val json =
+      BackupCodec.encode(listOf(record), emptyMap(), emptyList(), 0, images = listOf(image))
     val files = PortableFiles(context)
     val archive = files.export(json, listOf(image))
     val handle = files.prepare(Uri.parse(archive["uri"] as String))
     assertEquals(listOf(image), files.validate(handle).images)
+    assertEquals(details, files.validate(handle).records.single().details)
+    val older =
+      JSONObject(
+          BackupCodec.encode(emptyList(), emptyMap(), emptyList(), 0, images = listOf(image))
+        )
+        .put("version", 9)
+    val oldArchive = files.export(older.toString(), listOf(image))
+    assertEquals(
+      listOf(image),
+      files.validate(files.prepare(Uri.parse(oldArchive["uri"] as String))).images,
+    )
     val legacy =
       JSONObject(BackupCodec.encode(emptyList(), emptyMap(), emptyList(), 0))
         .put("version", 6)
@@ -143,6 +168,68 @@ class PortableFilesTest {
   }
 
   @Test
+  fun missingZipDirectoryAndTruncatedPayloadCannotReplaceAPreparedHandle() {
+    val files = PortableFiles(context)
+    val json =
+      BackupCodec.encode(
+        emptyList(),
+        emptyMap(),
+        emptyList(),
+        0,
+        lists = listOf(ListRecord("id", "Work", "work", createdAtMs = 0)),
+      )
+    val uri = Uri.parse(files.export(json, emptyList())["uri"] as String)
+    val handle = files.prepare(uri)
+    val bytes = File(uri.path!!).readBytes()
+    val broken = File(context.cacheDir, "broken.remilo")
+    for (length in listOf(bytes.size / 2, bytes.size - 22)) {
+      broken.writeBytes(bytes.copyOf(length))
+      assertThrows(Exception::class.java) { files.prepare(Uri.fromFile(broken)) }
+    }
+    assertEquals("id", files.validate(handle).lists.single().id)
+    files.discard(handle)
+    assertThrows(IllegalArgumentException::class.java) { files.validate(handle) }
+    assertThrows(Exception::class.java) {
+      files.prepare(Uri.fromFile(File(context.cacheDir, "missing")))
+    }
+    assertTrue(files.directory(handle).parentFile!!.listFiles()!!.isEmpty())
+  }
+
+  @Test
+  fun supportedJsonAndArchiveVersionsPreserveTheOriginalIdentity() {
+    val record =
+      ReminderRecord(
+        "original",
+        "Legacy",
+        1000,
+        2000,
+        1500,
+        500,
+        definedAlarmAtMs = 1000,
+        zoneId = "UTC",
+      )
+    val root = JSONObject(BackupCodec.encode(listOf(record), emptyMap(), emptyList(), 0))
+    val files = PortableFiles(context)
+    for (version in 1..BackupCodec.VERSION + 1) {
+      val json = root.put("version", version).toString()
+      val plain = Uri.fromFile(File(context.cacheDir, "legacy.json").apply { writeText(json) })
+      val archive = Uri.parse(files.export(json, emptyList())["uri"] as String)
+      for (source in listOf(plain, archive)) {
+        if (version > BackupCodec.VERSION || (source == archive && version < 7)) {
+          assertThrows(Exception::class.java) { files.prepare(source) }
+        } else {
+          val handle = files.prepare(source)
+          val item = files.validate(handle).records.single()
+          assertEquals(record.id, item.id)
+          assertNull(item.details)
+          assertEquals(1500L, item.dueAtMs)
+          files.discard(handle)
+        }
+      }
+    }
+  }
+
+  @Test
   fun rejectsTraversalMissingImagesAndCorruptPayloadBeforeImport() {
     val files = PortableFiles(context)
     val archive = File(context.cacheDir, "unsafe.remilo")
@@ -153,7 +240,21 @@ class PortableFilesTest {
     }
     assertThrows(IllegalArgumentException::class.java) { files.prepare(Uri.fromFile(archive)) }
     val image = ExerciseImages(context).normalize(Uri.fromFile(photo()))
-    val json = BackupCodec.encode(emptyList(), emptyMap(), emptyList(), 0, images = listOf(image))
+    val details = JSONObject().put("startMs", 1000).put("endMs", 1801000).toString()
+    val record =
+      ReminderRecord(
+        "a",
+        "Dentist",
+        1000,
+        2000,
+        1500,
+        500,
+        definedAlarmAtMs = 1000,
+        zoneId = "UTC",
+        details = details,
+      )
+    val json =
+      BackupCodec.encode(listOf(record), emptyMap(), emptyList(), 0, images = listOf(image))
     ZipOutputStream(archive.outputStream()).use {
       it.putNextEntry(ZipEntry("content.json"))
       it.write(json.toByteArray())

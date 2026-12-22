@@ -109,7 +109,7 @@ export function repeatLabel(value?: RecurrenceDraft) {
       break;
     case 'yearly':
       label =
-        new Date(Date.UTC(2024, (value.month ?? 1) - 1, 1)).toLocaleDateString([], {
+        new Date(Date.UTC(2024, (value.month ?? 1) - 1, 1)).toLocaleDateString('en', {
           month: 'long',
           timeZone: 'UTC',
         }) +
@@ -119,11 +119,11 @@ export function repeatLabel(value?: RecurrenceDraft) {
         every('year');
       break;
   }
-  if (value.count != null) label += ' · ' + value.count + t('m_5b402504fa20');
+  if (value.count != null) return t('repeat_end_count', { rule: label, count: value.count });
   else if (value.until)
     label +=
       t('m_9ad99bcc6e3b') +
-      new Date(value.until + 'T12:00:00Z').toLocaleDateString([], {
+      new Date(value.until + 'T12:00:00Z').toLocaleDateString('en', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',

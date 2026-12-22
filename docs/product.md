@@ -17,16 +17,17 @@ coordination and dynamic launcher icons are future work until separately
 implemented. iOS comes last, after the Android extensions and optional cloud phase;
 do not add unused platform or integration scaffolding.
 
-The app has one static Classic ring/check/sun identity. Appearance is global:
-By time of day, Sunrise, Sky, Evening or Night, independently of Color mode:
+The app has one static Clear Ring identity with an open ring, check and sun.
+Appearance is global:
+By time of day, Sunrise, Sky, Sunset or Moonlit, independently of Color mode:
 Match device, Light or Dark. Automatic uses the device-local clock:
 
 | Atmosphere | Start inclusive, end exclusive |
-|---|---|
-| Sunrise | 06:00–10:00 |
-| Sky | 10:00–17:00 |
-| Evening | 17:00–21:00 |
-| Night | 21:00–06:00 |
+| ---------- | ------------------------------ |
+| Sunrise    | 06:00–10:00                    |
+| Sky        | 10:00–17:00                    |
+| Sunset     | 17:00–21:00                    |
+| Moonlit    | 21:00–06:00                    |
 
 Missing/invalid atmosphere preferences resolve to Automatic without rewriting an
 unknown stored value; existing brightness is preserved. Manual selections persist.
@@ -38,10 +39,12 @@ scenes and automatic launcher switching are outside current behavior.
 
 ## Reminder timing and delivery
 
-Event, Due and Alert are separate. New event duration defaults to 30 minutes;
-Due follows Event start and Alert follows Due. Linked edits move those relationships
-together; deliberately independent values remain independent. All-day Due is the
-next local midnight and the default alert clock is 09:00. Choosing a language does
+A reminder has one chosen schedule and delivery method. Optional event start,
+end, deadline and notes are independent information. Neither changing nor clearing
+them changes delivery, postponement, recurrence identity or lateness. Only two
+supplied endpoints establish a duration. Show older unclassified timing separately
+as Saved schedule, including coincident values. All-day silent work uses the next
+local midnight and the default all-day alert clock is 09:00. Choosing a language does
 not change zones, clock preferences, calendar system or scheduling.
 
 Modes are Alarm, Notification and No alert. New ordinary reminders default to Alarm;
@@ -74,8 +77,9 @@ work unfinished. Sound-preview Stop ends preview only.
 
 Before first unlock, native controls use generic content, operational time and
 allowlisted non-private preferences. Titles, notes, list names, images and
-credentials remain private. Unlocking does not authorize revealing private content
-on public notifications. Android may restrict full-screen, exact
+credentials remain private. After the first unlock following a restart, full-screen
+alarms show the reminder titles even if the device locks again. Public notifications
+stay generic. Android may restrict full-screen, exact
 alarm, notification and audio behavior; no overlay permission or forced takeover
 is part of the product. Power off, force-stop, locked Private Space, revoked access
 and OEM restrictions can prevent delivery.
@@ -88,7 +92,9 @@ it completed. Native legacy Stop commands retain compatible completion semantics
 old Stopped history is not rewritten. Done selecting and keyboard Done retain their
 own interaction meaning.
 
-Ordinary ringing native controls and Reminder Details offer Mark as done/Postpone.
+Ordinary ringing controls and Reminder Details offer Mark as done and Postpone.
+The ringing clock and individual notification timestamp use the captured target.
+Custom Postpone opens at the chosen time even after scrolling through shortcuts.
 Ordinary Alarm and Notification notifications expose those actions from their first
 post; unresolved notifications retain eligible Postpone. Group actions apply only
 to an ordinary-only captured group. Capture displayed occurrence IDs/generations,
@@ -115,14 +121,16 @@ the shortcut values and zone when opening. A selected target is a fixed instant:
 waiting, recreation, settings changes and retries never rebase it. Show its exact
 future date/time; an expired target requires another selection.
 
-Custom is a provisional Date/Time step. Use this time commits the selection to the
-draft; Back to choices discards provisional edits. Back closes a picker, then the
+Custom opens Date and Time fields. Confirming an Android picker edits only that
+field. **Postpone** or **Postpone all (N)** on this step submits the displayed
+target directly. Back to choices discards provisional edits. Back closes a picker, then the
 custom step, then the chooser. Opening, choosing and cancelling never mutate work
 or stop playback; the original sound deadline continues. The native chooser stays
 inside the lock-capable alarm Activity; private Home remains behind keyguard.
 
 Notification Postpone and Agenda More > Postpone open the same chooser over Home
-after any required unlock. Repeated/cold/warm requests preserve captured scope;
+after any required unlock. Postpone from a list-scoped Agenda opens that chooser
+over the invoking list. Repeated/cold/warm requests preserve captured scope;
 a second request waits while a draft or uncertain command owns the chooser.
 Loading or opening a request performs no mutation. Stale members reject an
 uncommitted action. An unknown submitted result freezes the exact operation,
@@ -132,8 +140,11 @@ preferences disable those choices with an unlock explanation; do not guess them.
 
 ## Browsing, editing and management
 
-Agenda, Lists, Completed and Trash are labeled roots. Repeats is a built-in view
-under Lists, distinct from named-list membership. Details, editors, Settings,
+Agenda, Lists and History are the three labeled destinations. History opens
+Completed first, remembers its last visited Completed or Trash collection, and
+honors explicit links to either collection. They keep independent browse state.
+Lists shows named lists and No list with their overdue counts. Its management
+entries open Repeats, Routines and the routine composer. Details, editors, Settings,
 Activity and list-scoped pages return to their invoking origin. Each destination
 retains its own query, filters and scroll. Back closes IME/transient controls first,
 then selection or draft guards, then navigates; non-Agenda root Back returns to Agenda.
@@ -145,29 +156,86 @@ pagination. Overdue sorts by its current boundary then ID. Search and list, over
 and Alert problems filters are local dataset controls. Alert problems includes
 Missed, Timed out, Interrupted, Blocked and Failed, excluding No alert, Stopped,
 Notification sent and Updating. Draft filters require Apply; Cancel preserves the
-applied query. A quiet automatic refresh is distinct from deliberate pull-to-refresh.
+applied query. Active Agenda search uses a compact Back, query, Clear and Filters
+toolbar with the applied list/range and confirmed full-query match count below.
+Date range moves into the filter draft while searching. Reset clears all exposed
+draft filters, including the search range, and preserves the query, fixed list
+and normal Agenda tab. Only Apply changes results. The dock is absent while
+the search keyboard is open. Opening search focuses the field. Clear empties the
+field and keeps it editable. The toolbar Back arrow closes search and dismisses
+the keyboard in one action. Android system Back dismisses the keyboard first.
+Results scroll independently while the fixed search field has focus, including
+with a docked keyboard and enlarged text.
+A quiet automatic refresh is distinct from deliberate pull-to-refresh.
+
+Next marks every visible reminder tied at the earliest confirmed future alert
+across dates and lists. Search, filters, collapsed sections, and pagination can
+hide those reminders without promoting later alerts. Postponement and snooze use
+the new scheduled instant once registration is confirmed.
 
 Cards lead with local alert time or No alert, then meaningful timing/repeat context.
+The Agenda card's completion circle opens a review of that occurrence, its schedule
+and any alert cancellation. Cancel or Back leaves it unchanged. Mark as done commits
+the captured revision. After acknowledgement, show the reminder title, completion
+feedback and Undo for an eligible revision. Explicit completion commands in Details,
+the card menu and ringing controls keep their direct behavior.
 Do not add ordinary completion controls to routine or terminal collection rows.
 Routine progress and Activity glyphs are informational. Structural reminder/list
 icons use the shared neutral event/checklist roles; categories remain deferred.
-A genuine unconstrained empty All Agenda offers creation without duplicate actions.
+Agenda keeps the same Add button beside the dock even when there are no reminders.
+Add opens an ordinary draft directly, and scoped Agenda creation retains its
+fixed list. Keyboard dismissal leaves the applied query editable. Exit clears the
+query and restores the browsing position for the selected range and filters. A
+search with no matches uses the same field and scope controls. Add retains the list and
+never copies the query into a draft. In collection selection mode, the entire row
+toggles its checkbox instead of opening details.
 Retained query errors keep known content and contextual recovery.
 
-Ordinary editors lead with required Title, then alert Date/Time and an Alert type
-row showing the current mode. Its picker offers Alarm, Notification and No alert.
-Selecting a mode changes the draft; dismissing the picker preserves it. Date and
-Time have independent pickers. All-day uses Date only. Constrained layouts stack
-controls without shrinking targets.
-Optional event details are collapsed. Preserve independent Event, Due and Alert times
-along with untouched instants.
+Pull down on a sheet's grip or header at any time, or on its body when the
+content is at the top. A swipe that scrolls back to the top stays a scroll.
+Start a new pull to dismiss. Touches starting in a text field stay with the
+field for editing and selection. Pulling down or tapping the dimmed area
+outside closes only the top sheet, with the same safeguards as Close for
+unsaved edits and pending actions. On cancelable confirmations, pulling down
+on the title or tapping outside cancels the dialog.
+
+Dismissing a menu, picker or review returns focus to the initiating control
+on the active screen. Card More and the card body are distinct triggers.
+A following review or Postpone keeps focus until that flow ends. If the
+record disappears, prefer the next surviving row, then a preceding row,
+then a screen control. System links have no local return target.
+
+Add reminder opens a sheet with Title, Date, Time and visible Alarm,
+Notification and No alert choices. An entry from a list inherits that list.
+Type a title and tap Save to accept the default time and mode. Date and Time
+open independent Android pickers. Cancelling either preserves the draft.
+All day shows Event date and, when an alert is enabled, Alert time. A same-day
+alert opens the clock directly. Change date in the clock opens the calendar,
+then the clock. An alert on another day shows its date and time and opens the
+calendar first. Cancel at either step preserves the original alert. Resolving a
+local time change guards against submitting stale values and leaves the Save
+label stable.
+Constrained layouts stack controls without shrinking targets.
+Repeat, list and optional scheduling controls expand within the same draft.
+Additional details contains optional information in both edit and read views.
+The read-only entry appears once when populated, including notes alone. Its Done
+action in the editor returns to the draft. Save submits the parent draft.
+Preserve untouched instants and existing independent timing on duplication.
 An All day round trip preserves the draft's timed values. No alert hides inapplicable
 clock controls without destroying the draft time. Preview describes schedule only.
 
 Creation focuses the empty title. One persistent Save stays above the real IME,
 with focused fields, caret and validation reachable. Nested forms merge only their
 owned draft fields; cancellation leaves the parent intact. Save confirmation follows
-native acknowledgement. Leaving a dirty editor offers Keep editing or Discard.
+native acknowledgement. Opening an editor again starts from the current saved
+values, including a just-saved change to Additional details. Leaving a dirty editor offers Keep editing or Discard.
+Editing a repeating reminder starts with This occurrence selected. When available,
+This and following starts at the original scheduled occurrence, and Entire series
+edits the repeating schedule. Selecting a row only changes the scope. Closing the
+sheet discards the selection. Edit opens the chosen scope, which stays visible
+through Save. Details exposes Edit and Move to Trash
+in the header, followed by More and Close. Activity, Duplicate and eligible
+secondary actions live in More. Postpone and completion share the bottom bar.
 Stale content retains the draft for explicit review/reload; a pending or uncertain
 Save holds its exact request and blocks replacement submission and departure until
 definitively confirmed or rejected. A newer
@@ -183,24 +251,53 @@ stale references are rejected. Overdue counts count occurrences, not infinite fu
 Moving unfinished ordinary work to Trash requires confirmation explaining that its
 alert will be cancelled; completed/skipped work moves directly. Completion/Trash
 Undo revalidates the captured resulting revision and eligible state, preserving
-unrelated or newer changes.
+unrelated or newer changes. When a reminder returns to Agenda after reopening,
+retire its earlier completion message and Undo action.
 
 Completed and Trash load on demand and sort by relevant completion/skip/deletion
-history, with search/list filters and optional Show skipped. Reopen clears completion
+history, with search/list filters and optional Show skipped. Rows show the original
+schedule separately from a recorded action. Trash also shows the prior state.
+A missing action record leaves the action time blank. Reopen clears completion
 and skip without replaying elapsed alerts. Restore retains those states. Single-item
 Reopen/Restore lives in row menus; terminal Details retains its primary action.
-Explicit selection adds separate selection controls and contextual actions. Select
-all loaded captures only loaded matching identities, never later pagination.
-Query/scope changes wait until selection ends.
+History has Search and More in its browsing header. Search keeps the screen's More
+menu, including Settings. More → Select starts selection with zero items checked.
+Touch and hold a card or invoke its Select this item accessibility action to start
+with that card checked. The card's own More opens its individual actions.
+Select all captures every current match, including unloaded pages. Later matches
+stay unchecked. Opening another page shows the captured checks and lets the user
+exclude individual items. More also offers Move all to Trash and Empty Trash.
+Search and list filters limit both shortcuts. Confirm the captured count before deletion.
+Query and scope changes wait until selection ends. Exit returns to the same browsing
+or search position and restores focus to the originating card or More. If a selected
+record disappears or changes revision, review and select the intended records again.
 
-Selected operations run existing guarded native commands sequentially, with a
-separate operation ID/revision per item. Results are per item, not an atomic batch.
-Retain acknowledged outcomes; an unknown reply stops at that exact child until its
-original command is resolved. Rejected items require a new deliberate action; do not
-invent rollback or batch Undo. Individual/selected permanent Trash deletion requires
-confirmation. Purge removes private logical records and keeps minimal anti-resurrection
-identities; it does not promise secure SQLite erasure or delete external backups.
+Submitting exits selection immediately. History keeps its list, navigation and
+compact progress available during processing. A successful summary clears after
+four seconds. Mixed results remain available for review and dismissal. An unknown
+reply offers retry from the first unacknowledged item using the same commands.
+Rejected items require a new deliberate selection.
+Manual permanent deletion from Trash requires confirmation for one or more items.
+Purge removes private logical records and keeps minimal anti-resurrection
+identities. Confirmation distinguishes a dated routine record from a whole
+routine plan and its retained days. Purge does not promise secure SQLite erasure
+or delete external backups.
 Activity presents recorded history without inventing lifecycle events or changes.
+
+Settings → Automatic cleanup has three independent choices. Each applies to
+existing items as well as new ones. Saving a shorter period or enabling cleanup
+can affect older items immediately. Android may run cleanup later.
+
+| Collection | Default | Choices | When eligible |
+|---|---|---|---|
+| Trash | 30 days | 7, 30, 90 days or Never | Permanently delete individual reminders and past routine days after their time in Trash. Whole routine plans and grouped repeating reminders require manual deletion. |
+| Completed reminders | Never | 30, 90, 180, 365 days or Never | Move to Trash after the latest recorded completion. Leave skipped reminders and missing completion times alone. |
+| Routine history | Never | 30, 90, 180, 365 days or Never | Move ended days to Trash by local calendar date, including partial and skipped days. Preserve plans, today and future days. |
+
+Each move to Trash starts a full recovery period. Existing Trash gets a fresh
+period on upgrade, as do deleted occurrences imported from a backup. Restoring
+an individual item restarts its time outside Trash. Children of a trashed plan
+remain protected together while the plan is in Trash.
 
 ## Recurrence
 
@@ -208,6 +305,14 @@ Support daily, selected weekday/weekly, every N days/weeks/months, numbered mont
 day, ordinal weekday, last weekday and annual patterns, with date/count endings.
 Preview at least three occurrences. Skip/edit one, this and following, whole family,
 pause/resume and retained earlier unfinished/postponed occurrences have explicit scope.
+
+Moving a repeating reminder to Trash defaults to this occurrence. This and following
+uses the original slot, including later completed dates. Entire series includes all
+segments and their retained history. Both broader scopes create one recoverable
+Trash entry. Restore resumes eligible future dates without replaying elapsed alerts.
+Resolve a partial group in Trash before changing the remaining schedule. Series
+details also offers End repeat to stop future dates while keeping past and completed
+items. Editing the schedule can start it again. Routine plans have separate controls.
 
 Occurrence identity derives from the original nominal slot, never the postponed
 instant. Floating schedules follow the device zone. Pinned schedules keep their
@@ -231,7 +336,10 @@ in the bottom action bar. The routine row opens today's device-local view and
 offers Edit and management in its overflow. On rest days, the view explains that
 no steps or alert are scheduled and keeps History available.
 
-Create offers separate reminder and routine destinations with separate owning drafts.
+Make a routine opens the routine editor from the reminder composer. An ordinary
+draft with changes stays available on return. Routines also offers direct creation.
+When native creation confirms, feedback shows the next eligible date and can open
+that dated session, including for a routine with No alert.
 New routines are empty General/ByWeekday plans; nonempty weekdays determine scheduling.
 Exercise is an optional presentation preset, not another task type and not sample
 content. Weekday tabs keep seven equal targets in one row or centered four/three
@@ -270,7 +378,9 @@ Routine Trash/Restore/Purge operates on the whole family, retaining prior child
 completion, skip, deletion and ended state. Photos are full-frame authored content,
 not decorative replacement artwork. History and Trash retain referenced images.
 
-Native widgets support independent Routine Focus and Today configurations. Focus
+Native widgets support independent Routine Focus and Today configurations.
+Compact and Expanded select setup previews. A constrained widget names its actual
+destination, including setup if the configured routine is unavailable. Focus
 shows the current unfinished step, intact target and count, direct Done, conditional
 named Undo and next-step context. Undo may reverse that widget's still-valid
 completions newest first within its current dated session, including after final
@@ -297,7 +407,11 @@ A preview error cannot block a real alarm. The Settings permissions tile and the
 alarm check screen keep the last observed permission status visible during routine
 checks and surface failed checks. An accepted Test request is not proof of sound.
 Notification details open when blocking is first observed or returns after access
-was allowed. People can collapse the details while recovery stays visible.
+was allowed. Tapping the row only expands or collapses it. A separate named
+action requests permission when available or opens the appropriate settings.
+Missing observations stay unknown. A master denial overrides remembered channel
+settings. The test receipt shows the accepted clock time including seconds.
+A lost reply retains the same request until its outcome is resolved.
 
 English and Simplified Chinese are required for every new or changed app-owned feature,
 including native/widget/notification/accessibility copy and error/recovery states.
@@ -314,7 +428,15 @@ OS handles, operational generations, running alarm sessions and widget configura
 are excluded. Treat backup files as private; the product provides no encrypted-backup
 or secure-erasure guarantee.
 
-Restore applies the whole selected backup: new entries/lists are included automatically.
+In Settings, Export backup asks before creating a temporary, unencrypted file.
+Cancel and dismissal return focus to Export backup and keep any earlier file
+available. Only successful preparation replaces that file. Share backup opens
+Android sharing for the prepared copy. Save a copy outside Remilo to keep it.
+If Android reclaims the temporary file, create a new backup before sharing.
+
+Restore applies the whole selected backup. New entries and lists are included automatically.
+The action names the prepared file even if a replacement fails. The original
+choices stay with that file until cancelled or replaced. Confirm the file before import.
 Conflicts default to Keep existing; Add separate copy is explicit and applies to a
 whole repeating/routine family, with retry-stable remapped identities. Preview
 pagination does not restrict import, and lists-only backups are valid. Validate all

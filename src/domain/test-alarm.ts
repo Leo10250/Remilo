@@ -28,3 +28,20 @@ export class TestAlarmOperation {
     return this.inFlight;
   }
 }
+
+export function testAlarmClock(
+  at: number,
+  locale: string,
+  uses24HourClock?: boolean,
+  zone?: string,
+) {
+  return new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: zone,
+    ...(uses24HourClock == null
+      ? {}
+      : { hourCycle: uses24HourClock ? ('h23' as const) : ('h12' as const) }),
+  }).format(at);
+}

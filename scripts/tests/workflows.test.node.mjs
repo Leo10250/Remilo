@@ -146,6 +146,11 @@ test('device API/ABI selection supports phones and x86-64 emulators', () => {
   assert.throws(() => deviceAbi({ api: 33, abis: ['arm64-v8a'] }), { code: 'DEVICE_API' });
   assert.throws(() => deviceAbi({ api: 35, abis: ['armeabi-v7a'] }), { code: 'DEVICE_ABI' });
 });
+test('deployment follows Android ABI preference when emulators also support ARM translation', () => {
+  assert.equal(deviceAbi({ api: 36, abis: ['x86_64', 'arm64-v8a'] }), 'x86_64');
+  assert.equal(deviceAbi({ api: 36, abis: ['arm64-v8a', 'x86_64'] }), 'arm64-v8a');
+  assert.equal(deviceAbi({ api: 36, abis: ['x86', 'x86_64', 'arm64-v8a'] }), 'x86_64');
+});
 test('unsupported API and ABI stop deployment before building', async () => {
   for (const [target, code] of [
     [{ ...device, api: 33 }, 'DEVICE_API'],

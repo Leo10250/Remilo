@@ -1,11 +1,12 @@
-import { chineseTextMetrics } from './tokens';
+import { WeekdayGrid } from './weekday-grid';
+import { ContainedText } from './contained-style';
 import { errorText, t as currentText, currentLanguage } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
 
 import { useTimeFormatting } from './time-display';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, Pressable, View } from 'react-native';
 import type {
   RecurrenceDraft,
   ReminderDraft,
@@ -31,8 +32,10 @@ import {
   BottomActionBar,
   Button,
   Choice,
+  ConnectedGroup,
   Copy,
   DateField,
+  DelayedProgress,
   Disclosure,
   Field,
   Group,
@@ -43,7 +46,7 @@ import {
   Toggle,
 } from './components';
 import { engine, nativeAvailable } from './native';
-import { useFontScaleOverride, useTheme } from './theme';
+import { useTheme } from './theme';
 import { TimeZoneField } from './time-zone';
 export { repeatLabel, repeatNames } from '../domain/repeat';
 
@@ -64,9 +67,9 @@ export function RepeatForm({
 }) {
   'use no memo';
   const t = useTranslation();
+  const trigger = useRef<View>(null);
   const { formatTime, formatDate, eventRange } = useTimeFormatting();
   const colors = useTheme(),
-    scale = useFontScaleOverride(),
     [open, setOpen] = useState(false),
     [custom, setCustom] = useState(false);
   const zone = zoneId ?? deviceZone();
@@ -223,17 +226,21 @@ export function RepeatForm({
         icon="repeat"
         label={t('m_b6b7a0065808')}
         value={repeatLabel(value)}
+        buttonRef={trigger}
         disabled={disabled || busy}
         onPress={() => {
           if (disabled || busy) return;
+          Keyboard.dismiss();
           setCustom(false);
           setMessage('');
           setOpen(true);
         }}
       />
       <Sheet
+        purpose={custom ? 'form' : 'picker'}
         title={custom ? t('m_78f1813922c0') : t('m_b6b7a0065808')}
         visible={open}
+        returnFocusRef={trigger}
         onClose={close}
         onBack={() => {
           if (!busy) {
@@ -245,7 +252,6 @@ export function RepeatForm({
           custom ? (
             <BottomActionBar>
               <View style={{ flex: 1, gap: 8 }}>
-                {busy && <ActionFeedback loading message={t('m_29080326dd40')} />}
                 {!!message && <ActionFeedback message={message} tone="danger" />}
                 <Button
                   label={busy ? t('m_3329a9bb48b9') : t('m_050b04ca8915')}
@@ -261,7 +267,7 @@ export function RepeatForm({
                 />
                 <Button
                   label={t('m_f0714b3053e2')}
-                  variant="neutral"
+                  variant="outlined"
                   disabled={busy}
                   onPress={() => setCustom(false)}
                 />
@@ -276,10 +282,10 @@ export function RepeatForm({
           pointerEvents={busy ? 'none' : 'auto'}
           importantForAccessibility={busy ? 'no-hide-descendants' : 'auto'}
           accessibilityElementsHidden={busy}
-          style={{ gap: 12 }}
+          style={{ gap: custom ? 12 : 4 }}
         >
           {!custom ? (
-            <>
+            <ConnectedGroup radioGroup>
               <Choice
                 label={t('m_621d129ab80a')}
                 selected={!value}
@@ -316,7 +322,7 @@ export function RepeatForm({
                 description={value ? repeatLabel(value) : t('m_1fe6aa5476c4')}
                 onPress={openCustom}
               />
-            </>
+            </ConnectedGroup>
           ) : (
             <>
               <SelectRow
@@ -337,12 +343,13 @@ export function RepeatForm({
               />
               {rule.frequency === 'weekly' && (
                 <>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-                    {dayNames.map((name, index) => {
+                  <WeekdayGrid>
+                    {(index, label) => {
+                      const name = dayNames[index];
                       const selected = rule.weekdays?.includes(index + 1) ?? false;
                       return (
                         <Pressable
-                          key={name}
+                          key={index}
                           accessibilityRole="checkbox"
                           accessibilityLabel={name}
                           aria-checked={selected}
@@ -354,30 +361,34 @@ export function RepeatForm({
                                 : [...(rule.weekdays ?? []), index + 1].sort(),
                             })
                           }
-                          style={{
+                          style={({ pressed }) => ({
+                            flex: 1,
                             minWidth: 48,
                             minHeight: 48,
                             borderRadius: 24,
-                            padding: 10,
+                            paddingVertical: 4,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            backgroundColor: selected ? colors.accent : colors.soft,
-                          }}
+                            borderWidth: 2,
+                            borderColor: pressed && selected ? colors.accentInk : 'transparent',
+                            backgroundColor: selected
+                              ? colors.accent
+                              : pressed
+                                ? colors.tonalPressed
+                                : colors.soft,
+                          })}
                         >
                           {selected && <Icon name="check" size={14} color={colors.accentInk} />}
-                          <Text
-                            style={{
-                              color: selected ? colors.accentInk : colors.ink,
-                              fontSize: 14 * scale,
-                              ...chineseTextMetrics(14, scale),
-                            }}
+                          <ContainedText
+                            role="value"
+                            style={{ color: selected ? colors.accentInk : colors.ink }}
                           >
-                            {name.slice(0, 2)}
-                          </Text>
+                            {label}
+                          </ContainedText>
                         </Pressable>
                       );
-                    })}
-                  </View>
+                    }}
+                  </WeekdayGrid>
                   {validation.weekdays && (
                     <ActionFeedback message={validation.weekdays} tone="danger" />
                   )}
@@ -463,6 +474,7 @@ export function RepeatForm({
                   <Copy muted>{t('m_1c115cc30c80')}</Copy>
                 ) : (
                   <DateField
+                    composer
                     label={t('m_14303aa0c4a0')}
                     value={endEpoch}
                     zoneId={customZone}
@@ -472,17 +484,21 @@ export function RepeatForm({
                   />
                 ))}
               {validation.until && <ActionFeedback message={validation.until} tone="danger" />}
-              <Toggle
-                label={t('m_aa68fa8e5db4')}
-                value={rule.zoneMode === 'pinned'}
-                onChange={(enabled) => {
-                  patch({ zoneMode: enabled ? 'pinned' : 'floating' });
-                  if (!enabled) setCustomZone(deviceZone());
-                }}
-              />
-              {rule.zoneMode === 'pinned' ? (
-                <TimeZoneField value={customZone} atMs={startMs} onChange={setCustomZone} />
-              ) : (
+              <ConnectedGroup>
+                <Toggle
+                  icon="lock"
+                  label={t('m_aa68fa8e5db4')}
+                  value={rule.zoneMode === 'pinned'}
+                  onChange={(enabled) => {
+                    patch({ zoneMode: enabled ? 'pinned' : 'floating' });
+                    if (!enabled) setCustomZone(deviceZone());
+                  }}
+                />
+                {rule.zoneMode === 'pinned' && (
+                  <TimeZoneField value={customZone} atMs={startMs} onChange={setCustomZone} />
+                )}
+              </ConnectedGroup>
+              {rule.zoneMode !== 'pinned' && (
                 <Copy muted size={13}>
                   {t('m_0ab6c7829d6b')}
                 </Copy>
@@ -560,7 +576,11 @@ export function RepeatForm({
             </>
           )}
         </View>
-        {!custom && busy && <ActionFeedback loading message={t('m_29080326dd40')} />}
+        {!custom && busy && (
+          <DelayedProgress>
+            <ActionFeedback loading message={t('m_29080326dd40')} />
+          </DelayedProgress>
+        )}
         {!custom && !!message && <ActionFeedback message={message} tone="danger" />}
       </Sheet>
     </>

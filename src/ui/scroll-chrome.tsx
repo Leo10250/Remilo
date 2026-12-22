@@ -27,7 +27,7 @@ export const ScrollChromeProvider = Chrome.Provider;
 export const useScrollChrome = () => useContext(Chrome);
 
 /** Opaque content advances over the scene; only the decorative opening is transparent. */
-export function ScrollReadingPlane() {
+export function ScrollReadingPlane({ canvasColor }: { canvasColor?: string }) {
   'use no memo';
   useLocale();
   const chrome = useScrollChrome(),
@@ -50,7 +50,7 @@ export function ScrollReadingPlane() {
         left: 0,
         right: 0,
         height: '100%',
-        backgroundColor: colors.background,
+        backgroundColor: canvasColor ?? colors.background,
         transform: [{ translateY: travel }],
       }}
     />

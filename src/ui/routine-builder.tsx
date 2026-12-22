@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from 'react';
+import { useRef, useState } from 'react';
 import { Keyboard, Pressable, View, useWindowDimensions } from 'react-native';
 import type {
   RoutineExercise,
@@ -20,7 +20,7 @@ import {
   Choice,
   ConnectedGroup,
   Copy,
-  Icon,
+  Group,
   IconButton,
   SettingRow,
   Sheet,
@@ -33,21 +33,12 @@ import { useFontScaleOverride, useTheme } from './theme';
 import { engine } from './native';
 import { lineHeightFor, typography } from './tokens';
 
-const shortDays = [
-  'routine_short_mon',
-  'routine_short_tue',
-  'routine_short_wed',
-  'routine_short_thu',
-  'routine_short_fri',
-  'routine_short_sat',
-  'routine_short_sun',
-] as const;
+import { WeekdayGrid } from './weekday-grid';
+import { ContainedText } from './contained-style';
+// Center without side padding so two Han characters fit at 200% on a 320 dp screen.
 const dayTabCellStyle = {
   flex: 1,
   minWidth: 48,
-  paddingHorizontal: 2,
-  borderWidth: 2,
-  borderColor: 'transparent',
 };
 export function RoutinePresetField({
   value,
@@ -65,6 +56,7 @@ export function RoutinePresetField({
       <ConnectedGroup>
         <SettingRow
           intent="picker"
+          icon={value === 'General' ? 'checklist' : 'fitness_center'}
           label={t('routine_purpose')}
           value={t(value === 'General' ? 'routine_general' : 'routine_exercise_preset')}
           disabled={disabled}
@@ -74,8 +66,13 @@ export function RoutinePresetField({
           }}
         />
       </ConnectedGroup>
-      <Sheet title={t('routine_purpose')} visible={open} onClose={() => setOpen(false)}>
-        <ConnectedGroup>
+      <Sheet
+        purpose="picker"
+        title={t('routine_purpose')}
+        visible={open}
+        onClose={() => setOpen(false)}
+      >
+        <ConnectedGroup radioGroup>
           {(['General', 'Exercise'] as const).map((preset) => (
             <Choice
               key={preset}
@@ -93,58 +90,6 @@ export function RoutinePresetField({
         </ConnectedGroup>
       </Sheet>
     </>
-  );
-}
-
-function TextAction({
-  label,
-  onPress,
-  disabled = false,
-  buttonRef,
-  icon = 'content_copy',
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  buttonRef?: Ref<View>;
-  icon?: 'content_copy' | 'undo';
-}) {
-  const colors = useTheme(),
-    [focused, setFocused] = useState(false);
-  return (
-    <Pressable
-      ref={buttonRef}
-      accessibilityRole="button"
-      disabled={disabled}
-      accessibilityState={{ disabled }}
-      onPress={() => {
-        Keyboard.dismiss();
-        onPress();
-      }}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: 48,
-        minWidth: 48,
-        padding: 8,
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: focused ? colors.accent : 'transparent',
-        backgroundColor: pressed ? colors.soft : 'transparent',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-        opacity: disabled ? 0.38 : 1,
-      })}
-    >
-      <Icon name={icon} size={20} />
-      <View style={{ flexShrink: 1 }}>
-        <Copy muted size={14}>
-          {label}
-        </Copy>
-      </View>
-    </Pressable>
   );
 }
 
@@ -177,9 +122,8 @@ export function RoutineBuilderFields({
   const t = useTranslation(),
     confirm = useAppearanceConfirmation(),
     scale = useFontScaleOverride(),
-    { width, fontScale } = useWindowDimensions();
+    { fontScale } = useWindowDimensions();
   const [selected, setSelected] = useState(initialDay),
-    [available, setAvailable] = useState(width - 32),
     [editing, setEditing] = useState<Editing | null>(null),
     [imageOpen, setImageOpen] = useState(false),
     [options, setOptions] = useState(false);
@@ -198,9 +142,6 @@ export function RoutineBuilderFields({
     focusId = useRef<string | null>(null);
   const steps = value.days[selected].exercises,
     general = value.presentationPreset === 'General';
-  const columns =
-      Math.max(scale, fontScale) > 1.2 || Math.floor(available) < 7 * 48 + 6 * 2 ? 4 : 7,
-    gap = columns === 4 ? 4 : 2;
   // Center the label independently; reserve symmetric clearance for the bottom dot at every text scale.
   const dayHeight = Math.max(
     64,
@@ -306,51 +247,30 @@ export function RoutineBuilderFields({
         <Copy heading size={18}>
           {t('routine_weekly_plan')}
         </Copy>
-        <View onLayout={(event) => setAvailable(event.nativeEvent.layout.width)} style={{ gap }}>
-          {/* Explicit rows avoid Yoga wrapping the last fractional-width tab onto its own line. */}
-          {Array.from({ length: Math.ceil(routineDayKeys.length / columns) }, (_, row) => {
-            const count = Math.min(columns, routineDayKeys.length - row * columns);
-            // A partial row keeps the full row's cell width and gaps, centered as a group.
-            const fraction = count / columns;
-            return (
-              <View key={row} style={{ width: `${fraction * 100}%`, alignSelf: 'center' }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    gap,
-                    marginHorizontal: (gap * (1 - fraction)) / 2,
-                  }}
-                >
-                  {Array.from({ length: count }, (_, column) => {
-                    const index = row * columns + column,
-                      key = routineDayKeys[index];
-                    return (
-                      <DayTab
-                        key={key}
-                        label={t(shortDays[index])}
-                        status={t('routine_day_tab_label', {
-                          day: t(key),
-                          status: value.days[index].exercises.length
-                            ? t('routine_step_count', { count: value.days[index].exercises.length })
-                            : t('routine_not_scheduled'),
-                        })}
-                        height={dayHeight}
-                        populated={!!value.days[index].exercises.length}
-                        selected={selected === index}
-                        disabled={disabled}
-                        onPress={() => {
-                          Keyboard.dismiss();
-                          setSelected(index);
-                          setFeedback('');
-                        }}
-                      />
-                    );
-                  })}
-                </View>
-              </View>
-            );
-          })}
-        </View>
+        <WeekdayGrid>
+          {(index, label, compact) => (
+            <DayTab
+              key={index}
+              label={label}
+              compact={compact}
+              status={t('routine_day_tab_label', {
+                day: t(routineDayKeys[index]),
+                status: value.days[index].exercises.length
+                  ? t('routine_step_count', { count: value.days[index].exercises.length })
+                  : t('routine_not_scheduled'),
+              })}
+              height={dayHeight}
+              populated={!!value.days[index].exercises.length}
+              selected={selected === index}
+              disabled={disabled}
+              onPress={() => {
+                Keyboard.dismiss();
+                setSelected(index);
+                setFeedback('');
+              }}
+            />
+          )}
+        </WeekdayGrid>
       </View>
       <View style={{ gap: 12 }}>
         <View
@@ -367,13 +287,16 @@ export function RoutineBuilderFields({
             {t(routineDayKeys[selected])}
           </Copy>
           {steps.length ? (
-            <TextAction
+            <Button
               buttonRef={copyTrigger}
+              variant="neutral"
+              icon="content_copy"
               label={t('routine_copy_to')}
               disabled={disabled}
-              onPress={() =>
-                setCopy({ kind: 'to', source: selected, targets: [], steps: [], before: [] })
-              }
+              onPress={() => {
+                Keyboard.dismiss();
+                setCopy({ kind: 'to', source: selected, targets: [], steps: [], before: [] });
+              }}
             />
           ) : (
             <Copy muted size={14}>
@@ -414,11 +337,14 @@ export function RoutineBuilderFields({
           </Copy>
         )}
         {!steps.length && !!sourceDays.length && (
-          <TextAction
+          <Button
+            buttonRef={copyTrigger}
+            variant="neutral"
+            icon="content_copy"
             label={t('routine_copy_from_day')}
             disabled={disabled}
             onPress={() => {
-              copyTrigger.current = addTrigger.current;
+              Keyboard.dismiss();
               setCopy({ kind: 'from', source: -1, targets: [selected], steps: [], before: [] });
             }}
           />
@@ -432,11 +358,13 @@ export function RoutineBuilderFields({
               name: removed.step.name,
             })}
           </Copy>
-          <TextAction
+          <Button
+            variant="neutral"
             icon="undo"
             label={t('routine_undo_removed_named', { name: removed.step.name })}
             disabled={disabled}
             onPress={() => {
+              Keyboard.dismiss();
               const list = [...value.days[removed.day].exercises];
               list.splice(removed.index, 0, removed.step);
               setSteps(removed.day, list);
@@ -453,6 +381,7 @@ export function RoutineBuilderFields({
         </View>
       )}
       <Sheet
+        purpose="form"
         title={t(
           general
             ? editing?.isNew
@@ -510,6 +439,7 @@ export function RoutineBuilderFields({
           </>
         )}
         <Sheet
+          purpose="commands"
           title={t('routine_more')}
           visible={options && !!editing}
           onClose={() => setOptions(false)}
@@ -517,6 +447,7 @@ export function RoutineBuilderFields({
           <ConnectedGroup>
             <SettingRow
               intent="action"
+              icon="expand_less"
               label={t('routine_move_up')}
               disabled={!editing || editing.position === 0}
               onPress={() => {
@@ -528,6 +459,7 @@ export function RoutineBuilderFields({
             />
             <SettingRow
               intent="action"
+              icon="expand_more"
               label={t('routine_move_down')}
               disabled={
                 !editing || editing.position >= value.days[editing.day].exercises.length - 1
@@ -560,6 +492,7 @@ export function RoutineBuilderFields({
         </Sheet>
       </Sheet>
       <Sheet
+        purpose={copy?.kind === 'from' ? 'commands' : copy?.kind === 'to' ? 'picker' : 'form'}
         title={
           copy?.kind === 'review'
             ? t('routine_replace_steps_title')
@@ -583,7 +516,11 @@ export function RoutineBuilderFields({
                   else reviewCopy();
                 }}
               />
-              <Button label={t('m_19766ed6ccb2')} variant="neutral" onPress={() => setCopy(null)} />
+              <Button
+                label={t('m_19766ed6ccb2')}
+                variant="outlined"
+                onPress={() => setCopy(null)}
+              />
             </View>
           )
         }
@@ -625,6 +562,7 @@ export function RoutineBuilderFields({
               <SettingRow
                 key={index}
                 intent="action"
+                icon="content_copy"
                 label={t(routineDayKeys[index])}
                 value={t('routine_step_count', { count: value.days[index].exercises.length })}
                 description={value.days[index].exercises.map((step) => step.name).join(' · ')}
@@ -654,11 +592,11 @@ export function RoutineBuilderFields({
                 </View>
               ))}
             <Copy heading>{t('routine_replace_with')}</Copy>
-            <ConnectedGroup>
+            <Group>
               {copy.steps.map((step) => (
                 <SettingRow key={step.id} label={step.name} value={exerciseTargetText(step)} />
               ))}
-            </ConnectedGroup>
+            </Group>
           </>
         )}
         {!!copy && (
@@ -673,6 +611,7 @@ export function RoutineBuilderFields({
 
 function DayTab({
   label,
+  compact,
   status,
   height,
   populated,
@@ -681,6 +620,7 @@ function DayTab({
   onPress,
 }: {
   label: string;
+  compact: boolean;
   status: string;
   height: number;
   populated: boolean;
@@ -706,14 +646,31 @@ function DayTab({
         minHeight: height,
         borderRadius: 16,
         paddingVertical: 8,
-        borderColor: selected || focused ? colors.accent : 'transparent',
-        backgroundColor: selected || pressed ? colors.soft : colors.surface,
+        borderWidth: focused ? 2 : 1,
+        borderColor:
+          focused || (selected && pressed && !disabled)
+            ? selected
+              ? colors.accentInk
+              : colors.accent
+            : selected
+              ? colors.accent
+              : colors.border,
+        backgroundColor: selected
+          ? colors.accent
+          : pressed && !disabled
+            ? colors.soft
+            : colors.surface,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.5 : 1,
       })}
     >
-      <Copy>{label}</Copy>
+      <ContainedText
+        role={compact ? 'value' : 'label'}
+        style={{ color: selected ? colors.accentInk : colors.ink }}
+      >
+        {label}
+      </ContainedText>
       {populated && (
         <View
           aria-hidden
@@ -725,7 +682,7 @@ function DayTab({
             width: 4,
             height: 4,
             borderRadius: 2,
-            backgroundColor: colors.accent,
+            backgroundColor: selected ? colors.accentInk : colors.accent,
           }}
         />
       )}

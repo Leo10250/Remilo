@@ -166,7 +166,9 @@ describe('Postpone draft races and custom selection', () => {
     await draft.editCustom(start - 60_000, start);
     expect(draft.snapshot().customInstantMs).toBe(start - 60_000);
     expect(draft.snapshot().error).toBeTruthy();
-    expect(await draft.useCustom(start)).toBe(false);
+    const submit = vi.fn();
+    expect(await draft.submitCustom(start, submit)).toBe(false);
+    expect(submit).not.toHaveBeenCalled();
     draft.backToChoices();
     expect(draft.snapshot()).toMatchObject({
       choice: '60',
@@ -179,7 +181,7 @@ describe('Postpone draft races and custom selection', () => {
     draft.backToChoices();
     expect(draft.snapshot().target).toBe(original);
   });
-  it('commits custom only after Use and validates against that action instant', async () => {
+  it('validates and submits the custom target in one tap, without returning to shortcuts', async () => {
     const policy = vi.fn(resolve),
       draft = new PostponeDraft(capture(), policy);
     await draft.initialize();
@@ -187,18 +189,40 @@ describe('Postpone draft races and custom selection', () => {
     await draft.openCustom(start);
     await draft.editCustom(start + 7_200_000, start + 1_000);
     expect(draft.snapshot().target).toBe(original);
-    expect(await draft.useCustom(start + 2_000)).toBe(true);
+    const submit = vi.fn();
+    const submitting = draft.submitCustom(start + 2_000, submit);
+    expect(await draft.submitCustom(start + 2_000, submit)).toBe(false);
+    expect(await submitting).toBe(true);
     expect(policy.mock.calls.at(-1)?.[0]).toEqual({
       kind: 'Custom',
       referenceAtMs: start + 2_000,
       zoneId: 'UTC',
       local: '2026-10-28T12:00:00',
     });
+    expect(submit).toHaveBeenCalledExactlyOnceWith(start + 7_200_000);
     expect(draft.snapshot()).toMatchObject({
-      choice: 'custom',
-      customOpen: false,
-      target: { instantMs: start + 7_200_000 },
+      customOpen: true,
+      customDraft: { instantMs: start + 7_200_000 },
     });
+    draft.backToChoices();
+    expect(draft.snapshot().target).toBe(original);
+  });
+  it('never submits an expired choice or a validation cancelled by Back', async () => {
+    const wait = deferred(),
+      policy = vi.fn(resolve),
+      submit = vi.fn(),
+      draft = new PostponeDraft(capture(), policy);
+    await draft.initialize();
+    await draft.openCustom(start);
+    expect(await draft.submitCustom(start + 900_000, submit)).toBe(false);
+    await draft.editCustom(start + 7_200_000, start + 900_000);
+    policy.mockImplementationOnce(() => wait.promise);
+    const submitting = draft.submitCustom(start + 900_000, submit);
+    draft.backToChoices();
+    wait.finish(conversion(start + 7_200_000));
+    expect(await submitting).toBe(false);
+    expect(submit).not.toHaveBeenCalled();
+    expect(draft.snapshot().choice).toBe('15');
   });
   it('cancels a pending custom resolver when returning to choices', async () => {
     const wait = deferred(),

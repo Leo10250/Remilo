@@ -281,12 +281,13 @@ export function ExerciseTargetFieldsView({
         </>
       )}
       <Sheet
+        purpose="picker"
         title={t(picker === 'unit' ? 'exercise_unit' : 'exercise_weight_unit')}
         visible={picker !== null}
         onClose={() => setPicker(null)}
         returnFocusRef={pickerTrigger}
       >
-        <ConnectedGroup>
+        <ConnectedGroup radioGroup>
           {picker === 'unit'
             ? (['sec', 'min', 'hr'] as const).map((unit) => (
                 <Choice

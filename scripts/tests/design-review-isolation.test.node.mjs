@@ -57,6 +57,7 @@ const names = [
   'expo-file-system',
   'expo-sharing',
   'expo-document-picker',
+  '@react-native-community/datetimepicker',
 ];
 for (const preview of [undefined, '0', 'true', '']) {
   test(`preview environment ${String(preview)} preserves normal web and native resolution`, () => {
@@ -92,6 +93,10 @@ test('only the explicit preview web bundle substitutes the fixture bridge, leavi
     { ...resolve(context, names[5], 'web') },
     { type: 'sourceFile', filePath: path.join(root, 'verification/ui/preview-document-picker.ts') },
   );
+  assert.deepEqual(
+    { ...resolve(context, names[6], 'web') },
+    { type: 'sourceFile', filePath: path.join(root, 'verification/ui/preview-time-picker.ts') },
+  );
   for (const platform of ['android', 'ios'])
     for (const name of names) {
       assert.deepEqual(resolve(context, name, platform), {
@@ -122,6 +127,10 @@ function compile(file, dependencies = {}, globals = {}) {
       module,
       exports: module.exports,
       require: (name) => {
+        if (file === 'src/ui/contained-style.tsx' && name === './text-style')
+          return compile('src/ui/text-style.ts', {
+            './atmosphere.generated': dependencies['./atmosphere.generated'],
+          });
         if (name === '../localization' || name === '../../src/localization')
           return localizationFixture();
         if (name === '../localization/react')
@@ -147,6 +156,165 @@ function localizationFixture() {
     './catalog.generated': compile('src/localization/catalog.generated.ts'),
   }));
 }
+
+test('Agenda decorates the title from the resolved scene independently of the displayed date', () => {
+  const generated = compile('src/ui/atmosphere.generated.ts');
+  const { atmosphereColors } = compile('src/ui/colors.ts', { './atmosphere.generated': generated });
+  const jsx = (type, props) => ({ type, props });
+  let scene, brightness, scale;
+  const shared = {
+    react: { useMemo: (fn) => fn() },
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    'react-native': {
+      View: 'View',
+      Text: 'Text',
+      useWindowDimensions: () => ({ fontScale: scale }),
+    },
+    './theme': {
+      useTheme: () => atmosphereColors(scene, brightness),
+      useAtmosphere: () => ({ scene, brightness }),
+      useFontScaleOverride: () => 1,
+    },
+  };
+  const style = compile('src/ui/contained-style.tsx', {
+    ...shared,
+    './atmosphere.generated': generated,
+  });
+  const { ContainedHeader } = compile('src/ui/contained-agenda.tsx', {
+    ...shared,
+    './contained-style': style,
+    './time-display': { useTimeDisplay: () => ({ localeTag: 'en-US', deviceZoneId: 'UTC' }) },
+    '../domain/presentation': {},
+    '../domain/time-display': {},
+    '../domain/agenda-fit': {},
+    '../domain/time': {},
+    './routine-progress': {},
+    './scroll-chrome': {},
+  });
+  const header = () => {
+    const tree = ContainedHeader({ title: 'Agenda', date: new Date('2030-05-01T23:00:00Z') });
+    return tree.props.children[0].props.children[0].props.children;
+  };
+  for (const [name, code] of Object.entries({
+    sunrise: 0xe1c6,
+    sky: 0xe430,
+    evening: 0xee00,
+    night: 0xf34f,
+  })) {
+    scene = name;
+    for (brightness of ['light', 'dark']) {
+      scale = 1.25;
+      const [title, mark] = header();
+      assert.equal(title.props.accessibilityRole, 'header');
+      assert.equal(mark.props['aria-hidden'], true);
+      assert.equal(mark.props.pointerEvents, 'none');
+      const icon = mark.props.children;
+      const glyph = icon.type(icon.props);
+      assert.equal(glyph.props.children.codePointAt(0), code);
+      assert.equal(glyph.props.style.color, style.useContainedColors().accent);
+      assert.equal(glyph.props.allowFontScaling, false);
+      scale = 2;
+      assert.equal(header()[1], false);
+    }
+  }
+});
+
+test('Agenda clock and probe render the same inline day period and preserve plain labels', () => {
+  const jsx = (type, props, key) => ({ type, props, key });
+  for (const scale of [1, 2]) {
+    const style = compile('src/ui/contained-style.tsx', {
+      react: {},
+      'react/jsx-runtime': { jsx, jsxs: jsx },
+      'react-native': { Text: 'Text', View: 'View' },
+      './theme': { useFontScaleOverride: () => scale },
+      './atmosphere.generated': compile('src/ui/atmosphere.generated.ts'),
+    });
+    const clock = [
+      { kind: 'clock', text: '6:19' },
+      { kind: 'periodGap', text: '\u00a0' },
+      { kind: 'period', text: 'PM' },
+    ];
+    const displayed = style.ContainedClock({ clock, style: { color: '#a12c40' } });
+    const visible = displayed.type(displayed.props);
+    const [, gap, period] = visible.props.children;
+    const gapText = gap.type(gap.props);
+    const periodText = period.type(period.props);
+    assert.equal(visible.props.style[0].fontSize, 18 * scale);
+    assert.equal(visible.props.children[0], clock[0].text);
+    assert.equal(gapText.props.style[0].fontSize, 8 * scale);
+    assert.equal(gapText.props.children, '\u00a0');
+    assert.equal(periodText.props.style[0].fontSize, 12 * scale);
+    assert.equal(periodText.props.style[0].fontFamily, 'RemiloTitle');
+    assert.equal(periodText.props.children, 'PM');
+    const samples = [
+      { role: 'clock', text: '6:19\u202fPM' },
+      { role: 'clock', text: '6:19\u202fPM', clock },
+      { role: 'dock', text: 'Agenda' },
+    ];
+    const measured = [];
+    const probe = style.TextWidthProbe({
+      samples,
+      onMeasure: (...args) => measured.push(args),
+    });
+    const [original, refined, dock] = probe.props.children;
+    assert.notEqual(original.key, refined.key);
+    assert.equal(original.type, style.ContainedText);
+    assert.equal(refined.type, style.ContainedClock);
+    assert.equal(dock.type, style.ContainedText);
+    const rendered = refined.type(refined.props);
+    assert.equal(rendered.props.children[1].props.role, gap.props.role);
+    assert.equal(rendered.props.children[2].props.role, period.props.role);
+    refined.props.onLayout({ nativeEvent: { layout: { width: 78.5 } } });
+    assert.deepEqual(measured, [[1, 79]]);
+    for (const plain of ['上午9:00', '18:19', 'All day']) {
+      const label = style.ContainedClock({ clock: plain });
+      assert.equal(label.type(label.props).props.children, plain);
+    }
+  }
+});
+
+test('shared width probe publishes complete measurements and rejects superseded samples', () => {
+  const pending = { current: null };
+  let measured;
+  let publications = 0;
+  let previous;
+  const style = compile('src/ui/contained-style.tsx', {
+    react: {
+      useRef: () => pending,
+      useState: () => [
+        measured,
+        (value) => {
+          measured = value;
+          publications++;
+        },
+      ],
+      useLayoutEffect: (effect, deps) => {
+        if (!previous || deps.some((value, index) => value !== previous[index])) {
+          previous = deps;
+          effect();
+        }
+      },
+      useCallback: (callback) => callback,
+    },
+    'react/jsx-runtime': {},
+    'react-native': {},
+    './theme': {},
+    './atmosphere.generated': compile('src/ui/atmosphere.generated.ts'),
+  });
+  const old = style.useTextWidths('English 12-hour', 3);
+  old.report(0, 140);
+  old.report(1, 88);
+  assert.equal(publications, 0);
+  const current = style.useTextWidths('Chinese 12-hour', 2);
+  old.report(2, 79);
+  assert.equal(publications, 0);
+  current.report(0, 140);
+  current.report(1, 95);
+  current.report(1, 95);
+  assert.equal(publications, 1);
+  assert.deepEqual(Array.from(style.useTextWidths('Chinese 12-hour', 2).widths), [140, 95]);
+  assert.equal(style.useTextWidths('English 24-hour', 2).widths, undefined);
+});
 function loadPresentation() {
   const generated = compile('src/ui/atmosphere.generated.ts');
   const colors = compile('src/ui/colors.ts', { './atmosphere.generated': generated });
@@ -201,10 +369,28 @@ function loadPreview(search) {
       ),
       '../../src/domain/time': time,
       '../../src/domain/repeat': compile('src/domain/repeat.ts'),
+      '../../src/domain/alert-eligibility': compile('src/domain/alert-eligibility.ts'),
     },
     { URLSearchParams, ...(search == null ? {} : { window: { location: { search } } }) },
   ).default;
 }
+
+test('Next fixture retains the earliest eligible instant across pages and filters', async () => {
+  const engine = loadPreview('?reviewNext=paged');
+  const first = await engine.queryReminders({ view: 'agenda' }, null);
+  const second = await engine.queryReminders({ view: 'agenda' }, first.nextCursor);
+  assert.equal(first.earliestScheduledAlertMs, second.earliestScheduledAlertMs);
+  assert.equal(first.items.filter((item) => item.isNext).length, 1);
+  assert.equal(second.items.filter((item) => item.isNext).length, 1);
+  for (const scope of [{ search: 'Later' }, { listId: 'work' }, { view: 'today' }]) {
+    const filtered = await engine.queryReminders({ view: 'agenda', ...scope }, null);
+    assert.equal(filtered.earliestScheduledAlertMs, first.earliestScheduledAlertMs);
+    assert.equal(
+      filtered.items.some((item) => item.isNext),
+      false,
+    );
+  }
+});
 
 test('fixture scene/brightness controls recognize all eight pairs and ignore unknown or missing values', async () => {
   for (const scene of ['sunrise', 'sky', 'evening', 'night'])
@@ -251,6 +437,18 @@ test('fixture language changes emit a confirmed snapshot and preserve authored c
   listener.remove();
 });
 
+test('startup and permission retry fixtures recover only on the next operation', async () => {
+  const preview = loadPreview(
+    '?reviewStartup=retry&reviewLanguage=zh-Hans&reviewPermissions=retry',
+  );
+  await assert.rejects(preview.getTimeDisplayPreferences(), /language unavailable/);
+  assert.equal((await preview.getTimeDisplayPreferences()).resolvedLanguage, 'zh-Hans');
+  // The first permission query has one automatic retry before the user action.
+  await assert.rejects(preview.getCapabilities(), /could not be checked/);
+  await assert.rejects(preview.getCapabilities(), /could not be checked/);
+  assert.equal((await preview.getCapabilities()).notifications, true);
+});
+
 test('review fixtures cover empty/single lists and unavailable/blocked permission queries', async () => {
   assert.equal((await loadPreview('?reviewLists=empty').queryLists()).length, 0);
   assert.equal((await loadPreview('?reviewLists=single').queryLists()).length, 1);
@@ -288,6 +486,134 @@ test('export review stays in memory and retries a synthetic share failure', asyn
   assert.equal(await sharing.isAvailableAsync(), true);
   await assert.rejects(sharing.shareAsync(file.uri), /unavailable/);
   await sharing.shareAsync(file.uri);
+});
+
+test('preference saves keep the toolbar footprint stable and reserve inline feedback for recovery', () => {
+  const jsx = (type, props) => ({ type, props });
+  const settings = { saving: true, preferenceFields: ['vibration'] };
+  const retry = () => {};
+  const { PreferenceFeedback, PreferenceProgress } = compile('src/ui/preference-feedback.tsx', {
+    'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+    'react-native': { View: 'View', ActivityIndicator: 'ActivityIndicator' },
+    'expo-router': { useIsFocused: () => true },
+    './components': { ActionFeedback: 'Feedback', Button: 'Button', DelayedProgress: 'Delayed' },
+    './native': { useSettings: () => settings, preferences: { retry } },
+    './theme': { useTheme: () => ({ accent: '#111111' }) },
+  });
+  const idle = PreferenceProgress({ saving: false });
+  const active = PreferenceProgress({ saving: true });
+  assert.deepEqual(active.props.style, idle.props.style);
+  assert.equal(active.props.children.type, 'Delayed');
+  assert.equal(active.props.children.props.children.props.accessibilityRole, 'progressbar');
+  assert.equal(PreferenceFeedback({ fields: ['vibration'] }), null);
+
+  settings.saving = false;
+  settings.saveError = 'Could not save this change.';
+  assert.equal(PreferenceFeedback({ fields: ['theme'] }), null);
+  const [feedback, button] = PreferenceFeedback({ fields: ['vibration'] }).props.children;
+  assert.equal(feedback.props.message, settings.saveError);
+  assert.equal(button.props.onPress, retry);
+});
+
+test('Settings prepares only on confirmation and shares the same file on explicit retries', async () => {
+  const { HandoffScope } = compile('src/domain/handoff.ts');
+  const scope = new HandoffScope(true);
+  scope.focus(true);
+  const slots = [],
+    shared = [];
+  let index = 0,
+    attempts = 0,
+    buttons;
+  const sharing = {
+    isAvailableAsync: async () => true,
+    shareAsync: async (uri, options) => {
+      shared.push([uri, options.mimeType]);
+      if (shared.length === 1) throw new Error('Share failed');
+    },
+  };
+  const { useBackupExport: renderExport } = compile('src/ui/backup-export.tsx', {
+    'react/jsx-runtime': {},
+    'react-native': {},
+    react: {
+      useRef: (value) => (slots[index++] ??= { current: value }),
+      useState: () => {
+        const slot = index++;
+        return [slots[slot], (value) => (slots[slot] = value)];
+      },
+    },
+    'expo-file-system': compile('verification/ui/preview-files.ts'),
+    'expo-sharing': sharing,
+    './components': {},
+    './form-viewport': {},
+    './route-focus': {},
+    './tokens': {},
+    './confirmation': {
+      useAppearanceConfirmation: () => (_title, _message, choices) => (buttons = choices),
+    },
+    './handoff': {
+      usePageHandoff: () => ({
+        scope,
+        commit: (ticket, apply) => {
+          if (scope.canPublish(ticket)) apply();
+        },
+      }),
+    },
+    './native': {
+      engine: () => ({
+        prepareBackupExport: async () => {
+          attempts++;
+          if (attempts === 2) throw new Error('Replacement failed');
+          return { uri: 'memory://backup/' + attempts };
+        },
+      }),
+    },
+  });
+  const render = () => {
+    index = 0;
+    return renderExport();
+  };
+  render().request();
+  assert.equal(attempts, 0);
+  buttons.find((choice) => choice.style === 'cancel').onPress?.();
+  assert.equal(attempts, 0);
+  render().request();
+  const create = buttons.find((choice) => choice.style !== 'cancel').onPress;
+  const first = create();
+  assert.equal(render().operation, 'prepare');
+  await Promise.all([first, create()]);
+  assert.equal(attempts, 1);
+  assert.equal(render().result.status, 'ready');
+  assert.deepEqual(shared, []);
+  const share = render().share;
+  await Promise.all([share(), share()]);
+  assert.equal(render().result.status, 'shareFailed');
+  await render().share();
+  assert.equal(render().result.status, 'returned');
+  await render().create();
+  assert.equal(render().result.prepared.previous, true);
+  await render().share();
+  assert.deepEqual(shared, Array(3).fill(['memory://backup/1', 'application/zip']));
+  assert.equal(attempts, 2);
+  await render().create();
+  const stale = render().share();
+  scope.focus(false);
+  scope.focus(true);
+  await stale;
+  assert.equal(shared.length, 3);
+  assert.equal(render().result.status, 'idle');
+  const interrupted = render().create();
+  scope.foregroundChanged(false);
+  scope.foregroundChanged(true);
+  await interrupted;
+  assert.equal(render().result.status, 'idle');
+  assert.equal(render().result.prepared.previous, true);
+  await render().share();
+  assert.deepEqual(shared[3], ['memory://backup/3', 'application/zip']);
+  render().result.prepared.file.exists = false;
+  await render().share();
+  assert.equal(render().result.status, 'expired');
+  assert.equal(render().result.prepared, undefined);
+  assert.equal(shared.length, 4);
 });
 
 test('long-text fixture supplies bounded English/Chinese content consistently across list membership and repeats', async () => {
@@ -348,13 +674,37 @@ test('presentation stress scale is isolated, SSR-safe and retained through fixtu
   assert.equal(ordinaryTree.props.children, 'ordinary');
   const colors = { fixture: true },
     provider = Symbol('presentation');
-  for (const search of [undefined, '?reviewScale=2', '?reviewScale=3']) {
+  for (const [search, expected] of [
+    [undefined, undefined],
+    ['?reviewScale=1.15', 1.15],
+    ['?reviewScale=2', 2],
+    ['?reviewScale=3', undefined],
+  ]) {
     let initialized = false,
       retained;
     const window = { location: { search } };
     const preview = compile(
       'verification/ui/presentation-preview.tsx',
       {
+        ...Object.fromEntries(
+          [
+            ...read('verification/ui/presentation-preview.tsx').matchAll(
+              /require\('([^']+\.ttf)'\)/g,
+            ),
+          ].map((match) => [match[1], match[1]]),
+        ),
+        'expo-font': {
+          useFonts: (fonts) => {
+            assert.deepEqual(Object.keys(fonts).sort(), [
+              'RemiloClock',
+              'RemiloDisplay',
+              'RemiloSymbols',
+              'RemiloText',
+              'RemiloTitle',
+            ]);
+            return [true, null];
+          },
+        },
         react: {
           useState: (initialize) => {
             if (!initialized) {
@@ -373,7 +723,7 @@ test('presentation stress scale is isolated, SSR-safe and retained through fixtu
     const rendered = preview({ children: 'fixture' });
     assert.equal(rendered.type, provider);
     assert.equal(rendered.props.colors, colors);
-    assert.equal(rendered.props.fontScale, search === '?reviewScale=2' ? 2 : undefined);
+    assert.equal(rendered.props.fontScale, expected);
     window.location.search = '';
     assert.equal(preview({ children: 'next page' }).props.fontScale, rendered.props.fontScale);
   }
@@ -416,6 +766,117 @@ test('ordinary atmosphere and brightness settings resolve independently with saf
   assert.equal(theme.usePresentationState(), 'default');
 });
 
+test('contained text and essential controls keep contrast in every atmosphere and brightness', () => {
+  const generated = compile('src/ui/atmosphere.generated.ts');
+  const { atmosphereColors, blendColors } = compile('src/ui/colors.ts', {
+    './atmosphere.generated': generated,
+  });
+  function luminance(hex) {
+    return [1, 3, 5].reduce((sum, index, channel) => {
+      const srgb = Number.parseInt(hex.slice(index, index + 2), 16) / 255;
+      const linear = srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+      return sum + linear * [0.2126, 0.7152, 0.0722][channel];
+    }, 0);
+  }
+  for (const scene of ['sunrise', 'sky', 'evening', 'night']) {
+    for (const brightness of ['light', 'dark']) {
+      const { useContainedColors: resolveColors, segmentColors } = compile(
+        'src/ui/contained-style.tsx',
+        {
+          react: { useMemo: (initialize) => initialize() },
+          'react/jsx-runtime': {},
+          'react-native': {},
+          './theme': {
+            useTheme: () => atmosphereColors(scene, brightness),
+            useAtmosphere: () => ({ scene, brightness }),
+          },
+          './atmosphere.generated': generated,
+        },
+      );
+      const colors = resolveColors();
+      assert.equal(
+        colors.sheetRow,
+        blendColors(
+          colors.surface,
+          colors.soft,
+          generated.presentation.contained.row.sheetTintFraction,
+        ),
+      );
+      const pressedLuminance = luminance(colors.tonalPressed);
+      // A small visual regression margin for the fill change, separate from text contrast.
+      for (const rest of ['surface', 'sheetRow', 'soft']) {
+        const before = luminance(colors[rest]);
+        const difference =
+          brightness === 'dark'
+            ? (pressedLuminance + 0.05) / (before + 0.05)
+            : (before + 0.05) / (pressedLuminance + 0.05);
+        assert.ok(difference >= 1.15, `${scene}-${brightness}: press should intensify ${rest}`);
+      }
+      for (const [role, ink] of Object.entries(colors.tonalPressedInk)) {
+        const [low, high] = [luminance(ink), pressedLuminance].sort((a, b) => a - b);
+        assert.ok((high + 0.05) / (low + 0.05) >= 4.5, `${scene}-${brightness}: pressed ${role}`);
+      }
+      for (const selected of [false, true])
+        for (const pressed of [false, true])
+          for (const disabled of [false, true]) {
+            const { color, backgroundColor } = segmentColors(colors, selected, pressed, disabled);
+            if (pressed && !disabled)
+              assert.equal(backgroundColor, selected ? colors.segment : colors.tonalPressed);
+            const [low, high] = [luminance(color), luminance(backgroundColor)].sort(
+              (a, b) => a - b,
+            );
+            assert.ok(
+              (high + 0.05) / (low + 0.05) >= 4.5,
+              JSON.stringify({ scene, brightness, selected, pressed, disabled }),
+            );
+          }
+      for (const [ink, surface, minimum = 4.5] of [
+        ['ink', 'background'],
+        ['ink', 'surface'],
+        ['muted', 'surface'],
+        ['ink', 'sheetRow'],
+        ['muted', 'sheetRow'],
+        ['danger', 'sheetRow'],
+        ['disabledInk', 'sheetRow'],
+        ['accent', 'sheetRow', 3],
+        ['ink', 'tonalPressed'],
+        ['focus', 'tonalPressed', 3],
+        ['muted', 'tonalPressed', 3],
+        ['danger', 'tonalPressed', 3],
+        ['muted', 'soft'],
+        ['accent', 'soft', 3],
+        ['muted', 'track'],
+        ['accentInk', 'accent'],
+        ['selectedInk', 'selectedSurface'],
+        ['segmentInk', 'segment'],
+        ['next', 'surface'],
+        ['warning', 'track'],
+        ['warning', 'surface'],
+        ['disabledInk', 'disabledSurface'],
+        ['checkOutline', 'surface', 3],
+        ...(brightness === 'light' ? [['surface', 'background', 1.2]] : []),
+        ['focus', 'surface', 3],
+        ['focus', 'track', 3],
+        ['focus', 'background', 3],
+        ['focus', 'selectedSurface', 3],
+        ['checkOutline', 'selectedSurface', 3],
+        ['selectedInk', 'track'],
+        ['ink', 'track'],
+        ['muted', 'selectedSurface'],
+        ['warning', 'selectedSurface'],
+      ]) {
+        const [low, high] = [luminance(colors[ink]), luminance(colors[surface])].sort(
+          (a, b) => a - b,
+        );
+        assert.ok(
+          (high + 0.05) / (low + 0.05) >= minimum,
+          `${scene}-${brightness}: ${ink}/${surface}`,
+        );
+      }
+    }
+  }
+});
+
 test('optional presentation inherits scale and motion and preserves an explicit false motion override', () => {
   const { theme, colors, contexts } = loadPresentation();
   contexts.find((context) => context.value === 1).value = 1.5;
@@ -437,6 +898,151 @@ test('optional presentation inherits scale and motion and preserves an explicit 
   assert.equal(explicit.props.children.props.children.props.value, false);
 });
 
+test('a modal returns focus once to a live owner after dismissal, never through a successor or blur', () => {
+  const refs = [],
+    timers = new Map(),
+    frames = new Set(),
+    delays = [],
+    calls = [];
+  let index = 0,
+    confirmation = null,
+    focused = true,
+    allowed = true;
+  const route = compile(
+    'src/ui/route-focus.ts',
+    {
+      './confirmation-state': { confirmations: { getSnapshot: () => confirmation } },
+      'expo-router/react-navigation': {},
+      expo: {},
+      'react-native': { Platform: { OS: 'web' } },
+      './atmosphere.generated': compile('src/ui/atmosphere.generated.ts'),
+      react: {
+        useContext: () => ({ isFocused: () => focused }),
+        useCallback: (f) => f,
+        useSyncExternalStore: (_, get) => get(),
+        useRef: (value) => (refs[index++] ??= { current: value }),
+        useEffect: (effect) => effect(),
+      },
+    },
+    {
+      setTimeout: (fn, ms) => {
+        delays.push(ms);
+        timers.set(fn, fn);
+        return fn;
+      },
+      clearTimeout: (id) => timers.delete(id),
+      requestAnimationFrame: (fn) => frames.add(fn),
+      cancelAnimationFrame: (fn) => frames.delete(fn),
+    },
+  );
+  const trigger = { current: { focus: (options) => calls.push(options.preventScroll) } };
+  const render = (visible, pending = false, reduced = false) => {
+    index = 0;
+    route.useModalReturnFocus(visible, trigger, () => allowed, reduced, pending);
+  };
+  const flush = () => {
+    for (const fn of timers.values()) fn();
+    timers.clear();
+  };
+  render(true);
+  render(false, true);
+  flush();
+  assert.equal(calls.length, 0);
+  render(false);
+  flush();
+  assert.deepEqual(calls, [true]);
+  assert.ok(delays.at(-1) > 0);
+  // Let an older timer fire even after a rapid reopen or a new modal takes ownership.
+  render(true);
+  render(false);
+  render(true);
+  flush();
+  render(false);
+  focused = false;
+  flush();
+  focused = true;
+  render(true);
+  render(false);
+  allowed = false;
+  flush();
+  allowed = true;
+  render(true);
+  confirmation = {};
+  render(false);
+  confirmation = null;
+  flush();
+  render(true);
+  render(false);
+  confirmation = {};
+  flush();
+  confirmation = null;
+  render(true);
+  render(false);
+  trigger.current.isConnected = false;
+  flush();
+  trigger.current.isConnected = true;
+  render(true);
+  render(false);
+  trigger.current.disabled = true;
+  flush();
+  assert.deepEqual(calls, [true]);
+  trigger.current.disabled = false;
+  render(true);
+  render(false, false, true);
+  flush();
+  assert.equal(delays.at(-1), 0);
+  assert.deepEqual(calls, [true]);
+  for (const frame of frames) frame();
+  assert.deepEqual(calls, [true, true]);
+});
+
+// Keep the actual sheet, including its header, in the presentation tree. Only
+// the native gesture recognizer and animation runtime are simulated here.
+function sheetSurface(dependencies) {
+  function chain() {
+    return this;
+  }
+  const shared = (value) => ({ get: () => value, set: (next) => (value = next) });
+  const handle = (key) =>
+    function (callback) {
+      this[key] = callback;
+      return this;
+    };
+  return compile('src/ui/sheet-surface.tsx', {
+    ...dependencies,
+    './sheet-drag': compile('src/ui/sheet-drag.ts'),
+    'react-native-gesture-handler': {
+      GestureDetector: 'GestureDetector',
+      State: { BEGAN: 2 },
+      Gesture: {
+        Pan: () => ({
+          enabled: chain,
+          maxPointers: chain,
+          activeOffsetY: chain,
+          failOffsetY: chain,
+          failOffsetX: chain,
+          manualActivation: chain,
+          onBegin: handle('begin'),
+          onFinalize: handle('finalize'),
+          onTouchesDown: handle('down'),
+          onTouchesMove: handle('move'),
+          onUpdate: handle('update'),
+          onEnd: handle('end'),
+        }),
+      },
+    },
+    'react-native-reanimated': {
+      createAnimatedComponent: (component) => component,
+      useSharedValue: shared,
+      useAnimatedRef: () => () => {},
+      useScrollOffset: () => shared(0),
+      useAnimatedStyle: (style) => style(),
+      withTiming: (target) => target,
+    },
+    'react-native-worklets': { scheduleOnRN: (callback) => callback() },
+  });
+}
+
 test('sheets restore surface foregrounds and controls when opened inside scenic headers in all eight themes', () => {
   for (const language of ['en', 'zh-Hans'])
     for (const fontScale of [1, 2])
@@ -444,11 +1050,13 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
         for (const brightness of ['light', 'dark']) {
           localizationFixture().confirmLanguage(language);
           const { theme, colors, contexts } = loadPresentation();
+          contexts.find((context) => context.value?.scene === 'sky').value = { scene, brightness };
           const palette = colors.atmosphereColors(scene, brightness);
           const generated = compile('src/ui/atmosphere.generated.ts');
           const tokens = compile('src/ui/tokens.ts', { './atmosphere.generated': generated });
           const jsx = (type, props, key) => ({ type, props, key });
-          const components = compile('src/ui/components.tsx', {
+          let controlFocused = true;
+          const dependencies = {
             ...Object.fromEntries(
               [...read('src/ui/components.tsx').matchAll(/require\('([^']+\.webp)'\)/g)].map(
                 (match) => [match[1], 'fixture-artwork'],
@@ -465,6 +1073,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               useRef: (value) => ({ current: value }),
               useCallback: (callback) => callback,
               useEffect: () => {},
+              useSyncExternalStore: (_, snapshot) => snapshot(),
               Children: {
                 toArray: (children) =>
                   [children]
@@ -477,6 +1086,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             'react-native': {
               View: 'View',
               Text: 'Text',
+              TextInput: 'TextInput',
               Pressable: 'Pressable',
               Modal: 'Modal',
               Platform: { OS: 'web' },
@@ -488,26 +1098,53 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             'expo-router': {},
             'expo-linear-gradient': { LinearGradient: 'Gradient' },
             './header-transition': compile('src/ui/header-transition.ts'),
-            'react-native-safe-area-context': {},
+            'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
+            'react-native-gesture-handler': { GestureHandlerRootView: 'GestureHandlerRootView' },
             './theme': theme,
+            './contained-style': compile('src/ui/contained-style.tsx', {
+              react: {
+                useMemo: (initialize) => initialize(),
+                useState: (value) => [value === false ? controlFocused : value, () => {}],
+              },
+              'react/jsx-runtime': { jsx, jsxs: jsx },
+              'react-native': { Text: 'Text', View: 'View', Pressable: 'Pressable' },
+              './theme': theme,
+              './atmosphere.generated': generated,
+            }),
             './tokens': tokens,
+            './colors': colors,
             './time-display': { useTimeDisplay: () => ({}), useTimeFormatting: () => ({}) },
+            '../domain/time-display': {},
             '../domain/time': {},
             './native': {},
             './motion': { useReducedMotion: () => theme.useReducedMotionOverride() },
+            './route-focus': {
+              useModalReturnFocus: (visible) => ({ visible, isFocused: () => true }),
+              useRouteFocus: () => ({ focused: true, isFocused: () => true }),
+            },
             './form-viewport': {
               FormViewport: (props) =>
-                jsx('Viewport', { children: [props.children, props.footer] }),
+                jsx('Viewport', {
+                  scrollY: sheets.SheetBodyContext.value.scrollY,
+                  children: [props.children, props.footer],
+                }),
+              useRevealInput: () => () => {},
             },
             './atmosphere.generated': generated,
             './scroll-chrome': { ScrollChromeProvider: 'ScrollChrome' },
             './snackbar-timeout': {},
             './confirmation-state': compile('src/ui/confirmation-state.ts'),
             './disclosure-state': compile('src/ui/disclosure-state.ts'),
+          };
+          const sheets = sheetSurface(dependencies);
+          const components = compile('src/ui/components.tsx', {
+            ...dependencies,
+            './sheet-surface': sheets,
           });
           // Model the header's foreground and scenic-control context; a Modal retains both.
           contexts.find((context) => context.value === false).value = true;
           contexts.find((context) => context.value === 'default').value = 'focused';
+          let pressedLabel;
           const render = (node) => {
             if (Array.isArray(node)) return node.map(render);
             if (node == null || typeof node !== 'object') return node;
@@ -520,7 +1157,12 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               return rendered;
             }
             if (typeof node.type === 'function') return render(node.type(node.props));
-            return { ...node, props: { ...node.props, children: render(node.props.children) } };
+            const { children, accessibilityLabel } = node.props;
+            const content =
+              node.type === 'Pressable' && typeof children === 'function'
+                ? children({ pressed: pressedLabel != null && accessibilityLabel === pressedLabel })
+                : children;
+            return { ...node, props: { ...node.props, children: render(content) } };
           };
           const collect = (node) =>
             Array.isArray(node)
@@ -528,11 +1170,14 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               : node && typeof node === 'object'
                 ? [node, ...collect(node.props.children)]
                 : [];
+          let closes = 0;
           const content = jsx(components.Sheet, {
+            purpose: 'commands',
             title: 'More',
             visible: true,
-            onClose: () => {},
+            onClose: () => closes++,
             children: jsx(components.SettingRow, {
+              intent: 'navigation',
               label: 'Settings',
               icon: 'settings',
               description: 'App preferences',
@@ -554,22 +1199,37 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               }),
             ),
           );
-          const text = (label) =>
-            nodes.find((node) => node.type === 'Text' && node.props.children === label);
-          assert.equal(text('More').props.style.color, palette.ink, scene + '/' + brightness);
-          assert.equal(text('Settings').props.style.color, palette.ink);
-          assert.equal(text('App preferences').props.style.color, palette.muted);
-          assert.equal(text('Footer').props.style.color, palette.ink);
+          const styleOfText = (tree, label) =>
+            Object.assign(
+              {},
+              ...[
+                tree.find(
+                  (node) =>
+                    node.type === 'Text' &&
+                    node.props.children === label &&
+                    (label !== 'More' || node.props.accessibilityRole === 'header'),
+                ).props.style,
+              ].flat(),
+            );
+          const surface =
+            scene === 'sunrise'
+              ? { ...palette, ...generated.presentation.contained.sunrise[brightness] }
+              : { ...palette, focus: palette.accent };
+          const titleStyle = styleOfText(nodes, 'More');
+          assert.equal(titleStyle.color, surface.ink, scene + '/' + brightness);
+          assert.equal(styleOfText(nodes, 'Settings').color, surface.ink);
+          assert.equal(styleOfText(nodes, 'App preferences').color, surface.muted);
+          assert.equal(styleOfText(nodes, 'Footer').color, surface.ink);
           assert.equal(
-            text('More').props.style.fontSize,
-            tokens.typography.appBar * fontScale,
+            titleStyle.fontSize,
+            generated.presentation.contained.type.sheet.size * fontScale,
             'Text scale survives the boundary.',
           );
           if (language === 'zh-Hans') {
-            assert.equal(text('More').props.style.lineHeight, 30 * fontScale);
-            assert.equal(text('More').props.style.fontWeight, '500');
-            assert.equal(text('Settings').props.style.lineHeight, 24 * fontScale);
-            assert.equal(text('App preferences').props.style.lineHeight, 22 * fontScale);
+            assert.equal(titleStyle.lineHeight, 30 * fontScale);
+            assert.equal(titleStyle.fontWeight, '500');
+            assert.equal(styleOfText(nodes, 'Settings').lineHeight, 24 * fontScale);
+            assert.equal(styleOfText(nodes, 'App preferences').lineHeight, 22 * fontScale);
           }
           assert.equal(
             nodes.find((node) => node.type === 'Modal').props.animationType,
@@ -583,18 +1243,368 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
                 (language === 'zh-Hans' ? '关闭More' : 'Close More'),
           );
           assert.equal(
-            close.props.style({ pressed: false }).borderColor,
-            palette.focus,
+            close.props.style({ pressed: false })[0].borderColor,
+            surface.focus,
             'Close uses surface focus treatment rather than scenic white.',
           );
+          const detector = nodes.find((node) => node.type === 'GestureDetector');
+          assert.ok(collect(detector).includes(close));
+          assert.ok(!collect(detector).some((node) => node.type === 'Viewport'));
+          const pull = { translationX: 1, translationY: 120, velocityY: 0 };
+          detector.props.gesture.update(pull);
+          detector.props.gesture.end(pull, false);
+          assert.equal(closes, 0, 'A cancelled pull leaves the sheet open.');
+          detector.props.gesture.end(pull, true);
+          assert.equal(closes, 1, 'Reduced motion still permits pull-down dismissal.');
+          const backdrop = nodes.find(
+            (node) =>
+              node.props.accessibilityLabel === (language === 'zh-Hans' ? '关闭' : 'Dismiss'),
+          );
+          backdrop.props.onPress();
+          assert.equal(closes, 2, 'The backdrop uses the same close action.');
+          const body = nodes.find((node) => node.type === 'GestureDetector' && node !== detector);
+          const { scrollY } = collect(body).find((node) => node.type === 'Viewport').props;
+          const gesture = body.props.gesture;
+          const touch = (x, y) => ({
+            state: 2,
+            numberOfTouches: 1,
+            allTouches: [{ absoluteX: x, absoluteY: y }],
+          });
+          const decisions = [];
+          const manager = {
+            activate: () => decisions.push('pull'),
+            fail: () => decisions.push('pass'),
+          };
+          const down = touch(80, 200);
+          scrollY.set(50);
+          gesture.down(down, manager);
+          assert.deepEqual(decisions, ['pass'], 'A scrolled body yields for the entire touch.');
+          scrollY.set(0);
+          gesture.down(down, manager);
+          gesture.move(touch(81, 197), manager);
+          assert.equal(decisions.length, 1, 'A tap with slight movement stays a tap.');
+          gesture.move(touch(81, 185), manager);
+          assert.equal(decisions.at(-1), 'pass', 'An upward drag scrolls.');
+          gesture.down(down, manager);
+          gesture.move(touch(81, 224), manager);
+          assert.equal(decisions.at(-1), 'pull');
+          gesture.end(pull, true);
+          assert.equal(closes, 3, 'The body shares the Close action at the top.');
           assert.ok(
             nodes.some(
               (node) =>
                 node.type === 'Glyph' &&
                 node.props.name.web === 'settings' &&
-                node.props.tintColor === palette.muted,
+                node.props.tintColor === surface.muted,
             ),
           );
+          const state = contexts.find((context) => context.value === 'focused');
+          state.value = 'default';
+          controlFocused = false;
+          const renderSheet = (props) =>
+            collect(
+              render(
+                jsx(theme.FoundationStyleProvider, {
+                  foundation: { colors: palette, tokens: generated.presentation },
+                  children: jsx(theme.PresentationProvider, {
+                    ...header.props,
+                    children: jsx(components.Sheet, { ...content.props, ...props }),
+                  }),
+                }),
+              ),
+            );
+          const editor = renderSheet({ children: jsx(components.Field, { label: 'Title' }) });
+          const [, editorBody, field] = editor.filter((node) => node.type === 'GestureDetector');
+          assert.ok(collect(field).some((node) => node.type === 'TextInput'));
+          field.props.gesture.begin();
+          editorBody.props.gesture.down(down, manager);
+          editorBody.props.gesture.move(touch(81, 245), manager);
+          assert.equal(decisions.at(-1), 'pass', 'A selection drag stays in the text field.');
+          field.props.gesture.finalize();
+          editorBody.props.gesture.down(down, manager);
+          editorBody.props.gesture.move(touch(81, 245), manager);
+          assert.equal(decisions.at(-1), 'pull', 'A new drag outside the field can dismiss.');
+          const reviewed = renderSheet({
+            children: jsx(components.ConnectedGroup, {
+              children: [
+                content.props.children,
+                ...['Move to Trash', 'Delete permanently', 'Unavailable'].map((label, index) =>
+                  jsx(components.SettingRow, {
+                    label,
+                    intent: 'action',
+                    icon: 'delete',
+                    onPress: () => {},
+                    destructive: index !== 0,
+                    disabled: index === 2,
+                  }),
+                ),
+              ],
+            }),
+            footer: ['primary', 'outlined', 'danger', 'dangerOutline', 'neutral'].map((variant) =>
+              jsx(components.Button, {
+                variant,
+                label: variant,
+                accessibilityLabel: variant,
+                onPress: () => {},
+              }),
+            ),
+          });
+          const styleOf = (text) => styleOfText(reviewed, text);
+          const han = language === 'zh-Hans';
+          const title = styleOf('More'),
+            row = styleOf('Settings'),
+            action = styleOf('primary');
+          assert.equal(title.color, surface.ink);
+          assert.equal(row.color, surface.ink);
+          assert.equal(title.fontSize, 21 * fontScale);
+          assert.equal(title.lineHeight, (han ? 30 : 28) * fontScale);
+          assert.equal(row.lineHeight, (han ? 24 : 22) * fontScale);
+          assert.equal(action.lineHeight, (han ? 24 : 22) * fontScale);
+          assert.equal(han ? title.fontWeight : title.fontFamily, han ? '500' : 'RemiloTitle');
+          assert.equal(han ? row.fontWeight : row.fontFamily, han ? '400' : 'RemiloText');
+          assert.equal(han ? action.fontWeight : action.fontFamily, han ? '500' : 'RemiloTitle');
+          const controls = reviewed.filter((node) => node.type === 'Pressable');
+          const connectedRows = reviewed.filter(
+            (node) =>
+              node.type === 'View' &&
+              node.props.style?.borderTopLeftRadius != null &&
+              node.props.children?.type === 'Pressable',
+          );
+          assert.equal(connectedRows.length, 4);
+          connectedRows.forEach(({ props }, index) => {
+            assert.notEqual(props.style.backgroundColor, surface.surface);
+            assert.equal(
+              props.style.borderTopLeftRadius,
+              index === 0 ? tokens.shape.group : tokens.shape.connectedInner,
+            );
+            assert.equal(
+              props.style.borderBottomLeftRadius,
+              index === 3 ? tokens.shape.group : tokens.shape.connectedInner,
+            );
+          });
+          for (const [label, ink, iconInk] of [
+            ['Move to Trash', surface.ink, surface.muted],
+            ['Delete permanently', surface.danger, surface.danger],
+            ['Unavailable', palette.disabledInk, palette.disabledInk],
+          ]) {
+            const control = controls.find((node) => node.props.accessibilityLabel === label);
+            assert.equal(control.props.accessibilityState.disabled, label === 'Unavailable');
+            assert.equal(styleOf(label).color, ink);
+            assert.equal(
+              collect(control).find((node) => node.type === 'Glyph').props.tintColor,
+              iconInk,
+            );
+            assert.equal(control.props.style({ pressed: false }).backgroundColor, 'transparent');
+            if (control.props.disabled)
+              assert.equal(control.props.style({ pressed: true }).backgroundColor, 'transparent');
+            else
+              assert.equal(
+                control.props.style({ pressed: true }).backgroundColor,
+                surface.tonalPressed,
+              );
+          }
+          const dismiss = controls.find(
+            (node) => node.props.accessibilityLabel === close.props.accessibilityLabel,
+          );
+          assert.equal(dismiss.props.style({ pressed: false })[0].minWidth, 48);
+          const buttons = controls.filter((node) => node.props.accessibilityState?.busy === false);
+          assert.equal(buttons.length, 5);
+          const buttonStyle = (button, pressed) =>
+            Object.assign({}, ...button.props.style({ pressed }));
+          const tonal = buttons.find((button) => button.props.accessibilityLabel === 'neutral');
+          assert.equal(buttonStyle(tonal, false).backgroundColor, palette.soft);
+          assert.equal(buttonStyle(tonal, false).borderColor, 'transparent');
+          assert.equal(buttonStyle(tonal, true).backgroundColor, surface.tonalPressed);
+          for (const button of buttons) {
+            const rest = buttonStyle(button, false),
+              pressed = buttonStyle(button, true);
+            for (const style of [rest, pressed]) {
+              assert.equal(style.minHeight, 56);
+              assert.equal(style.borderRadius, tokens.shape.roundAction);
+              assert.equal(style.borderWidth, 2);
+              assert.equal(style.transform, undefined);
+            }
+            assert.notDeepEqual(
+              [rest.backgroundColor, rest.borderColor],
+              [pressed.backgroundColor, pressed.borderColor],
+            );
+          }
+          const picker = renderSheet({
+            purpose: 'picker',
+            children: jsx(components.ConnectedGroup, {
+              radioGroup: true,
+              children: ['This occurrence', 'This and following', 'Entire series'].map(
+                (label, index) =>
+                  jsx(components.Choice, {
+                    label,
+                    description: 'Scope details',
+                    selected: index === 1,
+                    onPress: () => {},
+                  }),
+              ),
+            }),
+          });
+          const group = picker.find((node) => node.props.accessibilityRole === 'radiogroup');
+          const radios = collect(group).filter((node) => node.props.accessibilityRole === 'radio');
+          assert.deepEqual(
+            radios.map(({ props }) => props.accessibilityState.checked),
+            [false, true, false],
+          );
+          assert.equal(radios[1].props.accessibilityLabel, 'This and following, Scope details');
+          assert.equal(radios[1].props.style({ pressed: false }).backgroundColor, surface.soft);
+          for (const radio of radios)
+            assert.equal(
+              radio.props.style({ pressed: true }).backgroundColor,
+              surface.tonalPressed,
+            );
+          assert.equal(styleOfText(picker, 'Scope details').color, surface.muted);
+
+          const filters = renderSheet({
+            purpose: 'form',
+            children: jsx(components.ConnectedGroup, {
+              children: [
+                jsx(components.CheckRow, { label: 'Overdue', selected: false, onPress: () => {} }),
+                jsx(components.Choice, { label: 'No list', selected: false, onPress: () => {} }),
+              ],
+            }),
+          });
+          const rowStyles = ['checkbox', 'radio'].map((role) => {
+            const control = filters.find((node) => node.props.accessibilityRole === role);
+            assert.equal(control.props.accessibilityState.checked, false);
+            assert.equal(
+              control.props.style({ pressed: true }).backgroundColor,
+              surface.tonalPressed,
+            );
+            return control.props.style({ pressed: false });
+          });
+          assert.equal(rowStyles[0].minHeight, 60);
+          assert.notEqual(rowStyles[0].backgroundColor, 'transparent');
+          assert.notEqual(rowStyles[0].backgroundColor, surface.surface);
+          for (const key of [
+            'minHeight',
+            'paddingVertical',
+            'paddingHorizontal',
+            'backgroundColor',
+          ])
+            assert.equal(rowStyles[0][key], rowStyles[1][key]);
+          assert.deepEqual(styleOfText(filters, 'Overdue'), styleOfText(filters, 'No list'));
+
+          const form = renderSheet({
+            purpose: 'form',
+            children: jsx(components.ConnectedGroup, {
+              children: [
+                jsx(components.Toggle, { label: 'All day', value: false, onChange: () => {} }),
+                content.props.children,
+              ],
+            }),
+            footer: [false, true].map((guarded) =>
+              jsx(components.Button, { label: 'Save', guarded, onPress: () => {} }),
+            ),
+          });
+          const tiles = form.filter(
+            ({ props }) =>
+              props.style?.borderTopLeftRadius != null && props.children?.type === 'Pressable',
+          );
+          assert.deepEqual(
+            tiles.map(({ props }) => props.children.props.accessibilityRole),
+            ['switch', 'button'],
+          );
+          for (const { props } of tiles) {
+            assert.equal(props.style.backgroundColor, rowStyles[0].backgroundColor);
+            assert.equal(
+              props.children.props.style({ pressed: true }).backgroundColor,
+              surface.tonalPressed,
+            );
+          }
+          const list = localizationFixture().t('m_6f202f54a7b2');
+          const value = localizationFixture().t('m_eacd31d849f9');
+          const listGroup = jsx(components.ConnectedGroup, {
+            children: [
+              jsx(components.SettingRow, {
+                label: list,
+                value,
+                icon: 'checklist',
+                intent: 'navigation',
+                onPress: () => {},
+              }),
+              content.props.children,
+            ],
+          });
+          pressedLabel = [list, value].join(', ');
+          const held = renderSheet({ purpose: 'form', children: listGroup });
+          const listTile = held.find((node) => node.props.accessibilityLabel === pressedLabel);
+          const idleStyle = listTile.props.style({ pressed: false });
+          assert.deepEqual(
+            { ...listTile.props.style({ pressed: true }) },
+            {
+              ...idleStyle,
+              backgroundColor: surface.tonalPressed,
+            },
+          );
+          assert.equal(styleOfText(held, value).color, surface.tonalPressedInk.muted);
+          assert.equal(styleOfText(held, 'App preferences').color, surface.muted);
+          pressedLabel = undefined;
+          const released = renderSheet({ purpose: 'form', children: listGroup });
+          assert.equal(styleOfText(released, value).color, surface.muted);
+          const page = collect(
+            render(
+              jsx(theme.FoundationStyleProvider, {
+                foundation: { colors: palette, tokens: generated.presentation },
+                children: jsx(components.ControlSurface.Provider, {
+                  value: 'page',
+                  children: listGroup,
+                }),
+              }),
+            ),
+          );
+          const pageList = page.find(
+            (node) => node.props.accessibilityLabel === [list, value].join(', '),
+          );
+          assert.equal(pageList.props.style({ pressed: true }).backgroundColor, surface.soft);
+          const expandable = renderSheet({
+            purpose: 'form',
+            children: jsx(components.Disclosure, { title: 'Options', expanded: false }),
+          }).find((node) => node.props['aria-expanded'] === false);
+          assert.equal(
+            expandable.props.style({ pressed: false }).backgroundColor,
+            surface.sheetRow,
+          );
+          assert.equal(
+            expandable.props.style({ pressed: true }).backgroundColor,
+            surface.tonalPressed,
+          );
+          const saves = form.filter((node) => node.props.accessibilityState?.busy === false);
+          assert.deepEqual(
+            saves.map(({ props }) => props.disabled),
+            [false, true],
+          );
+          assert.equal(saves[1].props.accessibilityState.disabled, true);
+          assert.deepEqual(buttonStyle(saves[0], false), buttonStyle(saves[1], false));
+
+          const sounds = renderSheet({
+            purpose: 'picker',
+            children: jsx(components.ConnectedGroup, {
+              children: jsx(components.Choice, {
+                label: 'Remilo',
+                selected: true,
+                onPress: () => {},
+                trailingAction: jsx('PreviewButton', {}),
+              }),
+            }),
+          });
+          const radio = sounds.find((node) => node.props.accessibilityRole === 'radio');
+          const preview = sounds.find((node) => node.type === 'PreviewButton');
+          const outline = sounds.find(
+            ({ props }) =>
+              props.pointerEvents === 'none' &&
+              props.style?.at?.(-1)?.borderColor === surface.accent,
+          );
+          const tile = sounds.find(
+            (node) => node.type === 'View' && node.props.children?.includes?.(radio),
+          );
+          assert.ok(collect(tile).includes(preview), 'Play belongs to the sound tile.');
+          assert.ok(!collect(radio).includes(preview), 'Play is independent of selection.');
+          assert.ok(tile.props.children.includes(outline), 'The outline covers the entire tile.');
         }
   localizationFixture().confirmLanguage('en');
 });
@@ -639,10 +1649,17 @@ test('ordinary reminder rows expose leading completion independently from openin
   assert.equal(attribute(checkbox, 'accessibilityRole')?.text, 'checkbox');
   assert.equal(expression(checkbox, 'aria-checked')?.getText(rowSource), 'item.completed');
   const label = expression(checkbox, 'accessibilityLabel');
-  assert.ok(isPlus(label) && isPlus(label.left) && ts.isStringLiteral(label.left.right));
-  assert.equal(label.left.left.getText(rowSource), 'actionLabel');
-  assert.equal(label.left.right.text, ': ');
-  assert.equal(label.right.getText(rowSource), 'summary');
+  assert.ok(ts.isCallExpression(label));
+  assert.equal(label.expression.getText(rowSource), 't');
+  assert.equal(label.arguments[0].text, 'agenda_complete_occurrence');
+  assert.equal(label.arguments[1].getText(rowSource), '{ summary }');
+  const message = JSON.parse(read('localization/catalog.json')).messages.agenda_complete_occurrence;
+  assert.equal(message.en, 'Mark as done: {summary}');
+  assert.equal(message['zh-Hans'], '标记为完成：{summary}');
+  assert.equal(
+    expression(checkbox, 'accessibilityHint').getText(rowSource),
+    'completionHint(item)',
+  );
   const state = expression(checkbox, 'accessibilityState');
   assert.ok(state && ts.isObjectLiteralExpression(state));
   assert.deepEqual(
@@ -662,7 +1679,11 @@ test('ordinary reminder rows expose leading completion independently from openin
   );
   const opening = findSyntax(component, (node) => {
     if (!isPressable(node)) return false;
-    const label = expression(node, 'accessibilityLabel');
+    const conditional = expression(node, 'accessibilityLabel');
+    if (!conditional || !ts.isConditionalExpression(conditional)) return false;
+    assert.equal(conditional.condition.getText(rowSource), 'selection');
+    assert.equal(conditional.whenTrue.getText(rowSource), 'summary');
+    const label = conditional.whenFalse;
     return (
       isPlus(label) &&
       label.right.getText(rowSource) === 'summary' &&
@@ -677,7 +1698,32 @@ test('ordinary reminder rows expose leading completion independently from openin
     completionSlot && opening && completionSlot.getStart(rowSource) < opening.getStart(rowSource),
     'The independent completion control precedes opening the reminder.',
   );
-  for (const file of ['src/app/index.tsx', 'src/app/records.tsx', 'src/app/series/[id].tsx']) {
+  assert.equal(
+    expression(opening, 'accessibilityRole').getText(rowSource),
+    "selection ? 'checkbox' : 'button'",
+  );
+  const press = expression(opening, 'onPress');
+  assert.ok(ts.isArrowFunction(press) && ts.isBlock(press.body));
+  const branch = press.body.statements[0];
+  assert.ok(ts.isIfStatement(branch));
+  assert.equal(branch.expression.getText(rowSource), 'selection');
+  assert.equal(branch.thenStatement.getText(rowSource), 'selection.onToggle();');
+  assert.match(branch.elseStatement.getText(rowSource), /else onOpen\(\)/);
+  const selectionMark = findSyntax(
+    component,
+    (node) => ts.isVariableDeclaration(node) && node.name.getText(rowSource) === 'selectionControl',
+  );
+  assert.ok(selectionMark?.initializer);
+  assert.equal(
+    findSyntax(selectionMark.initializer, isPressable),
+    undefined,
+    'Selection mark is not a second action target.',
+  );
+  for (const file of [
+    'src/screens/agenda.tsx',
+    'src/screens/records.tsx',
+    'src/app/series/[id].tsx',
+  ]) {
     const source = ts.createSourceFile(
       file,
       read(file),
@@ -712,7 +1758,7 @@ test('native atmosphere rendering leaves observation, guarded actions and confir
   const sessionGuard = readKotlin(
     'modules/remilo-alarm/android/src/main/java/com/remilo/alarm/core/SessionPresentation.kt',
   );
-  assert.match(activity, /AtmosphereTokens\.colors\(current\?\.atmosphere/);
+  assert.match(activity, /AtmosphereTokens\.containedColors\(current\?\.atmosphere/);
   const refreshStart = activity.indexOf('private fun refresh()');
   const refreshEnd = activity.indexOf('private fun act(', refreshStart);
   assert.ok(

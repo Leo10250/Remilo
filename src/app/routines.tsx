@@ -1,3 +1,5 @@
+import { ContainedBrowseHeader } from '../ui/contained-agenda';
+import { useChildRouteReturnFocus, useRouteFocus } from '../ui/route-focus';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from '../localization/react';
@@ -22,25 +24,39 @@ export default function Routines() {
   const t = useTranslation();
   const [menu, setMenu] = useState<string | null>(null);
   const menuTrigger = useRef<View>(null);
+  const createTrigger = useRef<View>(null);
+  const restoreCreateTrigger = useChildRouteReturnFocus(createTrigger);
   const menuButtons = useRef(new Map<string, View>());
+  const { focused } = useRouteFocus();
+  const back = () => (router.canGoBack() ? router.back() : router.navigate('/lists'));
   const query = useQuery({
     queryKey: ['routines'],
     queryFn: () => engine().queryRoutines(),
-    enabled: nativeAvailable,
+    enabled: focused && nativeAvailable,
   });
   return (
     <Page
+      containedControls
+      contained
       title={t('routine_library')}
+      onBack={back}
+      scrollKey="routines"
+      scrollReady={!query.isLoading}
+      header={<ContainedBrowseHeader childTitle back title={t('routine_library')} onBack={back} />}
       footer={
         <>
           <RootNotice />
           <BottomActionBar>
             <View style={{ flex: 1 }}>
               <Button
+                buttonRef={createTrigger}
                 label={t('routine_new')}
                 icon="add"
                 disabled={!nativeAvailable}
-                onPress={() => router.push('/routine-edit')}
+                onPress={() => {
+                  restoreCreateTrigger();
+                  router.push('/routine-edit');
+                }}
               />
             </View>
           </BottomActionBar>
@@ -74,7 +90,7 @@ export default function Routines() {
                 <SplitDestinationRow
                   key={plan.id}
                   label={plan.title}
-                  icon="format_list_numbered"
+                  icon={plan.presentationPreset === 'General' ? 'checklist' : 'fitness_center'}
                   statusLabel={plan.state === 'Paused' ? t('routine_paused') : undefined}
                   supporting={
                     plan.state === 'Paused' ? (
@@ -105,7 +121,6 @@ export default function Routines() {
       <RoutineActions
         target={menu ? { id: menu } : null}
         onClose={() => setMenu(null)}
-        showOpenToday={false}
         returnFocusRef={menuTrigger}
       />
     </Page>

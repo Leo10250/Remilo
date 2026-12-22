@@ -43,7 +43,7 @@ data class PostponeDraft(
     }
   }
 
-  /** The custom step is provisional until its own Use action succeeds. */
+  /** Resolve the provisional fields at the final Postpone tap without changing the editor. */
   fun useCustom(atMs: Long): PostponeDraft {
     val custom = requireNotNull(picker)
     require(custom.step == "custom")

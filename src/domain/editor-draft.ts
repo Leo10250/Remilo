@@ -1,5 +1,6 @@
 import { t, live } from '../localization';
 import type {
+  AdditionalDetails,
   RecurrenceDraft,
   ReminderDraft,
   TimeConversion,
@@ -22,7 +23,7 @@ export type TimedDraftSnapshot = {
   dueOffsetMs: number;
   alarmOffsetMs: number;
 };
-export const contentFields = ['title', 'notes', 'listId', 'sound', 'vibration'] as const;
+export const contentFields = ['title', 'notes', 'details', 'listId', 'sound', 'vibration'] as const;
 const timingFields = [
   'eventStartMs',
   'eventEndMs',
@@ -50,6 +51,7 @@ export function reviewChoicesComplete(
 }
 const labels: Record<DraftConflict['key'], string> = live(() => ({
   title: t('m_7e8cd2056da7'),
+  details: t('additional_details'),
   notes: t('m_8a7525b1492f'),
   listId: t('m_6f202f54a7b2'),
   sound: t('m_46124e023603'),
@@ -58,10 +60,29 @@ const labels: Record<DraftConflict['key'], string> = live(() => ({
 }));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Null is legacy provenance. Never infer it from a clock, duration or link flag. */
+export function savedDetails(record?: ReminderDraft): AdditionalDetails {
+  if (record?.details != null) return record.details;
+  if (record?.eventStartMs == null || record.eventEndMs == null) return {};
+  return {
+    legacy: {
+      eventStartMs: record.eventStartMs,
+      eventEndMs: record.eventEndMs,
+      dueAtMs: record.dueAtMs ?? record.eventStartMs,
+      alarmAtMs: record.alarmAtMs ?? record.eventStartMs,
+      zoneId: record.zoneId || deviceZone(),
+      allDay: !!record.allDay,
+      dueLinked: record.dueLinked ?? true,
+      alarmLinked: record.alarmLinked ?? true,
+    },
+  };
+}
+
 /** Only editable content enters a draft; operational occurrence fields stay native. */
 export function editorDraft(record?: ReminderDraft, now = Date.now()): EditorDraft {
   const start = record?.eventStartMs ?? now + 600_000;
   return {
+    details: savedDetails(record),
     title: record?.title ?? '',
     notes: record?.notes ?? '',
     listId: record?.listId ?? null,
@@ -85,6 +106,29 @@ export function schedulePart(state: EditorState) {
     recurrence: state.recurrence,
   };
 }
+/** Omit schedule fields entirely on content-only edits. Never round-trip a live projection. */
+export function editorSavePayload(state: EditorState, baseline?: EditorState) {
+  const { draft, recurrence } = state;
+  const preserve =
+    !!baseline &&
+    same(schedulePart(state), schedulePart(baseline)) &&
+    draft.sound === baseline.draft.sound &&
+    draft.vibration === baseline.draft.vibration;
+  return {
+    ...Object.fromEntries(
+      contentFields
+        .filter(
+          (key) => key !== 'details' || !preserve || !same(draft.details, baseline?.draft.details),
+        )
+        .map((key) => [key, draft[key]])
+        .filter(([, value]) => value !== undefined),
+    ),
+    ...(preserve ? {} : Object.fromEntries(timingFields.map((key) => [key, draft[key]]))),
+    scheduleIntent: preserve ? ('preserve' as const) : ('set' as const),
+    ...(recurrence ? { recurrence: cleanRepeat(recurrence) } : {}),
+  };
+}
+
 /** Preview reads schedule inputs only, without waiting for or validating private draft content. */
 export function editorPreviewPayload({
   draft,
@@ -103,9 +147,10 @@ export function editorPreviewPayload({
     alarmLinked: draft.alarmLinked,
     ...(recurrence ? { recurrence: cleanRepeat(recurrence) } : {}),
   };
-  return Object.fromEntries(
-    Object.entries(payload).filter(([, value]) => value !== undefined),
-  ) as ReminderDraft & { recurrence?: RecurrenceDraft };
+  return {
+    title: payload.title,
+    ...Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined)),
+  };
 }
 export function reviewedTimedSnapshot(
   snapshot: TimedDraftSnapshot | null,

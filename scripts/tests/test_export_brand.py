@@ -1,5 +1,6 @@
-"""Faithful Classic export geometry and staged-file checks, without approval history."""
+"""Faithful brand export geometry and staged-file checks."""
 import importlib.util, json, os, sys, tempfile, unittest
+import xml.etree.ElementTree as ET
 from argparse import Namespace
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -10,6 +11,40 @@ import asset_common as common
 import asset_workflow as workflow
 
 class BrandExportTests(unittest.TestCase):
+    def test_splash_configuration_and_night_resources_preserve_the_mark(self):
+        root = MODULE.parent.parent
+        res = root / 'android/app/src/main/res'
+        plugins = common.load_json(root / 'app.json')['expo']['plugins']
+        splash = next(p[1] for p in plugins if isinstance(p, list) and p[0] == 'expo-splash-screen')
+        for theme, qualifier in ((splash, ''), (splash['dark'], 'night-')):
+            mdpi = res / f'drawable-{qualifier}mdpi/splashscreen_logo.png'
+            self.assertEqual(mdpi.read_bytes(), (root / theme['image']).read_bytes())
+        for density in ('mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'):
+            day = res / f'drawable-{density}/splashscreen_logo.png'
+            night = res / f'drawable-night-{density}/splashscreen_logo.png'
+            with Image.open(day) as light, Image.open(night) as dark:
+                self.assertEqual(light.getchannel('A').tobytes(), dark.getchannel('A').tobytes())
+                self.assertFalse(common.pixels_equal(light, dark))
+
+    def test_small_notification_matches_the_launcher_mark(self):
+        root = MODULE.parent.parent
+        assets = common.load_json(root / 'assets/brand/classic/manifest.json')['assets']
+        svg = ET.parse(root / assets['classic-adaptive']['sources']['master']['editable']['path'])
+        icon = assets['classic-notification']['outputs']['notification']
+        drawable = root / icon['copies'][0]
+        self.assertTrue(helper.inspect_vector(drawable)['whiteSilhouette'])
+        ns = '{http://schemas.android.com/apk/res/android}'
+        paths = {p.get(ns + 'name'): p for p in ET.parse(drawable).iter('path')}
+        for name in ('ring', 'check', 'rays'):
+            source = svg.find(f".//*[@id='{name}']")
+            self.assertEqual(paths[name].get(ns + 'pathData'), source.get('d'))
+            self.assertEqual(paths[name].get(ns + 'strokeWidth'), source.get('stroke-width'))
+            self.assertEqual(paths[name].get(ns + 'strokeLineCap'), 'round')
+        sun = svg.find(".//*[@id='disc']")
+        x, y, r = (float(sun.get(key)) for key in ('cx', 'cy', 'r'))
+        self.assertEqual(paths['disc'].get(ns + 'pathData'),
+            f'M{x-r:g} {y:g} a{r:g} {r:g} 0 1 0 {2*r:g} 0 a{r:g} {r:g} 0 1 0 {-2*r:g} 0 Z')
+
     def setUp(self):
         parent=MODULE.parent.parent/'verification/local';parent.mkdir(parents=True,exist_ok=True)
         self.temp=tempfile.TemporaryDirectory(prefix='brand-export-',dir=parent);self.root=Path(self.temp.name)

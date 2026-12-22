@@ -271,10 +271,12 @@ export class PostponeDraft {
       if (!this.closed && ticket === this.ticket) this.update({ resolving: false, error });
     }
   }
-  async useCustom(now: number) {
+  /** Revalidate at the final tap and submit without showing the shortcut grid again. */
+  async submitCustom(now: number, submit: (targetMs: number) => void) {
     if (
       this.closed ||
       this.frozen ||
+      !this.state.customOpen ||
       this.state.resolving ||
       this.state.error ||
       !this.state.customDraft ||
@@ -282,31 +284,25 @@ export class PostponeDraft {
       this.state.customDraft.instantMs <= now
     )
       return false;
+    const local = this.state.customDraft.local;
     const ticket = ++this.ticket;
     this.update({ resolving: true, error: null });
+    let target: TimeConversion;
     try {
-      const target = await this.resolve({
+      target = await this.resolve({
         kind: 'Custom',
         referenceAtMs: now,
         zoneId: this.capture.zoneId,
-        local: this.state.customDraft!.local,
+        local,
       });
-      if (this.closed || this.frozen || ticket !== this.ticket) return false;
-      this.update({
-        choice: 'custom',
-        target,
-        targets: { ...this.state.targets, custom: target },
-        customOpen: false,
-        customDraft: null,
-        customInstantMs: null,
-        resolving: false,
-        error: null,
-      });
-      return true;
     } catch (error) {
       if (!this.closed && ticket === this.ticket) this.update({ resolving: false, error });
       return false;
     }
+    if (this.closed || this.frozen || ticket !== this.ticket) return false;
+    this.update({ resolving: false, customDraft: target, customInstantMs: target.instantMs });
+    submit(target.instantMs);
+    return true;
   }
   backToChoices() {
     if (this.closed || this.frozen) return;

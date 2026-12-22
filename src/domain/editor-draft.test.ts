@@ -6,6 +6,7 @@ import {
   changeDraftZone,
   chooseConflict,
   editorDraft,
+  editorSavePayload,
   editorPreviewPayload,
   hasSeparateEvent,
   moveDraftAlert,
@@ -659,5 +660,53 @@ describe('primary alert time and optional event timing', () => {
       'Conversion failed',
     );
     expect(draft).toEqual(before);
+  });
+});
+
+describe('private appointment edits', () => {
+  const at = (hour: number, minute = 0) => Date.UTC(2027, 0, 19, hour, minute);
+  const base = {
+    draft: editorDraft({
+      title: 'Dentist',
+      eventStartMs: at(13, 30),
+      alarmAtMs: at(13, 30),
+      zoneId: 'UTC',
+      details: { startMs: at(14), endMs: at(15) },
+    }),
+  };
+  it('serializes facts separately from a live schedule and from repeat previews', () => {
+    const mine = {
+      draft: { ...base.draft, details: { startMs: at(16), endMs: at(17), deadlineMs: at(15) } },
+    };
+    const payload = JSON.parse(JSON.stringify(editorSavePayload(mine, base)));
+    expect(payload).toMatchObject({ scheduleIntent: 'preserve', details: mine.draft.details });
+    expect(payload).not.toHaveProperty('alarmAtMs');
+    expect(payload).not.toHaveProperty('dueAtMs');
+    expect(editorPreviewPayload(mine)).toEqual(editorPreviewPayload(base));
+    expect(
+      editorSavePayload({ ...mine, draft: { ...mine.draft, alarmAtMs: at(13, 45) } }, base),
+    ).toMatchObject({ alarmAtMs: at(13, 45), scheduleIntent: 'set', details: mine.draft.details });
+  });
+  it('omits unchanged information and distinguishes explicitly clearing it', () => {
+    expect(editorSavePayload({ draft: { ...base.draft, notes: 'new' } }, base)).not.toHaveProperty(
+      'details',
+    );
+    expect(editorSavePayload({ draft: { ...base.draft, details: {} } }, base)).toMatchObject({
+      details: {},
+      scheduleIntent: 'preserve',
+    });
+  });
+  it('merges unrelated retiming but reviews concurrent fact edits and preserves clears', () => {
+    const mine = { draft: { ...base.draft, details: {} } };
+    const latest = { draft: { ...base.draft, alarmAtMs: at(13, 45) } };
+    const review = reviewEditorDraft(base, mine, latest);
+    expect(review.conflicts).toHaveLength(0);
+    expect(review.merged.draft).toMatchObject({ details: {}, alarmAtMs: at(13, 45) });
+    expect(
+      reviewEditorDraft(base, mine, {
+        draft: { ...latest.draft, details: { startMs: at(16) } },
+      }).conflicts.map((it) => it.key),
+    ).toEqual(['details']);
+    expect(editorSavePayload({ draft: editorDraft() })).toMatchObject({ details: {} });
   });
 });

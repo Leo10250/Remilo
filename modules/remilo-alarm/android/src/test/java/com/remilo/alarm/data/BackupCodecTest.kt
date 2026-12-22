@@ -15,6 +15,28 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class BackupCodecTest {
   @Test
+  fun explicitHalfHourAndClearedFactsSurviveWhileLegacyOriginRemainsUnknown() {
+    val root = JSONObject(BackupCodec.encode(listOf(record), emptyMap(), emptyList(), 500))
+    val row = root.getJSONArray("reminders").getJSONObject(0)
+    root.put("version", 9)
+    row.remove("details")
+    fun roundTrip(): JSONObject {
+      val decoded = BackupCodec.decode(root.toString())
+      return JSONObject(BackupCodec.encode(decoded.records, emptyMap(), emptyList(), 500))
+        .getJSONArray("reminders")
+        .getJSONObject(0)
+    }
+    assertTrue(roundTrip().isNull("details"))
+    root.put("version", 10)
+    row.put("details", JSONObject().put("startMs", 1000).put("endMs", 1801000))
+    assertEquals(1801000, roundTrip().getJSONObject("details").getInt("endMs"))
+    row.put("details", JSONObject())
+    assertEquals(0, roundTrip().getJSONObject("details").length())
+    row.put("details", JSONObject().put("startMs", 1000).put("endMs", 90))
+    assertThrows(IllegalArgumentException::class.java) { roundTrip() }
+  }
+
+  @Test
   fun versionFourExclusionsAreContentFreeAndRejectMalformedOrOverlappingIdentities() {
     val nominal = "2027-01-01T09:00"
     val id = java.util.UUID.nameUUIDFromBytes("remilo:segment:$nominal".toByteArray()).toString()

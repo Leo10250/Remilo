@@ -42,6 +42,12 @@ function fixture(t) {
     'src/ui/atmosphere.generated.ts',
     'modules/remilo-alarm/android/src/main/java/com/remilo/alarm/presentation/AtmosphereTokens.kt',
     'modules/remilo-alarm/android/src/main/res/values/widget_preview_colors.xml',
+    'android/app/src/main/assets/fonts/RemiloSymbols.ttf',
+    'assets/brand/classic/masters/clear-ring.svg',
+    ...Object.keys(read(repo, manifests[0]).assets).map(
+      (pair) =>
+        `modules/remilo-alarm/android/src/main/res/drawable/ic_agenda_${pair.replace('-', '_')}.xml`,
+    ),
     'modules/remilo-alarm/android/src/main/res/values-night/widget_preview_colors.xml',
     ...selectorPaths,
   ]);
@@ -70,7 +76,7 @@ test('current asset checks pass in a plain directory without Git, historical rec
   const result = verifyAssets(root);
   assert.deepEqual(result.findings, []);
   assert.equal(result.checks.presentationPairs, 8);
-  assert.equal(result.checks.generatedPresentationFiles, 4);
+  assert.equal(result.checks.generatedPresentationFiles, 12);
   assert.deepEqual(snapshot(root, files), before);
 });
 test('corrupt source, derivative and native copy bytes fail current integrity', (t) => {
@@ -111,6 +117,21 @@ test('current recipes and runtime selections must agree and generated files must
   );
   fs.appendFileSync(path.join(root, 'src/ui/atmosphere.generated.ts'), '\n// stale');
   assert.ok(verifyAssets(root).findings.some((f) => f.check === 'presentation'));
+});
+test('the Agenda font and ringing vectors must match the current presentation', (t) => {
+  const { root } = fixture(t);
+  for (const file of [
+    'android/app/src/main/assets/fonts/RemiloSymbols.ttf',
+    'modules/remilo-alarm/android/src/main/res/drawable/ic_agenda_evening_dark.xml',
+  ]) {
+    const original = fs.readFileSync(path.join(root, file));
+    fs.appendFileSync(path.join(root, file), 'stale');
+    assert.ok(
+      verifyAssets(root).findings.some((f) => f.check === 'presentation'),
+      file,
+    );
+    write(root, file, original);
+  }
 });
 test('illustration catalog coverage grows with consumers rather than a frozen illustration count', (t) => {
   const { root } = fixture(t),
@@ -156,19 +177,49 @@ test('schema-1 registries and path escapes fail instead of restoring historical 
   ])
     assert.throws(() => localPath(root, value));
 });
-test('Classic copier validates every current input before changing any active resource', async (t) => {
+test('Clear Ring copier validates every current input before changing any active resource', async (t) => {
   const { root } = fixture(t),
     manifest = read(root, manifests[1]),
     plan = classicPlan(manifest),
     targets = [...plan.map((f) => f.destination), ...selectorPaths],
     before = snapshot(root, targets);
-  assert.equal(plan.length, 37);
+  assert.equal(plan.length, 42);
   const last = plan.at(-1);
   write(root, last.source, 'corrupt last input');
   await assert.rejects(copyClassic(root, manifest), /hash differs/);
   assert.deepEqual(snapshot(root, targets), before);
 });
-test('Classic mapping rejects missing, duplicate, wrong-shape and escaping output selections', () => {
+test('Clear Ring keeps the night splash distinct across every density', async (t) => {
+  const { root } = fixture(t);
+  const manifest = read(root, manifests[1]);
+  const plan = classicPlan(manifest);
+  for (const density of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+    const dest = `android/app/src/main/res/drawable-night-${density}/splashscreen_logo.png`;
+    const night = plan.find((item) => item.destination === dest);
+    const day = plan.find((item) => item.destination === dest.replace('night-', ''));
+    assert.equal(night.assetId, 'classic-splash-night');
+    assert.notEqual(night.sha256, day.sha256);
+    write(root, dest, fs.readFileSync(path.join(root, day.source)));
+  }
+  await assert.rejects(copyClassic(root, manifest, { check: true }), /drawable-night-/);
+  await copyClassic(root, manifest);
+  await copyClassic(root, manifest, { check: true });
+  delete manifest.assets['classic-splash-night'].outputs['native-1152-xxxhdpi'];
+  assert.throws(() => classicPlan(manifest), /drawable-night-xxxhdpi/);
+});
+test('the editable Clear Ring source is checked before copying any exports', async (t) => {
+  const { root } = fixture(t);
+  const manifest = read(root, manifests[1]);
+  const target = classicPlan(manifest)[0].destination;
+  write(root, target, 'untouched');
+  write(root, manifest.assets['classic-adaptive'].sources.master.editable.path, 'changed');
+  assert.ok(
+    verifyAssets(root, { generated: false }).findings.some((f) => f.check === 'brand-source'),
+  );
+  await assert.rejects(copyClassic(root, manifest), /hash differs/);
+  assert.equal(fs.readFileSync(path.join(root, target), 'utf8'), 'untouched');
+});
+test('Clear Ring mapping rejects missing, duplicate, wrong-shape and escaping output selections', () => {
   const manifest = read(repo, manifests[1]);
   const missing = structuredClone(manifest);
   delete missing.assets['classic-adaptive'];
@@ -185,7 +236,7 @@ test('Classic mapping rejects missing, duplicate, wrong-shape and escaping outpu
   Object.values(escape.assets['classic-adaptive'].outputs)[0].path = '../outside.png';
   assert.throws(() => classicPlan(escape), /portable/);
 });
-test('Classic check is read-only, detects changed selectors and rejects Android resource collisions', async (t) => {
+test('Clear Ring check is read-only, detects changed selectors and rejects Android resource collisions', async (t) => {
   const { root, files } = fixture(t),
     manifest = read(root, manifests[1]),
     before = snapshot(root, files);
@@ -211,7 +262,7 @@ test('notification vectors require white paths, a 24dp viewport and no entities'
     assert.throws(() => vectorMetadata(Buffer.from(bad)));
 });
 
-test('Classic source changed during staging fails before any active resource mutation', async (t) => {
+test('Clear Ring source changed during staging fails before any active resource mutation', async (t) => {
   const { root } = fixture(t),
     manifest = read(root, manifests[1]),
     plan = classicPlan(manifest),
@@ -238,7 +289,7 @@ test('Classic source changed during staging fails before any active resource mut
   assert.equal(changed, true);
   assert.deepEqual(snapshot(root, targets), before);
 });
-test('Classic manifest changed during staging fails before any active resource mutation', async (t) => {
+test('Clear Ring manifest changed during staging fails before any active resource mutation', async (t) => {
   const { root } = fixture(t),
     manifest = read(root, manifests[1]),
     plan = classicPlan(manifest),
@@ -264,7 +315,7 @@ test('Classic manifest changed during staging fails before any active resource m
   }
   assert.deepEqual(snapshot(root, targets), before);
 });
-test('Classic selector publication is atomic and preserves unknown temporary collisions', async (t) => {
+test('Clear Ring selector publication is atomic and preserves unknown temporary collisions', async (t) => {
   const { root } = fixture(t),
     manifest = read(root, manifests[1]),
     target = path.join(root, selectorPaths[0]),

@@ -72,7 +72,7 @@ function Fixture({ kind, overSheet }: { kind: string; overSheet: boolean }) {
         {!overSheet && form}
         {overSheet && <Button label={t('routine_edit_exercise')} onPress={() => setSheet(true)} />}
       </Page>
-      <Sheet visible={sheet} title={t('routine_edit_exercise')} onClose={open}>
+      <Sheet purpose="form" visible={sheet} title={t('routine_edit_exercise')} onClose={open}>
         <View style={{ gap: 12 }}>{form}</View>
       </Sheet>
       <ConfirmationHost />

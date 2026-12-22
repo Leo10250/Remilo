@@ -32,6 +32,20 @@ data class ReminderRecord(
   @ColumnInfo(defaultValue = "0") val skipped: Boolean = false,
   @ColumnInfo(defaultValue = "NULL") val listId: String? = null,
   @ColumnInfo(defaultValue = "NULL") val routineId: String? = null,
+  @ColumnInfo(defaultValue = "NULL") val details: String? = null,
+  // Local recovery window, independent of portable action history and authored dates.
+  @ColumnInfo(defaultValue = "NULL") val retentionSinceMs: Long? = null,
+  @ColumnInfo(defaultValue = "NULL") val seriesTrashId: String? = null,
+)
+
+/** A recoverable schedule and its retained dates. A purged family keeps only its ID. */
+@Entity(tableName = "series_trash")
+data class SeriesTrash(
+  @PrimaryKey val id: String,
+  val segmentId: String,
+  val fromSlot: String?,
+  val atMs: Long,
+  val rules: String,
 )
 
 @Entity(tableName = "lists", indices = [Index(value = ["normalizedName"])])
@@ -52,6 +66,7 @@ data class SeriesRecord(
   val revision: Long = 1,
   val state: String = "Active",
   val createdAtMs: Long,
+  @ColumnInfo(defaultValue = "NULL") val changes: String? = null,
 )
 
 @Entity(tableName = "pending_series")
@@ -100,6 +115,9 @@ data class SettingsRecord(
   val lastOperationId: String = "",
   @ColumnInfo(defaultValue = "'automatic'") val atmosphere: String = "automatic",
   @ColumnInfo(defaultValue = "'en'") val language: String = "system",
+  @ColumnInfo(defaultValue = "30") val trashDays: Int = 30,
+  @ColumnInfo(defaultValue = "0") val completedDays: Int = 0,
+  @ColumnInfo(defaultValue = "0") val routineHistoryDays: Int = 0,
 )
 
 @Entity(tableName = "history")
@@ -117,6 +135,34 @@ interface ContentDao {
   @Query("SELECT * FROM reminders ORDER BY eventStartMs") fun all(): List<ReminderRecord>
 
   @Query("SELECT * FROM reminders WHERE id = :id") fun find(id: String): ReminderRecord?
+
+  // Whole trashed plans own their children, even previously deleted days.
+  @Query(
+    """
+    SELECT r.id FROM reminders r
+    LEFT JOIN routine_plans p ON p.id = r.routineId
+    LEFT JOIN routine_sessions s ON s.occurrenceId = r.id AND s.routineId = p.id
+    WHERE r.seriesTrashId IS NULL AND (r.routineId IS NULL OR (p.state != 'Trashed' AND s.ended = 1 AND s.date < :today))
+    AND (
+      (r.deleted = 1 AND r.retentionSinceMs <= :trashCutoff)
+      OR (r.deleted = 0 AND r.routineId IS NULL AND r.completed = 1 AND r.skipped = 0
+        AND (r.retentionSinceMs IS NULL OR r.retentionSinceMs <= :completedCutoff)
+        AND :completedCutoff IS NOT NULL
+        AND r.id IN (SELECT occurrenceId FROM history WHERE kind = 'Done'
+          GROUP BY occurrenceId HAVING MAX(occurredAtMs) <= :completedCutoff))
+      OR (r.deleted = 0 AND s.date <= :routineDate
+        AND (r.retentionSinceMs IS NULL OR r.retentionSinceMs <= :routineCutoff))
+    )
+    ORDER BY r.id
+  """
+  )
+  fun cleanupCandidateIds(
+    today: String,
+    trashCutoff: Long?,
+    completedCutoff: Long?,
+    routineDate: String?,
+    routineCutoff: Long?,
+  ): List<String>
 
   @Insert(onConflict = OnConflictStrategy.ABORT) fun insert(record: ReminderRecord)
 
@@ -149,7 +195,18 @@ interface ContentDao {
 
   @Query("SELECT * FROM series WHERE id = :id") fun series(id: String): SeriesRecord?
 
+  @Query("SELECT SUM(revision) FROM series WHERE seriesId = :id")
+  fun familyRevision(id: String): Long
+
   @Query("DELETE FROM series WHERE seriesId = :id") fun purgeSeriesFamily(id: String)
+
+  @Query("SELECT * FROM series_trash WHERE id = :id") fun seriesTrash(id: String): SeriesTrash?
+
+  @Query("SELECT * FROM series_trash WHERE segmentId != ''") fun seriesTrash(): List<SeriesTrash>
+
+  @Insert(onConflict = OnConflictStrategy.REPLACE) fun seriesTrash(value: SeriesTrash)
+
+  @Query("DELETE FROM series_trash WHERE id = :id") fun clearSeriesTrash(id: String)
 
   @Insert(onConflict = OnConflictStrategy.REPLACE) fun series(record: SeriesRecord)
 
@@ -195,6 +252,7 @@ interface ContentDao {
       HistoryRecord::class,
       SettingsRecord::class,
       SeriesRecord::class,
+      SeriesTrash::class,
       PendingSeries::class,
       ListRecord::class,
       PurgedOccurrence::class,
@@ -214,7 +272,7 @@ abstract class ContentDatabase : RoomDatabase() {
   abstract fun routines(): RoutineDao
 
   companion object {
-    const val VERSION = 18
+    const val VERSION = 21
     internal const val RETIRED_OPERATION = "Retired"
 
     fun open(context: Context): ContentDatabase =
@@ -499,6 +557,34 @@ abstract class ContentDatabase : RoomDatabase() {
         MIGRATION_15_16,
         MIGRATION_16_17,
         MIGRATION_17_18,
+        object : Migration(18, 19) {
+          override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE reminders ADD COLUMN details TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE series ADD COLUMN changes TEXT DEFAULT NULL")
+          }
+        },
+        object : Migration(19, 20) {
+          override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE settings ADD COLUMN trashDays INTEGER NOT NULL DEFAULT 30")
+            db.execSQL("ALTER TABLE settings ADD COLUMN completedDays INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+              "ALTER TABLE settings ADD COLUMN routineHistoryDays INTEGER NOT NULL DEFAULT 0"
+            )
+            db.execSQL("ALTER TABLE reminders ADD COLUMN retentionSinceMs INTEGER DEFAULT NULL")
+            db.execSQL(
+              "UPDATE reminders SET retentionSinceMs = ? WHERE deleted = 1",
+              arrayOf(System.currentTimeMillis()),
+            )
+          }
+        },
+        object : Migration(20, 21) {
+          override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE reminders ADD COLUMN seriesTrashId TEXT DEFAULT NULL")
+            db.execSQL(
+              "CREATE TABLE series_trash (id TEXT NOT NULL PRIMARY KEY, segmentId TEXT NOT NULL, fromSlot TEXT, atMs INTEGER NOT NULL, rules TEXT NOT NULL)"
+            )
+          }
+        },
         *(6..12).map(::migrateEarlyContentTo18).toTypedArray(),
       )
   }

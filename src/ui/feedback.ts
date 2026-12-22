@@ -6,10 +6,12 @@ export type Notice = {
   message: string;
   tone?: Tone;
   persistent?: boolean;
+  scheduledOccurrenceId?: string;
   action?: {
     label: string;
     occurrenceId?: string;
     segmentId?: string;
+    routineSession?: { id: string; date: string };
     origin?: OriginParams;
     alarmCheck?: OriginParams;
     undoRoutineTrash?: { id: string; revision: number; operationId: string };
@@ -39,15 +41,17 @@ export function dismissNotice(id: number) {
     listeners.forEach((listener) => listener());
   }
 }
-export function useNotice() {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    () => notice,
-    () => notice,
-  );
+function subscribeNotice(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+const subscribeInactive = () => () => {};
+const readNotice = () => notice;
+const readInactive = () => null;
+
+export function useNotice(focused: boolean) {
+  const read = focused ? readNotice : readInactive;
+  return useSyncExternalStore(focused ? subscribeNotice : subscribeInactive, read, read);
 }

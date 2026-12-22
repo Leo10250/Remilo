@@ -6,7 +6,7 @@ import type {
   ReminderDraft,
   SoundPreviewSnapshot,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { ActionFeedback, Choice, Copy, IconButton, SettingRow, Sheet } from './components';
+import { Choice, ConnectedGroup, Copy, IconButton, SettingRow, Sheet, Status } from './components';
 import { engine, nativeAvailable } from './native';
 
 type Sound = NonNullable<ReminderDraft['sound']>;
@@ -29,6 +29,24 @@ function reasonMessage(reason?: string) {
   );
 }
 
+function previewMessage(preview: Preview | null) {
+  if (!preview) return '';
+  switch (preview.state) {
+    case 'Starting':
+      return t('m_cf1643777ec3');
+    case 'Playing':
+      return preview.actualSound && preview.actualSound !== preview.sound
+        ? t('m_c9d0e41b38a5')
+        : t('m_94a0f98c0984', { sound: label(preview.sound) });
+    case 'Interrupted':
+      return reasonMessage(preview.reason ?? 'Interrupted');
+    case 'Ended':
+      return reasonMessage(preview.reason ?? 'TimedOut');
+    case 'Failed':
+      return reasonMessage(preview.reason);
+  }
+}
+
 function useSoundPreview(visible: boolean) {
   const [preview, setPreview] = useState<Preview | null>(null),
     [error, setError] = useLocalizedState(''),
@@ -41,13 +59,12 @@ function useSoundPreview(visible: boolean) {
     setStopping(true);
     setError('');
     try {
-      await engine().stopSoundPreview(id);
-      if (live.current && request.current === id)
-        setPreview((old) => (old?.requestId === id ? { ...old, state: 'Ended' } : old));
+      const result = await engine().stopSoundPreview(id);
+      if (live.current && request.current === id && result?.requestId === id) setPreview(result);
     } catch {
       if (live.current && request.current === id) setError(t('m_a8195dbb6865'));
     } finally {
-      if (live.current) setStopping(false);
+      if (live.current && request.current === id) setStopping(false);
     }
   };
   useEffect(() => {
@@ -102,11 +119,17 @@ function useSoundPreview(visible: boolean) {
           requestId: id,
           sound,
           state: 'Failed',
-          reason: failure instanceof Error ? failure.message : t('m_a49e7228975b'),
+          reason: failure instanceof Error ? failure.message : undefined,
         });
     }
   };
-  return { preview, error, stopping, play, stop };
+  const reset = () => {
+    request.current = null;
+    setPreview(null);
+    setError('');
+    setStopping(false);
+  };
+  return { preview, error, stopping, play, stop, reset };
 }
 
 /** Selection changes the caller's draft/default; preview never commits a selection. */
@@ -122,6 +145,7 @@ export function SoundPicker({
   'use no memo';
   const t = useTranslation();
   const [open, setOpen] = useState(false);
+  const [hintHeight, setHintHeight] = useState(0);
   const trigger = useRef<View>(null);
   const playback = useSoundPreview(open);
   const playing = !!playback.preview && ['Starting', 'Playing'].includes(playback.preview.state);
@@ -131,27 +155,7 @@ export function SoundPicker({
   };
   const preview = playback.preview;
   const message =
-    playback.error ||
-    (playback.stopping
-      ? t('m_c0f07d1b133a')
-      : preview?.state === 'Starting'
-        ? t('m_cf1643777ec3')
-        : preview?.state === 'Playing'
-          ? t('m_94a0f98c0984', {
-              arg0: String(label(preview.actualSound ?? preview.sound)),
-              arg1: String(
-                preview.actualSound && preview.actualSound !== preview.sound
-                  ? t('m_c9d0e41b38a5')
-                  : '.',
-              ),
-            })
-          : preview?.state === 'Failed'
-            ? reasonMessage(preview.reason)
-            : preview?.state === 'Interrupted'
-              ? reasonMessage(preview.reason ?? t('m_132d124d6bb3'))
-              : preview?.state === 'Ended'
-                ? reasonMessage(preview.reason ?? t('m_99df459b70fb'))
-                : '');
+    playback.error || (playback.stopping ? t('m_c0f07d1b133a') : previewMessage(preview));
   return (
     <>
       <SettingRow
@@ -161,48 +165,66 @@ export function SoundPicker({
         value={label(value)}
         disabled={disabled}
         buttonRef={trigger}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          playback.reset();
+          setOpen(true);
+        }}
       />
-      <Sheet title={t('m_0fb95a89117b')} visible={open} returnFocusRef={trigger} onClose={close}>
-        <Copy muted>{t('m_2dd2503b3307')}</Copy>
-        {(['remilo', 'system'] as const).map((sound) => {
-          const active = playing && preview?.sound === sound;
-          return (
-            <View key={sound} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1 }}>
-                <Choice
-                  label={label(sound)}
-                  selected={value === sound}
-                  onPress={() => {
-                    onChange(sound);
-                    close();
-                  }}
-                />
-              </View>
-              <IconButton
-                icon={active ? 'stop' : 'play_arrow'}
-                label={
-                  (active ? t('m_366e0f21b8af') : t('m_a1e923026def')) +
-                  label(sound) +
-                  t('m_0025da04e552')
-                }
-                disabled={!nativeAvailable || playback.stopping}
-                onPress={() => void (active ? playback.stop() : playback.play(sound))}
-              />
+      <Sheet
+        purpose="picker"
+        title={t('m_0fb95a89117b')}
+        visible={open}
+        returnFocusRef={trigger}
+        onClose={close}
+      >
+        <View
+          accessibilityLiveRegion="polite"
+          style={{ minHeight: message ? hintHeight : undefined, justifyContent: 'center' }}
+        >
+          {message ? (
+            <Status
+              firstLine
+              label={message}
+              tone={
+                playback.error || preview?.state === 'Failed'
+                  ? 'danger'
+                  : preview?.state === 'Interrupted'
+                    ? 'warning'
+                    : 'muted'
+              }
+            />
+          ) : (
+            <View onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>
+              <Copy muted>{t('m_2dd2503b3307')}</Copy>
             </View>
-          );
-        })}
-        <ActionFeedback
-          message={message}
-          loading={preview?.state === 'Starting' || playback.stopping}
-          tone={
-            playback.error || preview?.state === 'Failed'
-              ? 'danger'
-              : preview?.state === 'Interrupted'
-                ? 'warning'
-                : 'muted'
-          }
-        />
+          )}
+        </View>
+        <ConnectedGroup>
+          {(['remilo', 'system'] as const).map((sound) => {
+            const active = playing && preview?.sound === sound;
+            return (
+              <Choice
+                key={sound}
+                label={label(sound)}
+                selected={value === sound}
+                onPress={() => {
+                  onChange(sound);
+                  close();
+                }}
+                trailingAction={
+                  <IconButton
+                    icon={active ? 'stop' : 'play_arrow'}
+                    label={t(active ? 'sound_preview_stop' : 'sound_preview_play', {
+                      sound: label(sound),
+                    })}
+                    disabled={!nativeAvailable || playback.stopping}
+                    onPress={() => void (active ? playback.stop() : playback.play(sound))}
+                  />
+                }
+              />
+            );
+          })}
+        </ConnectedGroup>
         <Copy muted size={13}>
           {t('m_522cc5477bfb')}
         </Copy>

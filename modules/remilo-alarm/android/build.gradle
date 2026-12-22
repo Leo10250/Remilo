@@ -18,7 +18,12 @@ android {
   testOptions {
     unitTests.includeAndroidResources = true
   }
-  sourceSets { test.resources.srcDir('schemas'); test.resources.srcDir('../../../verification/fixtures') }
+  sourceSets {
+    // Robolectric exercises the same offline assets as the installed application.
+    test.assets.srcDir('../../../android/app/src/main/assets')
+    test.resources.srcDir('schemas')
+    test.resources.srcDir('../../../verification/fixtures')
+  }
   lint { abortOnError true }
 }
 

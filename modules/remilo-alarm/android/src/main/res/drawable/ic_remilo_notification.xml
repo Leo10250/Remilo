@@ -1,7 +1,18 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-  <path android:name="ring" android:fillColor="#FFFFFFFF" android:pathData="M 12.80106 3.58889 C 9.74702 3.23843 7.04345 4.49007 5.14094 6.89326 C 3.98942 8.34517 3.53882 10.14755 3.53882 12.10013 C 3.58889 16.70622 7.34385 20.41111 11.89987 20.46118 C 16.60609 20.51125 20.46117 16.85642 20.46117 12.20026 C 20.51125 10.79841 20.11072 9.29643 19.55999 8.34517 C 19.25959 7.74438 18.55866 7.54411 17.90781 7.79444 C 17.25695 8.04478 17.10675 8.7457 17.40715 9.39656 C 17.80767 10.24769 18.00794 11.14888 18.00794 12.10013 C 18.00794 15.35444 15.30436 17.95787 11.94993 18.00794 C 8.64557 17.95787 6.04213 15.2543 6.04213 12 C 5.99206 8.69563 8.5955 6.04213 11.94993 5.99207 C 12.3004 5.94199 12.50066 5.99207 12.80106 6.04213 C 13.55205 6.14226 14.15284 5.59153 14.15284 4.89061 C 14.20291 4.18968 13.65218 3.68902 12.80106 3.58889 Z" />
-  <path android:name="check" android:fillColor="#FFFFFFFF" android:pathData="M 10.34781 11.29908 C 10.09749 11.29908 9.79708 11.54941 9.74702 11.89987 C 9.64689 12.10013 9.74702 12.3004 9.94729 12.50066 C 10.39789 12.95125 10.69828 13.25165 11.09881 13.65218 C 11.3992 13.90252 11.79973 13.90252 12.10013 13.65218 C 13.00132 12.65086 13.90252 11.74967 14.65351 10.94861 C 14.90383 10.64821 14.90383 10.24769 14.65351 9.99735 C 14.35311 9.69696 13.95258 9.74702 13.65218 9.99735 C 13.00132 10.69828 12.3004 11.44927 11.64954 12.20026 C 11.34914 11.94993 11.09881 11.64953 10.84848 11.49934 C 10.69828 11.34914 10.54809 11.29908 10.34781 11.29908 Z" />
-  <path android:name="sun" android:fillColor="#FFFFFFFF" android:pathData="M 18.02796 6.30999 C 18.02796 7.25425 17.25576 8.01974 16.30318 8.01974 C 15.35061 8.01974 14.57841 7.25425 14.57841 6.30999 C 14.57841 5.36571 15.35061 4.60022 16.30318 4.60022 C 17.25576 4.60022 18.02796 5.36571 18.02796 6.30999 Z" />
-  <path android:name="ray-top" android:fillColor="#FFFFFFFF" android:pathData="M 18.04164 2.31912 L 17.49091 3.37051 C 17.37031 3.60076 17.45919 3.88517 17.68943 4.00578 C 17.91968 4.12638 18.20409 4.0375 18.3247 3.80726 L 18.87543 2.75587 C 18.99602 2.52562 18.90715 2.24121 18.6769 2.12061 C 18.44666 2 18.16225 2.08888 18.04164 2.31912 Z" />
-  <path android:name="ray-right" android:fillColor="#FFFFFFFF" android:pathData="M 19.59377 5.41627 L 20.59508 4.86554 C 20.8301 4.73628 20.91583 4.44098 20.78658 4.20597 C 20.65732 3.97096 20.36202 3.88522 20.12701 4.01448 L 19.12568 4.56521 C 18.89067 4.69446 18.80494 4.98976 18.9342 5.22478 C 19.06346 5.45979 19.35876 5.54552 19.59377 5.41627 Z" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+  <group android:scaleX="0.35" android:scaleY="0.35"
+      android:translateX="-6.8" android:translateY="-6.3">
+    <path android:name="ring" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7.25" android:strokeLineCap="round"
+        android:pathData="M53.6 34.65 A20.35 20.35 0 1 0 72.94 49.74" />
+    <path android:name="check" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5.65" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M45.75 55 L51.4 60.6 L61.85 49.25" />
+    <path android:name="disc" android:fillColor="#FFFFFFFF"
+        android:pathData="M59.85 39.3 a4.55 4.55 0 1 0 9.1 0 a4.55 4.55 0 1 0 -9.1 0 Z" />
+    <path android:name="rays" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.8" android:strokeLineCap="round"
+        android:pathData="M65.4 30.15 L65.7 27.4 M73.5 37.3 L76.2 36.7" />
+  </group>
 </vector>

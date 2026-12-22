@@ -2,7 +2,7 @@ import { t, ownedMessage } from '../localization';
 import type {
   Command,
   CommandResult,
-  Occurrence,
+  HistoryTarget,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 
 export type BulkKind = 'Reopen' | 'Delete' | 'UndoDelete' | 'Purge';
@@ -12,6 +12,7 @@ export type BulkEntry = Readonly<{
   revision: number;
   operationId: string;
   routineFamilyId?: string;
+  seriesSegmentId?: string;
 }>;
 export type BulkJob = Readonly<{ id: string; kind: BulkKind; entries: readonly BulkEntry[] }>;
 export type BulkOutcome = Readonly<{ entry: BulkEntry; result: CommandResult }>;
@@ -23,22 +24,43 @@ export type BulkProgress = {
   deliveryProblems: number;
 };
 
-/** Capture only this collection's eligible, loaded occurrences before any mutation. */
+/** Only a fully acknowledged job can release the selection. Rejections stay in the results. */
+export function settledBulkRemovals(job: BulkJob, outcomes: readonly BulkOutcome[]) {
+  if (outcomes.length !== job.entries.length) return undefined;
+  return new Set(
+    outcomes.filter(({ result }) => result.status !== 'Rejected').map(({ entry }) => entry.id),
+  );
+}
+
+export function bulkTargetRevision(item: HistoryTarget) {
+  return item.routineFamily?.revision ?? item.revision;
+}
+
+export function canBulkAct(kind: BulkKind, item: HistoryTarget) {
+  if (kind === 'UndoDelete' || kind === 'Purge') return item.deleted;
+  if (item.deleted || (!item.completed && !item.skipped) || item.routineFamily) return false;
+  return kind === 'Delete' || !item.routine;
+}
+
+export function sameBulkTarget(captured: HistoryTarget, current: HistoryTarget | undefined) {
+  return (
+    !!current &&
+    captured.id === current.id &&
+    captured.routineFamily?.id === current.routineFamily?.id &&
+    captured.seriesFamily?.segmentId === current.seriesFamily?.segmentId &&
+    bulkTargetRevision(captured) === bulkTargetRevision(current)
+  );
+}
+
+/** Freeze a selection, including matching targets beyond the visible page. */
 export function captureBulk(
   kind: BulkKind,
-  items: readonly Occurrence[],
+  items: readonly HistoryTarget[],
   id: () => string,
 ): BulkJob {
   const unique = [...new Map(items.map((item) => [item.id, item])).values()];
   if (!unique.length) throw new Error(t('m_26893cdf630d'));
-  if (
-    unique.some((item) =>
-      kind === 'UndoDelete' || kind === 'Purge'
-        ? !item.deleted
-        : item.deleted || (!item.completed && !item.skipped),
-    )
-  )
-    throw new Error(t('m_1babc510c7d1'));
+  if (unique.some((item) => !canBulkAct(kind, item))) throw new Error(t('m_1babc510c7d1'));
   const identifiers = new Set<string>();
   const nextId = () => {
     const value = id();
@@ -56,9 +78,10 @@ export function captureBulk(
         Object.freeze({
           id: item.id,
           title: item.title,
-          revision: item.revision,
+          revision: bulkTargetRevision(item),
           operationId: nextId(),
           ...(item.routineFamily ? { routineFamilyId: item.routineFamily.id } : {}),
+          ...(item.seriesFamily ? { seriesSegmentId: item.seriesFamily.segmentId } : {}),
         }),
       ),
     ),
@@ -73,6 +96,7 @@ export class BulkOperation {
   constructor(
     private perform: (command: Command) => Promise<CommandResult>,
     private changed: () => void = () => {},
+    private batch?: (jobId: string, commands: Command[]) => Promise<CommandResult[]>,
   ) {}
   get job() {
     return this.current;
@@ -105,6 +129,7 @@ export class BulkOperation {
   run(job: BulkJob) {
     if (this.flight) return this.flight;
     if (!this.pending) {
+      if (this.current?.id === job.id) return Promise.resolve();
       this.current = job;
       this.acknowledged = [];
     }
@@ -115,10 +140,15 @@ export class BulkOperation {
   }
   private async drain() {
     const job = this.current!;
-    for (let index = this.acknowledged.length; index < job.entries.length; index++) {
-      const entry = job.entries[index];
-      const result = await this.perform(
-        entry.routineFamilyId && job.kind !== 'Reopen'
+    const command = (entry: BulkEntry): Command =>
+      entry.seriesSegmentId
+        ? {
+            kind: job.kind === 'Purge' ? 'PurgeSeries' : 'RestoreSeries',
+            segmentId: entry.seriesSegmentId,
+            expectedRevision: entry.revision,
+            operationId: entry.operationId,
+          }
+        : entry.routineFamilyId && job.kind !== 'Reopen'
           ? {
               kind:
                 job.kind === 'UndoDelete'
@@ -135,8 +165,21 @@ export class BulkOperation {
               occurrenceId: entry.id,
               expectedRevision: entry.revision,
               operationId: entry.operationId,
-            },
-      );
+            };
+    if (this.batch) {
+      const remaining = job.entries.slice(this.acknowledged.length);
+      const results = await this.batch(job.id, remaining.map(command));
+      if (results.length > remaining.length) throw new Error(t('m_6be9e53a9315'));
+      for (const [i, result] of results.entries()) {
+        this.acknowledged.push({ entry: remaining[i], result });
+      }
+      this.changed();
+      if (this.pending) throw new Error(t('m_6be9e53a9315'));
+      return;
+    }
+    for (let index = this.acknowledged.length; index < job.entries.length; index++) {
+      const entry = job.entries[index];
+      const result = await this.perform(command(entry));
       // Promise rejection pauses at this exact child. Only a native Rejected
       // receipt definitively rules out mutation; acknowledged prefixes stay put.
       this.acknowledged.push(Object.freeze({ entry, result }));

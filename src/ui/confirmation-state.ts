@@ -2,9 +2,23 @@ import { captureFeedback, presentFeedback, t } from '../localization';
 
 export type ConfirmationButton = {
   text?: string;
-  style?: 'default' | 'cancel' | 'destructive';
+  style?: 'default' | 'cancel' | 'destructive' | 'neutral';
   onPress?: () => void;
 };
+const buttonVariants = {
+  default: 'primary',
+  neutral: 'neutral',
+  destructive: 'danger',
+  cancel: 'outlined',
+} as const;
+
+// Keep the source index for callbacks even when Cancel moves below a commitment.
+export function confirmationActions(buttons: ConfirmationButton[]) {
+  return buttons
+    .map((button, index) => ({ button, index, variant: buttonVariants[button.style ?? 'default'] }))
+    .sort((a, b) => Number(a.button.style === 'cancel') - Number(b.button.style === 'cancel'));
+}
+
 export type ConfirmationOptions = { cancelable?: boolean; onDismiss?: () => void };
 export type ConfirmationContent = {
   title: string;
@@ -18,6 +32,7 @@ export type ConfirmationEntry = {
   readonly owner: symbol;
   readonly payload: unknown;
   readonly returnFocus?: FocusTarget;
+  readonly isOwnerFocused?: () => boolean;
 };
 
 /** Process-only presentation. Captured callbacks never enter native commands or storage. */
@@ -52,6 +67,7 @@ export class ConfirmationState {
     message?: string,
     buttons?: ConfirmationButton[],
     options?: ConfirmationOptions,
+    isOwnerFocused?: () => boolean,
   ) {
     // Repeated Back/Close cannot replace the navigation/action already being reviewed.
     if (this.current) return;
@@ -65,15 +81,25 @@ export class ConfirmationState {
         options,
       }),
       returnFocus: this.focused,
+      isOwnerFocused,
     };
     this.emit();
   }
   content(entry: ConfirmationEntry) {
     return presentFeedback<ConfirmationContent>(entry.payload);
   }
-  choose(id: number, index: number) {
+  private activeEntry(id: number) {
     const entry = this.current;
     if (!entry || entry.id !== id) return;
+    if (entry.isOwnerFocused?.() === false) {
+      this.release(entry.owner);
+      return;
+    }
+    return entry;
+  }
+  choose(id: number, index: number) {
+    const entry = this.activeEntry(id);
+    if (!entry) return;
     const { buttons } = this.content(entry),
       button = buttons[index];
     if (!button) return;
@@ -85,8 +111,8 @@ export class ConfirmationState {
     button.onPress?.();
   }
   dismiss(id: number) {
-    const entry = this.current;
-    if (!entry || entry.id !== id) return;
+    const entry = this.activeEntry(id);
+    if (!entry) return;
     const { buttons, options } = this.content(entry);
     if (options?.cancelable === false) return;
     const cancel = buttons.find((button) => button.style === 'cancel');
@@ -95,17 +121,25 @@ export class ConfirmationState {
     cancel?.onPress?.();
     options?.onDismiss?.();
   }
-  private restore: { id: number; target?: FocusTarget } | null = null;
+  private restore: { id: number; target?: FocusTarget; isOwnerFocused?: () => boolean } | null =
+    null;
   private finish(entry: ConfirmationEntry, returnFocus: boolean) {
     this.current = null;
-    this.restore = returnFocus ? { id: entry.id, target: entry.returnFocus } : null;
+    this.restore = returnFocus
+      ? { id: entry.id, target: entry.returnFocus, isOwnerFocused: entry.isOwnerFocused }
+      : null;
     this.emit();
   }
   restoreTarget() {
     return this.current ? null : this.restore;
   }
   canRestore(id: number) {
-    return !this.current && this.sequence === id && this.restore?.id === id;
+    return (
+      !this.current &&
+      this.sequence === id &&
+      this.restore?.id === id &&
+      this.restore.isOwnerFocused?.() !== false
+    );
   }
   release(owner: symbol) {
     if (this.current?.owner !== owner) return;

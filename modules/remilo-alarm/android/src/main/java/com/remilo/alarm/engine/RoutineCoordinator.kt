@@ -59,20 +59,6 @@ internal class RoutineCoordinator(
   private fun strings(value: String): Set<String> =
     JSONArray(value).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
 
-  private fun fingerprint(value: Any?): String =
-    when (value) {
-      is Map<*, *> ->
-        value.entries
-          .sortedBy { it.key.toString() }
-          .joinToString(",", "{", "}") {
-            JSONObject.quote(it.key.toString()) + ":" + fingerprint(it.value)
-          }
-      is List<*> -> value.joinToString(",", "[", "]") { fingerprint(it) }
-      null -> "null"
-      is String -> JSONObject.quote(value)
-      else -> value.toString()
-    }
-
   private fun version(id: String, date: String) =
     dao.versions(id).filter { it.effectiveDate <= date }.maxByOrNull { it.revision }
 
@@ -213,12 +199,18 @@ internal class RoutineCoordinator(
       )
     val r = series.rule(template(v), rule(v))
     return mapOf(
+      "nextDate" to nextRoutineDate(v),
       "nextAlertMs" to
         if (v.mode == "None") null
         else Recurrence.future(r, now(), zone(), v.mode).firstOrNull()?.alarmAtMs,
       "today" to today().toString(),
       "effectiveDate" to date,
     )
+  }
+
+  private fun nextRoutineDate(v: RoutineVersion): String? {
+    val first = maxOf(today(), LocalDate.parse(v.effectiveDate))
+    return (0L..6L).map(first::plusDays).firstOrNull { !rest(v, it) }?.toString()
   }
 
   fun planView(plan: RoutinePlan): Map<String, Any?> {
@@ -462,7 +454,7 @@ internal class RoutineCoordinator(
       "zoneMode" to "floating",
     )
 
-  private fun response(planId: String): Map<String, Any?> =
+  private fun response(planId: String, created: RoutineVersion? = null): Map<String, Any?> =
     mapOf(
       "status" to
         when {
@@ -474,12 +466,12 @@ internal class RoutineCoordinator(
         },
       "routine" to planView(dao.plan(planId)!!),
       "segmentId" to planId,
-    )
+    ) + (created?.let { mapOf("nextRoutineDate" to nextRoutineDate(it)) } ?: emptyMap())
 
   fun command(command: Map<String, Any?>): Map<String, Any?> {
     val operation = command["operationId"] as String
     val kind = command["kind"] as String
-    val fingerprint = fingerprint(command)
+    val fingerprint = canonicalCommand(command)
     dao.operation(operation)?.let { saved ->
       require(saved.fingerprint == fingerprint) {
         "This operation was already used. Refresh and try again."
@@ -529,13 +521,13 @@ internal class RoutineCoordinator(
               null,
               "{}",
               true,
-              JSONObject(response(planId)).toString(),
+              JSONObject(response(planId, v)).toString(),
             )
           )
         },
       )
       reconcile()
-      return response(planId).also {
+      return response(planId, v).also {
         dao.operation(dao.operation(operation)!!.copy(result = JSONObject(it).toString()))
       }
     }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Remilo",
     "slug": "remilo",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "platforms": [
       "android"
     ],
@@ -12,9 +12,9 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.remilo.app",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
-        "backgroundColor": "#F7F0F8",
+        "backgroundColor": "#F8F8FF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -32,6 +32,10 @@
         {
           "backgroundColor": "#F7F8FA",
           "image": "./assets/images/splash-icon.png",
+          "dark": {
+            "backgroundColor": "#101318",
+            "image": "./assets/brand/classic/splash/clear-ring-night-288-v3.png"
+          },
           "imageWidth": 288
         }
       ]
