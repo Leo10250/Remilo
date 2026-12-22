@@ -1056,7 +1056,7 @@
   <string name="l10n_m_9870b96cf2fd">Remove this reminder from the bulk selection.</string>
   <string name="l10n_m_f8d3c252fc67">Add this reminder to the bulk selection.</string>
   <string name="l10n_m_fbd97c6162cb">Mark unfinished. Past alerts will not be replayed.</string>
-  <string name="l10n_m_0ba387204e8c">Completes this reminder and cancels its alert.</string>
+  <string name="l10n_m_0ba387204e8c">Marking this occurrence as done will cancel its alert.</string>
   <string name="l10n_m_3b2991f0b418">Move to Trash: </string>
   <string name="l10n_m_192553fb51fb">Mark as done: </string>
   <string name="l10n_m_3b4c6a754231">Open reminder: </string>
@@ -1697,7 +1697,7 @@
   <string name="l10n_postpone_scope_single">Only the next alert changes. The reminder stays unfinished.</string>
   <string name="l10n_postpone_next_alert">Next alert</string>
   <string name="l10n_postpone_custom_date_time">Custom date &amp; time</string>
-  <string name="l10n_postpone_use_time">Use this time</string>
+  <string name="l10n_picker_field_value">%1$s, %2$s</string>
   <string name="l10n_postpone_back_choices">Back to choices</string>
   <string name="l10n_postpone_future_time">Choose a future time.</string>
   <string name="l10n_postpone_scope_group">Changes the next alert for these %1$s reminders. They stay unfinished.</string>
@@ -1727,7 +1727,9 @@
   <string name="l10n_postpone_load_failed">Could not load these reminders. Try again.</string>
   <string name="l10n_repeated_reminder_title">%1$s, item %2$s</string>
   <string name="l10n_agenda_complete_occurrence">Mark as done: %1$s</string>
-  <string name="l10n_agenda_complete_only">Marks only this occurrence as done.</string>
+  <string name="l10n_agenda_complete_only">Only this occurrence will be marked as done.</string>
+  <string name="l10n_agenda_confirm_done">Mark as done?</string>
+  <string name="l10n_agenda_complete_ringing">This will stop the current alert for this reminder.</string>
   <plurals name="l10n_agenda_group_count">
     <item quantity="one">%1$s, %2$s reminder</item>
     <item quantity="other">%1$s, %2$s reminders</item>

@@ -260,17 +260,23 @@ class AlarmModalHostTest {
   fun actualChooserShowsPresetAndConfirmationAndKeepsCustomReachableInTheHostWindow() {
     var open by mutableStateOf(true)
     val now = System.currentTimeMillis()
-    val draft =
-      PostponeDraft(
-        "session",
-        listOf(DeliverySnapshot.Member("ordinary", 4)),
-        false,
-        "UTC",
-        "15",
-        now + 900_000,
-        now,
-        tomorrowMinutes = listOf(600, 840, 1020),
+    var draft by
+      mutableStateOf(
+        PostponeDraft(
+          "session",
+          listOf(DeliverySnapshot.Member("ordinary", 4)),
+          false,
+          "UTC",
+          "15",
+          now + 900_000,
+          now,
+          tomorrowMinutes = listOf(600, 840, 1020),
+        )
       )
+    var confirmations = 0
+    var unconfirmed by mutableStateOf(false)
+    var retries = 0
+    val fields = mutableListOf<String>()
     val clock =
       SimpleDateFormat("h:mm a", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
     host {
@@ -284,16 +290,18 @@ class AlarmModalHostTest {
               "Reminder",
               true,
               false,
-              false,
+              unconfirmed,
               null,
               AtmosphereTokens.colors("sky", "light"),
               onClose = { open = false },
-              onChoice = {},
-              onConfirm = {},
-              onRetry = {},
-              onBackChoices = {},
-              onPickField = {},
-              onUseCustom = {},
+              onChoice = { if (it == "custom") draft = draft.beginCustom(now) },
+              onConfirm = {
+                confirmations++
+                unconfirmed = true
+              },
+              onRetry = { retries++ },
+              onBackChoices = { draft = draft.copy(picker = null) },
+              onPickField = { fields.add(it) },
               clockFormat = clock,
               minutesClockFormat = clock,
             )
@@ -305,6 +313,23 @@ class AlarmModalHostTest {
     compose.onNodeWithText("Postpone", useUnmergedTree = true).assertIsDisplayed()
     compose.onNodeWithText("Custom").performScrollTo().assertIsDisplayed()
     compose.onNodeWithText("Postpone", useUnmergedTree = true).assertIsDisplayed()
+    compose.onNodeWithText("Custom").performClick()
+    val date = compose.onNodeWithContentDescription("Date, ", substring = true)
+    val time = compose.onNodeWithContentDescription("Time, ", substring = true)
+    date.assertIsDisplayed().performClick()
+    time.assertIsDisplayed().performClick()
+    assertEquals(listOf("date", "time"), fields)
+    compose.onNodeWithText("Back to choices").performClick()
+    assertEquals(0, confirmations)
+    compose.onNodeWithText("Custom").performScrollTo().performClick()
+    compose.onNodeWithText("Postpone", useUnmergedTree = true).performClick()
+    compose.onNodeWithText("Custom").assertDoesNotExist()
+    compose.onNodeWithText("Back to choices").assertDoesNotExist()
+    date.assertIsNotEnabled()
+    time.assertIsNotEnabled()
+    compose.onNodeWithText("Retry postponement").performClick()
+    assertEquals(1, confirmations)
+    assertEquals(1, retries)
     assertNull(ShadowDialog.getLatestDialog())
   }
 }

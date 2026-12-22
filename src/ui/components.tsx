@@ -762,7 +762,7 @@ export function PickerField({
   tonal?: boolean;
 }) {
   'use no memo';
-  useLocale();
+  const t = useTranslation();
   const colors = useTheme(),
     foundation = useFoundationStyle(),
     scale = useFontScaleOverride(),
@@ -778,7 +778,7 @@ export function PickerField({
       <Pressable
         ref={buttonRef}
         accessibilityRole="button"
-        accessibilityLabel={[accessibilityLabel, value].join(', ')}
+        accessibilityLabel={t('picker_field_value', { label: accessibilityLabel, value })}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={(event) => {
@@ -2709,8 +2709,40 @@ export function Status({
     </View>
   );
 }
+function CompletionMark({ color, reducedMotion }: { color: string; reducedMotion: boolean }) {
+  const [progress] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
+  useEffect(() => {
+    if (reducedMotion) {
+      progress.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: contained.motion.completionMs,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [progress, reducedMotion]);
+  return (
+    <Animated.View
+      aria-hidden
+      style={{
+        opacity: progress,
+        transform: [
+          {
+            scale: progress.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.55, 1.12, 1] }),
+          },
+        ],
+      }}
+    >
+      <ContainedIcon name="check_circle" color={color} size={contained.icon.completion} />
+    </Animated.View>
+  );
+}
 export function Snackbar({
   message,
+  completion,
   action,
   onAction,
   onClose,
@@ -2718,6 +2750,7 @@ export function Snackbar({
   actionDisabled = false,
 }: {
   message: string | LocalizedMessage;
+  completion?: { title: string; reducedMotion: boolean };
   action?: string;
   onAction?: () => void;
   onClose: () => void;
@@ -2729,6 +2762,8 @@ export function Snackbar({
   const colors = useTheme(),
     scale = useFontScaleOverride();
   const c = useFoundationStyle()?.colors;
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = !!completion && width < 360 * Math.max(scale, fontScale);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -2762,21 +2797,53 @@ export function Snackbar({
         borderRadius: 12,
         backgroundColor: c?.inverseSurface ?? colors.ink,
         flexDirection: 'row',
+        flexWrap: stacked ? 'wrap' : 'nowrap',
         alignItems: 'center',
-        gap: 8,
+        columnGap: 8,
       }}
     >
-      <Text
+      <View
         style={{
-          color: c?.inverseInk ?? colors.surface,
-          flex: 1,
-          fontSize: typography.supporting * scale,
-          paddingVertical: space.md,
-          ...chineseTextMetrics(typography.supporting, scale),
+          ...(stacked ? { width: '100%', paddingRight: space.md } : { flex: 1 }),
+          flexDirection: 'row',
+          gap: space.sm,
+          alignItems: 'center',
+          paddingTop: space.md,
+          paddingBottom: stacked ? 0 : space.md,
         }}
       >
-        {ownedMessage(message)}
-      </Text>
+        {completion && (
+          <CompletionMark
+            color={c?.inverseAction ?? colors.surface}
+            reducedMotion={completion.reducedMotion}
+          />
+        )}
+        <View style={{ flex: 1 }}>
+          <Text
+            style={{
+              color: c?.inverseInk ?? colors.surface,
+              fontSize: typography.supporting * scale,
+              fontWeight: completion ? '600' : undefined,
+              ...chineseTextMetrics(typography.supporting, scale),
+            }}
+          >
+            {ownedMessage(message)}
+          </Text>
+          {!!completion?.title && (
+            <Text
+              numberOfLines={1}
+              style={{
+                color: c?.inverseInk ?? colors.surface,
+                fontSize: typography.supporting * scale,
+                ...chineseTextMetrics(typography.supporting, scale),
+              }}
+            >
+              {completion.title}
+            </Text>
+          )}
+        </View>
+      </View>
+      {stacked && <View style={{ flex: 1 }} />}
       {action && (
         <Pressable
           accessibilityRole="button"

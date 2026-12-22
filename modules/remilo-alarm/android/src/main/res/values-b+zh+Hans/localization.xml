@@ -1048,7 +1048,7 @@
   <string name="l10n_m_9870b96cf2fd">从批量选择中移除此提醒。</string>
   <string name="l10n_m_f8d3c252fc67">将此提醒加入批量选择。</string>
   <string name="l10n_m_fbd97c6162cb">标记为未完成。过去的提醒不会重新响起。</string>
-  <string name="l10n_m_0ba387204e8c">将本次标记为完成，并停止本次提醒。</string>
+  <string name="l10n_m_0ba387204e8c">标记为完成后，本次将不再提醒。</string>
   <string name="l10n_m_3b2991f0b418">移至回收站：</string>
   <string name="l10n_m_192553fb51fb">标记为完成：</string>
   <string name="l10n_m_3b4c6a754231">打开提醒：</string>
@@ -1681,7 +1681,7 @@
   <string name="l10n_postpone_scope_single">仅更改下次提醒时间，此提醒仍未完成。</string>
   <string name="l10n_postpone_next_alert">下次提醒</string>
   <string name="l10n_postpone_custom_date_time">自定日期和时间</string>
-  <string name="l10n_postpone_use_time">使用此时间</string>
+  <string name="l10n_picker_field_value">%1$s，%2$s</string>
   <string name="l10n_postpone_back_choices">返回选项</string>
   <string name="l10n_postpone_future_time">请选择未来的时间。</string>
   <string name="l10n_postpone_scope_group">更改这 %1$s 个提醒的下次提醒时间，它们仍未完成。</string>
@@ -1712,6 +1712,8 @@
   <string name="l10n_repeated_reminder_title">%1$s，第 %2$s 项</string>
   <string name="l10n_agenda_complete_occurrence">标记为完成：%1$s</string>
   <string name="l10n_agenda_complete_only">仅将本次标记为完成。</string>
+  <string name="l10n_agenda_confirm_done">标记为完成？</string>
+  <string name="l10n_agenda_complete_ringing">标记为完成后，将停止本次提醒。</string>
   <plurals name="l10n_agenda_group_count">
     <item quantity="other">%1$s，%2$s 项提醒</item>
   </plurals>

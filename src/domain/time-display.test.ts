@@ -157,6 +157,13 @@ describe('device clock overrides', () => {
     }
     expect(completionHint({ mode: 'None', deliveryState: 'NoAlert' })).not.toMatch(/cancel/i);
     expect(completionHint({ mode: 'Alarm', deliveryState: 'Scheduled' })).toMatch(/cancel/i);
+    expect(completionHint({ mode: 'Notification', deliveryState: 'Pending' })).toMatch(/cancel/i);
+    expect(completionHint({ mode: 'Alarm', deliveryState: 'Alerting' })).toMatch(
+      /stop the current alert/i,
+    );
+    expect(completionHint({ mode: 'Alarm', deliveryState: 'TimedOut' })).not.toMatch(
+      /cancel|stop/i,
+    );
   });
   it.each([0, 720, 1439])(
     'keeps %i minutes independent of dates and locale defaults',
@@ -233,4 +240,5 @@ it('keeps the entire day period attached at either end of a clock', () => {
   expect(keepClockTogether('Today · 1:30 PM')).toBe('Today · 1:30\u00a0PM');
   expect(keepClockTogether('今天 · 下午1:30')).toBe('今天 · 下\u2060午\u20601:30');
   expect(keepClockTogether('13:30')).toBe('13:30');
+  expect(keepClockTogether('12月23日周六 13:35')).toBe('12月23日周\u2060六 13:35');
 });

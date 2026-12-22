@@ -120,8 +120,9 @@ the shortcut values and zone when opening. A selected target is a fixed instant:
 waiting, recreation, settings changes and retries never rebase it. Show its exact
 future date/time; an expired target requires another selection.
 
-Custom is a provisional Date/Time step. Use this time commits the selection to the
-draft; Back to choices discards provisional edits. Back closes a picker, then the
+Custom opens Date and Time fields. Confirming an Android picker edits only that
+field. **Postpone** or **Postpone all (N)** on this step submits the displayed
+target directly. Back to choices discards provisional edits. Back closes a picker, then the
 custom step, then the chooser. Opening, choosing and cancelling never mutate work
 or stop playback; the original sound deadline continues. The native chooser stays
 inside the lock-capable alarm Activity; private Home remains behind keyguard.
@@ -172,6 +173,11 @@ hide those reminders without promoting later alerts. Postponement and snooze use
 the new scheduled instant once registration is confirmed.
 
 Cards lead with local alert time or No alert, then meaningful timing/repeat context.
+The Agenda card's completion circle opens a review of that occurrence, its schedule
+and any alert cancellation. Cancel or Back leaves it unchanged. Mark as done commits
+the captured revision. After acknowledgement, show the reminder title, completion
+feedback and Undo for an eligible revision. Explicit completion commands in Details,
+the card menu and ringing controls keep their direct behavior.
 Do not add ordinary completion controls to routine or terminal collection rows.
 Routine progress and Activity glyphs are informational. Structural reminder/list
 icons use the shared neutral event/checklist roles; categories remain deferred.

@@ -105,8 +105,10 @@ export function modeLabel(
       : t('m_f3b679573579', undefined, language);
 }
 export function completionHint(item: Pick<Occurrence, 'mode' | 'deliveryState'>) {
+  if (item.mode !== 'None' && item.deliveryState === 'Alerting')
+    return t('agenda_complete_ringing');
   return item.mode !== 'None' &&
-    ['Scheduled', 'Approximate', 'Alerting'].includes(item.deliveryState)
+    ['Scheduled', 'Approximate', 'Pending'].includes(item.deliveryState)
     ? t('m_0ba387204e8c')
     : t('agenda_complete_only');
 }

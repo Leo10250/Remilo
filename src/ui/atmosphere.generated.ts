@@ -109,14 +109,14 @@ export const presentation = {
   },
   "pairs": {
     "sunrise-light": {
-      "canvas": "#FFF8F2",
+      "canvas": "#F8E4CF",
       "surface": "#FFFFFF",
       "onSurface": "#251E1A",
       "onSurfaceVariant": "#66564B",
       "primary": "#A83F0C",
       "onPrimary": "#FFFFFF",
-      "container": "#F9E9DD",
-      "outline": "#8D7869",
+      "container": "#F5DAC5",
+      "outline": "#856B5B",
       "heroFocal": [
         0.5,
         0.500534
@@ -149,14 +149,14 @@ export const presentation = {
       "native": "remilo_scene_sunrise_dark_v1"
     },
     "sky-light": {
-      "canvas": "#F3F8FD",
+      "canvas": "#DFECF8",
       "surface": "#FFFFFF",
       "onSurface": "#172331",
       "onSurfaceVariant": "#4E6173",
       "primary": "#175BC4",
       "onPrimary": "#FFFFFF",
-      "container": "#E4EFFA",
-      "outline": "#738599",
+      "container": "#D1E3F6",
+      "outline": "#637B90",
       "heroFocal": [
         0.5,
         0.500534
@@ -189,14 +189,14 @@ export const presentation = {
       "native": "remilo_scene_sky_dark_v1"
     },
     "evening-light": {
-      "canvas": "#FFF6FA",
+      "canvas": "#F8E2ED",
       "surface": "#FFFFFF",
       "onSurface": "#2B1D2A",
       "onSurfaceVariant": "#6D5265",
       "primary": "#7F3968",
       "onPrimary": "#FFFFFF",
-      "container": "#F3E5EE",
-      "outline": "#937A8B",
+      "container": "#F2D7E7",
+      "outline": "#87687E",
       "heroFocal": [
         0.5,
         0.500534
@@ -229,14 +229,14 @@ export const presentation = {
       "native": "remilo_scene_evening_dark_v1"
     },
     "night-light": {
-      "canvas": "#F2F6FD",
+      "canvas": "#EAE5FA",
       "surface": "#FFFFFF",
-      "onSurface": "#17243C",
-      "onSurfaceVariant": "#52617B",
-      "primary": "#294F91",
+      "onSurface": "#241F40",
+      "onSurfaceVariant": "#5B5576",
+      "primary": "#53409C",
       "onPrimary": "#FFFFFF",
-      "container": "#E5ECFA",
-      "outline": "#7784A0",
+      "container": "#DCD5F6",
+      "outline": "#786D9A",
       "heroFocal": [
         0.5,
         0.500534
@@ -249,14 +249,14 @@ export const presentation = {
       "native": "remilo_scene_night_light_v2"
     },
     "night-dark": {
-      "canvas": "#121B2A",
-      "surface": "#1F2B3C",
-      "onSurface": "#ECF1FC",
-      "onSurfaceVariant": "#B8C5DD",
-      "primary": "#B2C3FF",
-      "onPrimary": "#182B53",
-      "container": "#374662",
-      "outline": "#869ABC",
+      "canvas": "#19162E",
+      "surface": "#2A2544",
+      "onSurface": "#F3EEFF",
+      "onSurfaceVariant": "#C7C0E0",
+      "primary": "#C6B8FF",
+      "onPrimary": "#2F225D",
+      "container": "#473C6C",
+      "outline": "#AA9ECD",
       "heroFocal": [
         0.5,
         0.500534
@@ -465,27 +465,28 @@ export const presentation = {
       "completion": 24
     },
     "motion": {
-      "focusReturnMs": 350
+      "focusReturnMs": 350,
+      "completionMs": 260
     },
     "scrim": "#251c2966",
     "agendaSymbolMaxScale": 1.25,
     "sunrise": {
       "light": {
-        "background": "#FFF0DF",
+        "background": "#F8E4CF",
         "surface": "#FFFFFF",
         "ink": "#251E1A",
         "muted": "#66564B",
         "accent": "#A83F0C",
         "accentInk": "#FFFFFF",
-        "selectedSurface": "#F9E9DD",
+        "selectedSurface": "#F5DAC5",
         "selectedInk": "#A83F0C",
-        "track": "#F9E9DD",
+        "track": "#F5DAC5",
         "segment": "#A83F0C",
         "segmentInk": "#FFFFFF",
         "focus": "#A83F0C",
-        "rail": "#F9E9DD",
-        "dot": "#8D7869",
-        "checkOutline": "#8D7869",
+        "rail": "#F5DAC5",
+        "dot": "#856B5B",
+        "checkOutline": "#856B5B",
         "next": "#A83F0C",
         "warning": "#774900",
         "danger": "#A8231B",

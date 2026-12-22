@@ -258,6 +258,8 @@ export function PostponeHost({
         acknowledgedLabel={destination === 'home' ? t('postpone_return_home') : t('m_59f6ec7bb281')}
         onClose={close}
         onSubmit={(target) => {
+          // Custom validation may return after Close has promoted another request.
+          if (controller.snapshot().capture !== state.capture) return;
           controller.submit(target);
           draft?.setFrozen(controller.isGuarded());
         }}

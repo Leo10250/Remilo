@@ -32,10 +32,13 @@ share component structure across their eight light/dark combinations:
 | Sunrise    | Warm dawn, lake and sun; warm neutral surfaces and orange/apricot actions    |
 | Sky        | Open daytime mountains/clouds; cool surfaces and blue actions                |
 | Evening    | Rose/plum sunset; related warm surfaces and plum/rose actions                |
-| Night      | Moon/stars and cool landscape; icy/navy surfaces and blue/periwinkle actions |
+| Night      | Moon/stars and cool landscape; lavender or deep indigo surfaces and violet actions |
 
 Use the configured role pairs rather than sampling pixels or inventing per-page
 colors. Preserve recognizable scene details through the current focal settings.
+In light mode use a tinted canvas behind white cards and controls, with a deeper
+tint for pressed and selected surfaces. Keep essential outlines and marks legible
+against both resting and pressed surfaces.
 Automatic selection follows local clock periods, not weather or location.
 
 The decorative mark beside the Agenda title follows the resolved atmosphere.
@@ -73,7 +76,7 @@ focus. Structural glyphs use neutral ink. Tinted insets distinguish time groups
 and icon surrounds. Paired actions stretch to the taller control and stack
 at narrow widths. Transaction bars stay fixed on the owning surface. Short
 Postpone, ringing and widget actions continue the parent background.
-Sky, Evening and Night use their existing role pairs. The atmosphere resolver,
+Sky keeps a blue cast distinct from Night's violet in both modes. The atmosphere resolver,
 independent brightness, native artwork, captured alert appearance and pre-unlock
 presentation continue to use the existing native and shared configurations.
 
@@ -87,7 +90,11 @@ size. Both 12-hour formats center the whole clock and its caption within the
 compact column.
 Rows with richer status or scheduling details use the existing detailed treatment.
 Each contained card keeps a separate completion target and opens full details from
-the body. The menu also remains available from the body's accessibility actions.
+the body. A body press highlights the whole card, including the space behind the
+circle. Pressing the circle highlights only that control. The completion review
+shows the reminder and schedule together. A checked circle appears in the success
+message with Undo, without motion when reduced motion is enabled. The menu also
+remains available from the body's accessibility actions.
 
 Measure the available area and intrinsic text widths with the same rendered faces
 and system font scaling as the visible controls. Measure a shared sample of
@@ -157,6 +164,9 @@ current scene with its brightness and atmosphere choices. Locale, sound and
 Snooze choices use the shared Contained sheet. Activity groups recorded actions
 by local date and shows the action time separately from a recorded alert target.
 Native alarm controls, Postpone and widgets use the shared role pairs.
+Custom Postpone uses the same labeled Date and Time fields in the app and on
+the ringing screen. Stack them when space is tight. Each opens the corresponding
+Android calendar or clock picker with the app's system picker theme.
 Widget configuration uses single radio targets and an inert sample preview.
 The launcher still determines the space available to the live widget.
 

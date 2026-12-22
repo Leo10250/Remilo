@@ -1,23 +1,24 @@
 import type { RefObject } from 'react';
 import type { View } from 'react-native';
 
-type Entry = 'body' | 'more';
+export type RowEntry = 'body' | 'more' | 'done';
 
 /** Resolve after dismissal, when virtualized rows may have been replaced or removed. */
 export class RowFocus {
   readonly body = new Map<string, View>();
   readonly more = new Map<string, View>();
-  private origin?: { id: string | undefined; entry: Entry; neighbors: string[] };
+  readonly done = new Map<string, View>();
+  private origin?: { id: string | undefined; entry: RowEntry; neighbors: string[] };
   private control?: RefObject<View | null>;
 
   constructor(private readonly fallback: RefObject<View | null>) {}
 
-  remember(id: string, entry: Entry, node: View | null) {
+  remember(id: string, entry: RowEntry, node: View | null) {
     if (node) this[entry].set(id, node);
     else this[entry].delete(id);
   }
 
-  capture(id: string, entry: Entry, rows: readonly { id: string }[]) {
+  capture(id: string, entry: RowEntry, rows: readonly { id: string }[]) {
     const index = rows.findIndex((row) => row.id === id);
     this.control = undefined;
     this.origin = {

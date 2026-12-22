@@ -89,9 +89,11 @@ export function ReminderRow({
   context,
   bodyRef,
   moreButtonRef,
+  doneButtonRef,
 }: {
   bodyRef?: Ref<View>;
   moreButtonRef?: Ref<View>;
+  doneButtonRef?: Ref<View>;
   spokenTitle?: string;
   item: Occurrence;
   onOpen: () => void;
@@ -121,6 +123,7 @@ export function ReminderRow({
   const { fontScale } = useWindowDimensions();
   const foundation = useFoundationStyle();
   const [revealed, setRevealed] = useState(false);
+  const [bodyPressed, setBodyPressed] = useState(false);
   const [actionFocused, setActionFocused] = useState(false);
   const [shift] = useState(() => new Animated.Value(0));
   const current = useRef(0),
@@ -309,6 +312,7 @@ export function ReminderRow({
   );
   const doneControl = !selection && onDone && !restore && !terminal && (
     <Pressable
+      ref={doneButtonRef}
       accessibilityRole="checkbox"
       aria-checked={item.completed}
       accessibilityLabel={t('agenda_complete_occurrence', { summary })}
@@ -447,7 +451,7 @@ export function ReminderRow({
             transform: [{ translateX: shift }],
             flexDirection: 'row',
             alignItems: 'flex-start',
-            backgroundColor: colors.surface,
+            backgroundColor: bodyPressed ? colors.soft : colors.surface,
             minHeight: compact ? 72 : 80,
             paddingVertical: selection ? 0 : space.md,
             paddingHorizontal: selection ? 0 : compact ? space.xs : space.md,
@@ -492,6 +496,8 @@ export function ReminderRow({
               else if (event.nativeEvent.actionName === 'longpress') onMore?.();
             }}
             ref={bodyRef}
+            onPressIn={() => setBodyPressed(true)}
+            onPressOut={() => setBodyPressed(false)}
             onPress={() => {
               if (selection) selection.onToggle();
               else if (revealed) settle(false);

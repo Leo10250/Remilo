@@ -32,12 +32,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import com.remilo.alarm.core.CivilTime
 import com.remilo.alarm.core.PostponeDraft
 import com.remilo.alarm.core.PostponeTimePolicy
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
@@ -63,7 +65,6 @@ internal fun PostponeChooser(
   onRetry: () -> Unit,
   onBackChoices: () -> Unit,
   onPickField: (String) -> Unit,
-  onUseCustom: () -> Unit,
   clockFormat: DateFormat? = null,
   minutesClockFormat: DateFormat? = null,
 ) {
@@ -92,19 +93,9 @@ internal fun PostponeChooser(
   val frozen = !ready || busy || unconfirmed || draft.stale
   val custom = draft.picker != null
   val customTime =
-    if (custom)
-      runCatching {
-        PostponeTimePolicy.resolve(
-          mapOf(
-            "kind" to "Custom",
-            "zoneId" to draft.zoneId,
-            "referenceAtMs" to now,
-            "local" to draft.picker!!.local,
-          )
-        )
-      }
-        .getOrNull()
-    else null
+    remember(draft.zoneId, draft.picker) {
+      draft.picker?.let { runCatching { CivilTime.fromLocal(draft.zoneId, it.local) }.getOrNull() }
+    }
   val shownTarget =
     if (custom) (customTime?.get("instantMs") as? Number)?.toLong() else draft.targetMs
   val future = shownTarget != null && shownTarget > now
@@ -180,11 +171,15 @@ internal fun PostponeChooser(
   val customScroll = rememberScrollState()
   val scroll = if (custom) customScroll else choicesScroll
   LaunchedEffect(custom) { if (custom) customScroll.scrollTo(0) }
-  LaunchedEffect(Unit) { if (canDismiss) runCatching { cancelFocus.requestFocus() } }
-  LaunchedEffect(unconfirmed) { if (unconfirmed) runCatching { actionFocus.requestFocus() } }
   AlarmPostponeSheet(canDismiss, custom, title, roles, onClose, onBackChoices) {
-    BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight(.94f)) {
+    BoxWithConstraints(
+      Modifier.fillMaxWidth().then(if (custom) Modifier else Modifier.fillMaxHeight(.94f))
+    ) {
+      // Wait until the scaffold has composed its sheet and attached the focus targets.
+      LaunchedEffect(Unit) { if (canDismiss) cancelFocus.requestFocus() }
+      LaunchedEffect(unconfirmed) { if (unconfirmed) actionFocus.requestFocus() }
       val density = LocalDensity.current
+      val stackFields = density.fontScale >= 1.6f || maxWidth - 32.dp < 320.dp * density.fontScale
       val measurer = rememberTextMeasurer()
       val tileStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
       val supportStyle = MaterialTheme.typography.bodyMedium
@@ -237,17 +232,33 @@ internal fun PostponeChooser(
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.weight(1f).semantics { heading() },
           )
-          TextButton(
+          IconButton(
             onClick = onClose,
             enabled = canDismiss,
             modifier =
               Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .focusRequester(cancelFocus),
+                .focusRequester(cancelFocus)
+                .semantics {
+                  contentDescription = L10n.text(NativeMessages.m_79c84b48c2f0()) + title
+                },
           ) {
-            Text(
-              L10n.text(NativeMessages.m_19766ed6ccb2()),
-              color = Color(if (canDismiss) roles.primary else roles.disabledInk),
-            )
+            Canvas(Modifier.size(14.dp)) {
+              val ink = Color(if (canDismiss) roles.onSurface else roles.disabledInk)
+              drawLine(
+                ink,
+                Offset.Zero,
+                Offset(size.width, size.height),
+                2.dp.toPx(),
+                StrokeCap.Round,
+              )
+              drawLine(
+                ink,
+                Offset(size.width, 0f),
+                Offset(0f, size.height),
+                2.dp.toPx(),
+                StrokeCap.Round,
+              )
+            }
           }
         }
       }
@@ -271,50 +282,40 @@ internal fun PostponeChooser(
           if (custom) {
             val nominal = runCatching { LocalDateTime.parse(draft.picker!!.local) }.getOrNull()
             val carrier = nominal?.toInstant(ZoneOffset.UTC)?.toEpochMilli()
+            val locale = Locale.forLanguageTag(PresentationLanguage.localeTag)
             val customDate =
-              DateFormat.getDateInstance(
-                  DateFormat.MEDIUM,
-                  Locale.forLanguageTag(PresentationLanguage.localeTag),
-                )
-                .apply { timeZone = TimeZone.getTimeZone("UTC") }
-            OutlinedButton(
-              onClick = { onPickField("date") },
-              enabled = !frozen,
-              modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-              shape = RoundedCornerShape(16.dp),
-              border = BorderStroke(1.dp, Color(roles.outline)),
-              colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(roles.onSurface)),
-            ) {
-              Column(Modifier.fillMaxWidth().padding(4.dp)) {
-                Text(
-                  L10n.text(NativeMessages.m_99c40ab40592()),
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = Color(roles.onSurfaceVariant),
-                )
-                Text(
-                  carrier?.let { customDate.format(Date(it)) } ?: "—",
-                  style = MaterialTheme.typography.bodyLarge,
-                )
+              remember(locale) {
+                SimpleDateFormat(
+                    android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd"),
+                    locale,
+                  )
+                  .apply { timeZone = TimeZone.getTimeZone("UTC") }
               }
-            }
-            OutlinedButton(
-              onClick = { onPickField("time") },
-              enabled = !frozen,
-              modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-              shape = RoundedCornerShape(16.dp),
-              border = BorderStroke(1.dp, Color(roles.outline)),
-              colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(roles.onSurface)),
+            val dateValue = carrier?.let { customDate.format(Date(it)) } ?: "—"
+            val timeValue = carrier?.let { shortcutClock.format(Date(it)) } ?: "—"
+            FlowRow(
+              Modifier.fillMaxWidth(),
+              maxItemsInEachRow = if (stackFields) 1 else 2,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              Column(Modifier.fillMaxWidth().padding(4.dp)) {
-                Text(
-                  L10n.text(NativeMessages.m_33b93476cf59()),
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = Color(roles.onSurfaceVariant),
-                )
-                Text(
-                  carrier?.let { shortcutClock.format(Date(it)) } ?: "—",
-                  style = MaterialTheme.typography.bodyLarge,
-                )
+              PostponeField(
+                L10n.text(NativeMessages.m_99c40ab40592()),
+                dateValue,
+                !frozen,
+                roles,
+                Modifier.weight(1f),
+              ) {
+                onPickField("date")
+              }
+              PostponeField(
+                L10n.text(NativeMessages.m_33b93476cf59()),
+                timeValue,
+                !frozen,
+                roles,
+                Modifier.weight(1f),
+              ) {
+                onPickField("time")
               }
             }
           } else
@@ -368,7 +369,7 @@ internal fun PostponeChooser(
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
           Surface(
-            color = Color(roles.container),
+            color = Color(roles.canvas),
             shape = RoundedCornerShape(AtmosphereTokens.shapeGroup.dp),
           ) {
             Column(
@@ -383,11 +384,12 @@ internal fun PostponeChooser(
                 color = Color(roles.onSurfaceVariant),
               )
               Text(target, style = MaterialTheme.typography.bodyLarge)
-              Text(
-                L10n.text(NativeMessages.postpone_zone(draft.zoneId)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(roles.onSurfaceVariant),
-              )
+              if (draft.zoneId != TimeZone.getDefault().id)
+                Text(
+                  L10n.text(NativeMessages.postpone_zone(draft.zoneId)),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = Color(roles.onSurfaceVariant),
+                )
             }
           }
           val warning =
@@ -405,7 +407,7 @@ internal fun PostponeChooser(
             )
           }
           Button(
-            onClick = if (unconfirmed) onRetry else if (custom) onUseCustom else onConfirm,
+            onClick = if (unconfirmed) onRetry else onConfirm,
             enabled =
               !busy &&
                 (unconfirmed ||
@@ -427,15 +429,17 @@ internal fun PostponeChooser(
             Text(
               when {
                 busy -> L10n.text(NativeMessages.postpone_submitting())
-                unconfirmed -> L10n.text(NativeMessages.m_24873c1de2a9())
-                custom -> L10n.text(NativeMessages.postpone_use_time())
+                unconfirmed ->
+                  L10n.text(
+                    NativeMessages.m_f28163c407f6(L10n.text(NativeMessages.m_46b8694afc7d()))
+                  )
                 draft.all -> L10n.text(NativeMessages.postpone_all_action(draft.members.size))
                 else -> L10n.text(NativeMessages.postpone_action())
               },
               style = MaterialTheme.typography.titleMedium,
             )
           }
-          if (custom)
+          if (custom && canDismiss)
             OutlinedButton(
               onClick = onBackChoices,
               enabled = canDismiss,
@@ -458,13 +462,63 @@ internal fun PostponeChooser(
           footer()
         }
       else
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth()) {
           header()
-          Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+          Column(Modifier.weight(1f, fill = !custom).fillMaxWidth().verticalScroll(scroll)) {
             content()
           }
           footer()
         }
+    }
+  }
+}
+
+@Composable
+private fun PostponeField(
+  label: String,
+  value: String,
+  enabled: Boolean,
+  roles: AtmosphereTokens.Roles,
+  modifier: Modifier,
+  onClick: () -> Unit,
+) {
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Text(
+      label,
+      style = MaterialTheme.typography.bodyMedium,
+      color = Color(roles.onSurfaceVariant),
+      modifier = Modifier.clearAndSetSemantics {},
+    )
+    OutlinedButton(
+      onClick = onClick,
+      enabled = enabled,
+      modifier =
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+          contentDescription = L10n.text(NativeMessages.picker_field_value(label, value))
+        },
+      shape = RoundedCornerShape(AtmosphereTokens.shapeField.dp),
+      border = BorderStroke(1.dp, Color(roles.outline)),
+      contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+      colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(roles.onSurface)),
+    ) {
+      Text(
+        value,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.weight(1f).clearAndSetSemantics {},
+      )
+      Canvas(Modifier.size(20.dp)) {
+        val ink = Color(if (enabled) roles.onSurfaceVariant else roles.disabledInk)
+        val tip = Offset(size.width * .5f, size.height * .63f)
+        for (x in listOf(.25f, .75f)) {
+          drawLine(
+            ink,
+            Offset(size.width * x, size.height * .38f),
+            tip,
+            2.dp.toPx(),
+            StrokeCap.Round,
+          )
+        }
+      }
     }
   }
 }

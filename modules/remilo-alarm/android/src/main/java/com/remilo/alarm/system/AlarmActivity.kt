@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -395,7 +396,7 @@ class AlarmActivity : ComponentActivity() {
         pendingCommand != null ||
         unconfirmed.value ||
         draft.stale ||
-        draft.picker != null
+        (draft.picker != null && draft.picker.step != "custom")
     )
       return
     val current = snapshot.value ?: return
@@ -420,11 +421,20 @@ class AlarmActivity : ComponentActivity() {
       postpone.value = draft.copy(stale = true)
       return
     }
-    if (draft.targetMs <= System.currentTimeMillis()) {
+    val now = System.currentTimeMillis()
+    val selected =
+      try {
+        if (draft.picker == null) draft else draft.useCustom(now)
+      } catch (_: IllegalArgumentException) {
+        error.value = L10n.text(this, NativeMessages.postpone_future_time())
+        return
+      }
+    if (selected.targetMs <= now) {
       error.value = L10n.text(this, NativeMessages.postpone_future_time())
       return
     }
-    val command = draft.command(UUID.randomUUID().toString())
+    // Keep the custom editor visible through submission, rejection and exact retry.
+    val command = selected.command(UUID.randomUUID().toString())
     error.value = null
     refreshError.value = null
     progress.value =
@@ -471,26 +481,6 @@ class AlarmActivity : ComponentActivity() {
     showPicker()
   }
 
-  private fun useCustomTime() {
-    val draft = postpone.value ?: return
-    val custom = draft.picker ?: return
-    if (
-      busy.value ||
-        pendingCommand != null ||
-        unconfirmed.value ||
-        draft.stale ||
-        custom.step != "custom"
-    )
-      return
-    try {
-      val at = System.currentTimeMillis()
-      postpone.value = draft.useCustom(at)
-      error.value = null
-    } catch (_: Exception) {
-      error.value = L10n.text(this, NativeMessages.postpone_future_time())
-    }
-  }
-
   private fun discardPostpone() {
     postpone.value = null
     dismissPicker()
@@ -519,10 +509,12 @@ class AlarmActivity : ComponentActivity() {
         return
       }
     var accepted = false
+    // Use the same DayNight picker defaults as Home, retaining this lock-capable window.
+    val pickerContext = ContextThemeWrapper(this, applicationInfo.theme)
     val dialog: Dialog =
       if (picking.step == "date")
         DatePickerDialog(
-          this,
+          pickerContext,
           { _, year, month, day ->
             accepted = true
             val active = postpone.value
@@ -532,7 +524,8 @@ class AlarmActivity : ComponentActivity() {
                 active.picker == picking &&
                 !active.stale
             ) {
-              val chosen = LocalDateTime.of(year, month + 1, day, local.hour, local.minute)
+              val chosen =
+                LocalDateTime.of(year, month + 1, day, local.hour, local.minute, local.second)
               postpone.value = active.copy(picker = PostponePickerDraft(chosen.toString()))
               error.value = null
             }
@@ -543,7 +536,7 @@ class AlarmActivity : ComponentActivity() {
         )
       else
         TimePickerDialog(
-          this,
+          pickerContext,
           { _, hour, minute ->
             accepted = true
             val active = postpone.value
@@ -976,7 +969,6 @@ class AlarmActivity : ComponentActivity() {
                 ::retry,
                 ::backToPostponeChoices,
                 ::pickCustomField,
-                ::useCustomTime,
               )
             }
           },

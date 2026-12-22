@@ -41,9 +41,10 @@ export function displayClock(value: number, zoneId?: string, options: TimeDispla
   }).format(value);
 }
 
-/** Keep the period with the clock in narrow date/clock groups, including Chinese prefixes. */
+/** Preserve short Chinese weekdays and keep the period with its clock in narrow groups. */
 export function keepClockTogether(text: string) {
   return text
+    .replace(/周(?=[一二三四五六日天])/g, '周\u2060')
     .replace(/(\d)[ \u202f]+(AM|PM)\b/gi, '$1\u00a0$2')
     .replace(
       /(上午|下午|凌晨|中午|晚上|早上)(?=\d)/g,

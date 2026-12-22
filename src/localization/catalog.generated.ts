@@ -1056,7 +1056,7 @@ export const catalogs = {
     "m_9870b96cf2fd": "Remove this reminder from the bulk selection.",
     "m_f8d3c252fc67": "Add this reminder to the bulk selection.",
     "m_fbd97c6162cb": "Mark unfinished. Past alerts will not be replayed.",
-    "m_0ba387204e8c": "Completes this reminder and cancels its alert.",
+    "m_0ba387204e8c": "Marking this occurrence as done will cancel its alert.",
     "m_3b2991f0b418": "Move to Trash: ",
     "m_192553fb51fb": "Mark as done: ",
     "m_3b4c6a754231": "Open reminder: ",
@@ -1697,7 +1697,7 @@ export const catalogs = {
     "postpone_scope_single": "Only the next alert changes. The reminder stays unfinished.",
     "postpone_next_alert": "Next alert",
     "postpone_custom_date_time": "Custom date & time",
-    "postpone_use_time": "Use this time",
+    "picker_field_value": "{label}, {value}",
     "postpone_back_choices": "Back to choices",
     "postpone_future_time": "Choose a future time.",
     "postpone_scope_group": "Changes the next alert for these {count} reminders. They stay unfinished.",
@@ -1727,7 +1727,9 @@ export const catalogs = {
     "postpone_load_failed": "Could not load these reminders. Try again.",
     "repeated_reminder_title": "{title}, item {position}",
     "agenda_complete_occurrence": "Mark as done: {summary}",
-    "agenda_complete_only": "Marks only this occurrence as done.",
+    "agenda_complete_only": "Only this occurrence will be marked as done.",
+    "agenda_confirm_done": "Mark as done?",
+    "agenda_complete_ringing": "This will stop the current alert for this reminder.",
     "agenda_group_count": {
       "one": "{title}, {count} reminder",
       "other": "{title}, {count} reminders"
@@ -2886,7 +2888,7 @@ export const catalogs = {
     "m_9870b96cf2fd": "从批量选择中移除此提醒。",
     "m_f8d3c252fc67": "将此提醒加入批量选择。",
     "m_fbd97c6162cb": "标记为未完成。过去的提醒不会重新响起。",
-    "m_0ba387204e8c": "将本次标记为完成，并停止本次提醒。",
+    "m_0ba387204e8c": "标记为完成后，本次将不再提醒。",
     "m_3b2991f0b418": "移至回收站：",
     "m_192553fb51fb": "标记为完成：",
     "m_3b4c6a754231": "打开提醒：",
@@ -3519,7 +3521,7 @@ export const catalogs = {
     "postpone_scope_single": "仅更改下次提醒时间，此提醒仍未完成。",
     "postpone_next_alert": "下次提醒",
     "postpone_custom_date_time": "自定日期和时间",
-    "postpone_use_time": "使用此时间",
+    "picker_field_value": "{label}，{value}",
     "postpone_back_choices": "返回选项",
     "postpone_future_time": "请选择未来的时间。",
     "postpone_scope_group": "更改这 {count} 个提醒的下次提醒时间，它们仍未完成。",
@@ -3550,6 +3552,8 @@ export const catalogs = {
     "repeated_reminder_title": "{title}，第 {position} 项",
     "agenda_complete_occurrence": "标记为完成：{summary}",
     "agenda_complete_only": "仅将本次标记为完成。",
+    "agenda_confirm_done": "标记为完成？",
+    "agenda_complete_ringing": "标记为完成后，将停止本次提醒。",
     "agenda_group_count": {
       "other": "{title}，{count} 项提醒"
     },
@@ -5306,7 +5310,7 @@ export interface MessageArguments {
   postpone_scope_single: Record<string, never>;
   postpone_next_alert: Record<string, never>;
   postpone_custom_date_time: Record<string, never>;
-  postpone_use_time: Record<string, never>;
+  picker_field_value: { label: string; value: string };
   postpone_back_choices: Record<string, never>;
   postpone_future_time: Record<string, never>;
   postpone_scope_group: { count: number };
@@ -5337,6 +5341,8 @@ export interface MessageArguments {
   repeated_reminder_title: { title: string; position: number };
   agenda_complete_occurrence: { summary: string };
   agenda_complete_only: Record<string, never>;
+  agenda_confirm_done: Record<string, never>;
+  agenda_complete_ringing: Record<string, never>;
   agenda_group_count: { title: string; count: number };
   ui_agenda_next: Record<string, never>;
   postpone_return_home: Record<string, never>;

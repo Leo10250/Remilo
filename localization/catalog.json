@@ -6281,10 +6281,10 @@
       "context": "src\\ui\\reminder-row.tsx"
     },
     "m_0ba387204e8c": {
-      "en": "Completes this reminder and cancels its alert.",
-      "zh-Hans": "将本次标记为完成，并停止本次提醒。",
+      "en": "Marking this occurrence as done will cancel its alert.",
+      "zh-Hans": "标记为完成后，本次将不再提醒。",
       "args": {},
-      "context": "src\\ui\\reminder-row.tsx"
+      "context": "Agenda completion confirmation and spoken hint. Only the selected occurrence loses its upcoming alert."
     },
     "m_3b2991f0b418": {
       "en": "Move to Trash: ",
@@ -10235,11 +10235,14 @@
       "args": {},
       "context": "Uniform Postpone chooser"
     },
-    "postpone_use_time": {
-      "en": "Use this time",
-      "zh-Hans": "使用此时间",
-      "args": {},
-      "context": "Uniform Postpone chooser"
+    "picker_field_value": {
+      "en": "{label}, {value}",
+      "zh-Hans": "{label}，{value}",
+      "args": {
+        "label": "string",
+        "value": "string"
+      },
+      "context": "Spoken name for a picker button in the app or full-screen alarm. Label and current displayed value are provided separately. Preserve both as supplied."
     },
     "postpone_back_choices": {
       "en": "Back to choices",
@@ -10437,10 +10440,22 @@
       "context": "Separate Agenda checkbox. Summary includes the authored title, absolute schedule and list when assigned, to distinguish occurrences."
     },
     "agenda_complete_only": {
-      "en": "Marks only this occurrence as done.",
+      "en": "Only this occurrence will be marked as done.",
       "zh-Hans": "仅将本次标记为完成。",
       "args": {},
       "context": "Completion hint when there is no pending alert to cancel, including all-day reminders without alerts."
+    },
+    "agenda_confirm_done": {
+      "en": "Mark as done?",
+      "zh-Hans": "标记为完成？",
+      "args": {},
+      "context": "Agenda completion review title after tapping the circle on a reminder card. The separate Mark as done button commits the action."
+    },
+    "agenda_complete_ringing": {
+      "en": "This will stop the current alert for this reminder.",
+      "zh-Hans": "标记为完成后，将停止本次提醒。",
+      "args": {},
+      "context": "Agenda confirmation and spoken hint for one ringing member. Other alerts can continue ringing."
     },
     "agenda_group_count": {
       "en": {

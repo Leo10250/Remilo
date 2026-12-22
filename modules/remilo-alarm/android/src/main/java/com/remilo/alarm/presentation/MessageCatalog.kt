@@ -1062,7 +1062,7 @@ object MessageCatalog {
     "m_9870b96cf2fd" to Entry(R.string.l10n_m_9870b96cf2fd, false, listOf(), "Remove this reminder from the bulk selection."),
     "m_f8d3c252fc67" to Entry(R.string.l10n_m_f8d3c252fc67, false, listOf(), "Add this reminder to the bulk selection."),
     "m_fbd97c6162cb" to Entry(R.string.l10n_m_fbd97c6162cb, false, listOf(), "Mark unfinished. Past alerts will not be replayed."),
-    "m_0ba387204e8c" to Entry(R.string.l10n_m_0ba387204e8c, false, listOf(), "Completes this reminder and cancels its alert."),
+    "m_0ba387204e8c" to Entry(R.string.l10n_m_0ba387204e8c, false, listOf(), "Marking this occurrence as done will cancel its alert."),
     "m_3b2991f0b418" to Entry(R.string.l10n_m_3b2991f0b418, false, listOf(), "Move to Trash: "),
     "m_192553fb51fb" to Entry(R.string.l10n_m_192553fb51fb, false, listOf(), "Mark as done: "),
     "m_3b4c6a754231" to Entry(R.string.l10n_m_3b4c6a754231, false, listOf(), "Open reminder: "),
@@ -1695,7 +1695,7 @@ object MessageCatalog {
     "postpone_scope_single" to Entry(R.string.l10n_postpone_scope_single, false, listOf(), "Only the next alert changes. The reminder stays unfinished."),
     "postpone_next_alert" to Entry(R.string.l10n_postpone_next_alert, false, listOf(), "Next alert"),
     "postpone_custom_date_time" to Entry(R.string.l10n_postpone_custom_date_time, false, listOf(), "Custom date & time"),
-    "postpone_use_time" to Entry(R.string.l10n_postpone_use_time, false, listOf(), "Use this time"),
+    "picker_field_value" to Entry(R.string.l10n_picker_field_value, false, listOf("label", "value"), "{label}, {value}"),
     "postpone_back_choices" to Entry(R.string.l10n_postpone_back_choices, false, listOf(), "Back to choices"),
     "postpone_future_time" to Entry(R.string.l10n_postpone_future_time, false, listOf(), "Choose a future time."),
     "postpone_scope_group" to Entry(R.string.l10n_postpone_scope_group, false, listOf("count"), "Changes the next alert for these {count} reminders. They stay unfinished."),
@@ -1725,10 +1725,12 @@ object MessageCatalog {
     "postpone_load_failed" to Entry(R.string.l10n_postpone_load_failed, false, listOf(), "Could not load these reminders. Try again."),
     "repeated_reminder_title" to Entry(R.string.l10n_repeated_reminder_title, false, listOf("title", "position"), "{title}, item {position}"),
     "agenda_complete_occurrence" to Entry(R.string.l10n_agenda_complete_occurrence, false, listOf("summary"), "Mark as done: {summary}"),
-    "agenda_complete_only" to Entry(R.string.l10n_agenda_complete_only, false, listOf(), "Marks only this occurrence as done."),
-    "agenda_group_count" to Entry(R.plurals.l10n_agenda_group_count, true, listOf("title", "count"), "{title}, {count} reminders")
+    "agenda_complete_only" to Entry(R.string.l10n_agenda_complete_only, false, listOf(), "Only this occurrence will be marked as done."),
+    "agenda_confirm_done" to Entry(R.string.l10n_agenda_confirm_done, false, listOf(), "Mark as done?")
   )
   private fun chunk21(): Map<String, Entry> = mapOf(
+    "agenda_complete_ringing" to Entry(R.string.l10n_agenda_complete_ringing, false, listOf(), "This will stop the current alert for this reminder."),
+    "agenda_group_count" to Entry(R.plurals.l10n_agenda_group_count, true, listOf("title", "count"), "{title}, {count} reminders"),
     "ui_agenda_next" to Entry(R.string.l10n_ui_agenda_next, false, listOf(), "Next"),
     "postpone_return_home" to Entry(R.string.l10n_postpone_return_home, false, listOf(), "Return to Home"),
     "p8_restore_routine_hint" to Entry(R.string.l10n_p8_restore_routine_hint, false, listOf(), "Restore this entire routine plan and its recorded days."),
@@ -1806,11 +1808,11 @@ object MessageCatalog {
     "permission_incomplete" to Entry(R.string.l10n_permission_incomplete, false, listOf(), "Some permission settings are unknown"),
     "permission_previous" to Entry(R.string.l10n_permission_previous, false, listOf("state"), "Last known · {state}"),
     "permission_previous_channels" to Entry(R.string.l10n_permission_previous_channels, false, listOf(), "Channel preferences if notifications are enabled"),
-    "permission_request" to Entry(R.string.l10n_permission_request, false, listOf(), "Allow notifications"),
-    "permission_exact" to Entry(R.string.l10n_permission_exact, false, listOf(), "Open on-time alarm settings"),
-    "permission_full" to Entry(R.string.l10n_permission_full, false, listOf(), "Open lock-screen alarm settings")
+    "permission_request" to Entry(R.string.l10n_permission_request, false, listOf(), "Allow notifications")
   )
   private fun chunk22(): Map<String, Entry> = mapOf(
+    "permission_exact" to Entry(R.string.l10n_permission_exact, false, listOf(), "Open on-time alarm settings"),
+    "permission_full" to Entry(R.string.l10n_permission_full, false, listOf(), "Open lock-screen alarm settings"),
     "permission_full_help" to Entry(R.string.l10n_permission_full_help, false, listOf(), "Android controls whether alarms can fill the lock screen."),
     "permission_notification_help" to Entry(R.string.l10n_permission_notification_help, false, listOf(), "Choose whether Android can show alerts from Remilo."),
     "permission_channel_routine" to Entry(R.string.l10n_permission_channel_routine, false, listOf(), "Routines"),

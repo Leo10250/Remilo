@@ -5,6 +5,18 @@ import { RowFocus } from './row-focus';
 const control = () => ({}) as View;
 const rows = ['first', 'target', 'third', 'last'].map((id) => ({ id }));
 describe('row menu focus', () => {
+  it('returns to the ring on cancel and the next surviving row on completion', () => {
+    const focus = new RowFocus({ current: control() });
+    const ring = control(),
+      next = control();
+    focus.remember('target', 'done', ring);
+    focus.remember('target', 'body', control());
+    focus.remember('third', 'body', next);
+    focus.capture('target', 'done', rows);
+    expect(focus.current).toBe(ring);
+    focus.removed('target');
+    expect(focus.current).toBe(next);
+  });
   it('resolves the latest body and overflow by occurrence and ignores recycled nodes', () => {
     const fallback = control(),
       body = control(),

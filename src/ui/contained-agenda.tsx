@@ -1,5 +1,5 @@
 import { useMemo, useState, type PropsWithChildren, type ReactNode, type Ref } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
   calendarDate,
@@ -538,6 +538,7 @@ export function ContainedReminder({
   disabled,
   onOpen,
   onDone,
+  doneButtonRef,
   onMore,
   moreButtonRef,
   bodyRef,
@@ -551,6 +552,7 @@ export function ContainedReminder({
   disabled: boolean;
   onOpen: () => void;
   onDone?: () => void;
+  doneButtonRef?: Ref<View>;
   onMore: (overflow?: boolean) => void;
   moreButtonRef: Ref<View>;
   bodyRef: Ref<View>;
@@ -613,10 +615,11 @@ export function ContainedReminder({
     .filter(Boolean)
     .join(separator);
   const [focused, setFocused] = useState(false);
+  const [bodyPressed, setBodyPressed] = useState(false);
   return (
     <View
       style={{
-        backgroundColor: colors.surface,
+        backgroundColor: bodyPressed ? colors.selectedSurface : colors.surface,
         minHeight: layout.cardHeight,
         borderRadius: layout.cardRadius,
         flexDirection: 'row',
@@ -635,10 +638,12 @@ export function ContainedReminder({
         }}
         disabled={disabled}
         onPress={onOpen}
+        onPressIn={() => setBodyPressed(true)}
+        onPressOut={() => setBodyPressed(false)}
         onLongPress={() => onMore()}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={({ pressed }) => ({
+        style={{
           minHeight: layout.cardHeight,
           flex: 1,
           alignSelf: 'stretch',
@@ -648,12 +653,10 @@ export function ContainedReminder({
           paddingStart: fit.aligned ? fit.clockInset : layout.cardInset,
           paddingEnd: 2,
           paddingVertical: layout.cardInset,
-          borderRadius: layout.cardRadius,
           borderWidth: 2,
-          borderColor: focused ? colors.focus : 'transparent',
-          backgroundColor: pressed ? colors.selectedSurface : 'transparent',
+          borderColor: 'transparent',
           gap: fit.aligned ? 0 : 4,
-        })}
+        }}
       >
         <View
           style={
@@ -691,7 +694,7 @@ export function ContainedReminder({
             style={{
               width: layout.railWidth,
               marginVertical: layout.railInset - layout.cardInset,
-              backgroundColor: colors.rail,
+              backgroundColor: bodyPressed ? colors.surface : colors.rail,
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -701,7 +704,7 @@ export function ContainedReminder({
                 width: layout.nextHalo,
                 height: layout.nextHalo,
                 borderRadius: 99,
-                backgroundColor: next ? colors.selectedSurface : colors.surface,
+                backgroundColor: next || bodyPressed ? colors.selectedSurface : colors.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -768,6 +771,8 @@ export function ContainedReminder({
       </Pressable>
       {onDone ? (
         <ContainedButton
+          ref={doneButtonRef}
+          style={bodyPressed ? { backgroundColor: 'transparent' } : undefined}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: false, disabled }}
           accessibilityLabel={translate('agenda_complete_occurrence', { summary: completion })}
@@ -781,13 +786,14 @@ export function ContainedReminder({
               width: contained.icon.completion,
               height: contained.icon.completion,
               borderRadius: 99,
-              borderWidth: 1,
+              borderWidth: 2,
               borderColor: disabled ? colors.disabledInk : colors.checkOutline,
             }}
           />
         </ContainedButton>
       ) : (
         <ContainedButton
+          style={bodyPressed ? { backgroundColor: 'transparent' } : undefined}
           accessibilityLabel={translate('m_05d82d5eb6ee') + spokenTitle}
           disabled={disabled}
           ref={moreButtonRef}
@@ -795,6 +801,16 @@ export function ContainedReminder({
         >
           <ContainedIcon name="more_vert" size={contained.icon.header} color={colors.ink} />
         </ContainedButton>
+      )}
+      {focused && (
+        <View
+          pointerEvents="none"
+          aria-hidden
+          style={[
+            StyleSheet.absoluteFill,
+            { borderRadius: layout.cardRadius, borderWidth: 2, borderColor: colors.focus },
+          ]}
+        />
       )}
     </View>
   );

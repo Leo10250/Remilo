@@ -76,6 +76,7 @@ export function PostponeChooser({
     }),
     [focused, setFocused] = useState<PostponeChoice | null>(null);
   const [pickerError, setPickerError] = useLocalizedState<string | null>(null);
+  const [converting, setConverting] = useState(false);
   const customTrigger = useRef<View>(null),
     wasCustom = useRef(false);
   const draft = useMemo(
@@ -163,10 +164,7 @@ export function PostponeChooser({
               ? t('postpone_custom')
               : t('postpone_tomorrow');
   const subtitle = (choice: PostponeChoice) => {
-    if (choice === 'custom')
-      return state.targets.custom
-        ? shortTime(state.targets.custom.instantMs, capture?.zoneId)
-        : t('postpone_date_time');
+    if (choice === 'custom') return t('postpone_date_time');
     const resolved = state.targets[choice];
     if (choice === '1440')
       return [
@@ -183,6 +181,7 @@ export function PostponeChooser({
   const back = () => {
     if (!frozen) {
       setPickerError(null);
+      setConverting(false);
       draft?.backToChoices();
     }
   };
@@ -228,30 +227,12 @@ export function PostponeChooser({
       visible={visible}
       title={state.customOpen ? t('postpone_custom_date_time') : t('m_a5200499d443')}
       onClose={onClose}
-      onBack={state.customOpen ? back : onClose}
+      onBack={state.customOpen && !acknowledged ? back : onClose}
       footer={
         <BottomActionBar integrated>
           <View style={{ width: '100%', gap: 8 }}>
             {!compact && summary}
-            {state.customOpen ? (
-              <>
-                <Button
-                  label={t('postpone_use_time')}
-                  disabled={frozen || state.resolving || !!state.error || !future}
-                  onPress={() => {
-                    void draft?.useCustom(Date.now()).then((applied) => {
-                      if (applied) onSelectionChange();
-                    });
-                  }}
-                />
-                <Button
-                  label={t('postpone_back_choices')}
-                  variant="secondary"
-                  disabled={frozen}
-                  onPress={back}
-                />
-              </>
-            ) : acknowledged ? (
+            {acknowledged ? (
               <>
                 <Button label={acknowledgedLabel ?? t('m_59f6ec7bb281')} onPress={onClose} />
                 <Button label={t('m_0146bbb12bf3')} variant="secondary" onPress={onAlarmSettings} />
@@ -269,13 +250,25 @@ export function PostponeChooser({
                 }
                 busy={busy}
                 disabled={
-                  busy || (!uncertain && (!eligible || !future || state.resolving || !!state.error))
+                  busy ||
+                  (!uncertain &&
+                    (!eligible ||
+                      !future ||
+                      !selected ||
+                      converting ||
+                      state.resolving ||
+                      !!state.error ||
+                      !!pickerError))
                 }
                 onPress={() => {
                   if (uncertain) onRetry();
+                  else if (state.customOpen) void draft?.submitCustom(Date.now(), onSubmit);
                   else if (state.target) onSubmit(state.target.instantMs);
                 }}
               />
+            )}
+            {state.customOpen && !frozen && (
+              <Button label={t('postpone_back_choices')} variant="secondary" onPress={back} />
             )}
           </View>
         </BottomActionBar>
@@ -298,12 +291,13 @@ export function PostponeChooser({
             <>
               {state.customInstantMs != null && (
                 <DateTimeFields
+                  composer
                   value={state.customInstantMs}
                   zoneId={capture.zoneId}
                   allDay={false}
-                  labelPrefix={t('postpone_custom_date_time')}
                   onError={setPickerError}
-                  disabled={frozen || state.resolving}
+                  onResolvingChange={setConverting}
+                  disabled={frozen || !eligible || converting || state.resolving}
                   onChange={(value) => {
                     setPickerError(null);
                     onSelectionChange();

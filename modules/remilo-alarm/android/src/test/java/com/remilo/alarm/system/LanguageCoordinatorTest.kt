@@ -97,6 +97,13 @@ class LanguageCoordinatorTest {
   @Test
   fun postponeTilesCustomAndLockedFeedbackUseSimplifiedChinese() {
     PresentationLanguage.update(context, "zh-Hans")
+    assertEquals(
+      "时间，13:35",
+      L10n.text(
+        context,
+        com.remilo.alarm.presentation.NativeMessages.picker_field_value("时间", "13:35"),
+      ),
+    )
     val expected =
       mapOf(
         "15 min" to "15 分钟",
@@ -107,7 +114,7 @@ class LanguageCoordinatorTest {
         "Tomorrow" to "明天",
         "Custom" to "自定",
         "Date & time" to "日期和时间",
-        "Use this time" to "使用此时间",
+        "Postpone" to "推迟",
         "Back to choices" to "返回选项",
         "Choose a future time." to "请选择未来的时间。",
         "Saved times are available after unlocking." to "解锁后可使用已保存的时间。",

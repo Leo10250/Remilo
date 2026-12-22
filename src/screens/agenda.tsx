@@ -38,7 +38,7 @@ import type {
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { commandFeedback, editDestination, reopenCompleted } from '../domain/actions';
 import { useTimeDisplay } from '../ui/time-display';
-import { groupTitle } from '../domain/presentation';
+import { completionHint, groupTitle, reminderBrowsingPresentation } from '../domain/presentation';
 import {
   spokenReminderTitle,
   duplicateTitlePositions,
@@ -110,7 +110,7 @@ import {
   useOwnedTrashNotice,
 } from '../ui/navigation';
 import { useTabControls } from '../ui/tab-chrome';
-import { RowFocus } from '../ui/row-focus';
+import { RowFocus, type RowEntry } from '../ui/row-focus';
 import { useChildRouteReturnFocus, useModalReturnFocus } from '../ui/route-focus';
 import { useRootState } from '../ui/root-state';
 import { useAppearanceConfirmation } from '../ui/confirmation';
@@ -128,15 +128,16 @@ import { ScrollChromeProvider, useChromeScroll, usePageChrome } from '../ui/scro
 
 type Toast = {
   message: string;
+  completedTitle?: string;
   persistent?: boolean;
   undo?: { id: string; revision: number; operationId: string };
 };
 type AgendaSection = { key: string; count: number; expanded: boolean };
 type AgendaRowActions = {
   open: (item: Occurrence, trigger: View | null) => void;
-  complete: (item: Occurrence) => void;
+  reviewCompletion: (item: Occurrence) => void;
   more: (item: Occurrence, overflow?: boolean) => void;
-  remember: (id: string, entry: 'body' | 'more', node: View | null) => void;
+  remember: (id: string, entry: RowEntry, node: View | null) => void;
 };
 
 function ContainedSeparator() {
@@ -169,6 +170,9 @@ const AgendaRow = memo(function AgendaRow({
       actions.current.remember(item.id, 'body', node);
     },
     moreButtonRef: (node: View | null) => actions.current.remember(item.id, 'more', node),
+    doneButtonRef: (node: View | null) => actions.current.remember(item.id, 'done', node),
+    onDone:
+      item.routine || item.routineFamily ? undefined : () => actions.current.reviewCompletion(item),
     onMore: (overflow?: boolean) => actions.current.more(item, overflow),
   };
   if (fit && canUseContainedRow(item)) {
@@ -183,7 +187,6 @@ const AgendaRow = memo(function AgendaRow({
         disabled={busy}
         {...triggers}
         onOpen={() => actions.current.open(item, body.current)}
-        onDone={item.routine ? undefined : () => actions.current.complete(item)}
       />
     );
   }
@@ -196,7 +199,6 @@ const AgendaRow = memo(function AgendaRow({
       next={next}
       {...triggers}
       onOpen={() => actions.current.open(item, body.current)}
-      onDone={item.routine ? undefined : () => actions.current.complete(item)}
       busy={busy}
     />
   );
@@ -299,6 +301,8 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const [refreshing, setRefreshing] = useState(false),
     refreshRunning = useRef(false);
   const [trashItem, setTrashItem] = useState<Occurrence | null>(null);
+  const [completionItem, setCompletionItem] = useState<Occurrence | null>(null);
+  const timeDisplay = useTimeDisplay();
   const [editingList, setEditingList] = useState<ListRecord | null>(null),
     [listGuarded, setListGuarded] = useState(false),
     [initialNow] = useState(Date.now);
@@ -376,8 +380,9 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
         feedback = commandFeedback(result, job.success);
       setToast({
         message: feedback.message,
+        completedTitle: result.status === 'Applied' ? job.item?.title : undefined,
         persistent: feedback.tone !== 'success',
-        ...(done?.completed
+        ...(result.status === 'Applied' && done?.completed
           ? {
               undo: {
                 id: done.id,
@@ -398,7 +403,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const guarded = action.guarded || listGuarded || postpone.guarded;
   const isGuarded = () => action.isGuarded() || listGuarded || postpone.controller.isGuarded();
   useModalReturnFocus(
-    !!selected || !!trashItem,
+    !!selected || !!trashItem || !!completionItem,
     rowFocus,
     () => active.current && !isGuarded() && !postpone.controller.snapshot().request,
     reducedMotion,
@@ -438,6 +443,10 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     setSearching(false);
   }, [animate, setSearching, setSearch]);
   const beforeBack = useCallback(() => {
+    if (completionItem) {
+      setCompletionItem(null);
+      return true;
+    }
     if (trashItem) {
       setTrashItem(null);
       return true;
@@ -460,12 +469,14 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     }
     return false;
   }, [
+    completionItem,
     trashItem,
     filterOpen,
     selected,
     editingList,
     searching,
     closeSearch,
+    setCompletionItem,
     setTrashItem,
     setFilterDraft,
     setSelected,
@@ -682,7 +693,16 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       restoreDetailsTrigger();
       open(item);
     },
-    complete,
+    reviewCompletion: (item) => {
+      if (isGuarded()) return;
+      Keyboard.dismiss();
+      rowFocus.capture(
+        item.id,
+        'done',
+        sections.flatMap((section) => section.data),
+      );
+      setCompletionItem({ ...item });
+    },
     more: (item, overflow) => {
       if (isGuarded()) return;
       rowFocus.capture(
@@ -1371,8 +1391,13 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               )}
               {activeToast && !action.guarded && (
                 <Snackbar
-                  key={toast ? 'local' : notice?.id}
+                  key={toast ? (toast.undo?.operationId ?? 'local') : notice?.id}
                   message={activeToast.message}
+                  completion={
+                    toast?.completedTitle != null
+                      ? { title: toast.completedTitle, reducedMotion }
+                      : undefined
+                  }
                   persistent={activeToast.persistent}
                   action={
                     toast?.undo ? t('m_a8283ade3185') : !toast ? notice?.action?.label : undefined
@@ -1505,6 +1530,50 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   deleteItem(captured);
                 }}
               />
+              <Sheet
+                purpose="form"
+                contained
+                title={t('agenda_confirm_done')}
+                visible={!!completionItem}
+                onClose={() => setCompletionItem(null)}
+              >
+                {completionItem && (
+                  <>
+                    <View style={{ gap: space.xs }}>
+                      <Copy heading>{completionItem.title}</Copy>
+                      <Copy muted>
+                        {
+                          reminderBrowsingPresentation(
+                            completionItem,
+                            observedAt ?? initialNow,
+                            undefined,
+                            timeDisplay,
+                          ).timing
+                        }
+                      </Copy>
+                      {!!completionItem.listName && <Copy muted>{completionItem.listName}</Copy>}
+                    </View>
+                    <Copy>{completionHint(completionItem)}</Copy>
+                    <ActionPair primaryLast>
+                      <Button
+                        label={t('m_19766ed6ccb2')}
+                        variant="outlined"
+                        onPress={() => setCompletionItem(null)}
+                      />
+                      <Button
+                        label={t('m_62aa4b87cc52')}
+                        icon="check"
+                        disabled={guarded}
+                        onPress={() => {
+                          if (isGuarded()) return;
+                          setCompletionItem(null);
+                          complete(completionItem);
+                        }}
+                      />
+                    </ActionPair>
+                  </>
+                )}
+              </Sheet>
               {editingList && (
                 <ListNameSheet
                   key={editingList.id}

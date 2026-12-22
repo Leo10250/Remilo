@@ -786,6 +786,7 @@ test('contained text and essential controls keep contrast in every atmosphere an
         ['warning', 'surface'],
         ['disabledInk', 'disabledSurface'],
         ['checkOutline', 'surface', 3],
+        ...(brightness === 'light' ? [['surface', 'background', 1.2]] : []),
         ['focus', 'surface', 3],
         ['focus', 'track', 3],
         ['focus', 'background', 3],
