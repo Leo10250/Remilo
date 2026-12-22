@@ -1116,7 +1116,7 @@ object NativeMessages {
   fun m_deaf6f9d23bc(): L10n.Message = L10n.Message("m_deaf6f9d23bc")
   fun m_c0f07d1b133a(): L10n.Message = L10n.Message("m_c0f07d1b133a")
   fun m_cf1643777ec3(): L10n.Message = L10n.Message("m_cf1643777ec3")
-  fun m_94a0f98c0984(arg0: Any, arg1: Any): L10n.Message = L10n.Message("m_94a0f98c0984", mapOf("arg0" to arg0.toString(), "arg1" to arg1.toString()))
+  fun m_94a0f98c0984(sound: String): L10n.Message = L10n.Message("m_94a0f98c0984", mapOf("sound" to sound.toString()))
   fun m_c9d0e41b38a5(): L10n.Message = L10n.Message("m_c9d0e41b38a5")
   fun m_0fb95a89117b(): L10n.Message = L10n.Message("m_0fb95a89117b")
   fun m_2dd2503b3307(): L10n.Message = L10n.Message("m_2dd2503b3307")

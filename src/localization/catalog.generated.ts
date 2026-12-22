@@ -1141,8 +1141,8 @@ export const catalogs = {
     "m_deaf6f9d23bc": "Playing",
     "m_c0f07d1b133a": "Stopping preview…",
     "m_cf1643777ec3": "Starting sound preview…",
-    "m_94a0f98c0984": "{arg0} preview playing{arg1}",
-    "m_c9d0e41b38a5": " · System tone unavailable; using Remilo.",
+    "m_94a0f98c0984": "Playing the {sound} preview.",
+    "m_c9d0e41b38a5": "System alarm sound unavailable. Playing the Remilo preview.",
     "m_0fb95a89117b": "Alarm sound",
     "m_2dd2503b3307": "Choose a sound, or use Play to listen before choosing.",
     "m_366e0f21b8af": "Stop ",
@@ -3006,8 +3006,8 @@ export const catalogs = {
     "m_deaf6f9d23bc": "正在播放",
     "m_c0f07d1b133a": "正在停止试听…",
     "m_cf1643777ec3": "正在启动声音试听…",
-    "m_94a0f98c0984": "正在试听{arg0}{arg1}",
-    "m_c9d0e41b38a5": "· 系统提示音不可用，已改用 Remilo 提示音。",
+    "m_94a0f98c0984": "正在试听“{sound}”。",
+    "m_c9d0e41b38a5": "系统闹钟声音不可用，正在试听 Remilo 提示音。",
     "m_0fb95a89117b": "闹钟声音",
     "m_2dd2503b3307": "选择声音，或点击“试听”先听一听。",
     "m_366e0f21b8af": "停止试听",
@@ -4842,7 +4842,7 @@ export interface MessageArguments {
   m_deaf6f9d23bc: Record<string, never>;
   m_c0f07d1b133a: Record<string, never>;
   m_cf1643777ec3: Record<string, never>;
-  m_94a0f98c0984: { arg0: string | number; arg1: string | number };
+  m_94a0f98c0984: { sound: string };
   m_c9d0e41b38a5: Record<string, never>;
   m_0fb95a89117b: Record<string, never>;
   m_2dd2503b3307: Record<string, never>;

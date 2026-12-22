@@ -48,6 +48,7 @@ import {
   Button,
   Choice,
   ConnectedGroup,
+  DelayedProgress,
   Field,
   Icon,
   IconButton,
@@ -471,22 +472,19 @@ export function useCapturedCommand(
 export function CommandRecovery({ action }: { action: ReturnType<typeof useCapturedCommand> }) {
   'use no memo';
   useLocale();
+  if (action.busy)
+    return (
+      <DelayedProgress>
+        <ActionFeedback loading message={action.recovery.progress} />
+      </DelayedProgress>
+    );
   return (
     <>
       <ActionFeedback
-        loading={action.busy}
-        message={
-          action.busy
-            ? action.recovery.progress
-            : action.guarded
-              ? action.recovery.message
-              : action.feedback?.message
-        }
+        message={action.guarded ? action.recovery.message : action.feedback?.message}
         tone={action.guarded ? 'warning' : action.feedback?.tone}
       />
-      {action.guarded && !action.busy && (
-        <Button label={action.recovery.retry} onPress={action.retry} />
-      )}
+      {action.guarded && <Button label={action.recovery.retry} onPress={action.retry} />}
     </>
   );
 }

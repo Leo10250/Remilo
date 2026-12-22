@@ -488,6 +488,33 @@ test('export review stays in memory and retries a synthetic share failure', asyn
   await sharing.shareAsync(file.uri);
 });
 
+test('preference saves keep the toolbar footprint stable and reserve inline feedback for recovery', () => {
+  const jsx = (type, props) => ({ type, props });
+  const settings = { saving: true, preferenceFields: ['vibration'] };
+  const retry = () => {};
+  const { PreferenceFeedback, PreferenceProgress } = compile('src/ui/preference-feedback.tsx', {
+    'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+    'react-native': { View: 'View', ActivityIndicator: 'ActivityIndicator' },
+    'expo-router': { useIsFocused: () => true },
+    './components': { ActionFeedback: 'Feedback', Button: 'Button', DelayedProgress: 'Delayed' },
+    './native': { useSettings: () => settings, preferences: { retry } },
+    './theme': { useTheme: () => ({ accent: '#111111' }) },
+  });
+  const idle = PreferenceProgress({ saving: false });
+  const active = PreferenceProgress({ saving: true });
+  assert.deepEqual(active.props.style, idle.props.style);
+  assert.equal(active.props.children.type, 'Delayed');
+  assert.equal(active.props.children.props.children.props.accessibilityRole, 'progressbar');
+  assert.equal(PreferenceFeedback({ fields: ['vibration'] }), null);
+
+  settings.saving = false;
+  settings.saveError = 'Could not save this change.';
+  assert.equal(PreferenceFeedback({ fields: ['theme'] }), null);
+  const [feedback, button] = PreferenceFeedback({ fields: ['vibration'] }).props.children;
+  assert.equal(feedback.props.message, settings.saveError);
+  assert.equal(button.props.onPress, retry);
+});
+
 test('Settings prepares only on confirmation and shares the same file on explicit retries', async () => {
   const { HandoffScope } = compile('src/domain/handoff.ts');
   const scope = new HandoffScope(true);
@@ -1270,6 +1297,57 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           assert.equal(radios[1].props.style({ pressed: false }).backgroundColor, surface.soft);
           assert.equal(radios[1].props.style({ pressed: true }).backgroundColor, surface.surface);
           assert.equal(styleOfText(picker, 'Scope details').color, surface.muted);
+
+          const filters = renderSheet({
+            purpose: 'form',
+            children: jsx(components.ConnectedGroup, {
+              children: [
+                jsx(components.CheckRow, { label: 'Overdue', selected: false, onPress: () => {} }),
+                jsx(components.Choice, { label: 'No list', selected: false, onPress: () => {} }),
+              ],
+            }),
+          });
+          const rowStyles = ['checkbox', 'radio'].map((role) => {
+            const control = filters.find((node) => node.props.accessibilityRole === role);
+            assert.equal(control.props.accessibilityState.checked, false);
+            return control.props.style({ pressed: false });
+          });
+          assert.equal(rowStyles[0].minHeight, 60);
+          assert.notEqual(rowStyles[0].backgroundColor, 'transparent');
+          assert.notEqual(rowStyles[0].backgroundColor, surface.surface);
+          for (const key of [
+            'minHeight',
+            'paddingVertical',
+            'paddingHorizontal',
+            'backgroundColor',
+          ])
+            assert.equal(rowStyles[0][key], rowStyles[1][key]);
+          assert.deepEqual(styleOfText(filters, 'Overdue'), styleOfText(filters, 'No list'));
+
+          const sounds = renderSheet({
+            purpose: 'picker',
+            children: jsx(components.ConnectedGroup, {
+              children: jsx(components.Choice, {
+                label: 'Remilo',
+                selected: true,
+                onPress: () => {},
+                trailingAction: jsx('PreviewButton', {}),
+              }),
+            }),
+          });
+          const radio = sounds.find((node) => node.props.accessibilityRole === 'radio');
+          const preview = sounds.find((node) => node.type === 'PreviewButton');
+          const outline = sounds.find(
+            ({ props }) =>
+              props.pointerEvents === 'none' &&
+              props.style?.at?.(-1)?.borderColor === surface.accent,
+          );
+          const tile = sounds.find(
+            (node) => node.type === 'View' && node.props.children?.includes?.(radio),
+          );
+          assert.ok(collect(tile).includes(preview), 'Play belongs to the sound tile.');
+          assert.ok(!collect(radio).includes(preview), 'Play is independent of selection.');
+          assert.ok(tile.props.children.includes(outline), 'The outline covers the entire tile.');
         }
   localizationFixture().confirmLanguage('en');
 });

@@ -36,7 +36,7 @@ import {
   Toggle,
 } from '../ui/components';
 import { nativeAvailable, preferences, useCapabilities, useSettings } from '../ui/native';
-import { PreferenceFeedback } from '../ui/preference-feedback';
+import { PreferenceFeedback, PreferenceProgress } from '../ui/preference-feedback';
 import { SoundPicker } from '../ui/sound-picker';
 import { BackupContentsDisclosure } from '../ui/backup-contents';
 import { BackupExportRow, useBackupExport } from '../ui/backup-export';
@@ -83,7 +83,7 @@ export default function Settings() {
   const snoozeValid = /^\d+$/.test(minutes) && Number(minutes) >= 1 && Number(minutes) <= 1440;
   const preferenceOwner = preferenceRecoveryOwner(query.preferenceFields);
   const preferenceFeedback = (group: (typeof preferenceGroups)[number][0]) =>
-    preferenceOwner?.[0] === group && (query.saving || query.saveError) ? (
+    preferenceOwner?.[0] === group && query.saveError ? (
       <PreferenceFeedback fields={[...preferenceOwner[1]]} />
     ) : undefined;
   const permission = permissionSummary(caps.data, !!caps.error);
@@ -94,6 +94,7 @@ export default function Settings() {
   return (
     <SecondaryPage
       title={t('m_74a883a037bc')}
+      actions={<PreferenceProgress saving={query.saving} />}
       scrollKey={`settings:${rootKey(origin)}`}
       scrollReady={!!settings || !query.isLoading}
       onBack={() =>

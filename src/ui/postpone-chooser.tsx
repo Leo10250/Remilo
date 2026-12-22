@@ -11,7 +11,16 @@ import {
 import type { PostponeChoice, PostponeCapture } from '../domain/postpone';
 import { emptyPostponeDraft, PostponeDraft, postponeChoices } from '../domain/postpone';
 import { useLocalizedState, useTranslation } from '../localization/react';
-import { ActionFeedback, BottomActionBar, Button, Copy, Icon, Sheet, Status } from './components';
+import {
+  ActionFeedback,
+  BottomActionBar,
+  Button,
+  Copy,
+  DelayedProgress,
+  Icon,
+  Sheet,
+  Status,
+} from './components';
 import { engine } from './native';
 import { useContainedColors } from './contained-style';
 import { useFontScaleOverride } from './theme';
@@ -408,7 +417,11 @@ export function PostponeChooser({
               })}
             </View>
           )}
-          {state.resolving && <ActionFeedback loading />}
+          {state.resolving && (
+            <DelayedProgress>
+              <ActionFeedback loading />
+            </DelayedProgress>
+          )}
           {!!state.error && future && <Status label={t('postpone_failed_time')} tone="danger" />}
           {!acknowledged && !uncertain && !eligible && (
             <Status label={t('postpone_stale')} tone="warning" />

@@ -163,7 +163,9 @@ actions have distinct roles rather than interchangeable floating controls.
 Settings, its child screens and Activity use a compact Contained toolbar with
 Back, an opaque reading plane and connected sections. Appearance shows the
 current scene with its brightness and atmosphere choices. Locale, sound and
-Snooze choices use the shared Contained sheet. Activity groups recorded actions
+Snooze choices use the shared Contained sheet. Show quick preference changes in
+the control itself. Use a fixed toolbar indicator for slower saves and keep
+errors and Retry by the affected setting. Activity groups recorded actions
 by local date and shows the action time separately from a recorded alert target.
 Native alarm controls, Postpone and widgets use the shared role pairs.
 Custom Postpone uses the same labeled Date and Time fields in the app and on
@@ -218,15 +220,19 @@ days above three when a full week cannot fit comfortably in one row.
 
 Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
 rich reviews share a sheet with a passive grip and a reserved Close target.
-Group related commands and picker choices in connected rows on a contrasting
-tonal surface. Keep context and shared explanations outside the group. Each
-whole row is a tap target. Commands use compact spacing and aligned glyphs.
+Group related commands, radio choices and checkboxes in connected rows on a
+contrasting tonal surface. Align leading glyphs and indicators and share the
+same minimum height, padding and label weight across choices. Allow rows to
+grow for descriptions and larger text. Keep context and shared explanations
+outside the group. Make the whole row tappable.
 Disabled commands keep the row surface with muted text and icons. Use neutral actions for
 moves to Trash. Reserve red actions for permanent deletion or irreversible loss.
 Forward chevrons lead to a new screen or picker. Immediate commands such as
 Snooze and Skip omit the chevron. Up and down chevrons show expansion in place.
-Single-choice rows use a leading radio and outline the selected row. When a
-choice needs a separate action, keep that action in the footer, as with Edit
+Use leading radios for a single choice and checkboxes for independent choices.
+Outline the entire selected or focused tile. Sound previews have a separate
+Play or Stop target inside the outline, divided from the selection target.
+When a choice needs confirmation, keep that action in the footer, as with Edit
 for a repeating reminder. Filter forms keep Reset in the body and Apply and
 Cancel in the footer. Long titles can
 share the scrolling body. Cancellation preserves the draft and captured choice.

@@ -119,7 +119,7 @@ function RowIcon({
 }) {
   const colors = useTheme();
   const row = contained.row;
-  const size = command ? row.commandGlyph : compact ? 20 : row.glyph;
+  const size = compact && !command ? 20 : row.glyph;
   if (narrow || command)
     return (
       <Icon
@@ -1180,29 +1180,37 @@ export function InformationRow({
   );
 }
 
+function sheetRowColor(colors: ReturnType<typeof useTheme>) {
+  return blendColors(colors.surface, colors.soft, contained.row.sheetTintFraction);
+}
+
 /** Direct, stable-keyed children are units; fragments remain one composite unit. */
 export function ConnectedGroup({
   title,
   children,
   footer,
   radioGroup = false,
-}: PropsWithChildren<{ title?: string; footer?: ReactNode; radioGroup?: boolean }>) {
+  accessibilityLabel,
+}: PropsWithChildren<{
+  title?: string;
+  footer?: ReactNode;
+  radioGroup?: boolean;
+  accessibilityLabel?: string;
+}>) {
   'use no memo';
   useLocale();
   const colors = useTheme();
   const items = Children.toArray(children);
   const surface = useContext(ControlSurface);
-  const tinted =
-    surface === 'commands' || surface === 'picker' || (surface === 'form' && radioGroup);
-  const backgroundColor = tinted
-    ? blendColors(colors.surface, colors.soft, contained.row.sheetTintFraction)
-    : colors.surface;
+  const sheet = surface === 'commands' || surface === 'picker' || surface === 'form';
+  const backgroundColor = surface === 'commands' ? sheetRowColor(colors) : colors.surface;
   return (
     <View style={{ gap: space.sm }}>
       {title && <Heading>{title}</Heading>}
       <View
         accessibilityRole={radioGroup ? 'radiogroup' : undefined}
-        style={{ gap: tinted ? contained.row.commandGap : space.connected }}
+        accessibilityLabel={accessibilityLabel}
+        style={{ gap: sheet ? contained.row.commandGap : space.connected }}
       >
         {items.map((item, index) => {
           const corners: ConnectedCorners = {
@@ -2175,16 +2183,8 @@ export function Sheet<Item>({
     </PresentationProvider>
   );
 }
-export function Choice({
-  label,
-  description,
-  selected,
-  onPress,
-  disabled = false,
-  icon,
-  thumbnail,
-  accessibilityLabel,
-}: {
+
+type SelectionRowProps = {
   label: string;
   description?: string;
   selected: boolean;
@@ -2193,150 +2193,117 @@ export function Choice({
   icon?: IconName;
   thumbnail?: ReactNode;
   accessibilityLabel?: string;
-}) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme();
-  const surface = useContext(ControlSurface);
-  const corners = useConnectedRowCorners();
-  const sheetChoice = corners && (surface === 'picker' || surface === 'form');
-  const [focused, setFocused] = useState(false);
-  return (
-    <Pressable
-      disabled={disabled}
-      accessibilityRole="radio"
-      accessibilityLabel={accessibilityLabel ?? [label, description].filter(Boolean).join(', ')}
-      aria-checked={selected}
-      accessibilityState={{ checked: selected, disabled }}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: surface ? contained.row.commandHeight : 48,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: sheetChoice ? contained.row.sheetInset : space.gutter,
-        paddingVertical:
-          sheetChoice && description ? space.md : surface ? contained.row.commandPadding : space.md,
-        borderRadius: shape.field,
-        ...corners,
-        backgroundColor:
-          pressed && sheetChoice
-            ? colors.surface
-            : pressed || (sheetChoice && selected)
-              ? colors.soft
-              : undefined,
-        opacity: disabled ? 0.6 : 1,
-      })}
-    >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 12,
-          borderWidth: 2,
-          borderColor: selected ? colors.accent : colors.muted,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {selected && (
-          <View
-            style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.accent }}
-          />
-        )}
-      </View>
-      {icon && <Icon name={icon} color={colors.muted} />}
-      {thumbnail}
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        {sheetChoice && description ? (
-          <ContainedText role="action" style={{ color: colors.ink }}>
-            {label}
-          </ContainedText>
-        ) : (
-          <RowLabel label={label} />
-        )}
-        {!!description && (
-          <Copy muted size={typography.supporting}>
-            {description}
-          </Copy>
-        )}
-      </View>
-      {(focused || (sheetChoice && selected)) && <RowFocus corners={corners ?? {}} />}
-    </Pressable>
-  );
+  trailingAction?: ReactNode;
+};
+
+export function Choice(props: SelectionRowProps) {
+  return <SelectionRow {...props} role="radio" />;
 }
-/** Independent selection; radio Choice remains reserved for one-of-many controls. */
-export function CheckRow({
+
+export function CheckRow(props: SelectionRowProps) {
+  return <SelectionRow {...props} role="checkbox" />;
+}
+
+function SelectionRow({
+  role,
   label,
   description,
   selected,
   onPress,
   disabled = false,
-}: {
-  label: string;
-  description?: string;
-  selected: boolean;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
+  icon,
+  thumbnail,
+  accessibilityLabel,
+  trailingAction,
+}: SelectionRowProps & { role: 'radio' | 'checkbox' }) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    picker = useContext(ControlSurface) === 'picker',
-    corners = useContext(ConnectedRowContext),
-    [focused, setFocused] = useState(false);
+  const colors = useTheme();
+  const foundation = useFoundationStyle();
+  const surface = useContext(ControlSurface);
+  const corners = useConnectedRowCorners();
+  const sheet = surface === 'picker' || surface === 'form';
+  const [focused, setFocused] = useState(false);
+  const checkbox = role === 'checkbox';
+  const muted = disabled ? (foundation?.colors.disabledInk ?? colors.muted) : colors.muted;
+  const indicator = selected && !disabled ? colors.accent : muted;
+  const backgroundColor = selected ? colors.soft : sheet ? sheetRowColor(colors) : 'transparent';
+  const pressedColor = sheet || selected ? colors.surface : colors.soft;
+  const row = contained.row;
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      aria-checked={selected}
-      accessibilityLabel={[label, description].filter(Boolean).join(', ')}
-      accessibilityState={{ checked: selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        ...corners,
-        minHeight: 56,
-        padding: 16,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: pressed ? (picker ? colors.surface : colors.soft) : 'transparent',
-      })}
-    >
-      <View
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 5,
-          borderWidth: 2,
-          borderColor: selected ? colors.accent : colors.muted,
-          backgroundColor: selected ? colors.accent : 'transparent',
+    <View style={{ ...corners, flexDirection: 'row', alignItems: 'center', backgroundColor }}>
+      <Pressable
+        disabled={disabled}
+        accessibilityRole={role}
+        accessibilityLabel={accessibilityLabel ?? [label, description].filter(Boolean).join(', ')}
+        aria-checked={selected}
+        accessibilityState={{ checked: selected, disabled }}
+        onPress={onPress}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={({ pressed }) => ({
+          flex: 1,
+          minHeight: row.commandHeight,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
-        }}
+          gap: row.gap,
+          paddingHorizontal: row.sheetInset,
+          paddingVertical: row.commandPadding,
+          backgroundColor: pressed && !disabled ? pressedColor : backgroundColor,
+        })}
       >
-        {selected && <Icon name="check" size={18} color={colors.accentInk} />}
-      </View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <RowLabel label={label} />
-        {!!description && (
-          <Copy muted size={14}>
-            {description}
-          </Copy>
-        )}
-      </View>
-      {corners && focused && <RowFocus corners={corners} />}
-    </Pressable>
+        <View
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: checkbox ? 5 : 12,
+            borderWidth: 2,
+            borderColor: indicator,
+            backgroundColor: checkbox && selected ? indicator : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {selected &&
+            (checkbox ? (
+              <Icon name="check" size={18} color={disabled ? colors.surface : colors.accentInk} />
+            ) : (
+              <View
+                style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: indicator }}
+              />
+            ))}
+        </View>
+        {icon && <Icon name={icon} color={muted} />}
+        {thumbnail}
+        <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+          <ContainedText
+            role={sheet ? 'action' : 'label'}
+            style={{ color: disabled ? muted : colors.ink }}
+          >
+            {label}
+          </ContainedText>
+          {!!description && (
+            <Copy muted size={typography.supporting}>
+              {description}
+            </Copy>
+          )}
+        </View>
+      </Pressable>
+      {trailingAction && (
+        <>
+          <View
+            aria-hidden
+            pointerEvents="none"
+            style={{ width: StyleSheet.hairlineWidth, height: 24, backgroundColor: colors.border }}
+          />
+          <View style={{ paddingHorizontal: space.xs }}>{trailingAction}</View>
+        </>
+      )}
+      {(focused || selected) && <RowFocus corners={corners ?? {}} />}
+    </View>
   );
 }
 export function SelectRow<T extends string | number>({
@@ -2773,6 +2740,16 @@ export function Snackbar({
     </View>
   );
 }
+/** Mount only during the operation so a fast acknowledgement never flashes progress. */
+export function DelayedProgress({ children }: PropsWithChildren) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 500);
+    return () => clearTimeout(timer);
+  }, []);
+  return visible ? children : null;
+}
+
 export function ActionFeedback({
   message,
   tone = 'muted',

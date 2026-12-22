@@ -13,6 +13,7 @@ import {
 import {
   ActionPair,
   Button,
+  CheckRow,
   Choice,
   ConnectedGroup,
   Copy,
@@ -21,7 +22,7 @@ import {
   QueryState,
   Sheet,
 } from './components';
-import { useFontScaleOverride, useFoundationStyle, useTheme } from './theme';
+import { useFontScaleOverride, useTheme } from './theme';
 import { textMetrics, shape, space, typography } from './tokens';
 import {
   contained as containedPresentation,
@@ -422,84 +423,6 @@ function ResetFiltersAction({ disabled, onPress }: { disabled: boolean; onPress:
     </Pressable>
   );
 }
-function FilterCheckbox({
-  label,
-  description,
-  checked,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  description?: string;
-  checked: boolean;
-  onChange: () => void;
-  disabled: boolean;
-}) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme(),
-    foundation = useFoundationStyle(),
-    [focused, setFocused] = useState(false);
-  const ink = disabled ? (foundation?.colors.disabledInk ?? colors.muted) : colors.ink;
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityLabel={[label, description].filter(Boolean).join('. ')}
-      accessibilityState={{ checked, disabled }}
-      aria-checked={checked}
-      disabled={disabled}
-      onPress={onChange}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: containedPresentation.row.commandHeight,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        borderWidth: 2,
-        borderColor: focused ? colors.accent : 'transparent',
-        borderRadius: 16,
-        backgroundColor: disabled
-          ? (foundation?.colors.disabledSurface ?? colors.surface)
-          : pressed
-            ? colors.soft
-            : 'transparent',
-      })}
-    >
-      <View
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 4,
-          borderWidth: 2,
-          borderColor: checked && !disabled ? colors.accent : ink,
-          backgroundColor: checked ? (disabled ? ink : colors.accent) : 'transparent',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {checked && (
-          <Icon name="check" size={18} color={disabled ? colors.surface : colors.accentInk} />
-        )}
-      </View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <ContainedText role="label" style={{ color: ink }}>
-          {label}
-        </ContainedText>
-        {description && (
-          <Copy muted size={14}>
-            {description}
-          </Copy>
-        )}
-      </View>
-    </Pressable>
-  );
-}
 export function BrowseFilterSheet({
   title,
   kind,
@@ -569,28 +492,28 @@ export function BrowseFilterSheet({
           )}
           {kind === 'agenda' && (
             <ConnectedGroup title={t('m_920e413c7d41')}>
-              <FilterCheckbox
+              <CheckRow
                 label={t('m_d660945bc299')}
-                checked={draft.overdueOnly}
+                selected={draft.overdueOnly}
                 disabled={disabled}
-                onChange={() => change({ ...draft, overdueOnly: !draft.overdueOnly })}
+                onPress={() => change({ ...draft, overdueOnly: !draft.overdueOnly })}
               />
-              <FilterCheckbox
+              <CheckRow
                 label={t('m_e4a303aaa9c2')}
                 description={t('m_c64ccd9027a7')}
-                checked={draft.deliveryIssuesOnly}
+                selected={draft.deliveryIssuesOnly}
                 disabled={disabled}
-                onChange={() => change({ ...draft, deliveryIssuesOnly: !draft.deliveryIssuesOnly })}
+                onPress={() => change({ ...draft, deliveryIssuesOnly: !draft.deliveryIssuesOnly })}
               />
             </ConnectedGroup>
           )}
           {kind === 'completed' && (
             <ConnectedGroup title={t('m_0df6f1cad36c')}>
-              <FilterCheckbox
+              <CheckRow
                 label={t('m_614f35ad96d0')}
-                checked={draft.includeSkipped}
+                selected={draft.includeSkipped}
                 disabled={disabled}
-                onChange={() => change({ ...draft, includeSkipped: !draft.includeSkipped })}
+                onPress={() => change({ ...draft, includeSkipped: !draft.includeSkipped })}
               />
             </ConnectedGroup>
           )}

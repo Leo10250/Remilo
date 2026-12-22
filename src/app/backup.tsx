@@ -345,8 +345,8 @@ export default function Backup() {
                           {copies.includes(item.id) ? t('m_e9aae96f529b') : t('m_ff3222a89b5a')}
                         </Copy>
                       ) : (
-                        <View
-                          accessibilityRole="radiogroup"
+                        <ConnectedGroup
+                          radioGroup
                           accessibilityLabel={t('m_6c0ea235fd27', { arg0: String(item.title) })}
                         >
                           <Choice
@@ -365,7 +365,7 @@ export default function Backup() {
                               )
                             }
                           />
-                        </View>
+                        </ConnectedGroup>
                       ))}
                   </RowSupport>
                 </View>

@@ -16,7 +16,7 @@ import {
   SectionStack,
 } from '../ui/components';
 import { nativeAvailable, preferences, useSettings } from '../ui/native';
-import { PreferenceFeedback } from '../ui/preference-feedback';
+import { PreferenceFeedback, PreferenceProgress } from '../ui/preference-feedback';
 import { AtmospherePicker } from '../ui/settings-controls';
 import { SecondaryPage } from '../ui/secondary-page';
 import { presentation } from '../ui/atmosphere.generated';
@@ -33,6 +33,7 @@ export default function Appearance() {
   return (
     <SecondaryPage
       title={t('m_3907fa7f8072')}
+      actions={<PreferenceProgress saving={query.saving} />}
       onBack={() =>
         router.canGoBack()
           ? router.back()
@@ -58,7 +59,7 @@ export default function Appearance() {
             >
               <SceneArt />
             </View>
-            <ConnectedGroup title={t('m_9f1e7d7d98b2')}>
+            <ConnectedGroup radioGroup title={t('m_9f1e7d7d98b2')}>
               {(
                 [
                   ['system', t('m_5e4aca65d4a4')],

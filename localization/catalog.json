@@ -6803,19 +6803,18 @@
       "context": "src\\ui\\sound-picker.tsx"
     },
     "m_94a0f98c0984": {
-      "en": "{arg0} preview playing{arg1}",
-      "zh-Hans": "正在试听{arg0}{arg1}",
+      "en": "Playing the {sound} preview.",
+      "zh-Hans": "正在试听“{sound}”。",
       "args": {
-        "arg0": "string | number",
-        "arg1": "string | number"
+        "sound": "string"
       },
-      "context": "src\\ui\\sound-picker.tsx"
+      "context": "Alarm sound picker during playback. The sound name is Remilo or the localized System alarm label."
     },
     "m_c9d0e41b38a5": {
-      "en": " · System tone unavailable; using Remilo.",
-      "zh-Hans": "· 系统提示音不可用，已改用 Remilo 提示音。",
+      "en": "System alarm sound unavailable. Playing the Remilo preview.",
+      "zh-Hans": "系统闹钟声音不可用，正在试听 Remilo 提示音。",
       "args": {},
-      "context": "src\\ui\\sound-picker.tsx"
+      "context": "The system alarm preview fell back to Remilo. Playback does not change the selected sound."
     },
     "m_0fb95a89117b": {
       "en": "Alarm sound",

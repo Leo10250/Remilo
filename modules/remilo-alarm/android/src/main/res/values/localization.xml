@@ -1141,8 +1141,8 @@
   <string name="l10n_m_deaf6f9d23bc">Playing</string>
   <string name="l10n_m_c0f07d1b133a">Stopping preview…</string>
   <string name="l10n_m_cf1643777ec3">Starting sound preview…</string>
-  <string name="l10n_m_94a0f98c0984">%1$s preview playing%2$s</string>
-  <string name="l10n_m_c9d0e41b38a5"> · System tone unavailable; using Remilo.</string>
+  <string name="l10n_m_94a0f98c0984">Playing the %1$s preview.</string>
+  <string name="l10n_m_c9d0e41b38a5">System alarm sound unavailable. Playing the Remilo preview.</string>
   <string name="l10n_m_0fb95a89117b">Alarm sound</string>
   <string name="l10n_m_2dd2503b3307">Choose a sound, or use Play to listen before choosing.</string>
   <string name="l10n_m_366e0f21b8af">Stop </string>

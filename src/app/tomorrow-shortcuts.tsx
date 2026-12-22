@@ -4,7 +4,7 @@ import { retainedOriginParams, type OriginParams } from '../domain/navigation';
 import { useTranslation } from '../localization/react';
 import { ConnectedGroup, Copy, QueryState, SectionStack } from '../ui/components';
 import { nativeAvailable, preferences, useSettings } from '../ui/native';
-import { PreferenceFeedback } from '../ui/preference-feedback';
+import { PreferenceFeedback, PreferenceProgress } from '../ui/preference-feedback';
 import { ClockPreferenceRow } from '../ui/settings-controls';
 import { SecondaryPage } from '../ui/secondary-page';
 
@@ -24,6 +24,7 @@ export default function TomorrowShortcuts() {
   return (
     <SecondaryPage
       title={t('m_9b0f67429df4')}
+      actions={<PreferenceProgress saving={query.saving} />}
       onBack={() =>
         router.canGoBack()
           ? router.back()
@@ -44,7 +45,7 @@ export default function TomorrowShortcuts() {
         {settings && (
           <ConnectedGroup
             title={t('ui_shortcut_times')}
-            footer={<PreferenceFeedback fields={slots.map(([key]) => key)} />}
+            footer={query.saveError && <PreferenceFeedback fields={slots.map(([key]) => key)} />}
           >
             {slots.map(([key, label]) => (
               <ClockPreferenceRow

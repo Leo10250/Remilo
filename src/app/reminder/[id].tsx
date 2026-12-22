@@ -51,6 +51,7 @@ import {
   Button,
   Choice,
   ConnectedGroup,
+  DelayedProgress,
   Copy,
   Icon,
   IconButton,
@@ -485,7 +486,11 @@ export default function ReminderDetails() {
           />
         </>
       )}
-      {command.isPending && <ActionFeedback loading message={t('m_290b3d0729bd')} />}
+      {command.isPending && (
+        <DelayedProgress>
+          <ActionFeedback loading message={t('m_290b3d0729bd')} />
+        </DelayedProgress>
+      )}
       {item && (
         <>
           {!settings.data && (

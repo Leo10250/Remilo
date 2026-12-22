@@ -35,6 +35,7 @@ import {
   ConnectedGroup,
   Copy,
   DateField,
+  DelayedProgress,
   Disclosure,
   Field,
   Group,
@@ -251,7 +252,6 @@ export function RepeatForm({
           custom ? (
             <BottomActionBar>
               <View style={{ flex: 1, gap: 8 }}>
-                {busy && <ActionFeedback loading message={t('m_29080326dd40')} />}
                 {!!message && <ActionFeedback message={message} tone="danger" />}
                 <Button
                   label={busy ? t('m_3329a9bb48b9') : t('m_050b04ca8915')}
@@ -565,7 +565,11 @@ export function RepeatForm({
             </>
           )}
         </View>
-        {!custom && busy && <ActionFeedback loading message={t('m_29080326dd40')} />}
+        {!custom && busy && (
+          <DelayedProgress>
+            <ActionFeedback loading message={t('m_29080326dd40')} />
+          </DelayedProgress>
+        )}
         {!custom && !!message && <ActionFeedback message={message} tone="danger" />}
       </Sheet>
     </>

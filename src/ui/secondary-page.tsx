@@ -28,7 +28,14 @@ export function SecondaryPage({ title, onBack, actions, ...props }: SecondaryPag
         contained
         containedControls
         header={
-          <ContainedBrowseHeader childTitle title={title} back onBack={onBack} actions={actions} />
+          <ContainedBrowseHeader
+            childTitle
+            title={title}
+            back
+            onBack={onBack}
+            compactIconActions
+            actions={actions}
+          />
         }
       />
     </PresentationProvider>

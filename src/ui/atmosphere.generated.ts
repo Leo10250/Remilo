@@ -531,12 +531,11 @@ export const presentation = {
       "gap": 12,
       "endCue": 20,
       "compactGap": 8,
-      "commandGlyph": 22,
       "sheetTintFraction": 0.84,
-      "sheetInset": 14,
-      "commandGap": 2,
-      "commandHeight": 52,
-      "commandPadding": 10
+      "sheetInset": 16,
+      "commandGap": 3,
+      "commandHeight": 60,
+      "commandPadding": 12
     },
     "agendaGlyphs": {
       "sunrise": 57798,
