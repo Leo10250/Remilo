@@ -54,7 +54,7 @@ export function RouteSheet({
     colors.ink,
   );
   const sheet = (
-    <ControlSurface.Provider value="page">
+    <ControlSurface.Provider value="form">
       <View
         style={{
           flex: 1,

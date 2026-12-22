@@ -197,11 +197,16 @@ A following review or Postpone keeps focus until that flow ends. If the
 record disappears, prefer the next surviving row, then a preceding row,
 then a screen control. System links have no local return target.
 
-Add reminder opens a sheet with Title, Date, Alert time and visible Alarm,
+Add reminder opens a sheet with Title, Date, Time and visible Alarm,
 Notification and No alert choices. An entry from a list inherits that list.
 Type a title and tap Save to accept the default time and mode. Date and Time
 open independent Android pickers. Cancelling either preserves the draft.
-All-day moves the event by date and keeps any separate alert under schedule details.
+All day shows Event date and, when an alert is enabled, Alert time. A same-day
+alert opens the clock directly. Change date in the clock opens the calendar,
+then the clock. An alert on another day shows its date and time and opens the
+calendar first. Cancel at either step preserves the original alert. Resolving a
+local time change guards against submitting stale values and leaves the Save
+label stable.
 Constrained layouts stack controls without shrinking targets.
 Repeat, list and optional scheduling controls expand within the same draft.
 Additional details contains optional information in both edit and read views.

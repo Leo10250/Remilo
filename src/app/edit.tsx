@@ -45,13 +45,13 @@ import { deviceZone } from '../domain/time';
 import { keepClockTogether } from '../domain/time-display';
 import {
   ActionFeedback,
+  ActionPair,
   BottomActionBar,
   Button,
   Choice,
   ConnectedGroup,
   Copy,
   SettingRow,
-  DateField,
   Disclosure,
   Field,
   Group,
@@ -276,6 +276,7 @@ function EditorForm({
   const caps = useCapabilities(),
     timeDisplay = useTimeDisplay();
   const timingWork = useRef(false);
+  const [updatingTiming, setUpdatingTiming] = useState(false);
   const timedSnapshot = useRef<TimedDraftSnapshot | null>(null);
   const titleInput = useRef<TextInput>(null);
   const factsTrigger = useRef<View>(null);
@@ -317,14 +318,15 @@ function EditorForm({
   const footerStacked =
     width - space.gutter * 2 < 320 * Math.max(fontScale, useFontScaleOverride());
   const busy = preparing || command.isPending || reviewLoading;
+  const resolvingTime = updatingTiming || resolvingPicker;
   usePreventRemove(
-    !saved && (dirty || retrySave || preparing || command.isPending || resolvingPicker),
+    !saved && (dirty || retrySave || preparing || command.isPending || resolvingTime),
     ({ data }) => {
       if (retrySave || pendingSave.current || command.isPending) {
         confirm(t('m_31442c166f10'), t('m_341b6b4fb929'));
         return;
       }
-      if (preparing || pickerWork.current) {
+      if (preparing || timingWork.current || pickerWork.current) {
         confirm(t('m_d8eb10e04288'), t('m_27b05dc65c32'));
         return;
       }
@@ -407,8 +409,7 @@ function EditorForm({
   const patch = (value: Partial<EditorDraft>) => {
     if (
       !pendingSave.current &&
-      !timingWork.current &&
-      (!pickerWork.current || 'title' in value || 'notes' in value)
+      ((!timingWork.current && !pickerWork.current) || 'title' in value || 'notes' in value)
     )
       setState((current) => ({ ...current, draft: { ...current.draft, ...value } }));
   };
@@ -420,7 +421,8 @@ function EditorForm({
     if (pendingSave.current || timingWork.current || pickerWork.current || busy || review)
       throw new Error(t('m_3f7c29473312'));
     timingWork.current = true;
-    setPreparing(true);
+    // Local clock conversions must guard Save without freezing or refocusing the form.
+    setUpdatingTiming(true);
     setMessage('');
     setFieldError(undefined);
     setZoneWarning('');
@@ -437,7 +439,7 @@ function EditorForm({
       throw error;
     } finally {
       timingWork.current = false;
-      setPreparing(false);
+      setUpdatingTiming(false);
     }
   };
   const moveEvent = (value: number) => {
@@ -723,13 +725,7 @@ function EditorForm({
     return typeof value === 'string' && value.length ? value : t('m_dc937b598926');
   };
   const disabled =
-    !nativeAvailable ||
-    busy ||
-    resolvingPicker ||
-    !!saved ||
-    !!review ||
-    scopeChanged ||
-    !draft.title.trim();
+    !nativeAvailable || busy || !!saved || !!review || scopeChanged || !draft.title.trim();
   const frozen = busy || retrySave || !!review || !!saved;
   const resolvedDraft = { ...draft, ...preview.data };
   const noAlert = draft.mode === 'None';
@@ -764,8 +760,10 @@ function EditorForm({
       buttonRef={routineTrigger}
       label={t('p7_make_routine')}
       variant="neutral"
-      disabled={frozen || resolvingPicker || scopeChanged}
+      disabled={frozen || scopeChanged}
+      guarded={resolvingTime}
       onPress={() => {
+        if (timingWork.current || pickerWork.current) return;
         finishEditing();
         if (dirty) {
           restoreRoutineTrigger();
@@ -779,7 +777,7 @@ function EditorForm({
       title={t(creation ? 'm_70f22f445886' : 'm_1f1353b055df')}
       inset={creation ? 36 : 16}
       onClose={() => {
-        if (!dirty && !retrySave && !busy) finishEditing();
+        if (!dirty && !retrySave && !busy && !resolvingTime) finishEditing();
         if (router.canGoBack()) router.back();
         else router.replace(secondaryOriginRoute(originParams));
       }}
@@ -787,8 +785,8 @@ function EditorForm({
         <>
           <RootNotice disabled={frozen} />
           <BottomActionBar>
-            {!footerStacked && routineEntry && <View style={{ flex: 1 }}>{routineEntry}</View>}
-            <View style={{ flex: 1.15, minWidth: 0 }}>
+            <ActionPair primaryLast>
+              {!footerStacked && routineEntry}
               <Button
                 label={
                   command.isPending
@@ -804,9 +802,10 @@ function EditorForm({
                 accessibilityHint={!draft.title.trim() ? t('m_8b71decd932a') : undefined}
                 busy={busy}
                 disabled={disabled}
+                guarded={resolvingTime}
                 onPress={() => void save()}
               />
-            </View>
+            </ActionPair>
           </BottomActionBar>
         </>
       }
@@ -881,7 +880,7 @@ function EditorForm({
       {/* Keep the native parent stable when Save freezes/unfreezes its descendants. */}
       <View
         collapsable={false}
-        pointerEvents={frozen ? 'none' : 'auto'}
+        pointerEvents={frozen || resolvingTime ? 'none' : 'auto'}
         importantForAccessibility={frozen ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={frozen}
         style={{ gap: 16 }}
@@ -917,29 +916,23 @@ function EditorForm({
           error={invalid(['title'])}
         />
         <DateTimeFields
-          composer
-          value={noAlert ? resolvedDraft.eventStartMs : resolvedDraft.alarmAtMs}
+          value={
+            noAlert
+              ? resolvedDraft.eventStartMs
+              : draft.allDay
+                ? draft.alarmAtMs
+                : resolvedDraft.alarmAtMs
+          }
           dateValue={draft.allDay ? resolvedDraft.eventStartMs : undefined}
           onDateChange={draft.allDay ? moveEvent : undefined}
           zoneId={zone}
-          allDay={!!draft.allDay}
+          dateLabel={draft.allDay ? t('editor_event_date') : undefined}
+          timeMode={draft.allDay ? (noAlert ? 'hidden' : 'allDayAlert') : 'time'}
           onError={dateError}
           onResolvingChange={trackPickerWork}
           onChange={noAlert ? moveEvent : moveAlert}
           disabled={frozen}
         />
-        {draft.allDay && !noAlert && (
-          <DateField
-            value={draft.alarmAtMs}
-            composer
-            zoneId={zone}
-            label={t('p7_alert_time')}
-            onChange={moveAlert}
-            disabled={frozen}
-            onError={dateError}
-            onResolvingChange={trackPickerWork}
-          />
-        )}
         {invalid(['alarmAtMs']) && <ActionFeedback message={message} tone="danger" />}
         {noAlert && invalid(['eventStartMs']) && <ActionFeedback message={message} tone="danger" />}
         <ComposerAlertModes
@@ -982,6 +975,7 @@ function EditorForm({
           <ConnectedGroup>
             <Toggle
               key="all-day"
+              icon="event"
               label={t('m_5770b00a6ef5')}
               value={!!draft.allDay}
               disabled={frozen}
@@ -1109,7 +1103,7 @@ function EditorForm({
         record={draft}
         target={noAlert ? draft.eventStartMs : draft.alarmAtMs}
         update={patch}
-        disabled={frozen || resolvingPicker}
+        disabled={frozen || resolvingTime}
         onResolvingChange={trackPickerWork}
         returnFocusRef={factsTrigger}
       />

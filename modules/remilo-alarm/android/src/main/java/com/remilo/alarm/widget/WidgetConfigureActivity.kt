@@ -222,7 +222,8 @@ class WidgetConfigureActivity : ComponentActivity() {
               .background(Color(roles.canvas))
               .navigationBarsPadding()
               .imePadding()
-              .padding(AtmosphereTokens.spaceGutter.dp)
+              .padding(AtmosphereTokens.spaceGutter.dp),
+            verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceSm.dp),
           ) {
             Button(
               enabled =
@@ -297,10 +298,11 @@ class WidgetConfigureActivity : ComponentActivity() {
                 style = MaterialTheme.typography.labelLarge,
               )
             }
-            TextButton(
+            OutlinedButton(
               enabled = !busy,
               onClick = { finish() },
-              modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+              shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
+              modifier = Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.action.dp),
             ) {
               Text(text(NativeMessages.m_19766ed6ccb2()))
             }
@@ -326,7 +328,7 @@ class WidgetConfigureActivity : ComponentActivity() {
               style = MaterialTheme.typography.bodyMedium,
               modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            TextButton(
+            FilledTonalButton(
               onClick = {
                 lifecycleScope.launch {
                   try {
@@ -339,7 +341,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                 }
               },
               enabled = !busy,
-              modifier = Modifier.heightIn(min = 48.dp),
+              modifier = Modifier.heightIn(min = AtmosphereTokens.target.dp),
             ) {
               Text(text(NativeMessages.widget_refresh()))
             }
@@ -479,7 +481,10 @@ class WidgetConfigureActivity : ComponentActivity() {
                     style = MaterialTheme.typography.bodyLarge,
                   )
                   if (previewFailed)
-                    TextButton(onClick = { previewAttempt++ }) {
+                    FilledTonalButton(
+                      onClick = { previewAttempt++ },
+                      modifier = Modifier.heightIn(min = AtmosphereTokens.target.dp),
+                    ) {
                       Text(text(NativeMessages.widget_refresh()))
                     }
                 }

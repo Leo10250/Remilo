@@ -284,7 +284,7 @@ export function RoutineBuilderStepRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        backgroundColor: pressed ? colors.soft : colors.surface,
+        backgroundColor: pressed ? colors.surface : 'transparent',
         borderWidth: 2,
         borderColor: focused ? colors.accent : 'transparent',
         opacity: disabled ? 0.5 : 1,
@@ -300,7 +300,7 @@ export function RoutineBuilderStepRow({
           borderRadius: badge / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: colors.soft,
+          backgroundColor: colors.surface,
         }}
       >
         <Copy size={14}>{position + 1}</Copy>

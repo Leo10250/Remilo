@@ -233,9 +233,11 @@ Use leading radios for a single choice and checkboxes for independent choices.
 Outline the entire selected or focused tile. Sound previews have a separate
 Play or Stop target inside the outline, divided from the selection target.
 When a choice needs confirmation, keep that action in the footer, as with Edit
-for a repeating reminder. Filter forms keep Reset in the body and Apply and
-Cancel in the footer. Long titles can
-share the scrolling body. Cancellation preserves the draft and captured choice.
+for a repeating reminder. Use a tonal pill with a reset arrow for Reset filters
+in both the sheet body and the active filter row. Keep Apply and Cancel in the
+footer. Use tonal pills for supporting actions such as Copy and Undo removal
+so they are visible before a press. Long titles can share the scrolling body.
+Cancellation preserves the draft and captured choice.
 Focus returns only to a valid initiating control. Paired actions share stable
 pill corners and equal height side by side, stacking when constrained. Fill,
 outline and wording communicate priority. Forced-open sections present a static heading. Native alarms use captured appearance
@@ -243,9 +245,17 @@ and language with privacy-safe pre-unlock content.
 
 Reminder and routine editors use an addressable sheet with a rounded surface,
 visible Close, one scrollable form and a persistent Save above the keyboard.
-The ordinary composer gives the title a clear underline, presents Date and Alert
-time directly, and keeps the three alert modes visible. Repeat, list and timing
-options stay inside the draft. Large text can stack controls and place routine
+Use the same contrasting connected rows inside editors for related destinations,
+switches and editable exercises. Keep text inputs and static explanations outside
+these groups. Outline editable date and time fields and leave fixed dates as text.
+Outline weekday tabs, fill the active day and mark days with steps with a dot.
+The ordinary composer gives the title a clear underline, presents Date and Time
+directly, and keeps the three alert modes visible. For all-day events, show
+the alert clock alone when the dates match in the reminder's time zone. Include
+the alert date when it differs and both years when they differ. Keep the form
+and footer steady during local draft conversions. Repeat, list and timing
+options stay inside the draft.
+Large text can stack controls and place routine
 creation in the scrollable body to preserve space for Save. Details groups timing
 in a tonal card and exposes the eligible primary actions in the footer.
 

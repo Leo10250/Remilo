@@ -468,6 +468,7 @@ export function RepeatForm({
                   <Copy muted>{t('m_1c115cc30c80')}</Copy>
                 ) : (
                   <DateField
+                    composer
                     label={t('m_14303aa0c4a0')}
                     value={endEpoch}
                     zoneId={customZone}
@@ -477,17 +478,21 @@ export function RepeatForm({
                   />
                 ))}
               {validation.until && <ActionFeedback message={validation.until} tone="danger" />}
-              <Toggle
-                label={t('m_aa68fa8e5db4')}
-                value={rule.zoneMode === 'pinned'}
-                onChange={(enabled) => {
-                  patch({ zoneMode: enabled ? 'pinned' : 'floating' });
-                  if (!enabled) setCustomZone(deviceZone());
-                }}
-              />
-              {rule.zoneMode === 'pinned' ? (
-                <TimeZoneField value={customZone} atMs={startMs} onChange={setCustomZone} />
-              ) : (
+              <ConnectedGroup>
+                <Toggle
+                  icon="lock"
+                  label={t('m_aa68fa8e5db4')}
+                  value={rule.zoneMode === 'pinned'}
+                  onChange={(enabled) => {
+                    patch({ zoneMode: enabled ? 'pinned' : 'floating' });
+                    if (!enabled) setCustomZone(deviceZone());
+                  }}
+                />
+                {rule.zoneMode === 'pinned' && (
+                  <TimeZoneField value={customZone} atMs={startMs} onChange={setCustomZone} />
+                )}
+              </ConnectedGroup>
+              {rule.zoneMode !== 'pinned' && (
                 <Copy muted size={13}>
                   {t('m_0ab6c7829d6b')}
                 </Copy>

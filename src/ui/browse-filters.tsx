@@ -387,40 +387,34 @@ export function BrowseFilterChips({
           disabled={disabled}
         />
       ))}
-      <ResetFiltersAction disabled={disabled} onPress={onReset} />
+      <ResetFiltersAction
+        accessibilityLabel={t('m_58cefb489b1a')}
+        disabled={disabled}
+        onPress={onReset}
+      />
     </View>
   );
 }
-function ResetFiltersAction({ disabled, onPress }: { disabled: boolean; onPress: () => void }) {
-  'use no memo';
+function ResetFiltersAction({
+  accessibilityLabel,
+  disabled,
+  onPress,
+}: {
+  accessibilityLabel?: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
   const t = useTranslation();
-  const colors = useTheme(),
-    [focused, setFocused] = useState(false);
+  const label = t('m_10afa98480f2');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('m_58cefb489b1a')}
-      accessibilityState={{ disabled }}
+    <Button
+      label={label}
+      accessibilityLabel={accessibilityLabel ?? label}
+      icon="restart_alt"
+      variant="neutral"
       disabled={disabled}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: 48,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 24,
-        borderWidth: 2,
-        borderColor: focused ? colors.accent : 'transparent',
-        backgroundColor: pressed ? colors.soft : 'transparent',
-        justifyContent: 'center',
-        opacity: disabled ? 0.5 : 1,
-      })}
-    >
-      <Copy muted size={14}>
-        {t('m_10afa98480f2')}
-      </Copy>
-    </Pressable>
+    />
   );
 }
 export function BrowseFilterSheet({
@@ -556,9 +550,7 @@ export function BrowseFilterSheet({
               {t('m_ffb6f5764bdd')}
             </Copy>
           )}
-          <Button
-            label={t('m_10afa98480f2')}
-            variant="quiet"
+          <ResetFiltersAction
             disabled={disabled}
             onPress={() =>
               resetBrowseDraft(kind, fixedListId, !!disabled, onDraftChange, dateRange?.onChange)

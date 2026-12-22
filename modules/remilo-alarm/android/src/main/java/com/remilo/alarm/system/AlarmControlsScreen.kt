@@ -417,9 +417,17 @@ private fun AlarmActions(
           color = Color(roles.onSurfaceVariant),
           style = MaterialTheme.typography.bodyMedium,
         )
-      TextButton(
+      FilledTonalButton(
         onClick = { onAction(AlarmControlAction.DismissRoutine, record) },
         enabled = !busy,
+        shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
+        colors =
+          ButtonDefaults.filledTonalButtonColors(
+            containerColor = Color(roles.container),
+            contentColor = Color(roles.onSurface),
+            disabledContainerColor = Color(roles.disabledSurface),
+            disabledContentColor = Color(roles.disabledInk),
+          ),
         modifier =
           Modifier.fillMaxWidth().heightIn(min = AtmosphereTokens.target.dp).semantics {
             if (grouped) contentDescription = description(dismiss)

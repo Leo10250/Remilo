@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from 'react';
+import { useRef, useState } from 'react';
 import { Keyboard, Pressable, View, useWindowDimensions } from 'react-native';
 import type {
   RoutineExercise,
@@ -20,7 +20,7 @@ import {
   Choice,
   ConnectedGroup,
   Copy,
-  Icon,
+  Group,
   IconButton,
   SettingRow,
   Sheet,
@@ -34,12 +34,11 @@ import { engine } from './native';
 import { lineHeightFor, typography } from './tokens';
 
 import { WeekdayGrid } from './weekday-grid';
+import { ContainedText } from './contained-style';
 // Center without side padding so two Han characters fit at 200% on a 320 dp screen.
 const dayTabCellStyle = {
   flex: 1,
   minWidth: 48,
-  borderWidth: 2,
-  borderColor: 'transparent',
 };
 export function RoutinePresetField({
   value,
@@ -57,6 +56,7 @@ export function RoutinePresetField({
       <ConnectedGroup>
         <SettingRow
           intent="picker"
+          icon={value === 'General' ? 'checklist' : 'fitness_center'}
           label={t('routine_purpose')}
           value={t(value === 'General' ? 'routine_general' : 'routine_exercise_preset')}
           disabled={disabled}
@@ -90,58 +90,6 @@ export function RoutinePresetField({
         </ConnectedGroup>
       </Sheet>
     </>
-  );
-}
-
-function TextAction({
-  label,
-  onPress,
-  disabled = false,
-  buttonRef,
-  icon = 'content_copy',
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  buttonRef?: Ref<View>;
-  icon?: 'content_copy' | 'undo';
-}) {
-  const colors = useTheme(),
-    [focused, setFocused] = useState(false);
-  return (
-    <Pressable
-      ref={buttonRef}
-      accessibilityRole="button"
-      disabled={disabled}
-      accessibilityState={{ disabled }}
-      onPress={() => {
-        Keyboard.dismiss();
-        onPress();
-      }}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: 48,
-        minWidth: 48,
-        padding: 8,
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: focused ? colors.accent : 'transparent',
-        backgroundColor: pressed ? colors.soft : 'transparent',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-        opacity: disabled ? 0.38 : 1,
-      })}
-    >
-      <Icon name={icon} size={20} />
-      <View style={{ flexShrink: 1 }}>
-        <Copy muted size={14}>
-          {label}
-        </Copy>
-      </View>
-    </Pressable>
   );
 }
 
@@ -300,10 +248,11 @@ export function RoutineBuilderFields({
           {t('routine_weekly_plan')}
         </Copy>
         <WeekdayGrid>
-          {(index, label) => (
+          {(index, label, compact) => (
             <DayTab
               key={index}
               label={label}
+              compact={compact}
               status={t('routine_day_tab_label', {
                 day: t(routineDayKeys[index]),
                 status: value.days[index].exercises.length
@@ -338,13 +287,16 @@ export function RoutineBuilderFields({
             {t(routineDayKeys[selected])}
           </Copy>
           {steps.length ? (
-            <TextAction
+            <Button
               buttonRef={copyTrigger}
+              variant="neutral"
+              icon="content_copy"
               label={t('routine_copy_to')}
               disabled={disabled}
-              onPress={() =>
-                setCopy({ kind: 'to', source: selected, targets: [], steps: [], before: [] })
-              }
+              onPress={() => {
+                Keyboard.dismiss();
+                setCopy({ kind: 'to', source: selected, targets: [], steps: [], before: [] });
+              }}
             />
           ) : (
             <Copy muted size={14}>
@@ -385,11 +337,14 @@ export function RoutineBuilderFields({
           </Copy>
         )}
         {!steps.length && !!sourceDays.length && (
-          <TextAction
+          <Button
+            buttonRef={copyTrigger}
+            variant="neutral"
+            icon="content_copy"
             label={t('routine_copy_from_day')}
             disabled={disabled}
             onPress={() => {
-              copyTrigger.current = addTrigger.current;
+              Keyboard.dismiss();
               setCopy({ kind: 'from', source: -1, targets: [selected], steps: [], before: [] });
             }}
           />
@@ -403,11 +358,13 @@ export function RoutineBuilderFields({
               name: removed.step.name,
             })}
           </Copy>
-          <TextAction
+          <Button
+            variant="neutral"
             icon="undo"
             label={t('routine_undo_removed_named', { name: removed.step.name })}
             disabled={disabled}
             onPress={() => {
+              Keyboard.dismiss();
               const list = [...value.days[removed.day].exercises];
               list.splice(removed.index, 0, removed.step);
               setSteps(removed.day, list);
@@ -635,11 +592,11 @@ export function RoutineBuilderFields({
                 </View>
               ))}
             <Copy heading>{t('routine_replace_with')}</Copy>
-            <ConnectedGroup>
+            <Group>
               {copy.steps.map((step) => (
                 <SettingRow key={step.id} label={step.name} value={exerciseTargetText(step)} />
               ))}
-            </ConnectedGroup>
+            </Group>
           </>
         )}
         {!!copy && (
@@ -654,6 +611,7 @@ export function RoutineBuilderFields({
 
 function DayTab({
   label,
+  compact,
   status,
   height,
   populated,
@@ -662,6 +620,7 @@ function DayTab({
   onPress,
 }: {
   label: string;
+  compact: boolean;
   status: string;
   height: number;
   populated: boolean;
@@ -687,14 +646,26 @@ function DayTab({
         minHeight: height,
         borderRadius: 16,
         paddingVertical: 8,
-        borderColor: selected || focused ? colors.accent : 'transparent',
-        backgroundColor: selected || pressed ? colors.soft : colors.surface,
+        borderWidth: focused ? 2 : 1,
+        borderColor: focused
+          ? selected
+            ? colors.accentInk
+            : colors.accent
+          : selected
+            ? colors.accent
+            : colors.border,
+        backgroundColor: selected ? colors.accent : pressed ? colors.soft : colors.surface,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.5 : 1,
       })}
     >
-      <Copy>{label}</Copy>
+      <ContainedText
+        role={compact ? 'value' : 'label'}
+        style={{ color: selected ? colors.accentInk : colors.ink }}
+      >
+        {label}
+      </ContainedText>
       {populated && (
         <View
           aria-hidden
@@ -706,7 +677,7 @@ function DayTab({
             width: 4,
             height: 4,
             borderRadius: 2,
-            backgroundColor: colors.accent,
+            backgroundColor: selected ? colors.accentInk : colors.accent,
           }}
         />
       )}

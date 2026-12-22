@@ -1042,6 +1042,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             './tokens': tokens,
             './colors': colors,
             './time-display': { useTimeDisplay: () => ({}), useTimeFormatting: () => ({}) },
+            '../domain/time-display': {},
             '../domain/time': {},
             './native': {},
             './motion': { useReducedMotion: () => theme.useReducedMotionOverride() },
@@ -1197,8 +1198,13 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
                 ),
               ],
             }),
-            footer: ['primary', 'outlined', 'danger', 'dangerOutline'].map((variant) =>
-              jsx(components.Button, { variant, label: variant, onPress: () => {} }),
+            footer: ['primary', 'outlined', 'danger', 'dangerOutline', 'neutral'].map((variant) =>
+              jsx(components.Button, {
+                variant,
+                label: variant,
+                accessibilityLabel: variant,
+                onPress: () => {},
+              }),
             ),
           });
           const styleOf = (text) => styleOfText(reviewed, text);
@@ -1257,10 +1263,15 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           );
           assert.equal(dismiss.props.style({ pressed: false })[0].minWidth, 48);
           const buttons = controls.filter((node) => node.props.accessibilityState?.busy === false);
-          assert.equal(buttons.length, 4);
+          assert.equal(buttons.length, 5);
+          const buttonStyle = (button, pressed) =>
+            Object.assign({}, ...button.props.style({ pressed }));
+          const tonal = buttons.find((button) => button.props.accessibilityLabel === 'neutral');
+          assert.equal(buttonStyle(tonal, false).backgroundColor, palette.soft);
+          assert.equal(buttonStyle(tonal, false).borderColor, 'transparent');
           for (const button of buttons) {
-            const rest = button.props.style({ pressed: false })[1],
-              pressed = button.props.style({ pressed: true })[1];
+            const rest = buttonStyle(button, false),
+              pressed = buttonStyle(button, true);
             for (const style of [rest, pressed]) {
               assert.equal(style.minHeight, 56);
               assert.equal(style.borderRadius, tokens.shape.roundAction);
@@ -1323,6 +1334,41 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           ])
             assert.equal(rowStyles[0][key], rowStyles[1][key]);
           assert.deepEqual(styleOfText(filters, 'Overdue'), styleOfText(filters, 'No list'));
+
+          const form = renderSheet({
+            purpose: 'form',
+            children: jsx(components.ConnectedGroup, {
+              children: [
+                jsx(components.Toggle, { label: 'All day', value: false, onChange: () => {} }),
+                content.props.children,
+              ],
+            }),
+            footer: [false, true].map((guarded) =>
+              jsx(components.Button, { label: 'Save', guarded, onPress: () => {} }),
+            ),
+          });
+          const tiles = form.filter(
+            ({ props }) =>
+              props.style?.borderTopLeftRadius != null && props.children?.type === 'Pressable',
+          );
+          assert.deepEqual(
+            tiles.map(({ props }) => props.children.props.accessibilityRole),
+            ['switch', 'button'],
+          );
+          for (const { props } of tiles) {
+            assert.equal(props.style.backgroundColor, rowStyles[0].backgroundColor);
+            assert.equal(
+              props.children.props.style({ pressed: true }).backgroundColor,
+              surface.surface,
+            );
+          }
+          const saves = form.filter((node) => node.props.accessibilityState?.busy === false);
+          assert.deepEqual(
+            saves.map(({ props }) => props.disabled),
+            [false, true],
+          );
+          assert.equal(saves[1].props.accessibilityState.disabled, true);
+          assert.deepEqual(buttonStyle(saves[0], false), buttonStyle(saves[1], false));
 
           const sounds = renderSheet({
             purpose: 'picker',

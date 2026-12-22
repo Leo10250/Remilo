@@ -69,7 +69,7 @@ export function TimeZoneField({
       <SettingRow
         intent="picker"
         label={t('m_b9fe1464783e')}
-        icon="event"
+        icon="schedule"
         disabled={disabled}
         value={selected?.label ?? value.split('/').at(-1)?.replaceAll('_', ' ')}
         description={

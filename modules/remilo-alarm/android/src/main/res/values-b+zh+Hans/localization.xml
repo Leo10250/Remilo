@@ -26,6 +26,9 @@
   <string name="l10n_p7_close_sheet">关闭</string>
   <string name="l10n_p7_make_routine">新建日常计划</string>
   <string name="l10n_p7_more_schedule">重复、清单和更多设置</string>
+  <string name="l10n_editor_event_date">日程日期</string>
+  <string name="l10n_editor_change_alert_date">更改日期</string>
+  <string name="l10n_editor_alert_time_hint">可选择提醒时间，也可更改提醒日期。</string>
   <string name="l10n_p7_alert_time">提醒时间</string>
   <string name="l10n_p7_alert_date_time">提醒日期与时间</string>
   <string name="l10n_p7_event_summary">日程：%1$s</string>
@@ -194,7 +197,7 @@
   <string name="l10n_routine_independent_notice">保存后，各天的步骤可分别编辑。现有步骤和进度会保留。</string>
   <string name="l10n_routine_independent_days">各天分别安排</string>
   <string name="l10n_routine_from_today">从今天开始</string>
-  <string name="l10n_routine_timing_hint">按已添加步骤的星期重复。</string>
+  <string name="l10n_routine_timing_hint">每周在安排了步骤的日子重复。</string>
   <string name="l10n_create_title">新建</string>
   <string name="l10n_create_reminder">新建提醒</string>
   <string name="l10n_create_reminder_help">一次性事项或需要重复完成的事项。</string>

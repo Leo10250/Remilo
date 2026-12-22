@@ -299,10 +299,8 @@ export function PostponeChooser({
             <>
               {state.customInstantMs != null && (
                 <DateTimeFields
-                  composer
                   value={state.customInstantMs}
                   zoneId={capture.zoneId}
-                  allDay={false}
                   onError={setPickerError}
                   onResolvingChange={setConverting}
                   disabled={frozen || !eligible || converting || state.resolving}

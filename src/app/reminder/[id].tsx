@@ -641,6 +641,10 @@ export default function ReminderDetails() {
                   {t('m_cf71ed31217a')}
                 </Copy>
               )}
+            </>
+          )}
+          <ConnectedGroup>
+            {item.segmentId && (
               <SettingRow
                 intent="navigation"
                 key="repeat"
@@ -678,21 +682,19 @@ export default function ReminderDetails() {
                   }
                 }}
               />
-            </>
-          )}
-          <SettingRow
-            intent="navigation"
-            icon="checklist"
-            value={item.listName || t('m_eacd31d849f9')}
-            label={t('m_6f202f54a7b2')}
-            disabled={unavailable}
-            onPress={() => {
-              if (!pendingOperation.current && !runningOperation.current)
-                router.push(reminderListRoute(item.listId ?? null, id, routeParams));
-            }}
-          />
-          {hasInformation(item) && (
-            <>
+            )}
+            <SettingRow
+              intent="navigation"
+              icon="checklist"
+              value={item.listName || t('m_eacd31d849f9')}
+              label={t('m_6f202f54a7b2')}
+              disabled={unavailable}
+              onPress={() => {
+                if (!pendingOperation.current && !runningOperation.current)
+                  router.push(reminderListRoute(item.listId ?? null, id, routeParams));
+              }}
+            />
+            {hasInformation(item) && (
               <SettingRow
                 intent="navigation"
                 label={t('additional_details')}
@@ -701,16 +703,18 @@ export default function ReminderDetails() {
                 disabled={unavailable}
                 onPress={() => setFactsOpen(true)}
               />
-              <AdditionalDetailsSheet
-                visible={factsOpen}
-                onClose={() => setFactsOpen(false)}
-                record={item}
-                target={effective}
-                returnFocusRef={factsTrigger}
-                edit={item.deleted ? undefined : () => edit(true)}
-                disabled={unavailable}
-              />
-            </>
+            )}
+          </ConnectedGroup>
+          {hasInformation(item) && (
+            <AdditionalDetailsSheet
+              visible={factsOpen}
+              onClose={() => setFactsOpen(false)}
+              record={item}
+              target={effective}
+              returnFocusRef={factsTrigger}
+              edit={item.deleted ? undefined : () => edit(true)}
+              disabled={unavailable}
+            />
           )}
         </>
       )}

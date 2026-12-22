@@ -1,6 +1,6 @@
 import { keepClockTogether } from '../domain/time-display';
 import { type RefObject } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type {
   ReminderDraft,
   AdditionalDetails,
@@ -11,6 +11,7 @@ import {
   ActionFeedback,
   BottomActionBar,
   Button,
+  ConnectedGroup,
   Copy,
   DateField,
   Field,
@@ -68,10 +69,9 @@ export function AdditionalDetailsSheet({
       update({ details: replacement });
     };
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View key={key} style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
           <DateField
-            compact
             label={label}
             value={value ?? (key === 'endMs' ? (startMs ?? target) + 1800000 : target)}
             zoneId={zone}
@@ -83,16 +83,49 @@ export function AdditionalDetailsSheet({
           />
         </View>
         {value != null && (
-          <IconButton
-            label={t('details_remove', { field: label })}
-            icon="remove_circle_outline"
-            disabled={disabled}
-            onPress={() => change()}
-          />
+          <>
+            <View
+              aria-hidden
+              pointerEvents="none"
+              style={{
+                width: StyleSheet.hairlineWidth,
+                height: 24,
+                backgroundColor: colors.border,
+              }}
+            />
+            <IconButton
+              label={t('details_remove', { field: label })}
+              icon="remove_circle_outline"
+              disabled={disabled}
+              onPress={() => change()}
+            />
+          </>
         )}
       </View>
     );
   };
+  const start = field('startMs', t('fact_start'));
+  const end = field('endMs', t('fact_end'));
+  const deadline = field('deadlineMs', t('fact_deadline'));
+  const duration = invalid ? (
+    <ActionFeedback tone="danger" message={t('details_invalid')} />
+  ) : (
+    startMs != null &&
+    endMs != null && (
+      <DetailLine
+        label={t('fact_duration')}
+        value={
+          (endMs - startMs) % 3600000 === 0
+            ? t('details_hours', { count: (endMs - startMs) / 3600000 })
+            : endMs - startMs < 60000
+              ? t('details_under_minute')
+              : t('details_minutes', {
+                  minutes: String(Math.round((endMs - startMs) / 6000) / 10),
+                })
+        }
+      />
+    )
+  );
   const group = {
     backgroundColor: colors.soft,
     borderRadius: shape.group,
@@ -130,52 +163,38 @@ export function AdditionalDetailsSheet({
               : keepClockTogether(scheduleDateTime(target, zone)),
         })}
       </Copy>
-      {(update ||
-        !!record.notes ||
-        startMs != null ||
-        endMs != null ||
-        details.deadlineMs != null) && (
-        <View style={group}>
-          {field('startMs', t('fact_start'))}
-          {field('endMs', t('fact_end'))}
-          {invalid ? (
-            <ActionFeedback tone="danger" message={t('details_invalid')} />
-          ) : (
-            startMs != null &&
-            endMs != null && (
-              <DetailLine
-                label={t('fact_duration')}
-                value={
-                  (endMs - startMs) % 3600000 === 0
-                    ? t('details_hours', { count: (endMs - startMs) / 3600000 })
-                    : endMs - startMs < 60000
-                      ? t('details_under_minute')
-                      : t('details_minutes', {
-                          minutes: String(Math.round((endMs - startMs) / 6000) / 10),
-                        })
-                }
-              />
-            )
-          )}
-          {field('deadlineMs', t('fact_deadline'))}
-          {update ? (
-            <Field
-              label={t('m_8a7525b1492f')}
-              multiline
-              value={record.notes}
-              editable={!disabled}
-              onChangeText={(notes) => update({ notes })}
-              maxLength={10000}
-            />
-          ) : (
-            !!record.notes && (
+      {update ? (
+        <>
+          <ConnectedGroup>
+            {start}
+            {end}
+            {deadline}
+          </ConnectedGroup>
+          {duration}
+          <Field
+            label={t('m_8a7525b1492f')}
+            multiline
+            value={record.notes}
+            editable={!disabled}
+            onChangeText={(notes) => update({ notes })}
+            maxLength={10000}
+          />
+        </>
+      ) : (
+        (!!record.notes || start || end || deadline) && (
+          <View style={group}>
+            {start}
+            {end}
+            {duration}
+            {deadline}
+            {!!record.notes && (
               <>
                 <Copy muted>{t('m_8a7525b1492f')}</Copy>
                 <Copy>{record.notes}</Copy>
               </>
-            )
-          )}
-        </View>
+            )}
+          </View>
+        )
       )}
       {legacy && (
         <View style={group}>

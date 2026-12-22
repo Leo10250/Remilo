@@ -151,6 +151,21 @@
       "args": {},
       "context": "Expands advanced reminder fields inside the same editor."
     },
+    "editor_event_date": {
+      "en": "Event date",
+      "zh-Hans": "日程日期",
+      "context": "Calendar day of an all-day event. An alert can fall on a different day."
+    },
+    "editor_change_alert_date": {
+      "en": "Change date",
+      "zh-Hans": "更改日期",
+      "context": "Button in the alert clock picker. Opens a calendar to change only the alert day, then asks for the time."
+    },
+    "editor_alert_time_hint": {
+      "en": "Choose a time or change the alert date.",
+      "zh-Hans": "可选择提醒时间，也可更改提醒日期。",
+      "context": "Screen reader hint for the same-day alert clock in the all-day reminder editor."
+    },
     "p7_alert_time": {
       "en": "Alert time",
       "zh-Hans": "提醒时间",
@@ -1049,8 +1064,8 @@
       "zh-Hans": "从今天开始"
     },
     "routine_timing_hint": {
-      "en": "Repeats on weekdays that have steps.",
-      "zh-Hans": "按已添加步骤的星期重复。"
+      "en": "Repeats every week on days with steps.",
+      "zh-Hans": "每周在安排了步骤的日子重复。"
     },
     "create_title": {
       "en": "Create",

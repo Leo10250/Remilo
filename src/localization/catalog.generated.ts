@@ -27,6 +27,9 @@ export const catalogs = {
     "p7_close_sheet": "Close",
     "p7_make_routine": "Make a routine",
     "p7_more_schedule": "Repeat, list & more",
+    "editor_event_date": "Event date",
+    "editor_change_alert_date": "Change date",
+    "editor_alert_time_hint": "Choose a time or change the alert date.",
     "p7_alert_time": "Alert time",
     "p7_alert_date_time": "Alert date and time",
     "p7_event_summary": "Event: {time}",
@@ -202,7 +205,7 @@ export const catalogs = {
     "routine_independent_notice": "Saving will make each day independently editable. Existing steps and progress are preserved.",
     "routine_independent_days": "Independent weekdays",
     "routine_from_today": "From today",
-    "routine_timing_hint": "Repeats on weekdays that have steps.",
+    "routine_timing_hint": "Repeats every week on days with steps.",
     "create_title": "Create",
     "create_reminder": "New reminder",
     "create_reminder_help": "Something to do once or repeatedly.",
@@ -1900,6 +1903,9 @@ export const catalogs = {
     "p7_close_sheet": "关闭",
     "p7_make_routine": "新建日常计划",
     "p7_more_schedule": "重复、清单和更多设置",
+    "editor_event_date": "日程日期",
+    "editor_change_alert_date": "更改日期",
+    "editor_alert_time_hint": "可选择提醒时间，也可更改提醒日期。",
     "p7_alert_time": "提醒时间",
     "p7_alert_date_time": "提醒日期与时间",
     "p7_event_summary": "日程：{time}",
@@ -2068,7 +2074,7 @@ export const catalogs = {
     "routine_independent_notice": "保存后，各天的步骤可分别编辑。现有步骤和进度会保留。",
     "routine_independent_days": "各天分别安排",
     "routine_from_today": "从今天开始",
-    "routine_timing_hint": "按已添加步骤的星期重复。",
+    "routine_timing_hint": "每周在安排了步骤的日子重复。",
     "create_title": "新建",
     "create_reminder": "新建提醒",
     "create_reminder_help": "一次性事项或需要重复完成的事项。",
@@ -3752,6 +3758,9 @@ export interface MessageArguments {
   p7_close_sheet: Record<string, never>;
   p7_make_routine: Record<string, never>;
   p7_more_schedule: Record<string, never>;
+  editor_event_date: Record<string, never>;
+  editor_change_alert_date: Record<string, never>;
+  editor_alert_time_hint: Record<string, never>;
   p7_alert_time: Record<string, never>;
   p7_alert_date_time: Record<string, never>;
   p7_event_summary: { time: string };

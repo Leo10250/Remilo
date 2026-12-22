@@ -12,6 +12,7 @@ import { blendColors } from './colors';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { t, ownedMessage, currentLanguage, type LocalizedMessage } from '../localization';
 import { useTimeFormatting, useTimeDisplay } from './time-display';
+import { keepClockTogether } from '../domain/time-display';
 
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { SymbolView, unstable_getMaterialSymbolSourceAsync } from 'expo-symbols';
@@ -75,6 +76,7 @@ import { disclosureAutoOpen } from './disclosure-state';
 
 type ConnectedCorners = Pick<
   ViewStyle,
+  | 'borderRadius'
   | 'borderTopLeftRadius'
   | 'borderTopRightRadius'
   | 'borderBottomLeftRadius'
@@ -84,6 +86,10 @@ const ConnectedRowContext = createContext<ConnectedCorners | null>(null);
 const StretchActionContext = createContext(false);
 type SheetPurpose = 'commands' | 'picker' | 'form';
 export const ControlSurface = createContext<'page' | SheetPurpose | null>(null);
+
+function isSheet(surface: 'page' | SheetPurpose | null) {
+  return surface !== null && surface !== 'page';
+}
 
 function RowLabel({
   label,
@@ -199,6 +205,7 @@ export type IconName =
   | 'folder'
   | 'notes'
   | 'undo'
+  | 'restart_alt'
   | 'refresh'
   | 'history'
   | 'stop'
@@ -425,6 +432,7 @@ export function Button({
   label,
   onPress,
   disabled = false,
+  guarded = false,
   variant = 'primary',
   icon,
   busy = false,
@@ -435,7 +443,9 @@ export function Button({
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'neutral' | 'danger' | 'outlined' | 'dangerOutline' | 'quiet';
+  /** Block a conflicting tap during a local draft conversion without flashing a save state. */
+  guarded?: boolean;
+  variant?: 'primary' | 'secondary' | 'neutral' | 'danger' | 'outlined' | 'dangerOutline';
   icon?: IconName;
   busy?: boolean;
   accessibilityLabel?: string;
@@ -451,7 +461,6 @@ export function Button({
     stretch = useContext(StretchActionContext),
     [focused, setFocused] = useState(false);
 
-  const quiet = variant === 'quiet';
   const filled = variant === 'primary' || variant === 'danger';
   const c = foundation?.colors,
     blocked = disabled || busy;
@@ -463,7 +472,6 @@ export function Button({
           primary: state === 'pressed' && c ? c.onPrimaryPressed : palette.accentInk,
           danger: palette.dangerInk,
           secondary: palette.accent,
-          quiet: colors.accent,
           outlined: palette.ink,
           dangerOutline: blocked ? colors.ink : colors.danger,
           neutral: palette.ink,
@@ -473,7 +481,6 @@ export function Button({
     danger: c?.dangerSurface ?? colors.danger,
     secondary: c?.surface ?? colors.soft,
     neutral: palette.soft,
-    quiet: 'transparent',
     outlined: 'transparent',
     dangerOutline: 'transparent',
   }[variant];
@@ -493,8 +500,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: blocked, busy }}
-      disabled={blocked}
+      accessibilityState={{ disabled: blocked || guarded, busy }}
+      disabled={blocked || guarded}
       onPress={(event) => {
         rememberConfirmationFocus(event.currentTarget);
         onPress();
@@ -515,7 +522,7 @@ export function Button({
           !filled &&
           (active || (highlight && (variant === 'secondary' || variant === 'dangerOutline')));
         let backgroundColor = restingFill;
-        if (c && blocked && !quiet) backgroundColor = c.disabledSurface;
+        if (c && blocked) backgroundColor = c.disabledSurface;
         else if (active && variant === 'danger') backgroundColor = colors.dangerPressed;
         else if (active && variant === 'primary')
           backgroundColor = c?.primaryPressed ?? colors.accent;
@@ -531,8 +538,6 @@ export function Button({
             backgroundColor,
             borderColor,
             borderRadius: shape.roundAction,
-            minHeight: quiet ? 48 : 56,
-            paddingVertical: quiet ? space.sm : space.md,
             borderWidth: 2,
             flexGrow: stretch ? 1 : undefined,
             flexDirection: 'row',
@@ -727,6 +732,7 @@ export function PickerField({
   label,
   value,
   accessibilityLabel,
+  accessibilityHint,
   onPress,
   disabled = false,
   buttonRef,
@@ -735,6 +741,7 @@ export function PickerField({
   label: string;
   value: string;
   accessibilityLabel: string;
+  accessibilityHint?: string;
   onPress: () => void;
   disabled?: boolean;
   buttonRef?: Ref<View>;
@@ -758,6 +765,7 @@ export function PickerField({
         ref={buttonRef}
         accessibilityRole="button"
         accessibilityLabel={t('picker_field_value', { label: accessibilityLabel, value })}
+        accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={(event) => {
@@ -849,8 +857,8 @@ export function SettingRow({
   const corners = useContext(ConnectedRowContext),
     [focused, setFocused] = useState(false);
   const surface = useContext(ControlSurface);
-  const command = surface === 'commands';
-  const pressedColor = command && corners ? colors.surface : colors.soft;
+  const sheetRow = surface === 'commands' || (!!corners && isSheet(surface));
+  const pressedColor = sheetRow && corners ? colors.surface : colors.soft;
   const mutedCommand = foundation?.colors.disabledInk ?? colors.muted;
   const { width, fontScale } = useWindowDimensions();
   const narrow = !!surface && width < 400 && Math.max(scale, fontScale) >= 1.6;
@@ -862,17 +870,21 @@ export function SettingRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: compact || narrow ? row.compactGap : row.gap,
-        minHeight: command ? row.commandHeight : onPress ? Math.max(48, minHeight) : minHeight,
-        paddingVertical: command ? row.commandPadding : compact ? space.sm : space.md,
-        paddingHorizontal: command ? row.sheetInset : compact ? space.md : space.gutter,
+        minHeight: sheetRow
+          ? Math.max(row.commandHeight, minHeight)
+          : onPress
+            ? Math.max(48, minHeight)
+            : minHeight,
+        paddingVertical: sheetRow ? row.commandPadding : compact ? space.sm : space.md,
+        paddingHorizontal: sheetRow ? row.sheetInset : compact ? space.md : space.gutter,
       }}
     >
       {icon && (
         <RowIcon
           icon={icon}
           compact={compact}
-          command={command}
-          disabledInk={command && disabled ? mutedCommand : undefined}
+          command={sheetRow}
+          disabledInk={sheetRow && disabled ? mutedCommand : undefined}
           narrow={narrow}
           destructive={destructive}
         />
@@ -881,12 +893,12 @@ export function SettingRow({
         <RowLabel
           label={label}
           prominent={prominent}
-          color={command && disabled ? mutedCommand : destructive ? colors.danger : undefined}
+          color={sheetRow && disabled ? mutedCommand : destructive ? colors.danger : undefined}
         />
         {!!value && (
           <ContainedText
             role="value"
-            style={{ color: command && disabled ? mutedCommand : colors.muted }}
+            style={{ color: sheetRow && disabled ? mutedCommand : colors.muted }}
           >
             {value}
           </ContainedText>
@@ -903,7 +915,7 @@ export function SettingRow({
       {onPress && intent !== 'action' && (
         <Icon
           name="chevron_right"
-          color={command && disabled ? mutedCommand : undefined}
+          color={sheetRow && disabled ? mutedCommand : undefined}
           size={row.endCue}
         />
       )}
@@ -930,7 +942,7 @@ export function SettingRow({
       style={({ pressed }) => ({
         ...corners,
         backgroundColor:
-          command && disabled
+          sheetRow && disabled
             ? 'transparent'
             : foundation && disabled
               ? foundation.colors.disabledSurface
@@ -941,7 +953,7 @@ export function SettingRow({
       })}
     >
       {body}
-      {(corners || command) && focused && <RowFocus corners={corners ?? {}} />}
+      {(corners || sheetRow) && focused && <RowFocus corners={corners ?? {}} />}
     </Pressable>
   ) : (
     body
@@ -1202,8 +1214,8 @@ export function ConnectedGroup({
   const colors = useTheme();
   const items = Children.toArray(children);
   const surface = useContext(ControlSurface);
-  const sheet = surface === 'commands' || surface === 'picker' || surface === 'form';
-  const backgroundColor = surface === 'commands' ? sheetRowColor(colors) : colors.surface;
+  const sheet = isSheet(surface);
+  const backgroundColor = sheet ? sheetRowColor(colors) : colors.surface;
   return (
     <View style={{ gap: space.sm }}>
       {title && <Heading>{title}</Heading>}
@@ -1326,6 +1338,7 @@ export function Toggle({
   const surface = useContext(ControlSurface);
   const narrow = !!surface && width < 400 && scale >= 1.6;
   const corners = useContext(ConnectedRowContext);
+  const sheetRow = !!corners && isSheet(surface);
   const disabledInk = foundation?.colors.disabledInk ?? colors.muted;
   return (
     <Pressable
@@ -1338,9 +1351,9 @@ export function Toggle({
       onBlur={() => setFocused(false)}
       onPress={() => onChange(!value)}
       style={({ pressed }) => ({
-        minHeight: 56,
-        paddingVertical: space.md,
-        paddingHorizontal: space.gutter,
+        minHeight: sheetRow ? contained.row.commandHeight : 56,
+        paddingVertical: sheetRow ? contained.row.commandPadding : space.md,
+        paddingHorizontal: sheetRow ? contained.row.sheetInset : space.gutter,
         flexDirection: stack ? 'column' : 'row',
         alignItems: stack ? 'stretch' : 'center',
         gap: space.md,
@@ -1351,7 +1364,9 @@ export function Toggle({
           corners && foundation && disabled
             ? foundation.colors.disabledSurface
             : pressed
-              ? colors.soft
+              ? sheetRow
+                ? colors.surface
+                : colors.soft
               : corners
                 ? 'transparent'
                 : colors.surface,
@@ -1365,7 +1380,7 @@ export function Toggle({
           flex: stack ? undefined : 1,
         }}
       >
-        {icon && <RowIcon icon={icon} narrow={narrow} />}
+        {icon && <RowIcon icon={icon} narrow={narrow} command={sheetRow} />}
         <View style={{ flex: 1 }}>
           <RowLabel label={label} />
         </View>
@@ -1387,7 +1402,9 @@ export function Toggle({
             ? (foundation?.colors.disabledSurface ?? colors.soft)
             : value
               ? colors.accent
-              : colors.soft,
+              : sheetRow
+                ? colors.surface
+                : colors.soft,
           borderWidth: value ? 0 : 2,
           borderColor: disabled ? disabledInk : colors.border,
         }}
@@ -1410,6 +1427,8 @@ export function DateField({
   value,
   onChange,
   timeOnly = false,
+  offerDateChange = false,
+  includeYear = false,
   emptyLabel,
   dateOnly = false,
   zoneId = deviceZone(),
@@ -1424,6 +1443,8 @@ export function DateField({
   value: number;
   onChange: (value: number) => void | Promise<void>;
   timeOnly?: boolean;
+  offerDateChange?: boolean;
+  includeYear?: boolean;
   emptyLabel?: string;
   dateOnly?: boolean;
   zoneId?: string;
@@ -1436,7 +1457,7 @@ export function DateField({
 }) {
   'use no memo';
   const t = useTranslation();
-  const { shortTime, shortDateTime } = useTimeFormatting();
+  const { shortTime, shortDateTime, formatDate, formatTime } = useTimeFormatting();
   const timeDisplay = useTimeDisplay();
   const connected = useContext(ConnectedRowContext) !== null;
   const [message, setMessage] = useLocalizedState('');
@@ -1475,11 +1496,24 @@ export function DateField({
         }
       }, contained.motion.focusReturnMs);
     };
-    const open = (mode: 'date' | 'time', instant: number, local: string) => {
+    const open = (mode: 'date' | 'time', instant: number, local: string, canChangeDate = false) => {
       DateTimePickerAndroid.open({
         value: new Date(instant),
         timeZoneName: zoneId,
         mode,
+        // Only the initial clock offers Change date. The calendar and final
+        // clock commit a single edit once both values are confirmed.
+        ...(canChangeDate && {
+          neutralButton: { label: t('editor_change_alert_date') },
+          onNeutralButtonPress: () => {
+            if (!live.current || current !== ticket.current) return;
+            if (!isFocused()) {
+              setPicking(false);
+              return;
+            }
+            open('date', instant, local);
+          },
+        }),
         ...(timeDisplay.uses24HourClock == null ? {} : { is24Hour: timeDisplay.uses24HourClock }),
         onError: fail,
         onDismiss: () => {
@@ -1515,7 +1549,7 @@ export function DateField({
       });
     };
     try {
-      open(timeOnly ? 'time' : 'date', value, civilAt(value, zoneId));
+      open(timeOnly ? 'time' : 'date', value, civilAt(value, zoneId), timeOnly && offerDateChange);
     } catch {
       fail();
     }
@@ -1525,8 +1559,12 @@ export function DateField({
     (timeOnly
       ? shortTime(value, zoneId)
       : dateOnly
-        ? shortDate(value, zoneId)
-        : shortDateTime(value, zoneId));
+        ? includeYear
+          ? formatDate(value, zoneId)
+          : shortDate(value, zoneId)
+        : keepClockTogether(
+            includeYear ? formatTime(value, zoneId) : shortDateTime(value, zoneId),
+          ));
   return (
     <>
       {composer ? (
@@ -1534,6 +1572,7 @@ export function DateField({
           label={label}
           value={formatted}
           accessibilityLabel={accessibilityLabel ?? label}
+          accessibilityHint={offerDateChange ? t('editor_alert_time_hint') : undefined}
           disabled={disabled}
           buttonRef={trigger}
           onPress={pick}
@@ -2311,27 +2350,32 @@ export function SelectRow<T extends string | number>({
   value,
   choices,
   onChange,
-  icon,
 }: {
   label: string;
   value: T;
   choices: { value: T; label: string }[];
   onChange: (value: T) => void;
-  icon?: IconName;
 }) {
   'use no memo';
   useLocale();
   const [open, setOpen] = useState(false);
+  const trigger = useRef<View>(null);
   return (
     <>
-      <SettingRow
-        intent="picker"
+      <PickerField
+        buttonRef={trigger}
         label={label}
-        icon={icon}
+        accessibilityLabel={label}
         value={choices.find((choice) => choice.value === value)?.label ?? String(value)}
         onPress={() => setOpen(true)}
       />
-      <Sheet purpose="picker" title={label} visible={open} onClose={() => setOpen(false)}>
+      <Sheet
+        purpose="picker"
+        title={label}
+        visible={open}
+        returnFocusRef={trigger}
+        onClose={() => setOpen(false)}
+      >
         <ConnectedGroup radioGroup>
           {choices.map((choice) => (
             <Choice
@@ -2387,28 +2431,31 @@ export function Disclosure({
   const stackStatus = width < 375 * scale;
   const connected = useContext(ConnectedRowContext);
   const corners = inset ? null : connected;
+  const formSection = surface === 'form' && !corners && !inset;
   const [visibility, setVisibility] = useState({ autoOpen, open: initial || autoOpen });
   const nextVisibility = disclosureAutoOpen(visibility, autoOpen);
   if (nextVisibility !== visibility) setVisibility(nextVisibility);
   const [focused, setFocused] = useState(false);
   const open = (expanded ?? nextVisibility.open) || forceOpen;
-  const headerCorners = corners && {
-    ...corners,
-    ...(open
-      ? {
-          borderBottomLeftRadius: shape.connectedInner,
-          borderBottomRightRadius: shape.connectedInner,
-        }
-      : {}),
-  };
+  const headerCorners = formSection
+    ? { borderRadius: shape.group }
+    : corners && {
+        ...corners,
+        ...(open
+          ? {
+              borderBottomLeftRadius: shape.connectedInner,
+              borderBottomRightRadius: shape.connectedInner,
+            }
+          : {}),
+      };
   const headerStyle: ViewStyle = {
     ...headerCorners,
-    minHeight: corners ? 56 : 48,
+    minHeight: formSection ? contained.row.commandHeight : corners ? 56 : 48,
     flexDirection: 'row',
-    paddingHorizontal: corners ? space.gutter : space.xs,
-    paddingVertical: corners ? space.md : 0,
+    paddingHorizontal: formSection ? contained.row.sheetInset : corners ? space.gutter : space.xs,
+    paddingVertical: corners ? space.md : formSection ? space.sm : 0,
     alignItems: 'center',
-    gap: corners && !narrow ? space.md : space.sm,
+    gap: (corners || formSection) && !narrow ? space.md : space.sm,
   };
   const header = (
     <>
@@ -2417,7 +2464,7 @@ export function Disclosure({
         style={{
           flex: 1,
           minWidth: 0,
-          paddingVertical: !corners && summary ? space.sm : 0,
+          paddingVertical: !corners && !formSection && summary ? space.sm : 0,
           gap: space.xs,
         }}
       >
@@ -2463,7 +2510,8 @@ export function Disclosure({
   return (
     <View
       style={
-        !corners && {
+        !corners &&
+        !formSection && {
           borderTopWidth: inset ? StyleSheet.hairlineWidth : undefined,
           borderBottomWidth: inset ? undefined : StyleSheet.hairlineWidth,
           borderColor: colors.border,
@@ -2485,7 +2533,15 @@ export function Disclosure({
           onBlur={() => setFocused(false)}
           style={({ pressed }) => [
             headerStyle,
-            { backgroundColor: pressed ? colors.soft : 'transparent' },
+            {
+              backgroundColor: pressed
+                ? formSection && !open
+                  ? colors.surface
+                  : colors.soft
+                : formSection && !open
+                  ? sheetRowColor(colors)
+                  : 'transparent',
+            },
           ]}
         >
           {header}
@@ -2496,8 +2552,9 @@ export function Disclosure({
       {open && (
         <View
           style={{
-            paddingHorizontal: corners ? space.gutter : inset ? 0 : space.xs,
-            paddingBottom: space.md,
+            paddingHorizontal: corners ? space.gutter : inset || formSection ? 0 : space.xs,
+            paddingBottom: formSection ? 0 : space.md,
+            paddingTop: formSection ? space.xs : 0,
             gap: space.sm,
           }}
         >
@@ -2885,7 +2942,6 @@ export const styles = StyleSheet.create({
   button: {
     paddingHorizontal: space.gutter,
     paddingVertical: space.md,
-    borderRadius: shape.action,
     minHeight: 56,
     minWidth: 0,
     maxWidth: '100%',

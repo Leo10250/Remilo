@@ -27,6 +27,9 @@
   <string name="l10n_p7_close_sheet">Close</string>
   <string name="l10n_p7_make_routine">Make a routine</string>
   <string name="l10n_p7_more_schedule">Repeat, list &amp; more</string>
+  <string name="l10n_editor_event_date">Event date</string>
+  <string name="l10n_editor_change_alert_date">Change date</string>
+  <string name="l10n_editor_alert_time_hint">Choose a time or change the alert date.</string>
   <string name="l10n_p7_alert_time">Alert time</string>
   <string name="l10n_p7_alert_date_time">Alert date and time</string>
   <string name="l10n_p7_event_summary">Event: %1$s</string>
@@ -202,7 +205,7 @@
   <string name="l10n_routine_independent_notice">Saving will make each day independently editable. Existing steps and progress are preserved.</string>
   <string name="l10n_routine_independent_days">Independent weekdays</string>
   <string name="l10n_routine_from_today">From today</string>
-  <string name="l10n_routine_timing_hint">Repeats on weekdays that have steps.</string>
+  <string name="l10n_routine_timing_hint">Repeats every week on days with steps.</string>
   <string name="l10n_create_title">Create</string>
   <string name="l10n_create_reminder">New reminder</string>
   <string name="l10n_create_reminder_help">Something to do once or repeatedly.</string>

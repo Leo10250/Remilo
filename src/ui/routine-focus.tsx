@@ -20,7 +20,7 @@ import { useRevealInput } from './form-viewport';
 import { RoutineProgress } from './routine-progress';
 import { useFontScaleOverride, useTheme } from './theme';
 import { useTimeFormatting } from './time-display';
-import { textMetrics, lineHeightFor } from './tokens';
+import { textMetrics, lineHeightFor, shape } from './tokens';
 
 const stateKeys = {
   Ready: 'routine_ready',
@@ -301,13 +301,13 @@ function RoutineSequenceRow({
             minHeight: 48,
             minWidth: 48,
             padding: 8,
-            borderRadius: 8,
+            borderRadius: shape.roundAction,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 4,
             borderWidth: 2,
-            borderColor: editFocused ? colors.accent : 'transparent',
-            backgroundColor: pressed ? colors.soft : 'transparent',
+            borderColor: editFocused || pressed ? colors.accent : 'transparent',
+            backgroundColor: selected ? colors.surface : colors.soft,
             opacity: guarded ? 0.45 : pressed ? 0.75 : 1,
           })}
         >

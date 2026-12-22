@@ -18,6 +18,7 @@ import { ComposerAlertModes } from './alert-mode-selector';
 import { DateTimeFields } from './date-time-fields';
 import { useAppearanceConfirmation } from './confirmation';
 import { useCapabilities, engine } from './native';
+import { DetailLine } from './schedule';
 import { SoundPicker } from './sound-picker';
 import { useTimeFormatting } from './time-display';
 
@@ -127,49 +128,48 @@ export function RoutineTimingField({
             <Copy muted size={14}>
               {t('routine_timing_hint')}
             </Copy>
-            <ConnectedGroup>
-              {!existing ? (
-                <DateTimeFields
-                  dateLabel={t('routine_starts')}
-                  dateZoneId={deviceZone()}
-                  dateValue={new Date(`${draft.startsOn}T12:00:00`).getTime()}
-                  value={draft.alarmAtMs}
-                  zoneId={deviceZone()}
-                  allDay={draft.mode === 'None'}
-                  disabled={disabled}
-                  onError={setError}
-                  onDateChange={(date) => {
-                    setError('');
-                    setDraft({ ...draft, startsOn: civilAt(date).slice(0, 10) });
-                  }}
-                  onChange={(alarmAtMs) => {
-                    setError('');
-                    setDraft({ ...draft, alarmAtMs });
-                  }}
+            {!existing ? (
+              <DateTimeFields
+                dateLabel={t('routine_starts')}
+                dateZoneId={deviceZone()}
+                dateValue={new Date(`${draft.startsOn}T12:00:00`).getTime()}
+                value={draft.alarmAtMs}
+                zoneId={deviceZone()}
+                timeMode={draft.mode === 'None' ? 'hidden' : 'time'}
+                disabled={disabled}
+                onError={setError}
+                onDateChange={(date) => {
+                  setError('');
+                  setDraft({ ...draft, startsOn: civilAt(date).slice(0, 10) });
+                }}
+                onChange={(alarmAtMs) => {
+                  setError('');
+                  setDraft({ ...draft, alarmAtMs });
+                }}
+              />
+            ) : (
+              <>
+                <DetailLine
+                  label={t('routine_starts')}
+                  value={formatDate(new Date(`${draft.startsOn}T12:00:00`).getTime())}
                 />
-              ) : (
-                <>
-                  <SettingRow
-                    label={t('routine_starts')}
-                    value={formatDate(new Date(`${draft.startsOn}T12:00:00`).getTime())}
+                {draft.mode !== 'None' && (
+                  <DateField
+                    composer
+                    label={t('m_33b93476cf59')}
+                    value={draft.alarmAtMs}
+                    zoneId={deviceZone()}
+                    timeOnly
+                    disabled={disabled}
+                    onError={setError}
+                    onChange={(alarmAtMs) => {
+                      setError('');
+                      setDraft({ ...draft, alarmAtMs });
+                    }}
                   />
-                  {draft.mode !== 'None' && (
-                    <DateField
-                      label={t('m_33b93476cf59')}
-                      value={draft.alarmAtMs}
-                      zoneId={deviceZone()}
-                      timeOnly
-                      disabled={disabled}
-                      onError={setError}
-                      onChange={(alarmAtMs) => {
-                        setError('');
-                        setDraft({ ...draft, alarmAtMs });
-                      }}
-                    />
-                  )}
-                </>
-              )}
-            </ConnectedGroup>
+                )}
+              </>
+            )}
             {!!error && <ActionFeedback message={error} tone="danger" />}
           </>
         )}
@@ -212,6 +212,7 @@ export function RoutineTimingField({
                   onChange={(sound) => setDraft({ ...draft, sound })}
                 />
                 <Toggle
+                  icon="vibration"
                   label={t('m_59e1fd02f6c2')}
                   value={draft.vibration ?? false}
                   disabled={disabled}
