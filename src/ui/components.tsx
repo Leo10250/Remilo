@@ -53,6 +53,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SheetSurface } from './sheet-surface';
 import {
   PresentationProvider,
   useAppearanceHold,
@@ -2069,8 +2071,7 @@ export function Sheet<Item>({
   const foundation = useFoundationStyle(),
     scale = useFontScaleOverride();
   // Modals retain React context, including scenic header foreground overrides.
-  const slice = useContainedColors(foundation?.colors);
-  const colors = slice;
+  const colors = useContainedColors(foundation?.colors);
   const reduced = useReducedMotion(),
     heading = useRef<Text>(null);
   const { visible, isFocused } = useModalReturnFocus(
@@ -2094,7 +2095,30 @@ export function Sheet<Item>({
     heading,
     !virtualList,
   );
-  const bottomSheet = !fullHeight;
+  const fixedHeader = fullHeight ? (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingLeft: 18,
+        paddingRight: 4,
+      }}
+    >
+      <IconButton icon="arrow_back" label={t('m_76900f1bfd16')} onPress={onBack ?? onClose} />
+      <ContainedText
+        ref={heading}
+        role="sheet"
+        accessible
+        accessibilityRole="header"
+        style={{ flex: 1, color: colors.ink }}
+      >
+        {title}
+      </ContainedText>
+      {actions}
+    </View>
+  ) : (
+    header
+  );
   // Keep the trigger mounted for cancellation, but only show the dialog's backdrop.
   const covered =
     useSyncExternalStore(
@@ -2120,100 +2144,50 @@ export function Sheet<Item>({
                     AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
                 }}
               >
-                <SafeAreaView
-                  edges={expanded ? ['top'] : []}
-                  accessibilityElementsHidden={covered}
-                  importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
-                  pointerEvents={covered ? 'none' : 'auto'}
-                  style={{ flex: 1, justifyContent: 'flex-end', opacity: covered ? 0 : 1 }}
-                >
-                  <Pressable
-                    accessibilityLabel={t('m_48845bff334a')}
-                    accessibilityRole="button"
-                    onPress={onClose}
-                    style={StyleSheet.absoluteFill}
-                  >
-                    <View
-                      style={{
-                        flex: 1,
-                        backgroundColor: contained.scrim,
-                      }}
-                    />
-                  </Pressable>
+                <GestureHandlerRootView>
                   <SafeAreaView
-                    edges={fullHeight ? ['top', 'left', 'right'] : ['left', 'right']}
-                    accessibilityViewIsModal
-                    style={{
-                      maxHeight: fullHeight || expanded ? '100%' : '88%',
-                      flex: fullHeight ? 1 : undefined,
-                      flexShrink: 1,
-                      backgroundColor: fullHeight ? colors.background : colors.surface,
-                      borderTopLeftRadius: fullHeight ? 0 : contained.layout.sheetRadius,
-                      borderTopRightRadius: fullHeight ? 0 : contained.layout.sheetRadius,
-                    }}
+                    edges={expanded ? ['top'] : []}
+                    accessibilityElementsHidden={covered}
+                    importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+                    pointerEvents={covered ? 'none' : 'auto'}
+                    style={{ flex: 1, justifyContent: 'flex-end', opacity: covered ? 0 : 1 }}
                   >
-                    {!fullHeight && (
-                      <View
-                        aria-hidden
-                        style={{
-                          alignSelf: 'center',
-                          marginTop: 8,
-                          width: contained.layout.sheetGripWidth,
-                          height: contained.layout.sheetGripHeight,
-                          borderRadius: 9,
-                          backgroundColor: slice.dot,
-                        }}
-                      />
-                    )}
-                    {bottomSheet ? (
-                      header
-                    ) : (
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          paddingLeft: 18,
-                          paddingRight: 4,
-                        }}
-                      >
-                        <IconButton
-                          icon="arrow_back"
-                          label={t('m_76900f1bfd16')}
-                          onPress={onBack ?? onClose}
-                        />
-                        <ContainedText
-                          ref={heading}
-                          role="sheet"
-                          accessible
-                          accessibilityRole="header"
-                          style={{ flex: 1, color: colors.ink }}
-                        >
-                          {title}
-                        </ContainedText>
-                        {actions}
-                      </View>
-                    )}
-                    <FormViewport
-                      fill={fullHeight}
-                      footer={footer}
-                      scrollResetToken={scrollResetToken}
-                      contentStyle={
-                        bottomSheet && purpose !== 'form'
-                          ? {
-                              paddingHorizontal: space.gutter,
-                              paddingTop: space.xs,
-                              paddingBottom: space.md,
-                              gap: space.sm,
-                            }
-                          : { padding: 16, gap: 12 }
-                      }
-                      virtualList={virtualList}
+                    <SheetSurface
+                      header={fixedHeader}
+                      gripColor={fullHeight ? undefined : colors.dot}
+                      backdropLabel={t('m_48845bff334a')}
+                      onClose={onClose}
+                      reduced={reduced}
+                      edges={fullHeight ? ['top', 'left', 'right'] : ['left', 'right']}
+                      style={{
+                        maxHeight: fullHeight || expanded ? '100%' : '88%',
+                        flex: fullHeight ? 1 : undefined,
+                        flexShrink: 1,
+                        backgroundColor: fullHeight ? colors.background : colors.surface,
+                      }}
                     >
-                      {bottomSheet && scrollingTitle}
-                      {children}
-                    </FormViewport>
+                      <FormViewport
+                        fill={fullHeight}
+                        footer={footer}
+                        scrollResetToken={scrollResetToken}
+                        contentStyle={
+                          !fullHeight && purpose !== 'form'
+                            ? {
+                                paddingHorizontal: space.gutter,
+                                paddingTop: space.xs,
+                                paddingBottom: space.md,
+                                gap: space.sm,
+                              }
+                            : { padding: 16, gap: 12 }
+                        }
+                        virtualList={virtualList}
+                      >
+                        {!fullHeight && scrollingTitle}
+                        {children}
+                      </FormViewport>
+                    </SheetSurface>
                   </SafeAreaView>
-                </SafeAreaView>
+                </GestureHandlerRootView>
               </Modal>
             </ScrollChromeProvider>
           </ConnectedRowContext.Provider>

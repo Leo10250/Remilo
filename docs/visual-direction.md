@@ -219,7 +219,10 @@ Use distinct localized short day names with full spoken names. Center four
 days above three when a full week cannot fit comfortably in one row.
 
 Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
-rich reviews share a sheet with a passive grip and a reserved Close target.
+rich reviews share a sheet with a draggable grip and a reserved Close target.
+On every bottom sheet, the fixed header shares the grip's drag area. Keep the
+body available for scrolling and text selection. Short or interrupted pulls
+return the sheet to rest. Respect reduced motion without disabling dismissal.
 Group related commands, radio choices and checkboxes in connected rows on a
 contrasting tonal surface. Align leading glyphs and indicators and share the
 same minimum height, padding and label weight across choices. Allow rows to

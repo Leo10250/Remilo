@@ -973,6 +973,45 @@ test('a modal returns focus once to a live owner after dismissal, never through 
   assert.deepEqual(calls, [true, true]);
 });
 
+// Keep the actual sheet, including its header, in the presentation tree. Only
+// the native gesture recognizer and animation runtime are simulated here.
+function sheetSurface(dependencies) {
+  function chain() {
+    return this;
+  }
+  return compile('src/ui/sheet-surface.tsx', {
+    ...dependencies,
+    './sheet-drag': compile('src/ui/sheet-drag.ts'),
+    'react-native-gesture-handler': {
+      GestureDetector: 'GestureDetector',
+      Gesture: {
+        Pan: () => ({
+          enabled: chain,
+          maxPointers: chain,
+          activeOffsetY: chain,
+          failOffsetY: chain,
+          failOffsetX: chain,
+          onUpdate(callback) {
+            this.update = callback;
+            return this;
+          },
+          onEnd(callback) {
+            this.end = callback;
+            return this;
+          },
+        }),
+      },
+    },
+    'react-native-reanimated': {
+      createAnimatedComponent: (component) => component,
+      useSharedValue: (value) => ({ get: () => value, set: (next) => (value = next) }),
+      useAnimatedStyle: (style) => style(),
+      withTiming: (target) => target,
+    },
+    'react-native-worklets': { scheduleOnRN: (callback) => callback() },
+  });
+}
+
 test('sheets restore surface foregrounds and controls when opened inside scenic headers in all eight themes', () => {
   for (const language of ['en', 'zh-Hans'])
     for (const fontScale of [1, 2])
@@ -986,7 +1025,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           const tokens = compile('src/ui/tokens.ts', { './atmosphere.generated': generated });
           const jsx = (type, props, key) => ({ type, props, key });
           let controlFocused = true;
-          const components = compile('src/ui/components.tsx', {
+          const dependencies = {
             ...Object.fromEntries(
               [...read('src/ui/components.tsx').matchAll(/require\('([^']+\.webp)'\)/g)].map(
                 (match) => [match[1], 'fixture-artwork'],
@@ -1027,7 +1066,8 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             'expo-router': {},
             'expo-linear-gradient': { LinearGradient: 'Gradient' },
             './header-transition': compile('src/ui/header-transition.ts'),
-            'react-native-safe-area-context': {},
+            'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
+            'react-native-gesture-handler': { GestureHandlerRootView: 'GestureHandlerRootView' },
             './theme': theme,
             './contained-style': compile('src/ui/contained-style.tsx', {
               react: {
@@ -1059,6 +1099,10 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             './snackbar-timeout': {},
             './confirmation-state': compile('src/ui/confirmation-state.ts'),
             './disclosure-state': compile('src/ui/disclosure-state.ts'),
+          };
+          const components = compile('src/ui/components.tsx', {
+            ...dependencies,
+            './sheet-surface': sheetSurface(dependencies),
           });
           // Model the header's foreground and scenic-control context; a Modal retains both.
           contexts.find((context) => context.value === false).value = true;
@@ -1083,11 +1127,12 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               : node && typeof node === 'object'
                 ? [node, ...collect(node.props.children)]
                 : [];
+          let closes = 0;
           const content = jsx(components.Sheet, {
             purpose: 'commands',
             title: 'More',
             visible: true,
-            onClose: () => {},
+            onClose: () => closes++,
             children: jsx(components.SettingRow, {
               intent: 'navigation',
               label: 'Settings',
@@ -1159,6 +1204,21 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             surface.focus,
             'Close uses surface focus treatment rather than scenic white.',
           );
+          const detector = nodes.find((node) => node.type === 'GestureDetector');
+          assert.ok(collect(detector).includes(close));
+          assert.ok(!collect(detector).some((node) => node.type === 'Viewport'));
+          const pull = { translationX: 1, translationY: 120, velocityY: 0 };
+          detector.props.gesture.update(pull);
+          detector.props.gesture.end(pull, false);
+          assert.equal(closes, 0, 'A cancelled pull leaves the sheet open.');
+          detector.props.gesture.end(pull, true);
+          assert.equal(closes, 1, 'Reduced motion still permits pull-down dismissal.');
+          const backdrop = nodes.find(
+            (node) =>
+              node.props.accessibilityLabel === (language === 'zh-Hans' ? '关闭' : 'Dismiss'),
+          );
+          backdrop.props.onPress();
+          assert.equal(closes, 2, 'The backdrop uses the same close action.');
           assert.ok(
             nodes.some(
               (node) =>

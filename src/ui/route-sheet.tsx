@@ -6,6 +6,8 @@ import { useTranslation } from '../localization/react';
 import { Icon, ControlSurface, useSheetHeader } from './components';
 import { FormViewport } from './form-viewport';
 import { contained, ContainedButton, useContainedColors } from './contained-style';
+import { useReducedMotion } from './motion';
+import { SheetSurface } from './sheet-surface';
 import { FoundationStyleProvider, useFontScaleOverride, useFoundationStyle } from './theme';
 import { space } from './tokens';
 
@@ -31,6 +33,7 @@ export function RouteSheet({
 }>) {
   const t = useTranslation();
   const colors = useContainedColors();
+  const reduced = useReducedMotion();
   const inherited = useFoundationStyle();
   // Use the already measured root insets on the first frame of this transparent route.
   const safeArea = useSafeAreaInsets();
@@ -61,32 +64,20 @@ export function RouteSheet({
           paddingTop: safeArea.top,
           paddingLeft: safeArea.left,
           paddingRight: safeArea.right,
-          backgroundColor: contained.scrim,
         }}
       >
-        <View
-          accessibilityViewIsModal
+        <SheetSurface
+          header={header}
+          gripColor={colors.dot}
+          onClose={onClose}
+          reduced={reduced}
           style={{
             marginTop: height < 580 || scale >= 1.6 ? space.xs : inset,
             flex: 1,
-            borderTopLeftRadius: contained.layout.sheetRadius,
-            borderTopRightRadius: contained.layout.sheetRadius,
             overflow: 'hidden',
             backgroundColor: colors.surface,
           }}
         >
-          <View
-            aria-hidden
-            style={{
-              alignSelf: 'center',
-              marginTop: space.sm,
-              width: contained.layout.sheetGripWidth,
-              height: contained.layout.sheetGripHeight,
-              borderRadius: 2,
-              backgroundColor: colors.dot,
-            }}
-          />
-          {header}
           <FormViewport
             footer={footer && <SheetFooter>{footer}</SheetFooter>}
             scrollKey={scrollKey}
@@ -95,7 +86,7 @@ export function RouteSheet({
             {scrollingTitle}
             {children}
           </FormViewport>
-        </View>
+        </SheetSurface>
       </View>
     </ControlSurface.Provider>
   );

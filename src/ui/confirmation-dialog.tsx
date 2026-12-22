@@ -9,6 +9,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale, useTranslation } from '../localization/react';
 import { contained, ContainedText } from './contained-style';
@@ -16,6 +18,7 @@ import { Button, Copy } from './components';
 import { confirmationActions, confirmations, type ConfirmationContent } from './confirmation-state';
 import { restoreControlFocus } from './route-focus';
 import { useReducedMotion } from './motion';
+import { usePullToDismiss } from './sheet-surface';
 import { PresentationProvider, useAppearanceHold, useFoundationStyle, useTheme } from './theme';
 import { shape, space } from './tokens';
 
@@ -24,42 +27,58 @@ export function ConfirmationCard({
   content,
   onChoose,
   headingRef,
+  dismiss,
+  reduced,
 }: {
   content: ConfirmationContent;
   onChoose: (index: number) => void;
   headingRef?: Ref<Text>;
+  dismiss?: () => void;
+  reduced: boolean;
 }) {
   'use no memo';
   useLocale();
   const colors = useTheme();
   const ordered = confirmationActions(content.buttons);
+  const { drag, motion } = usePullToDismiss(dismiss, reduced);
   return (
-    <View
+    <Animated.View
       accessibilityViewIsModal
-      style={{
-        width: '100%',
-        maxWidth: 344,
-        flexShrink: 1,
-        borderRadius: shape.sheet,
-        backgroundColor: colors.surface,
-        overflow: 'hidden',
-      }}
+      style={[
+        {
+          width: '100%',
+          maxWidth: 344,
+          flexShrink: 1,
+          borderRadius: shape.sheet,
+          backgroundColor: colors.surface,
+          overflow: 'hidden',
+        },
+        motion,
+      ]}
     >
       <ScrollView
         style={{ flexShrink: 1 }}
-        contentContainerStyle={{ padding: space.lg, gap: space.md }}
+        contentContainerStyle={{
+          paddingHorizontal: space.lg,
+          paddingBottom: space.lg,
+          gap: space.md,
+        }}
         keyboardShouldPersistTaps="handled"
         bounces={false}
       >
-        <ContainedText
-          role="sheet"
-          ref={headingRef}
-          accessible
-          accessibilityRole="header"
-          style={{ color: colors.ink }}
-        >
-          {content.title}
-        </ContainedText>
+        <GestureDetector gesture={drag}>
+          <View style={{ paddingTop: space.lg }}>
+            <ContainedText
+              role="sheet"
+              ref={headingRef}
+              accessible
+              accessibilityRole="header"
+              style={{ color: colors.ink }}
+            >
+              {content.title}
+            </ContainedText>
+          </View>
+        </GestureDetector>
         {!!content.message && <Copy muted>{content.message}</Copy>}
         <View style={{ gap: space.sm, marginTop: space.md }}>
           {ordered.map(({ button, index, variant }) => (
@@ -72,7 +91,7 @@ export function ConfirmationCard({
           ))}
         </View>
       </ScrollView>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -142,7 +161,7 @@ export function ConfirmationDialog({
             AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
         }}
       >
-        <View
+        <GestureHandlerRootView
           style={{
             flex: 1,
             justifyContent: 'center',
@@ -160,8 +179,14 @@ export function ConfirmationDialog({
             accessibilityLabel={t('m_48845bff334a')}
             style={[StyleSheet.absoluteFill, { backgroundColor: contained.scrim }]}
           />
-          <ConfirmationCard content={content} headingRef={heading} onChoose={onChoose} />
-        </View>
+          <ConfirmationCard
+            content={content}
+            headingRef={heading}
+            onChoose={onChoose}
+            dismiss={cancelable ? dismiss : undefined}
+            reduced={reduced}
+          />
+        </GestureHandlerRootView>
       </Modal>
     </PresentationProvider>
   );
