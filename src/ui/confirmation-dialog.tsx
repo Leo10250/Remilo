@@ -11,9 +11,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale, useTranslation } from '../localization/react';
-import { ContainedText } from './contained-style';
+import { contained, ContainedText } from './contained-style';
 import { Button, Copy } from './components';
-import { confirmations, type ConfirmationContent } from './confirmation-state';
+import { confirmationActions, confirmations, type ConfirmationContent } from './confirmation-state';
 import { restoreControlFocus } from './route-focus';
 import { useReducedMotion } from './motion';
 import { PresentationProvider, useAppearanceHold, useFoundationStyle, useTheme } from './theme';
@@ -32,10 +32,7 @@ export function ConfirmationCard({
   'use no memo';
   useLocale();
   const colors = useTheme();
-  // Match the existing destructive-sheet order without changing callback identities.
-  const ordered = content.buttons
-    .map((button, index) => ({ button, index }))
-    .sort((a, b) => Number(a.button.style === 'cancel') - Number(b.button.style === 'cancel'));
+  const ordered = confirmationActions(content.buttons);
   return (
     <View
       accessibilityViewIsModal
@@ -65,18 +62,11 @@ export function ConfirmationCard({
         </ContainedText>
         {!!content.message && <Copy muted>{content.message}</Copy>}
         <View style={{ gap: space.sm, marginTop: space.md }}>
-          {ordered.map(({ button, index }) => (
+          {ordered.map(({ button, index, variant }) => (
             <Button
-              pill
               key={index}
               label={button.text ?? ''}
-              variant={
-                button.style === 'destructive'
-                  ? 'danger'
-                  : button.style === 'cancel'
-                    ? 'outlined'
-                    : 'primary'
-              }
+              variant={variant}
               onPress={() => onChoose(index)}
             />
           ))}
@@ -89,18 +79,11 @@ export function ConfirmationCard({
 export function ConfirmationHost() {
   'use no memo';
   useLocale();
-  const t = useTranslation(),
-    entry = useSyncExternalStore(
-      confirmations.subscribe,
-      confirmations.getSnapshot,
-      confirmations.getSnapshot,
-    );
-  const inherited = useTheme(),
-    foundation = useFoundationStyle(),
-    colors = foundation?.colors ?? inherited;
-  const reduced = useReducedMotion(),
-    insets = useSafeAreaInsets(),
-    heading = useRef<Text>(null);
+  const entry = useSyncExternalStore(
+    confirmations.subscribe,
+    confirmations.getSnapshot,
+    confirmations.getSnapshot,
+  );
   useAppearanceHold(!!entry);
   useEffect(() => {
     if (entry) return;
@@ -121,9 +104,32 @@ export function ConfirmationHost() {
     };
   }, [entry]);
   if (!entry) return null;
-  const content = confirmations.content(entry),
-    dismiss = () => confirmations.dismiss(entry.id),
-    cancelable = content.options?.cancelable !== false;
+  return (
+    <ConfirmationDialog
+      content={confirmations.content(entry)}
+      dismiss={() => confirmations.dismiss(entry.id)}
+      onChoose={(index) => confirmations.choose(entry.id, index)}
+    />
+  );
+}
+
+export function ConfirmationDialog({
+  content,
+  dismiss,
+  onChoose,
+}: {
+  content: ConfirmationContent;
+  dismiss: () => void;
+  onChoose: (index: number) => void;
+}) {
+  const t = useTranslation();
+  const cancelable = content.options?.cancelable !== false;
+  const inherited = useTheme(),
+    foundation = useFoundationStyle(),
+    colors = foundation?.colors ?? inherited;
+  const reduced = useReducedMotion(),
+    insets = useSafeAreaInsets(),
+    heading = useRef<Text>(null);
   return (
     <PresentationProvider colors={colors}>
       <Modal
@@ -152,13 +158,9 @@ export function ConfirmationHost() {
             importantForAccessibility="no"
             onPress={dismiss}
             accessibilityLabel={t('m_48845bff334a')}
-            style={[StyleSheet.absoluteFill, { backgroundColor: '#00000066' }]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: contained.scrim }]}
           />
-          <ConfirmationCard
-            content={content}
-            headingRef={heading}
-            onChoose={(index) => confirmations.choose(entry.id, index)}
-          />
+          <ConfirmationCard content={content} headingRef={heading} onChoose={onChoose} />
         </View>
       </Modal>
     </PresentationProvider>

@@ -56,7 +56,6 @@ export function CleanupSetting({
       />
       <Sheet
         purpose="picker"
-        contained
         title={label}
         visible={draft !== null}
         onClose={() => setDraft(null)}

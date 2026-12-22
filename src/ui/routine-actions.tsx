@@ -106,7 +106,7 @@ export function RoutineActions({
         { text: t('m_19766ed6ccb2'), style: 'cancel' },
         {
           text: t('m_9adcdf33dce1'),
-          style: 'destructive',
+          style: 'neutral',
           onPress: () => void action.execute(request),
         },
       ]);
@@ -115,7 +115,7 @@ export function RoutineActions({
   return (
     <>
       <Sheet
-        contained
+        purpose="commands"
         title={plan?.title ?? t('routine_more')}
         visible={!!target}
         onClose={close}
@@ -134,6 +134,7 @@ export function RoutineActions({
           {showOpenToday && (
             <SettingRow
               intent="navigation"
+              icon="event"
               label={t('routine_open_today')}
               disabled={action.guarded || !plan}
               onPress={() =>
@@ -216,7 +217,7 @@ export function RoutineActions({
             day.steps.length > 0 &&
             routineDayEnded(day, now) && (
               <SettingRow
-                intent="action"
+                intent="navigation"
                 label={t('routine_correct_checkmarks')}
                 icon="edit"
                 disabled={action.guarded}
@@ -236,7 +237,6 @@ export function RoutineActions({
           )}
           <SettingRow
             intent="action"
-            destructive
             label={t('m_9adcdf33dce1')}
             icon="delete"
             description={t('routine_trash_hint')}

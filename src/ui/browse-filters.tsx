@@ -22,7 +22,7 @@ import {
   Sheet,
 } from './components';
 import { useFontScaleOverride, useFoundationStyle, useTheme } from './theme';
-import { chineseTextMetrics, shape, space, typography } from './tokens';
+import { textMetrics, shape, space, typography } from './tokens';
 import {
   contained as containedPresentation,
   ContainedButton,
@@ -104,7 +104,7 @@ export function BrowseSearchBar({
           backgroundColor: 'transparent',
           color: colors.ink,
           fontSize: typography.body * scale,
-          ...chineseTextMetrics(typography.body, scale),
+          ...textMetrics(typography.body, scale),
         }}
       />
       {query ? (
@@ -183,7 +183,7 @@ export function BrowseControls({
               padding: space.sm,
               color: colors.ink,
               fontSize: typography.body * scale,
-              ...chineseTextMetrics(typography.body, scale),
+              ...textMetrics(typography.body, scale),
             }}
           />
           {!!query && (
@@ -298,7 +298,7 @@ export function BrowseFilterButton({
           fontSize: 14 * scale,
           lineHeight: 14 * scale * 1.4,
           flexShrink: 1,
-          ...chineseTextMetrics(14, scale),
+          ...textMetrics(14, scale),
         }}
       >
         {t('m_546ebb8eb993') + (count ? ' · ' + count : '')}
@@ -352,7 +352,7 @@ function RemovableChip({
           color: colors.ink,
           fontSize: 14 * scale,
           lineHeight: 14 * scale * 1.4,
-          ...chineseTextMetrics(14, scale),
+          ...textMetrics(14, scale),
         }}
       >
         {label}
@@ -547,16 +547,15 @@ export function BrowseFilterSheet({
   return (
     <Sheet
       purpose="form"
-      contained={contained}
       title={title}
       visible={draft !== null}
       onClose={onCancel}
       returnFocusRef={returnFocusRef}
       footer={
         <View style={{ padding: space.gutter }}>
-          <ActionPair>
-            <Button label={t('m_d80ab19b7edb')} disabled={disabled} onPress={onApply} />
+          <ActionPair primaryLast>
             <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={onCancel} />
+            <Button label={t('m_d80ab19b7edb')} disabled={disabled} onPress={onApply} />
           </ActionPair>
         </View>
       }

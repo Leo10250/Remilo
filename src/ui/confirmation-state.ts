@@ -2,9 +2,23 @@ import { captureFeedback, presentFeedback, t } from '../localization';
 
 export type ConfirmationButton = {
   text?: string;
-  style?: 'default' | 'cancel' | 'destructive';
+  style?: 'default' | 'cancel' | 'destructive' | 'neutral';
   onPress?: () => void;
 };
+const buttonVariants = {
+  default: 'primary',
+  neutral: 'neutral',
+  destructive: 'danger',
+  cancel: 'outlined',
+} as const;
+
+// Keep the source index for callbacks even when Cancel moves below a commitment.
+export function confirmationActions(buttons: ConfirmationButton[]) {
+  return buttons
+    .map((button, index) => ({ button, index, variant: buttonVariants[button.style ?? 'default'] }))
+    .sort((a, b) => Number(a.button.style === 'cancel') - Number(b.button.style === 'cancel'));
+}
+
 export type ConfirmationOptions = { cancelable?: boolean; onDismiss?: () => void };
 export type ConfirmationContent = {
   title: string;

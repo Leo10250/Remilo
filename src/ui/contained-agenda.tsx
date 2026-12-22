@@ -393,7 +393,7 @@ export function ContainedHeading({
       </View>
       {onPress && (
         <ContainedIcon
-          name={expanded ? 'expand_more' : 'chevron_right'}
+          name={expanded ? 'expand_less' : 'expand_more'}
           color={colors.muted}
           size={18}
         />

@@ -74,7 +74,9 @@ Sunrise keeps a cream reading plane by day and warm neutrals after dark.
 Use its orange or apricot primary across commitments, selected controls and
 focus. Structural glyphs use neutral ink. Tinted insets distinguish time groups
 and icon surrounds. Paired actions stretch to the taller control and stack
-at narrow widths. Transaction bars stay fixed on the owning surface. Short
+at narrow widths. In paired confirmations, place outlined Cancel on the
+left and the commit action on the right. When stacked, put the commit action
+first. Transaction bars stay fixed on the owning surface. Short
 Postpone, ringing and widget actions continue the parent background.
 Sky keeps a blue cast distinct from Night's violet in both modes. The atmosphere resolver,
 independent brightness, native artwork, captured alert appearance and pre-unlock
@@ -195,12 +197,12 @@ private content. Other notification channels retain their own presentation.
 
 ## Language, accessibility and platform boundaries
 
-The contained text roles use offline Outfit and DM Sans instances for Latin
-glyphs and Android system fallback for Han and other uncovered glyphs. Each
-instance has an explicit role and weight in the licensed font record. React
-Native reads the installed assets on first use and Android owns text scaling
-and script fallback. Other surfaces use the platform sans-serif and existing
-configured English and Chinese metrics. Preserve complete labels, quantity units,
+Use the packaged Outfit and DM Sans faces wherever Remilo controls text,
+including body copy, inputs, ringing alarms, Postpone and widget setup.
+React Native and Compose use the same configured roles and measure with
+the rendered faces. Keep system scaling, Chinese metrics and platform fallback
+for Han and other uncovered glyphs. Launcher-hosted widgets use the available
+host faces with matching text hierarchy. Preserve complete labels, quantity units,
 localized date and clock formatting, and accessible names and control states.
 Use the shared target sizes and contrast roles.
 
@@ -208,12 +210,20 @@ Use the shared target sizes and contrast roles.
 
 Child pages and sheets share a title role above section headings. Align row
 labels across switches and destinations. Values and statuses use supporting
-metrics. Explanatory paragraphs retain platform body text. At large text
-sizes, release decorative icon space and stack values or controls as needed.
+metrics. Use Settings as the reference for equivalent rows and cards, and
+a tonal timing panel for Reminder and Repeat details. At large text sizes,
+release decorative icon space and stack values or controls as needed.
+Use distinct localized short day names with full spoken names. Center four
+days above three when a full week cannot fit comfortably in one row.
 
 Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
 rich reviews share a sheet with a passive grip and a reserved Close target.
-Commands use compact spacing. Pickers expose the saved choice. Filter forms
+Commands use compact spacing and aligned glyphs. Disabled commands use muted
+text and icons against the unchanged sheet background. Use neutral actions for
+moves to Trash. Reserve red actions for permanent deletion or irreversible loss.
+Forward chevrons lead to a new surface. Up and down chevrons on disclosure rows
+show expansion in place. Pickers expose the saved choice with a leading radio
+indicator. Filter forms
 keep Reset in the body and Apply and Cancel in the footer. Long titles can
 share the scrolling body. Cancellation preserves the draft and captured choice.
 Focus returns only to a valid initiating control. Paired actions share stable

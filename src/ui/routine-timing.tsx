@@ -14,7 +14,7 @@ import {
   Sheet,
   Toggle,
 } from './components';
-import { AlertModeSelector } from './alert-mode-selector';
+import { ComposerAlertModes } from './alert-mode-selector';
 import { DateTimeFields } from './date-time-fields';
 import { useAppearanceConfirmation } from './confirmation';
 import { useCapabilities, engine } from './native';
@@ -106,7 +106,7 @@ export function RoutineTimingField({
         />
       </ConnectedGroup>
       <Sheet
-        contained
+        purpose="form"
         title={t(sheet === 'Date' ? 'routine_schedule' : 'm_44a57b22e03d')}
         visible={!!draft}
         onClose={close}
@@ -118,7 +118,7 @@ export function RoutineTimingField({
               disabled={disabled || (sheet === 'Date' && !!error)}
               onPress={apply}
             />
-            <Button label={t('m_19766ed6ccb2')} variant="neutral" onPress={() => setDraft(null)} />
+            <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={() => setDraft(null)} />
           </View>
         }
       >
@@ -178,13 +178,12 @@ export function RoutineTimingField({
             <Copy muted size={14}>
               {t(draft.mode === 'None' ? 'routine_no_alert_scope' : 'routine_alert_scope')}
             </Copy>
-            <ConnectedGroup>
-              <AlertModeSelector
-                value={draft.mode ?? 'Notification'}
-                disabled={disabled}
-                onChange={(mode) => setDraft({ ...draft, mode })}
-              />
-            </ConnectedGroup>
+            <ComposerAlertModes
+              showDescription
+              value={draft.mode ?? 'Notification'}
+              disabled={disabled}
+              onChange={(mode) => setDraft({ ...draft, mode })}
+            />
             {draft.mode === 'Notification' && (
               <>
                 <Copy muted size={14}>

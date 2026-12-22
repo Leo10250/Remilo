@@ -1,4 +1,4 @@
-import { chineseTextMetrics, lineHeightFor, shape, space, typography } from './tokens';
+import { textMetrics, lineHeightFor, shape, space, typography } from './tokens';
 import { useLocale, useTranslation } from '../localization/react';
 
 import { useTimeFormatting } from './time-display';
@@ -61,7 +61,7 @@ function MetadataLine({
           color: color ?? colors.muted,
           fontSize: typography.supporting * scale,
           lineHeight,
-          ...chineseTextMetrics(typography.supporting, scale),
+          ...textMetrics(typography.supporting, scale),
         }}
       >
         {label}
@@ -376,9 +376,8 @@ export function ReminderRow({
           color: colors.ink,
           fontSize: typography.body * scale,
           lineHeight: titleLineHeight,
-          fontWeight: '500',
           flexShrink: 1,
-          ...chineseTextMetrics(typography.body, scale, '500'),
+          ...textMetrics(typography.body, scale, '500'),
         }}
       >
         {item.title}
@@ -434,7 +433,7 @@ export function ReminderRow({
                 textAlign: 'center',
                 color: colors.accentInk,
                 fontSize: typography.supporting * scale,
-                ...chineseTextMetrics(typography.supporting, scale),
+                ...textMetrics(typography.supporting, scale),
               }}
             >
               {swipeTrash ? t('m_c560122ac470') : t('m_62aa4b87cc52')}

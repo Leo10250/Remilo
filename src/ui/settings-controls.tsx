@@ -129,7 +129,6 @@ export function ClockPreferenceRow({
       {preview && (
         <Sheet
           purpose="picker"
-          contained
           title={label}
           visible={picking}
           returnFocusRef={trigger}
@@ -246,7 +245,6 @@ export function AtmospherePicker({
       </SettingRow>
       <Sheet
         purpose="picker"
-        contained
         title={t('m_402b3d52f2b5')}
         visible={open}
         returnFocusRef={trigger}

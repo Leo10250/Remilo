@@ -959,7 +959,7 @@
   <string name="l10n_m_977b5fe70f77">Last weekday </string>
   <string name="l10n_m_9ad99bcc6e3b"> · until </string>
   <string name="l10n_m_0b7e5eee363e">Enter a whole number from 1 to 999.</string>
-  <string name="l10n_m_535b7b89ead7">Choose at least one weekday.</string>
+  <string name="l10n_m_535b7b89ead7">Choose at least one day of the week.</string>
   <string name="l10n_m_fdffeb100c0d">Enter a day from 1 to 31.</string>
   <string name="l10n_m_d1a7bb14a0a3">Enter a whole number from 1 to 100,000.</string>
   <string name="l10n_m_a20709d27264">Choose an end date on or after the first event day.</string>

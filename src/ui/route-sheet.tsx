@@ -15,7 +15,6 @@ export function RouteSheet({
   footer,
   actions,
   inset = 20,
-  containedControls = false,
   scrollKey,
   children,
 }: PropsWithChildren<{
@@ -24,7 +23,6 @@ export function RouteSheet({
   footer?: ReactNode;
   actions?: ReactNode;
   inset?: number;
-  containedControls?: boolean;
   scrollKey?: string;
 }>) {
   const t = useTranslation();
@@ -50,7 +48,7 @@ export function RouteSheet({
     colors.ink,
   );
   const sheet = (
-    <ControlSurface.Provider value={containedControls ? 'page' : null}>
+    <ControlSurface.Provider value="page">
       <SafeAreaView
         edges={['top', 'left', 'right']}
         style={{ flex: 1, backgroundColor: contained.scrim }}

@@ -1,6 +1,7 @@
 import { useChildRouteReturnFocus, useRouteFocus } from '../ui/route-focus';
 import { queryRefresh } from '../domain/query-refresh';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SecondaryPage } from '../ui/secondary-page';
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { AppState, Linking, View } from 'react-native';
@@ -28,7 +29,6 @@ import {
   Copy,
   Disclosure,
   IconButton,
-  Page,
   QueryState,
   SettingRow,
   Sheet,
@@ -250,8 +250,9 @@ function RoutineSessionView() {
       })
     : t('routine_title');
   return (
-    <Page
+    <SecondaryPage
       title={title}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/routines'))}
       footer={<RootNotice disabled={action.guarded} />}
       actions={
         <IconButton
@@ -327,7 +328,7 @@ function RoutineSessionView() {
           )}
           <ConnectedGroup>
             <SettingRow
-              intent="action"
+              intent="navigation"
               label={t('routine_history')}
               buttonRef={historyTrigger}
               icon="history"
@@ -354,7 +355,7 @@ function RoutineSessionView() {
         }}
       />
       <Sheet
-        contained
+        purpose="form"
         title={t('routine_correct_checkmarks')}
         visible={corrections}
         onClose={() => {
@@ -392,7 +393,7 @@ function RoutineSessionView() {
         </ConnectedGroup>
       </Sheet>
       <Sheet<RoutineSession>
-        contained
+        purpose="form"
         fullHeight
         title={t('routine_history')}
         visible={history}
@@ -483,7 +484,7 @@ function RoutineSessionView() {
           ) : null,
         }}
       />
-    </Page>
+    </SecondaryPage>
   );
 }
 function RoutineDaySeparator() {

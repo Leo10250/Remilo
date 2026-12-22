@@ -20,7 +20,7 @@ import { useRevealInput } from './form-viewport';
 import { RoutineProgress } from './routine-progress';
 import { useFontScaleOverride, useTheme } from './theme';
 import { useTimeFormatting } from './time-display';
-import { chineseTextMetrics, fontWeightFor, lineHeightFor } from './tokens';
+import { textMetrics, lineHeightFor } from './tokens';
 
 const stateKeys = {
   Ready: 'routine_ready',
@@ -46,7 +46,7 @@ function ExerciseGuidance({ notes, name }: { notes: string; name: string }) {
     color: colors.muted,
     fontSize: 16 * scale,
     lineHeight: lineHeightFor(16) * scale,
-    ...chineseTextMetrics(16, scale),
+    ...textMetrics(16, scale),
   };
   return (
     <View style={{ gap: 4 }}>
@@ -71,7 +71,7 @@ function ExerciseGuidance({ notes, name }: { notes: string; name: string }) {
           onPress={() => setOpen(true)}
         />
       )}
-      <Sheet title={name} visible={open} onClose={() => setOpen(false)}>
+      <Sheet purpose="form" title={name} visible={open} onClose={() => setOpen(false)}>
         <Copy>{notes}</Copy>
       </Sheet>
     </View>
@@ -149,6 +149,7 @@ export function ExerciseIllustrationFrame({
         </Pressable>
       )}
       <Sheet
+        purpose="form"
         title={t('routine_illustration_title', { name })}
         visible={zoom}
         onClose={() => setZoom(false)}
@@ -256,7 +257,11 @@ function RoutineSequenceRow({
             <Icon name="check" size={20} color={selected ? colors.accentInk : colors.muted} />
           ) : (
             <Text
-              style={{ color: selected ? colors.accentInk : colors.muted, fontSize: 14 * scale }}
+              style={{
+                color: selected ? colors.accentInk : colors.muted,
+                fontSize: 14 * scale,
+                ...textMetrics(14, scale),
+              }}
             >
               {index + 1}
             </Text>
@@ -527,8 +532,7 @@ export function RoutineSessionContent({
                     color: colors.ink,
                     fontSize: 24 * scale,
                     lineHeight: lineHeightFor(24) * scale,
-                    fontWeight: fontWeightFor(24, '500'),
-                    ...chineseTextMetrics(24, scale, '500'),
+                    ...textMetrics(24, scale, '500'),
                   }}
                 >
                   {exerciseTargetText(current)}

@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import type { Ref } from 'react';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { historyAction, seriesTrashScope } from '../domain/presentation';
-import { agendaClock } from '../domain/time-display';
+import { agendaClock, keepClockTogether } from '../domain/time-display';
 import { deviceZone } from '../domain/time';
 import { useTranslation } from '../localization/react';
 import {
@@ -72,7 +72,7 @@ export function HistoryRecord({
     item.seriesFamily ? null : item.routineFamily ? t('routine_in_trash') : day,
     item.listName,
     status,
-    recorded,
+    recorded && keepClockTogether(recorded),
     progress,
   ]
     .filter(Boolean)

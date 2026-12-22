@@ -114,7 +114,9 @@ internal fun WidgetContent(
     text: String,
     supporting: Boolean = false,
     lines: Int = 1,
-    font: Int = if (supporting) 14 else 16,
+    // Glance renders real text in the launcher, which resolves the font family.
+    font: Int =
+      if (supporting) AtmosphereTokens.valueRole.size else AtmosphereTokens.labelRole.size,
     modifier: GlanceModifier = GlanceModifier,
     medium: Boolean = false,
   ) {
@@ -164,7 +166,7 @@ internal fun WidgetContent(
             color =
               if (!enabled) ColorProvider(Color(roles.disabledInk))
               else if (primary) onAccent else accent,
-            fontSize = 16.sp,
+            fontSize = AtmosphereTokens.actionRole.size.sp,
             fontWeight = FontWeight.Medium,
           ),
         maxLines = 1,
@@ -240,11 +242,11 @@ internal fun WidgetContent(
       if (activeExercise)
         copy(
           step!!["name"] as? String ?: "",
-          font = 18,
+          font = AtmosphereTokens.headingRole.size,
           medium = true,
           lines = if (expanded) 2 else 1,
         )
-      else copy(outcome, font = 18, medium = true, lines = 2)
+      else copy(outcome, font = AtmosphereTokens.headingRole.size, medium = true, lines = 2)
       if (activeExercise)
         exerciseTargetText(context, step!!).takeIf { it.isNotEmpty() }?.let { copy(it, true) }
       else if (state == "Rest")
@@ -284,7 +286,7 @@ internal fun WidgetContent(
           !agendaAtEnd && snapshot.configuration.mode == "Today" ->
             Text(
               label("View Agenda (${snapshot.total})"),
-              style = TextStyle(color = accent, fontSize = 14.sp),
+              style = TextStyle(color = accent, fontSize = AtmosphereTokens.valueRole.size.sp),
               maxLines = 1,
             )
         }
@@ -315,7 +317,7 @@ internal fun WidgetContent(
         ) {
           Text(
             label("View Agenda (${snapshot.total})"),
-            style = TextStyle(color = accent, fontSize = 14.sp),
+            style = TextStyle(color = accent, fontSize = AtmosphereTokens.valueRole.size.sp),
             maxLines = 1,
           )
         }
@@ -341,7 +343,7 @@ internal fun WidgetContent(
         style =
           TextStyle(
             color = if (row["overdue"] == true) ColorProvider(Color(roles.warning)) else muted,
-            fontSize = 14.sp,
+            fontSize = AtmosphereTokens.valueRole.size.sp,
           ),
         maxLines = 1,
       )
@@ -484,7 +486,7 @@ internal fun WidgetContent(
           if (selected) {
             // One surface; fixed content followed by a separately measured footer/list region.
             Column(GlanceModifier.fillMaxWidth()) {
-              copy(title, font = 22, medium = true)
+              copy(title, font = AtmosphereTokens.sheetRole.size, medium = true)
               Spacer(GlanceModifier.height(if (expanded) 12.dp else 4.dp))
               if (session == null) {
                 copy(label("Choose a routine to show its progress."), true, 2)
@@ -597,7 +599,7 @@ internal fun WidgetContent(
               if ((hasFooter || expanded) && !bottomActions) Spacer(GlanceModifier.height(8.dp))
             }
           } else {
-            copy(title, font = 22, medium = true)
+            copy(title, font = AtmosphereTokens.sheetRole.size, medium = true)
             Spacer(GlanceModifier.height(12.dp))
           }
           // List space is bounded ABOVE the footer. Compact Today shows exactly one full row.

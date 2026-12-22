@@ -1125,6 +1125,7 @@ function EditorForm({
           />
         )}
       <Sheet
+        purpose="form"
         title={t('m_6a47708f4e14')}
         visible={reviewOpen && !!review}
         onClose={() => setReviewOpen(false)}

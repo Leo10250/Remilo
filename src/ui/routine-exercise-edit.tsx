@@ -134,6 +134,7 @@ export function RoutineExerciseEditSheet({
   };
   return (
     <Sheet
+      purpose="form"
       title={t(
         data?.plan?.presentationPreset === 'General'
           ? 'routine_step_editor'
@@ -159,7 +160,7 @@ export function RoutineExerciseEditSheet({
           />
           <Button
             label={t('m_19766ed6ccb2')}
-            variant="neutral"
+            variant="outlined"
             disabled={action.guarded}
             onPress={close}
           />

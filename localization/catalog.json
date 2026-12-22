@@ -956,31 +956,31 @@
     },
     "routine_short_mon": {
       "en": "Mon",
-      "zh-Hans": "一"
+      "zh-Hans": "周一"
     },
     "routine_short_tue": {
       "en": "Tue",
-      "zh-Hans": "二"
+      "zh-Hans": "周二"
     },
     "routine_short_wed": {
       "en": "Wed",
-      "zh-Hans": "三"
+      "zh-Hans": "周三"
     },
     "routine_short_thu": {
       "en": "Thu",
-      "zh-Hans": "四"
+      "zh-Hans": "周四"
     },
     "routine_short_fri": {
       "en": "Fri",
-      "zh-Hans": "五"
+      "zh-Hans": "周五"
     },
     "routine_short_sat": {
       "en": "Sat",
-      "zh-Hans": "六"
+      "zh-Hans": "周六"
     },
     "routine_short_sun": {
       "en": "Sun",
-      "zh-Hans": "日"
+      "zh-Hans": "周日"
     },
     "routine_copy_to": {
       "en": "Copy to…",
@@ -5692,7 +5692,7 @@
       "context": "src\\domain\\repeat.ts"
     },
     "m_535b7b89ead7": {
-      "en": "Choose at least one weekday.",
+      "en": "Choose at least one day of the week.",
       "zh-Hans": "请至少选择一周中的一天。",
       "args": {},
       "context": "src\\domain\\repeat.ts"

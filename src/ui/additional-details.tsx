@@ -101,7 +101,7 @@ export function AdditionalDetailsSheet({
   };
   return (
     <Sheet
-      contained
+      purpose="form"
       title={t('additional_details')}
       visible={visible}
       returnFocusRef={returnFocusRef}

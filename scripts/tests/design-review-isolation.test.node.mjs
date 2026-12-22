@@ -127,6 +127,10 @@ function compile(file, dependencies = {}, globals = {}) {
       module,
       exports: module.exports,
       require: (name) => {
+        if (file === 'src/ui/contained-style.tsx' && name === './text-style')
+          return compile('src/ui/text-style.ts', {
+            './atmosphere.generated': dependencies['./atmosphere.generated'],
+          });
         if (name === '../localization' || name === '../../src/localization')
           return localizationFixture();
         if (name === '../localization/react')
@@ -940,6 +944,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           const generated = compile('src/ui/atmosphere.generated.ts');
           const tokens = compile('src/ui/tokens.ts', { './atmosphere.generated': generated });
           const jsx = (type, props, key) => ({ type, props, key });
+          let controlFocused = true;
           const components = compile('src/ui/components.tsx', {
             ...Object.fromEntries(
               [...read('src/ui/components.tsx').matchAll(/require\('([^']+\.webp)'\)/g)].map(
@@ -957,6 +962,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               useRef: (value) => ({ current: value }),
               useCallback: (callback) => callback,
               useEffect: () => {},
+              useSyncExternalStore: (_, snapshot) => snapshot(),
               Children: {
                 toArray: (children) =>
                   [children]
@@ -985,7 +991,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             './contained-style': compile('src/ui/contained-style.tsx', {
               react: {
                 useMemo: (initialize) => initialize(),
-                useState: (value) => [value, () => {}],
+                useState: (value) => [value === false ? controlFocused : value, () => {}],
               },
               'react/jsx-runtime': { jsx, jsxs: jsx },
               'react-native': { Text: 'Text', View: 'View', Pressable: 'Pressable' },
@@ -1035,10 +1041,12 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
                 ? [node, ...collect(node.props.children)]
                 : [];
           const content = jsx(components.Sheet, {
+            purpose: 'commands',
             title: 'More',
             visible: true,
             onClose: () => {},
             children: jsx(components.SettingRow, {
+              intent: 'navigation',
               label: 'Settings',
               icon: 'settings',
               description: 'App preferences',
@@ -1060,22 +1068,37 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               }),
             ),
           );
-          const text = (label) =>
-            nodes.find((node) => node.type === 'Text' && node.props.children === label);
-          assert.equal(text('More').props.style.color, palette.ink, scene + '/' + brightness);
-          assert.equal(text('Settings').props.style.color, palette.ink);
-          assert.equal(text('App preferences').props.style.color, palette.muted);
-          assert.equal(text('Footer').props.style.color, palette.ink);
+          const styleOfText = (tree, label) =>
+            Object.assign(
+              {},
+              ...[
+                tree.find(
+                  (node) =>
+                    node.type === 'Text' &&
+                    node.props.children === label &&
+                    (label !== 'More' || node.props.accessibilityRole === 'header'),
+                ).props.style,
+              ].flat(),
+            );
+          const surface =
+            scene === 'sunrise'
+              ? { ...palette, ...generated.presentation.contained.sunrise[brightness] }
+              : { ...palette, focus: palette.accent };
+          const titleStyle = styleOfText(nodes, 'More');
+          assert.equal(titleStyle.color, surface.ink, scene + '/' + brightness);
+          assert.equal(styleOfText(nodes, 'Settings').color, surface.ink);
+          assert.equal(styleOfText(nodes, 'App preferences').color, surface.muted);
+          assert.equal(styleOfText(nodes, 'Footer').color, surface.ink);
           assert.equal(
-            text('More').props.style.fontSize,
-            tokens.typography.appBar * fontScale,
+            titleStyle.fontSize,
+            generated.presentation.contained.type.sheet.size * fontScale,
             'Text scale survives the boundary.',
           );
           if (language === 'zh-Hans') {
-            assert.equal(text('More').props.style.lineHeight, 30 * fontScale);
-            assert.equal(text('More').props.style.fontWeight, '500');
-            assert.equal(text('Settings').props.style.lineHeight, 24 * fontScale);
-            assert.equal(text('App preferences').props.style.lineHeight, 22 * fontScale);
+            assert.equal(titleStyle.lineHeight, 30 * fontScale);
+            assert.equal(titleStyle.fontWeight, '500');
+            assert.equal(styleOfText(nodes, 'Settings').lineHeight, 24 * fontScale);
+            assert.equal(styleOfText(nodes, 'App preferences').lineHeight, 22 * fontScale);
           }
           assert.equal(
             nodes.find((node) => node.type === 'Modal').props.animationType,
@@ -1089,8 +1112,8 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
                 (language === 'zh-Hans' ? '关闭More' : 'Close More'),
           );
           assert.equal(
-            close.props.style({ pressed: false }).borderColor,
-            palette.focus,
+            close.props.style({ pressed: false })[0].borderColor,
+            surface.focus,
             'Close uses surface focus treatment rather than scenic white.',
           );
           assert.ok(
@@ -1098,11 +1121,12 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               (node) =>
                 node.type === 'Glyph' &&
                 node.props.name.web === 'settings' &&
-                node.props.tintColor === palette.muted,
+                node.props.tintColor === surface.muted,
             ),
           );
           const state = contexts.find((context) => context.value === 'focused');
           state.value = 'default';
+          controlFocused = false;
           const reviewed = collect(
             render(
               jsx(theme.FoundationStyleProvider, {
@@ -1111,8 +1135,20 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
                   ...header.props,
                   children: jsx(components.Sheet, {
                     ...content.props,
-                    contained: true,
-                    purpose: 'commands',
+                    children: [
+                      content.props.children,
+                      ...['Move to Trash', 'Delete permanently', 'Unavailable'].map(
+                        (label, index) =>
+                          jsx(components.SettingRow, {
+                            label,
+                            intent: 'action',
+                            icon: 'delete',
+                            onPress: () => {},
+                            destructive: index !== 0,
+                            disabled: index === 2,
+                          }),
+                      ),
+                    ],
                     footer: ['primary', 'outlined', 'danger', 'dangerOutline'].map((variant) =>
                       jsx(components.Button, { variant, label: variant, onPress: () => {} }),
                     ),
@@ -1121,29 +1157,13 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               }),
             ),
           );
-          const styleOf = (text) =>
-            Object.assign(
-              {},
-              ...[
-                reviewed.find(
-                  (node) =>
-                    node.type === 'Text' &&
-                    node.props.children === text &&
-                    node.props.accessibilityRole !== 'presentation' &&
-                    (text !== 'More' || node.props.accessibilityRole === 'header'),
-                ).props.style,
-              ].flat(),
-            );
+          const styleOf = (text) => styleOfText(reviewed, text);
           const han = language === 'zh-Hans';
           const title = styleOf('More'),
             row = styleOf('Settings'),
             action = styleOf('primary');
-          const sheetInk =
-            scene === 'sunrise'
-              ? generated.presentation.contained.sunrise[brightness].ink
-              : palette.ink;
-          assert.equal(title.color, sheetInk);
-          assert.equal(row.color, sheetInk);
+          assert.equal(title.color, surface.ink);
+          assert.equal(row.color, surface.ink);
           assert.equal(title.fontSize, 21 * fontScale);
           assert.equal(title.lineHeight, (han ? 30 : 28) * fontScale);
           assert.equal(row.lineHeight, (han ? 24 : 22) * fontScale);
@@ -1152,6 +1172,22 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           assert.equal(han ? row.fontWeight : row.fontFamily, han ? '400' : 'RemiloText');
           assert.equal(han ? action.fontWeight : action.fontFamily, han ? '500' : 'RemiloTitle');
           const controls = reviewed.filter((node) => node.type === 'Pressable');
+          for (const [label, ink, iconInk] of [
+            ['Move to Trash', surface.ink, surface.muted],
+            ['Delete permanently', surface.danger, surface.danger],
+            ['Unavailable', palette.disabledInk, palette.disabledInk],
+          ]) {
+            const control = controls.find((node) => node.props.accessibilityLabel === label);
+            assert.equal(control.props.accessibilityState.disabled, label === 'Unavailable');
+            assert.equal(styleOf(label).color, ink);
+            assert.equal(
+              collect(control).find((node) => node.type === 'Glyph').props.tintColor,
+              iconInk,
+            );
+            assert.equal(control.props.style({ pressed: false }).backgroundColor, 'transparent');
+            if (control.props.disabled)
+              assert.equal(control.props.style({ pressed: true }).backgroundColor, 'transparent');
+          }
           const dismiss = controls.find(
             (node) => node.props.accessibilityLabel === close.props.accessibilityLabel,
           );

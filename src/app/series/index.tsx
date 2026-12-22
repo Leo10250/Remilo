@@ -38,6 +38,7 @@ export default function Repeats() {
   const items = query.data?.filter((family) => family.state === state) ?? [];
   return (
     <Page
+      containedControls
       title={t('m_92ee0233f013')}
       onBack={back}
       scrollKey={'repeats:' + state}
@@ -45,6 +46,8 @@ export default function Repeats() {
       scrollReady={!query.isLoading}
       header={
         <ContainedBrowseHeader
+          childTitle
+          singleMenu
           back
           title={t('m_92ee0233f013')}
           onBack={back}

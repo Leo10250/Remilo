@@ -38,6 +38,7 @@ import {
 import { canPostponeReminder } from '../../domain/postpone';
 import { PostponeHost, usePostponeController } from '../../ui/postpone-host';
 import {
+  TimingCard,
   ActionFeedback,
   ActionPair,
   BottomActionBar,
@@ -354,7 +355,6 @@ export default function ReminderDetails() {
   const unavailable = command.isPending || uncertain || postponeAction.guarded;
   return (
     <RouteSheet
-      containedControls
       inset={72}
       title={t('m_31757bbfa17e')}
       scrollKey={'reminder:' + id}
@@ -377,7 +377,6 @@ export default function ReminderDetails() {
                   buttonRef={trashTrigger}
                   icon="delete"
                   label={t('m_9adcdf33dce1')}
-                  destructive
                   disabled={unavailable}
                   onPress={moveToTrash}
                 />
@@ -552,14 +551,7 @@ export default function ReminderDetails() {
               </>
             )}
           </View>
-          <View
-            style={{
-              backgroundColor: colors.soft,
-              borderRadius: shape.group,
-              paddingHorizontal: space.gutter,
-              paddingVertical: space.sm,
-            }}
-          >
+          <TimingCard>
             <ContainedText role="detail" style={{ color: colors.ink }}>
               {item.allDay && item.mode === 'None'
                 ? formatDate(effective, item.zoneId)
@@ -617,7 +609,7 @@ export default function ReminderDetails() {
                 }}
               />
             )}
-          </View>
+          </TimingCard>
           {item.segmentId && (
             <>
               <QueryState
@@ -704,7 +696,6 @@ export default function ReminderDetails() {
         </>
       )}
       <Sheet
-        contained
         purpose="commands"
         title={t('m_3ddd2c824c07')}
         visible={menu}
@@ -817,8 +808,8 @@ export default function ReminderDetails() {
         }}
       />
       <Sheet
+        purpose="picker"
         title={t('m_4794fc66cf81')}
-        contained
         visible={scope && !!item?.segmentId}
         returnFocusRef={scopeTrigger}
         returnFocusWhen={() => focused}

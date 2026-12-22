@@ -127,10 +127,19 @@ object AtmosphereTokens {
   const val alarmNightMoonX = 0.703f
   const val alarmNightMoonInset = 0.208f
   const val alarmTitle = 38
-  const val alarmLongTitle = 32
+  const val alarmLongTitle = 30
   const val alarmCompactTitle = 30
   const val alarmNarrowLongTitle = 26
   const val alarmTime = 40
   const val alarmCompactTime = 32
   const val alarmGutter = 20
+  data class TextRole(val family: String, val size: Int, val lineHeight: Int, val hanLineHeight: Int, val hanWeight: Int)
+  val headingRole = TextRole("RemiloTitle", 18, 26, 26, 500)
+  val bodyRole = TextRole("RemiloText", 16, 24, 24, 400)
+  val sheetRole = TextRole("RemiloTitle", 21, 28, 30, 500)
+  val labelRole = TextRole("RemiloText", 16, 22, 24, 400)
+  val actionRole = TextRole("RemiloTitle", 16, 22, 24, 500)
+  val valueRole = TextRole("RemiloText", 14, 20, 22, 400)
+  val detailRole = TextRole("RemiloTitle", 24, 32, 34, 500)
+  const val clockFamily = "RemiloClock"
 }

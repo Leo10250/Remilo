@@ -68,6 +68,17 @@ for (const [group, prefix] of [
     ),
   );
 }
+// Generate the same semantic text roles consumed by React Native for the Android UI.
+constants.push(
+  '  data class TextRole(val family: String, val size: Int, val lineHeight: Int, val hanLineHeight: Int, val hanWeight: Int)',
+  ...Object.entries(source.contained.type)
+    .filter(([, role]) => role.lineHeight)
+    .map(
+      ([name, role]) =>
+        `  val ${name}Role = TextRole("${role.family}", ${role.size}, ${role.lineHeight}, ${role.hanLineHeight}, ${role.hanWeight})`,
+    ),
+  `  const val clockFamily = "${source.contained.type.clock.family}"`,
+);
 const containedRoles = {
   canvas: 'background',
   surface: 'surface',

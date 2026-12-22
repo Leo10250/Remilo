@@ -28,16 +28,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.glance.appwidget.compose
 import androidx.lifecycle.lifecycleScope
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
+import com.remilo.alarm.presentation.remiloTypography
 import kotlinx.coroutines.launch
 
 class WidgetConfigureActivity : ComponentActivity() {
@@ -207,28 +206,13 @@ class WidgetConfigureActivity : ComponentActivity() {
           secondaryContainer = Color(roles.selectedSurface),
           onSecondaryContainer = Color(roles.selectedInk),
         )
-    val chinese = com.remilo.alarm.system.PresentationLanguage.language == "zh-Hans"
-    val type =
-      Typography(
-        bodyLarge =
-          androidx.compose.ui.text.TextStyle(
-            fontSize = 16.sp,
-            lineHeight = (if (chinese) AtmosphereTokens.chineseBodyLineHeight else 24).sp,
-          ),
-        bodyMedium =
-          androidx.compose.ui.text.TextStyle(
-            fontSize = 14.sp,
-            lineHeight = (if (chinese) AtmosphereTokens.chineseSupportingLineHeight else 20).sp,
-          ),
-        labelLarge = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
-      )
     SideEffect {
       androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
         isAppearanceLightStatusBars = !dark
         isAppearanceLightNavigationBars = !dark
       }
     }
-    MaterialTheme(colorScheme = colors, typography = type) {
+    MaterialTheme(colorScheme = colors, typography = remiloTypography()) {
       val missingRoutine = loaded && routineId != null && plans.none { it["id"] == routineId }
       Scaffold(
         containerColor = Color(roles.canvas),
@@ -310,7 +294,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                   if (number == AppWidgetManager.INVALID_APPWIDGET_ID) NativeMessages.widget_add()
                   else NativeMessages.m_1509f561f241()
                 ),
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.labelLarge,
               )
             }
             TextButton(
@@ -332,8 +316,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         ) {
           Text(
             text(NativeMessages.widget_name()),
-            fontSize = AtmosphereTokens.typeTitle.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
           )
           error?.let { problem ->
@@ -439,7 +422,7 @@ class WidgetConfigureActivity : ComponentActivity() {
           }
           Text(
             text(NativeMessages.widget_example_label()),
-            fontSize = 14.sp,
+            style = MaterialTheme.typography.bodyMedium,
             color = Color(roles.onSurfaceVariant),
           )
           Box(
@@ -493,7 +476,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                       if (previewFailed || error != null) NativeMessages.widget_preview_error()
                       else NativeMessages.widget_preview_loading()
                     ),
-                    fontSize = 16.sp,
+                    style = MaterialTheme.typography.bodyLarge,
                   )
                   if (previewFailed)
                     TextButton(onClick = { previewAttempt++ }) {
@@ -504,7 +487,7 @@ class WidgetConfigureActivity : ComponentActivity() {
           }
           Text(
             text(NativeMessages.widget_size_hint()),
-            fontSize = 14.sp,
+            style = MaterialTheme.typography.bodyMedium,
           )
         }
       }
@@ -532,8 +515,7 @@ class WidgetConfigureActivity : ComponentActivity() {
 private fun SetupHeading(label: String) {
   Text(
     label,
-    fontSize = AtmosphereTokens.typeHeading.sp,
-    fontWeight = FontWeight.SemiBold,
+    style = MaterialTheme.typography.titleMedium,
     modifier = Modifier.semantics { heading() },
   )
 }
@@ -568,7 +550,7 @@ private fun SetupChoice(
         Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceXs.dp),
       ) {
-        Text(label, color = Color(ink), style = MaterialTheme.typography.bodyLarge)
+        Text(label, color = Color(ink), style = MaterialTheme.typography.titleSmall)
         detail?.let {
           Text(
             it,

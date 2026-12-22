@@ -1,3 +1,4 @@
+import { presentation as design } from './atmosphere.generated';
 import { useLocale, useTranslation } from '../localization/react';
 import { t, confirmLanguage } from '../localization';
 import {
@@ -74,7 +75,13 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
       >
         {failed ? (
           <>
-            <Text accessibilityRole="alert">
+            <Text
+              style={{
+                fontFamily: design.contained.type.body.family,
+                fontSize: design.contained.type.body.size,
+              }}
+              accessibilityRole="alert"
+            >
               {t('m_a74a73feb889', undefined, 'en')}
               {'\n'}
               {t('m_a74a73feb889', undefined, 'zh-Hans')}
@@ -86,7 +93,7 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
                 minWidth: 48,
                 padding: 12,
                 borderWidth: 1,
-                borderRadius: 16,
+                borderRadius: design.shape.roundAction,
                 justifyContent: 'center',
               }}
               onPress={() => {
@@ -94,7 +101,12 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
                 retry.current();
               }}
             >
-              <Text>
+              <Text
+                style={{
+                  fontFamily: design.contained.type.action.family,
+                  fontSize: design.contained.type.action.size,
+                }}
+              >
                 {t('startup_retry', undefined, 'en')} / {t('startup_retry', undefined, 'zh-Hans')}
               </Text>
             </Pressable>

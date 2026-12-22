@@ -7,14 +7,7 @@ import {
   TextWidthProbe,
   useContainedColors,
 } from './contained-style';
-import {
-  chineseTextMetrics,
-  lineHeightFor,
-  fontWeightFor,
-  typography,
-  space,
-  shape,
-} from './tokens';
+import { textMetrics, lineHeightFor, typography, space, shape } from './tokens';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { t, ownedMessage, currentLanguage, type LocalizedMessage } from '../localization';
 import { useTimeFormatting, useTimeDisplay } from './time-display';
@@ -33,6 +26,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type PropsWithChildren,
   type ReactNode,
@@ -75,7 +69,7 @@ import { presentation } from './atmosphere.generated';
 import { ScrollChromeProvider, usePageChrome, useScrollChrome } from './scroll-chrome';
 import { headerScrimGeometry, headerTransition } from './header-transition';
 import { scheduleSnackbarDismiss } from './snackbar-timeout';
-import { rememberConfirmationFocus } from './confirmation-state';
+import { confirmations, rememberConfirmationFocus } from './confirmation-state';
 import { disclosureAutoOpen } from './disclosure-state';
 
 type ConnectedCorners = Pick<
@@ -100,17 +94,10 @@ function RowLabel({
   prominent?: boolean;
 }) {
   const colors = useTheme();
-  const surface = useContext(ControlSurface);
-  if (surface)
-    return (
-      <ContainedText role={prominent ? 'heading' : 'label'} style={{ color: color ?? colors.ink }}>
-        {label}
-      </ContainedText>
-    );
   return (
-    <Copy heading={prominent} size={prominent ? typography.heading : typography.body}>
+    <ContainedText role={prominent ? 'heading' : 'label'} style={{ color: color ?? colors.ink }}>
       {label}
-    </Copy>
+    </ContainedText>
   );
 }
 
@@ -119,19 +106,27 @@ function RowIcon({
   compact = false,
   narrow,
   command = false,
+  disabledInk,
   destructive = false,
 }: {
   icon: IconName;
   compact?: boolean;
   narrow: boolean;
   command?: boolean;
+  disabledInk?: string;
   destructive?: boolean;
 }) {
   const colors = useTheme();
   const row = contained.row;
   const size = command ? row.commandGlyph : compact ? 20 : row.glyph;
   if (narrow || command)
-    return <Icon name={icon} size={size} color={destructive ? colors.danger : colors.muted} />;
+    return (
+      <Icon
+        name={icon}
+        size={size}
+        color={disabledInk ?? (destructive ? colors.danger : colors.muted)}
+      />
+    );
   const slot = compact ? 32 : row.slot;
   return (
     <View
@@ -392,43 +387,36 @@ export function Copy({
   size = typography.body,
   heading = false,
 }: PropsWithChildren<{ muted?: boolean; size?: number; heading?: boolean }>) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
+  const colors = useTheme();
+  const role = heading
+    ? size === typography.title
+      ? 'detail'
+      : size === typography.heading
+        ? 'heading'
+        : 'action'
+    : size === typography.supporting
+      ? 'value'
+      : 'body';
+  const scale = useFontScaleOverride();
+  const exact = contained.type[role].size === size;
   return (
-    <Text
+    <ContainedText
+      role={role}
       accessibilityRole={heading ? 'header' : undefined}
       style={{
         color: muted ? colors.muted : colors.ink,
-        fontSize: size * scale,
-        lineHeight: lineHeightFor(size, 1.4) * scale,
-        fontWeight: heading ? fontWeightFor(size, '600') : undefined,
-        ...chineseTextMetrics(size, scale, heading ? fontWeightFor(size, '600') : undefined),
+        ...(!exact && { fontSize: size * scale, lineHeight: lineHeightFor(size) * scale }),
       }}
     >
       {children}
-    </Text>
+    </ContainedText>
   );
 }
 export function Heading({ children }: PropsWithChildren) {
-  'use no memo';
-  useLocale();
-  const scale = useFontScaleOverride();
-  const foundation = useFoundationStyle();
   return (
-    <Text
-      accessibilityRole="header"
-      style={{
-        color: useTheme().ink,
-        fontSize: typography.heading * scale,
-        lineHeight: foundation ? lineHeightFor(typography.heading, 1.4) * scale : undefined,
-        fontWeight: '600',
-        ...chineseTextMetrics(typography.heading, scale, '600'),
-      }}
-    >
+    <Copy heading size={typography.heading}>
       {children}
-    </Text>
+    </Copy>
   );
 }
 const actionIconSize = 20;
@@ -442,7 +430,6 @@ export function Button({
   accessibilityLabel,
   accessibilityHint,
   buttonRef,
-  pill = false,
 }: {
   label: string;
   onPress: () => void;
@@ -453,7 +440,6 @@ export function Button({
   accessibilityLabel?: string;
   accessibilityHint?: string;
   buttonRef?: Ref<View>;
-  pill?: boolean;
 }) {
   'use no memo';
   useLocale();
@@ -463,8 +449,7 @@ export function Button({
     state = usePresentationState(),
     stretch = useContext(StretchActionContext),
     [focused, setFocused] = useState(false);
-  const surface = useContext(ControlSurface);
-  const stable = pill || !!surface;
+
   const quiet = variant === 'quiet';
   const filled = variant === 'primary' || variant === 'danger';
   const c = foundation?.colors,
@@ -521,18 +506,13 @@ export function Button({
       style={({ pressed }) => {
         const active = !blocked && (pressed || state === 'pressed');
         const round = variant === 'danger' || variant === 'outlined';
-        const radius =
-          stable || (round && !active)
-            ? shape.roundAction
-            : (foundation?.tokens.shape.action ?? shape.action);
         const highlight = !blocked && (focused || state === 'focused');
         // Reserve the stroke at rest. Several palettes intentionally use
         // the same primary fill on press, so keep an ink cue as well.
-        const emphasized = highlight || (stable && active);
+        const emphasized = highlight || active;
         const tint =
           !filled &&
-          (active ||
-            (stable && highlight && (variant === 'secondary' || variant === 'dangerOutline')));
+          (active || (highlight && (variant === 'secondary' || variant === 'dangerOutline')));
         let backgroundColor = restingFill;
         if (c && blocked && !quiet) backgroundColor = c.disabledSurface;
         else if (active && variant === 'danger') backgroundColor = colors.dangerPressed;
@@ -540,7 +520,7 @@ export function Button({
           backgroundColor = c?.primaryPressed ?? colors.accent;
         else if (tint) backgroundColor = c?.secondaryPressed ?? colors.soft;
         const borderColor = emphasized
-          ? filled || (stable && variant === 'dangerOutline')
+          ? filled || variant === 'dangerOutline'
             ? foreground
             : (c?.focus ?? colors.accent)
           : outline;
@@ -549,11 +529,10 @@ export function Button({
           {
             backgroundColor,
             borderColor,
-            borderRadius: radius,
+            borderRadius: shape.roundAction,
             minHeight: quiet ? 48 : 56,
             paddingVertical: quiet ? space.sm : space.md,
-            borderWidth: stable || c || round ? 2 : 0,
-            transform: !stable && active ? [{ scale: 0.98 }] : undefined,
+            borderWidth: 2,
             flexGrow: stretch ? 1 : undefined,
             flexDirection: 'row',
             alignItems: 'center',
@@ -578,18 +557,7 @@ export function Button({
           minWidth: 0,
           flexShrink: 1,
           textAlign: 'center',
-          ...(stable
-            ? containedTextStyle('action', scale, currentLanguage() === 'zh-Hans')
-            : {
-                lineHeight: c ? lineHeightFor(typography.body, 1.4) * scale : undefined,
-                fontSize: typography.body * scale,
-                fontWeight: fontWeightFor(typography.body, '600'),
-                ...chineseTextMetrics(
-                  typography.body,
-                  scale,
-                  fontWeightFor(typography.body, '600'),
-                ),
-              }),
+          ...containedTextStyle('action', scale, currentLanguage() === 'zh-Hans'),
         }}
       >
         {label}
@@ -597,6 +565,21 @@ export function Button({
     </Pressable>
   );
   return button;
+}
+export function TimingCard({ children }: PropsWithChildren) {
+  const colors = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: colors.soft,
+        borderRadius: shape.group,
+        paddingHorizontal: space.gutter,
+        paddingVertical: space.sm,
+      }}
+    >
+      {children}
+    </View>
+  );
 }
 export function Card({ children }: PropsWithChildren) {
   'use no memo';
@@ -702,7 +685,7 @@ export function Field({
               ? { height: titleHeight, lineHeight: lineHeightFor(typography.body, 1.4) * scale }
               : {}),
             fontSize: typography.body * scale,
-            ...chineseTextMetrics(typography.body, scale),
+            ...textMetrics(typography.body, scale),
           },
           composer && {
             paddingHorizontal: 0,
@@ -710,9 +693,7 @@ export function Field({
             borderWidth: 0,
             borderBottomWidth: focused || error ? 2 : 1,
             borderRadius: 0,
-            fontSize: typography.heading * scale,
-            lineHeight: lineHeightFor(typography.heading) * scale,
-            fontWeight: fontWeightFor(typography.heading, '600'),
+            ...containedTextStyle('heading', scale, currentLanguage() === 'zh-Hans'),
           },
           props.style,
         ]}
@@ -725,10 +706,7 @@ export function Field({
             style={{
               flex: 1,
               color: colors.danger,
-              fontSize: foundation ? typography.supporting * scale : undefined,
-              lineHeight: foundation
-                ? lineHeightFor(typography.supporting, 1.4) * scale
-                : undefined,
+              ...containedTextStyle('value', scale, currentLanguage() === 'zh-Hans'),
             }}
           >
             {ownedMessage(error)}
@@ -814,12 +792,12 @@ export function PickerField({
             color: ink,
             fontSize: typography.body * scale,
             lineHeight: lineHeightFor(typography.body) * scale,
-            ...chineseTextMetrics(typography.body, scale),
+            ...textMetrics(typography.body, scale),
           }}
         >
           {value}
         </Text>
-        <Icon name="expand_more" size={20} color={disabled ? ink : colors.muted} />
+        <Icon name="chevron_right" size={20} color={disabled ? ink : colors.muted} />
       </Pressable>
     </View>
   );
@@ -871,6 +849,7 @@ export function SettingRow({
     [focused, setFocused] = useState(false);
   const surface = useContext(ControlSurface);
   const command = surface === 'commands';
+  const mutedCommand = foundation?.colors.disabledInk ?? colors.muted;
   const { width, fontScale } = useWindowDimensions();
   const narrow = !!surface && width < 400 && Math.max(scale, fontScale) >= 1.6;
   const row = contained.row;
@@ -891,46 +870,25 @@ export function SettingRow({
           icon={icon}
           compact={compact}
           command={command}
+          disabledInk={command && disabled ? mutedCommand : undefined}
           narrow={narrow}
           destructive={destructive}
         />
       )}
       <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
-        {destructive && !surface ? (
-          <Text
-            style={{
-              color: colors.danger,
-              fontSize: typography.body * scale,
-              lineHeight: lineHeightFor(typography.body) * scale,
-              ...chineseTextMetrics(typography.body, scale),
-            }}
+        <RowLabel
+          label={label}
+          prominent={prominent}
+          color={command && disabled ? mutedCommand : destructive ? colors.danger : undefined}
+        />
+        {!!value && (
+          <ContainedText
+            role="value"
+            style={{ color: command && disabled ? mutedCommand : colors.muted }}
           >
-            {label}
-          </Text>
-        ) : (
-          <RowLabel
-            label={label}
-            prominent={prominent}
-            color={destructive ? colors.danger : undefined}
-          />
+            {value}
+          </ContainedText>
         )}
-        {!!value &&
-          (surface ? (
-            <ContainedText role="value" style={{ color: colors.muted }}>
-              {value}
-            </ContainedText>
-          ) : (
-            <Text
-              style={{
-                color: colors.muted,
-                fontSize: typography.supporting * scale,
-                lineHeight: lineHeightFor(typography.supporting, 1.4) * scale,
-                ...chineseTextMetrics(typography.supporting, scale),
-              }}
-            >
-              {value}
-            </Text>
-          ))}
         {!!description && (
           <Copy muted size={typography.supporting}>
             {description}
@@ -942,7 +900,8 @@ export function SettingRow({
       {!stackedStatus && children}
       {onPress && intent !== 'action' && (
         <Icon
-          name={!surface && intent === 'picker' ? 'expand_more' : 'chevron_right'}
+          name="chevron_right"
+          color={command && disabled ? mutedCommand : undefined}
           size={row.endCue}
         />
       )}
@@ -969,11 +928,13 @@ export function SettingRow({
       style={({ pressed }) => ({
         ...corners,
         backgroundColor:
-          foundation && disabled
-            ? foundation.colors.disabledSurface
-            : pressed
-              ? colors.soft
-              : 'transparent',
+          command && disabled
+            ? 'transparent'
+            : foundation && disabled
+              ? foundation.colors.disabledSurface
+              : pressed
+                ? colors.soft
+                : 'transparent',
         opacity: foundation ? 1 : disabled ? 0.5 : 1,
       })}
     >
@@ -1082,16 +1043,11 @@ export function ActionPair({
   const scale = Math.max(fontScale, useFontScaleOverride());
   const [measuredWidth, setWidth] = useState<number>();
   const items = Children.toArray(children);
-  const surface = useContext(ControlSurface);
   const language = useLocale();
   // Check the widest English word at the actual scale. A pair can meet the
   // minimum width and still split a word such as "permanently" at 150%.
   const buttons = items.flatMap((item) =>
-    isValidElement<ComponentProps<typeof Button>>(item) &&
-    item.type === Button &&
-    (surface || item.props.pill)
-      ? [item.props]
-      : [],
+    isValidElement<ComponentProps<typeof Button>>(item) && item.type === Button ? [item.props] : [],
   );
   const words =
     language === 'en' && scale < 1.6 && buttons.length > 1
@@ -1143,28 +1099,10 @@ export function ActionPair({
 export function Group({ title, children }: PropsWithChildren<{ title?: string }>) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
+  const colors = useTheme();
   return (
     <View style={{ gap: space.sm }}>
-      {title && (
-        <Text
-          accessibilityRole="header"
-          style={{
-            color: colors.ink,
-            fontSize: typography.heading * scale,
-            lineHeight: lineHeightFor(typography.heading, 1.4) * scale,
-            fontWeight: fontWeightFor(typography.heading, '600'),
-            ...chineseTextMetrics(
-              typography.heading,
-              scale,
-              fontWeightFor(typography.heading, '600'),
-            ),
-          }}
-        >
-          {title}
-        </Text>
-      )}
+      {title && <Heading>{title}</Heading>}
       <View
         style={{ backgroundColor: colors.surface, borderRadius: shape.group, overflow: 'hidden' }}
       >
@@ -1220,9 +1158,7 @@ export function InformationRow({
           </Copy>
         )}
       </View>
-      {onPress && intent !== 'action' && (
-        <Icon name={intent === 'picker' ? 'expand_more' : 'chevron_right'} size={20} />
-      )}
+      {onPress && intent !== 'action' && <Icon name="chevron_right" size={20} />}
     </View>
   );
   return onPress ? (
@@ -1250,31 +1186,11 @@ export function ConnectedGroup({
 }: PropsWithChildren<{ title?: string; footer?: ReactNode }>) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
+  const colors = useTheme();
   const items = Children.toArray(children);
-  const surface = useContext(ControlSurface);
   return (
     <View style={{ gap: space.sm }}>
-      {title &&
-        (surface ? (
-          <ContainedText role="heading" accessibilityRole="header" style={{ color: colors.ink }}>
-            {title}
-          </ContainedText>
-        ) : (
-          <Text
-            accessibilityRole="header"
-            style={{
-              color: colors.ink,
-              fontSize: typography.heading * scale,
-              lineHeight: lineHeightFor(typography.heading, 1.4) * scale,
-              fontWeight: '600',
-              ...chineseTextMetrics(typography.heading, scale, '600'),
-            }}
-          >
-            {title}
-          </Text>
-        ))}
+      {title && <Heading>{title}</Heading>}
       <View style={{ gap: space.connected }}>
         {items.map((item, index) => {
           const corners: ConnectedCorners = {
@@ -1349,9 +1265,8 @@ export function SectionHeader({
         style={{
           color: overdue ? colors.warning : colors.ink,
           fontSize: typography.heading * scale,
-          fontWeight: '600',
           flex: 1,
-          ...chineseTextMetrics(typography.heading, scale, '600'),
+          ...textMetrics(typography.heading, scale, '600'),
         }}
       >
         {title}
@@ -1360,7 +1275,7 @@ export function SectionHeader({
         style={{
           color: colors.muted,
           fontSize: typography.supporting * scale,
-          ...chineseTextMetrics(typography.supporting, scale),
+          ...textMetrics(typography.supporting, scale),
         }}
       >
         {count}
@@ -1682,17 +1597,10 @@ export function AppBar({
             accessibilityRole="header"
             style={{
               color: colors.ink,
-              fontSize: (home ? typography.display : typography.appBar) * scale,
-              lineHeight: (home ? typography.display : typography.appBar) * scale * 1.3,
-              fontWeight: fontWeightFor(
-                home ? typography.display : typography.appBar,
-                home ? '700' : '600',
-              ),
-              backgroundColor: 'transparent',
-              ...chineseTextMetrics(
-                home ? typography.display : typography.appBar,
+              ...containedTextStyle(
+                home ? 'display' : 'sheet',
                 scale,
-                fontWeightFor(home ? typography.display : typography.appBar, home ? '700' : '600'),
+                currentLanguage() === 'zh-Hans',
               ),
             }}
           >
@@ -2082,7 +1990,6 @@ export function Sheet<Item>({
   returnFocusWhen,
   fullHeight = false,
   actions,
-  contained: containedSheet = false,
   purpose,
   scrollResetToken,
   virtualList,
@@ -2097,18 +2004,16 @@ export function Sheet<Item>({
   fullHeight?: boolean;
   actions?: ReactNode;
   scrollResetToken?: number;
-  purpose?: SheetPurpose;
-  contained?: boolean;
+  purpose: SheetPurpose;
   virtualList?: ViewportListProps<Item>;
 }>) {
   'use no memo';
   const t = useTranslation();
-  const inheritedColors = useTheme(),
-    foundation = useFoundationStyle(),
+  const foundation = useFoundationStyle(),
     scale = useFontScaleOverride();
   // Modals retain React context, including scenic header foreground overrides.
   const slice = useContainedColors(foundation?.colors);
-  const colors = containedSheet ? slice : (foundation?.colors ?? inheritedColors);
+  const colors = slice;
   const reduced = useReducedMotion(),
     heading = useRef<Text>(null);
   const { visible, isFocused } = useModalReturnFocus(
@@ -2119,8 +2024,7 @@ export function Sheet<Item>({
   );
   useAppearanceHold(visible);
   const { height, fontScale } = useWindowDimensions();
-  const expanded =
-    containedSheet && !fullHeight && (height < 580 || Math.max(fontScale, scale) >= 1.6);
+  const expanded = !fullHeight && (height < 580 || Math.max(fontScale, scale) >= 1.6);
   const { header, scrollingTitle } = useSheetHeader(
     title,
     <>
@@ -2133,13 +2037,17 @@ export function Sheet<Item>({
     heading,
     !virtualList,
   );
-  const bottomSheet = containedSheet && !fullHeight;
-  // Retain composer-specific rows in sheets opened from an editor.
-  const parentSurface = useContext(ControlSurface);
-  const controls = containedSheet ? (purpose ?? (parentSurface ? 'form' : null)) : null;
+  const bottomSheet = !fullHeight;
+  // Keep the trigger mounted for cancellation, but only show the dialog's backdrop.
+  const covered =
+    useSyncExternalStore(
+      confirmations.subscribe,
+      confirmations.getSnapshot,
+      confirmations.getSnapshot,
+    ) !== null;
   return (
     <PresentationProvider colors={colors}>
-      <ControlSurface.Provider value={controls}>
+      <ControlSurface.Provider value={purpose}>
         <ScenicChrome.Provider value={false}>
           <ConnectedRowContext.Provider value={null}>
             <ScrollChromeProvider value={null}>
@@ -2157,7 +2065,10 @@ export function Sheet<Item>({
               >
                 <SafeAreaView
                   edges={expanded ? ['top'] : []}
-                  style={{ flex: 1, justifyContent: 'flex-end' }}
+                  accessibilityElementsHidden={covered}
+                  importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+                  pointerEvents={covered ? 'none' : 'auto'}
+                  style={{ flex: 1, justifyContent: 'flex-end', opacity: covered ? 0 : 1 }}
                 >
                   <Pressable
                     accessibilityLabel={t('m_48845bff334a')}
@@ -2168,37 +2079,23 @@ export function Sheet<Item>({
                     <View
                       style={{
                         flex: 1,
-                        backgroundColor: containedSheet ? contained.scrim : '#00000066',
+                        backgroundColor: contained.scrim,
                       }}
                     />
                   </Pressable>
                   <SafeAreaView
-                    edges={
-                      fullHeight
-                        ? ['top', 'left', 'right']
-                        : containedSheet
-                          ? ['left', 'right']
-                          : []
-                    }
+                    edges={fullHeight ? ['top', 'left', 'right'] : ['left', 'right']}
                     accessibilityViewIsModal
                     style={{
                       maxHeight: fullHeight || expanded ? '100%' : '88%',
                       flex: fullHeight ? 1 : undefined,
                       flexShrink: 1,
                       backgroundColor: fullHeight ? colors.background : colors.surface,
-                      borderTopLeftRadius: fullHeight
-                        ? 0
-                        : containedSheet
-                          ? contained.layout.sheetRadius
-                          : shape.sheet,
-                      borderTopRightRadius: fullHeight
-                        ? 0
-                        : containedSheet
-                          ? contained.layout.sheetRadius
-                          : shape.sheet,
+                      borderTopLeftRadius: fullHeight ? 0 : contained.layout.sheetRadius,
+                      borderTopRightRadius: fullHeight ? 0 : contained.layout.sheetRadius,
                     }}
                   >
-                    {containedSheet && !fullHeight && (
+                    {!fullHeight && (
                       <View
                         aria-hidden
                         style={{
@@ -2222,49 +2119,21 @@ export function Sheet<Item>({
                           paddingRight: 4,
                         }}
                       >
-                        {fullHeight && (
-                          <IconButton
-                            icon="arrow_back"
-                            label={t('m_76900f1bfd16')}
-                            onPress={onBack ?? onClose}
-                          />
-                        )}
-                        {containedSheet ? (
-                          <ContainedText
-                            ref={heading}
-                            role="sheet"
-                            accessible
-                            accessibilityRole="header"
-                            style={{ flex: 1, color: colors.ink }}
-                          >
-                            {title}
-                          </ContainedText>
-                        ) : (
-                          <Text
-                            ref={heading}
-                            accessible
-                            accessibilityRole="header"
-                            style={{
-                              color: colors.ink,
-                              flex: 1,
-                              fontSize: typography.appBar * scale,
-                              fontWeight: '600',
-                              ...chineseTextMetrics(typography.appBar, scale, '600'),
-                            }}
-                          >
-                            {title}
-                          </Text>
-                        )}
-                        {!fullHeight && actions}
-                        {fullHeight ? (
-                          actions
-                        ) : (
-                          <IconButton
-                            icon="close"
-                            label={t('m_79c84b48c2f0') + title}
-                            onPress={onClose}
-                          />
-                        )}
+                        <IconButton
+                          icon="arrow_back"
+                          label={t('m_76900f1bfd16')}
+                          onPress={onBack ?? onClose}
+                        />
+                        <ContainedText
+                          ref={heading}
+                          role="sheet"
+                          accessible
+                          accessibilityRole="header"
+                          style={{ flex: 1, color: colors.ink }}
+                        >
+                          {title}
+                        </ContainedText>
+                        {actions}
                       </View>
                     )}
                     <FormViewport
@@ -2272,7 +2141,7 @@ export function Sheet<Item>({
                       footer={footer}
                       scrollResetToken={scrollResetToken}
                       contentStyle={
-                        bottomSheet && purpose && purpose !== 'form'
+                        bottomSheet && purpose !== 'form'
                           ? {
                               paddingHorizontal: space.gutter,
                               paddingTop: space.xs,
@@ -2433,9 +2302,7 @@ export function CheckRow({
         {selected && <Icon name="check" size={18} color={colors.accentInk} />}
       </View>
       <View style={{ flex: 1, gap: 4 }}>
-        <Copy heading size={typography.heading}>
-          {label}
-        </Copy>
+        <RowLabel label={label} />
         {!!description && (
           <Copy muted size={14}>
             {description}
@@ -2471,7 +2338,7 @@ export function SelectRow<T extends string | number>({
         value={choices.find((choice) => choice.value === value)?.label ?? String(value)}
         onPress={() => setOpen(true)}
       />
-      <Sheet title={label} visible={open} onClose={() => setOpen(false)}>
+      <Sheet purpose="picker" title={label} visible={open} onClose={() => setOpen(false)}>
         {choices.map((choice) => (
           <Choice
             key={choice.value}
@@ -2701,7 +2568,7 @@ export function Status({
           fontSize: typography.supporting * scale,
           lineHeight: line * scale,
           flexShrink: 1,
-          ...(surface ? value : chineseTextMetrics(typography.supporting, scale)),
+          ...(surface ? value : textMetrics(typography.supporting, scale)),
         }}
       >
         {label}
@@ -2823,8 +2690,7 @@ export function Snackbar({
             style={{
               color: c?.inverseInk ?? colors.surface,
               fontSize: typography.supporting * scale,
-              fontWeight: completion ? '600' : undefined,
-              ...chineseTextMetrics(typography.supporting, scale),
+              ...textMetrics(typography.supporting, scale, completion ? '600' : '400'),
             }}
           >
             {ownedMessage(message)}
@@ -2835,7 +2701,7 @@ export function Snackbar({
               style={{
                 color: c?.inverseInk ?? colors.surface,
                 fontSize: typography.supporting * scale,
-                ...chineseTextMetrics(typography.supporting, scale),
+                ...textMetrics(typography.supporting, scale),
               }}
             >
               {completion.title}
@@ -2861,8 +2727,7 @@ export function Snackbar({
             style={{
               color: c?.inverseAction ?? colors.surface,
               fontSize: typography.supporting * scale,
-              fontWeight: '700',
-              ...chineseTextMetrics(typography.supporting, scale, '700'),
+              ...textMetrics(typography.supporting, scale, '700'),
             }}
           >
             {action}

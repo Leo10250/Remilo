@@ -15,7 +15,7 @@ import { ActionFeedback, BottomActionBar, Button, Copy, Icon, Sheet, Status } fr
 import { engine } from './native';
 import { useContainedColors } from './contained-style';
 import { useFontScaleOverride } from './theme';
-import { chineseTextMetrics, lineHeightFor, typography, shape, space } from './tokens';
+import { textMetrics, lineHeightFor, typography, shape, space } from './tokens';
 import { useTimeFormatting } from './time-display';
 import { keepClockTogether } from '../domain/time-display';
 import { deviceZone } from '../domain/time';
@@ -222,7 +222,6 @@ export function PostponeChooser({
   return (
     <Sheet
       purpose="form"
-      contained
       scrollResetToken={Number(state.customOpen)}
       visible={visible}
       title={state.customOpen ? t('postpone_custom_date_time') : t('m_a5200499d443')}
@@ -375,8 +374,7 @@ export function PostponeChooser({
                         color: colors.ink,
                         fontSize: typography.body * scale,
                         lineHeight: lineHeightFor(typography.body) * scale,
-                        fontWeight: selected ? '500' : '400',
-                        ...chineseTextMetrics(typography.body, scale, selected ? '500' : '400'),
+                        ...textMetrics(typography.body, scale, selected ? '500' : '400'),
                       }}
                     >
                       {title(choice)}
@@ -390,7 +388,7 @@ export function PostponeChooser({
                         color: colors.muted,
                         fontSize: typography.supporting * scale,
                         lineHeight: lineHeightFor(typography.supporting) * scale,
-                        ...chineseTextMetrics(typography.supporting, scale),
+                        ...textMetrics(typography.supporting, scale),
                       }}
                     >
                       {subtitle(choice)}

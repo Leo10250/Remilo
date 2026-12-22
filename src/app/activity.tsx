@@ -24,7 +24,7 @@ import {
 } from '../ui/components';
 import { engine, nativeAvailable } from '../ui/native';
 import { ZoneSummary } from '../ui/schedule';
-import { useContainedColors } from '../ui/contained-style';
+import { ContainedText, useContainedColors } from '../ui/contained-style';
 import { SecondaryPage } from '../ui/secondary-page';
 import { space, typography } from '../ui/tokens';
 
@@ -133,7 +133,9 @@ export default function Activity() {
                     <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
                       <Icon name={event.icon} size={24} color={colors[event.tone]} />
                       <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
-                        <Copy>{event.label}</Copy>
+                        <ContainedText role="label" style={{ color: colors.ink }}>
+                          {event.label}
+                        </ContainedText>
                         <Copy muted size={typography.supporting}>
                           {shortTime(entry.atMs, zone)}
                         </Copy>

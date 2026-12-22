@@ -484,10 +484,10 @@ function RoutineEditorForm({
         onRemoved={() => setSaved(true)}
       />
       <Sheet
+        purpose="form"
         title={t('routine_change_review')}
         visible={reviewing && !!latest}
         onClose={() => setReviewing(false)}
-        contained
       >
         {latest && (
           <>

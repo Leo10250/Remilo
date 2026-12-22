@@ -19,8 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.remilo.alarm.core.AlarmPresentationPolicy
 import com.remilo.alarm.core.AppearancePolicy
@@ -34,6 +32,7 @@ import com.remilo.alarm.engine.AlarmEngine
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
+import com.remilo.alarm.presentation.remiloTypography
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
@@ -814,124 +813,7 @@ class AlarmActivity : ComponentActivity() {
           isAppearanceLightNavigationBars = !dark
         }
       }
-      val baseType = Typography()
-      val englishType =
-        Typography(
-          // Group count. The single title adapts to its measured line count.
-          headlineLarge = baseType.headlineLarge.copy(fontSize = 28.sp, lineHeight = 36.sp),
-          headlineMedium =
-            baseType.headlineMedium.copy(
-              fontSize = AtmosphereTokens.typeTitle.sp,
-              lineHeight = AtmosphereTokens.spaceXl.sp,
-            ),
-          titleLarge =
-            baseType.titleLarge.copy(
-              fontSize = AtmosphereTokens.typeTitle.sp,
-              lineHeight = AtmosphereTokens.spaceXl.sp,
-            ),
-          titleMedium =
-            baseType.titleMedium.copy(
-              fontSize = AtmosphereTokens.typeHeading.sp,
-              lineHeight = (AtmosphereTokens.typeHeading + AtmosphereTokens.spaceSm).sp,
-            ),
-          bodyLarge =
-            baseType.bodyLarge.copy(
-              fontSize = AtmosphereTokens.typeBody.sp,
-              lineHeight = AtmosphereTokens.spaceLg.sp,
-            ),
-          bodyMedium =
-            baseType.bodyMedium.copy(
-              fontSize = AtmosphereTokens.typeSupporting.sp,
-              lineHeight = 20.sp,
-            ),
-          bodySmall =
-            baseType.bodySmall.copy(
-              fontSize = AtmosphereTokens.typeSupporting.sp,
-              lineHeight = 20.sp,
-            ),
-          labelLarge =
-            baseType.labelLarge.copy(fontSize = AtmosphereTokens.typeLabel.sp, lineHeight = 20.sp),
-          labelMedium =
-            baseType.labelMedium.copy(fontSize = AtmosphereTokens.typeLabel.sp, lineHeight = 20.sp),
-          labelSmall =
-            baseType.labelSmall.copy(fontSize = AtmosphereTokens.typeLabel.sp, lineHeight = 20.sp),
-        )
-      val type =
-        if (com.remilo.alarm.system.PresentationLanguage.language != "zh-Hans") englishType
-        else
-          englishType.copy(
-            headlineLarge =
-              englishType.headlineLarge.copy(
-                fontSize = AtmosphereTokens.chineseDisplaySize.sp,
-                lineHeight = AtmosphereTokens.chineseDisplayLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseDisplayWeight),
-                letterSpacing = 0.sp,
-              ),
-            headlineMedium =
-              englishType.headlineMedium.copy(
-                fontSize = AtmosphereTokens.chineseTitleSize.sp,
-                lineHeight = AtmosphereTokens.chineseTitleLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseTitleWeight),
-                letterSpacing = 0.sp,
-              ),
-            titleLarge =
-              englishType.titleLarge.copy(
-                fontSize = AtmosphereTokens.chineseAppBarSize.sp,
-                lineHeight = AtmosphereTokens.chineseAppBarLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseAppBarWeight),
-                letterSpacing = 0.sp,
-              ),
-            titleMedium =
-              englishType.titleMedium.copy(
-                fontSize = AtmosphereTokens.chineseHeadingSize.sp,
-                lineHeight = AtmosphereTokens.chineseHeadingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseHeadingWeight),
-                letterSpacing = 0.sp,
-              ),
-            bodyLarge =
-              englishType.bodyLarge.copy(
-                fontSize = AtmosphereTokens.chineseBodySize.sp,
-                lineHeight = AtmosphereTokens.chineseBodyLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseBodyWeight),
-                letterSpacing = 0.sp,
-              ),
-            bodyMedium =
-              englishType.bodyMedium.copy(
-                fontSize = AtmosphereTokens.chineseSupportingSize.sp,
-                lineHeight = AtmosphereTokens.chineseSupportingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseSupportingWeight),
-                letterSpacing = 0.sp,
-              ),
-            bodySmall =
-              englishType.bodySmall.copy(
-                fontSize = AtmosphereTokens.chineseSupportingSize.sp,
-                lineHeight = AtmosphereTokens.chineseSupportingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseSupportingWeight),
-                letterSpacing = 0.sp,
-              ),
-            labelLarge =
-              englishType.labelLarge.copy(
-                fontSize = AtmosphereTokens.chineseBodySize.sp,
-                lineHeight = AtmosphereTokens.chineseBodyLineHeight.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 0.sp,
-              ),
-            labelMedium =
-              englishType.labelMedium.copy(
-                fontSize = AtmosphereTokens.chineseSupportingSize.sp,
-                lineHeight = AtmosphereTokens.chineseSupportingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseSupportingWeight),
-                letterSpacing = 0.sp,
-              ),
-            labelSmall =
-              englishType.labelSmall.copy(
-                fontSize = AtmosphereTokens.chineseSupportingSize.sp,
-                lineHeight = AtmosphereTokens.chineseSupportingLineHeight.sp,
-                fontWeight = FontWeight(AtmosphereTokens.chineseSupportingWeight),
-                letterSpacing = 0.sp,
-              ),
-          )
-      MaterialTheme(colorScheme = scheme, typography = type) {
+      MaterialTheme(colorScheme = scheme, typography = remiloTypography()) {
         AlarmModalFrame(
           modalOpen = postpone.value != null,
           content = {

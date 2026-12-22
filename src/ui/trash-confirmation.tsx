@@ -1,3 +1,7 @@
+import { ConfirmationDialog } from './confirmation-dialog';
+import { useModalReturnFocus } from './route-focus';
+import { useReducedMotion } from './motion';
+import { useAppearanceHold } from './theme';
 import { useTranslation } from '../localization/react';
 
 import { useState, type RefObject } from 'react';
@@ -7,7 +11,7 @@ import type {
   ContentCommand,
   SeriesRemovalCommand,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { Button, Copy, Sheet, Choice } from './components';
+import { ActionPair, Button, Copy, Sheet, Choice } from './components';
 
 export type TrashScope = 'Delete' | 'TrashFollowing' | 'TrashSeries';
 export function trashCommand(
@@ -48,18 +52,40 @@ export function TrashConfirmation({
     setScope('Delete');
     onCancel();
   };
+  const { visible } = useModalReturnFocus(
+    !!item && !recurring,
+    returnFocusRef,
+    returnFocusWhen,
+    useReducedMotion(),
+  );
+  useAppearanceHold(visible);
+  if (visible && item) {
+    return (
+      <ConfirmationDialog
+        content={{
+          title: t('m_b9348a0ffde3'),
+          message: [item.title, t('m_13a483f418fc')].join('\n\n'),
+          buttons: [
+            { text: t('m_9adcdf33dce1'), style: 'neutral' },
+            { text: t('m_19766ed6ccb2'), style: 'cancel' },
+          ],
+        }}
+        dismiss={reset}
+        onChoose={(index) => (index === 0 ? onConfirm('Delete') : reset())}
+      />
+    );
+  }
   return (
     <Sheet
       purpose="form"
-      contained
       returnFocusRef={returnFocusRef}
-      title={recurring ? t('series_trash_scope') : t('m_b9348a0ffde3')}
-      visible={!!item}
+      title={t('series_trash_scope')}
+      visible={recurring}
       onClose={reset}
       returnFocusWhen={returnFocusWhen}
     >
       {item && <Copy heading>{item.title}</Copy>}
-      {recurring ? (
+      {recurring && (
         <>
           <Choice
             label={t('m_f1f3c6717092')}
@@ -89,21 +115,19 @@ export function TrashConfirmation({
             </Copy>
           </View>
         </>
-      ) : (
-        <Copy>{t('m_13a483f418fc')}</Copy>
       )}
-      <View style={{ gap: 8 }}>
+      <ActionPair primaryLast>
+        <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={reset} />
         <Button
           label={t('m_9adcdf33dce1')}
           icon="delete"
-          variant="danger"
+          variant="neutral"
           onPress={() => {
-            onConfirm(recurring ? scope : 'Delete');
+            onConfirm(scope);
             setScope('Delete');
           }}
         />
-        <Button label={t('m_4c8d1b0c497f')} variant="outlined" onPress={reset} />
-      </View>
+      </ActionPair>
     </Sheet>
   );
 }

@@ -960,7 +960,7 @@ object MessageCatalog {
     "m_977b5fe70f77" to Entry(R.string.l10n_m_977b5fe70f77, false, listOf(), "Last weekday "),
     "m_9ad99bcc6e3b" to Entry(R.string.l10n_m_9ad99bcc6e3b, false, listOf(), " · until "),
     "m_0b7e5eee363e" to Entry(R.string.l10n_m_0b7e5eee363e, false, listOf(), "Enter a whole number from 1 to 999."),
-    "m_535b7b89ead7" to Entry(R.string.l10n_m_535b7b89ead7, false, listOf(), "Choose at least one weekday."),
+    "m_535b7b89ead7" to Entry(R.string.l10n_m_535b7b89ead7, false, listOf(), "Choose at least one day of the week."),
     "m_fdffeb100c0d" to Entry(R.string.l10n_m_fdffeb100c0d, false, listOf(), "Enter a day from 1 to 31."),
     "m_d1a7bb14a0a3" to Entry(R.string.l10n_m_d1a7bb14a0a3, false, listOf(), "Enter a whole number from 1 to 100,000."),
     "m_a20709d27264" to Entry(R.string.l10n_m_a20709d27264, false, listOf(), "Choose an end date on or after the first event day."),

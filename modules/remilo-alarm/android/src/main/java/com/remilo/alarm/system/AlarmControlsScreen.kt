@@ -529,8 +529,7 @@ private fun PostponeAlarmButton(
     Text(
       L10n.text(NativeMessages.postpone_action()),
       textAlign = TextAlign.Center,
-      fontSize = AtmosphereTokens.typeBody.sp,
-      lineHeight = AtmosphereTokens.spaceLg.sp,
+      style = MaterialTheme.typography.labelLarge,
     )
   }
 }
@@ -570,8 +569,7 @@ private fun PostponeGroupButton(
     Text(
       L10n.text(NativeMessages.postpone_all_action(count)),
       textAlign = TextAlign.Center,
-      fontSize = AtmosphereTokens.typeBody.sp,
-      lineHeight = AtmosphereTokens.spaceLg.sp,
+      style = MaterialTheme.typography.labelLarge,
     )
   }
 }
@@ -839,7 +837,7 @@ private fun AlarmBrand(ink: Color, top: Dp, compact: Boolean) {
     Icon(painterResource(R.drawable.ic_remilo_notification), null, Modifier.size(24.dp), tint = ink)
     Text(
       "Remilo",
-      fontWeight = FontWeight.SemiBold,
+      style = MaterialTheme.typography.titleMedium,
       color = ink,
       fontSize = (if (compact) 17 else 19).sp,
       lineHeight = (if (compact) 24 else 27).sp,
@@ -855,15 +853,16 @@ private fun AlarmClock(
   size: Int,
   grouped: Boolean = false,
 ) {
+  val periodFamily = MaterialTheme.typography.labelLarge.fontFamily
   val clock =
-    remember(format, targetMs) {
+    remember(format, targetMs, periodFamily) {
       val period = FieldPosition(DateFormat.Field.AM_PM)
       val value = format.format(Date(targetMs), StringBuffer(), period).toString()
       buildAnnotatedString {
         append(value)
         if (period.beginIndex > 0) {
           addStyle(
-            SpanStyle(fontSize = (if (grouped) .73f else .6f).em),
+            SpanStyle(fontFamily = periodFamily, fontSize = (if (grouped) .73f else .6f).em),
             period.beginIndex,
             period.endIndex,
           )
@@ -876,8 +875,7 @@ private fun AlarmClock(
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val style =
-      MaterialTheme.typography.bodyLarge.copy(
-        fontWeight = FontWeight.Medium,
+      MaterialTheme.typography.displaySmall.copy(
         letterSpacing = (-.025).em,
         color = ink,
       )

@@ -28,7 +28,6 @@ export function PurgeConfirmation({
   return (
     <Sheet
       purpose="form"
-      contained
       title={items.length <= 1 ? t('m_c1b15a371248') : t('p8_purge_count', { count: items.length })}
       visible={items.length > 0}
       onClose={onCancel}
@@ -53,13 +52,12 @@ export function PurgeConfirmation({
         <Copy muted>{t('m_75f706a0f85d')}</Copy>
       )}
       {changed && <ActionFeedback message={t('p8_selection_changed')} tone="warning" />}
-      <ActionPair>
-        <Button label={t('m_19766ed6ccb2')} variant="secondary" pill onPress={onCancel} />
+      <ActionPair primaryLast>
+        <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={onCancel} />
 
         <Button
           label={t('m_280b10c89cc4')}
           variant="danger"
-          pill
           disabled={changed}
           onPress={onConfirm}
         />

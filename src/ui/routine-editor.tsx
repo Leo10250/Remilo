@@ -517,6 +517,7 @@ export function RoutineDayEditor({
   useExerciseImageLeases([...draft.exercises, ...(editing ? [editing.value] : [])]);
   return (
     <Sheet
+      purpose="form"
       title={
         editing
           ? t(preset === 'General' ? 'routine_step_editor' : 'routine_exercise_editor_title')
@@ -548,7 +549,7 @@ export function RoutineDayEditor({
           />
           <Button
             label={t('m_19766ed6ccb2')}
-            variant="neutral"
+            variant="outlined"
             onPress={editing ? closeExercise : closeDay}
           />
         </View>

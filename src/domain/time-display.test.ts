@@ -242,3 +242,9 @@ it('keeps the entire day period attached at either end of a clock', () => {
   expect(keepClockTogether('13:30')).toBe('13:30');
   expect(keepClockTogether('12月23日周六 13:35')).toBe('12月23日周\u2060六 13:35');
 });
+
+it('allows upcoming dates to wrap before a complete clock', () => {
+  expect(keepClockTogether('Dec 22, 6:00 PM')).toBe('Dec 22, 6:00\u00a0PM');
+  expect(keepClockTogether('周二 上午8:00')).toBe('周\u2060二 上\u2060午\u20608:00');
+  expect(keepClockTogether('Dec 22, 18:00')).toBe('Dec 22, 18:00');
+});

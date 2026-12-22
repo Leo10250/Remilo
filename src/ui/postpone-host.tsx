@@ -216,7 +216,6 @@ export function PostponeHost({
     <>
       <Sheet
         purpose="form"
-        contained
         visible={visible && !!state.request && !state.capture}
         title={t('postpone_action')}
         onClose={close}
@@ -230,7 +229,7 @@ export function PostponeHost({
                 }}
               />
             )}
-            <Button label={t('m_19766ed6ccb2')} variant="secondary" onPress={close} />
+            <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={close} />
           </BottomActionBar>
         }
       >

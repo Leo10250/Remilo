@@ -1001,6 +1001,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               style={{ position: 'absolute', top: 0, left: 0, right: 0, height: chrome.opening }}
             >
               <ContainedBrowseHeader
+                childTitle={scoped}
                 title={title}
                 back={scoped}
                 onBack={back}
@@ -1226,7 +1227,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                               <View key="ringing-actions" style={{ padding: space.gutter }}>
                                 <ActionPair>
                                   <Button
-                                    pill
                                     icon="check"
                                     label={t('mark_all_done_count', {
                                       count: ringingItems.length,
@@ -1248,7 +1248,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                                     }}
                                   />
                                   <Button
-                                    pill
                                     icon="schedule"
                                     label={t('postpone_all_action', {
                                       count: ringingItems.length,
@@ -1444,7 +1443,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                 }}
               />
               <Sheet
-                contained
                 purpose="commands"
                 title={selected?.title ?? t('m_3ddd2c824c07')}
                 visible={!!selected}
@@ -1527,7 +1525,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               />
               <Sheet
                 purpose="form"
-                contained
                 title={t('agenda_confirm_done')}
                 visible={!!completionItem}
                 onClose={() => setCompletionItem(null)}

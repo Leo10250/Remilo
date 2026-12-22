@@ -154,7 +154,12 @@ export function BulkRecovery({ action }: { action: ReturnType<typeof useBulkActi
           <Button label={t('m_48845bff334a')} variant="outlined" onPress={clear} />
         </ActionPair>
       )}
-      <Sheet title={t('m_61bfc95a906c')} visible={results} onClose={() => showResults(false)}>
+      <Sheet
+        purpose="form"
+        title={t('m_61bfc95a906c')}
+        visible={results}
+        onClose={() => showResults(false)}
+      >
         {job && <Copy>{bulkSummary(job, progress)}</Copy>}
         {failures.map((outcome) => (
           <View key={outcome.entry.id} style={{ gap: 4, padding: 16 }}>

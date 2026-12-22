@@ -1,11 +1,12 @@
-import { chineseTextMetrics } from './tokens';
+import { WeekdayGrid } from './weekday-grid';
+import { ContainedText } from './contained-style';
 import { errorText, t as currentText, currentLanguage } from '../localization';
 import { useLocalizedState, useTranslation } from '../localization/react';
 
 import { useTimeFormatting } from './time-display';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Pressable, Text, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 import type {
   RecurrenceDraft,
   ReminderDraft,
@@ -43,7 +44,7 @@ import {
   Toggle,
 } from './components';
 import { engine, nativeAvailable } from './native';
-import { useFontScaleOverride, useTheme } from './theme';
+import { useTheme } from './theme';
 import { TimeZoneField } from './time-zone';
 export { repeatLabel, repeatNames } from '../domain/repeat';
 
@@ -67,7 +68,6 @@ export function RepeatForm({
   const trigger = useRef<View>(null);
   const { formatTime, formatDate, eventRange } = useTimeFormatting();
   const colors = useTheme(),
-    scale = useFontScaleOverride(),
     [open, setOpen] = useState(false),
     [custom, setCustom] = useState(false);
   const zone = zoneId ?? deviceZone();
@@ -235,7 +235,7 @@ export function RepeatForm({
         }}
       />
       <Sheet
-        contained
+        purpose={custom ? 'form' : 'picker'}
         title={custom ? t('m_78f1813922c0') : t('m_b6b7a0065808')}
         visible={open}
         returnFocusRef={trigger}
@@ -266,7 +266,7 @@ export function RepeatForm({
                 />
                 <Button
                   label={t('m_f0714b3053e2')}
-                  variant="neutral"
+                  variant="outlined"
                   disabled={busy}
                   onPress={() => setCustom(false)}
                 />
@@ -281,7 +281,7 @@ export function RepeatForm({
           pointerEvents={busy ? 'none' : 'auto'}
           importantForAccessibility={busy ? 'no-hide-descendants' : 'auto'}
           accessibilityElementsHidden={busy}
-          style={{ gap: 12 }}
+          style={{ gap: custom ? 12 : 4 }}
         >
           {!custom ? (
             <>
@@ -342,12 +342,13 @@ export function RepeatForm({
               />
               {rule.frequency === 'weekly' && (
                 <>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-                    {dayNames.map((name, index) => {
+                  <WeekdayGrid>
+                    {(index, label) => {
+                      const name = dayNames[index];
                       const selected = rule.weekdays?.includes(index + 1) ?? false;
                       return (
                         <Pressable
-                          key={name}
+                          key={index}
                           accessibilityRole="checkbox"
                           accessibilityLabel={name}
                           aria-checked={selected}
@@ -360,29 +361,27 @@ export function RepeatForm({
                             })
                           }
                           style={{
+                            flex: 1,
                             minWidth: 48,
                             minHeight: 48,
                             borderRadius: 24,
-                            padding: 10,
+                            paddingVertical: 6,
                             alignItems: 'center',
                             justifyContent: 'center',
                             backgroundColor: selected ? colors.accent : colors.soft,
                           }}
                         >
                           {selected && <Icon name="check" size={14} color={colors.accentInk} />}
-                          <Text
-                            style={{
-                              color: selected ? colors.accentInk : colors.ink,
-                              fontSize: 14 * scale,
-                              ...chineseTextMetrics(14, scale),
-                            }}
+                          <ContainedText
+                            role="value"
+                            style={{ color: selected ? colors.accentInk : colors.ink }}
                           >
-                            {name.slice(0, 2)}
-                          </Text>
+                            {label}
+                          </ContainedText>
                         </Pressable>
                       );
-                    })}
-                  </View>
+                    }}
+                  </WeekdayGrid>
                   {validation.weekdays && (
                     <ActionFeedback message={validation.weekdays} tone="danger" />
                   )}

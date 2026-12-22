@@ -181,7 +181,7 @@ internal fun PostponeChooser(
       val density = LocalDensity.current
       val stackFields = density.fontScale >= 1.6f || maxWidth - 32.dp < 320.dp * density.fontScale
       val measurer = rememberTextMeasurer()
-      val tileStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+      val tileStyle = MaterialTheme.typography.titleSmall
       val supportStyle = MaterialTheme.typography.bodyMedium
       val proposedWidth =
         with(density) { ((maxWidth - 40.dp) / 2 - 48.dp).roundToPx() }.coerceAtLeast(1)
@@ -576,8 +576,7 @@ private fun PostponeTile(
       Text(
         label,
         color = ink,
-        style = MaterialTheme.typography.bodyLarge,
-        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+        style = MaterialTheme.typography.titleSmall,
       )
       supporting?.let {
         Text(

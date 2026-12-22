@@ -662,6 +662,7 @@ export function RecordsContent({
           />
         ) : (
           <ContainedBrowseHeader
+            childTitle={scoped}
             back={scoped && !selecting}
             title={selecting ? t('p8_selected', { count: selection.size }) : t('ui_history')}
             close={selecting}
@@ -707,7 +708,6 @@ export function RecordsContent({
               <ActionPair>
                 <Button
                   label={view === 'deleted' ? t('m_a76e13b98392') : t('m_a886d1dc4f12')}
-                  pill
                   disabled={guarded || !eligible(view === 'deleted' ? 'UndoDelete' : 'Reopen')}
                   onPress={() => runBulk(view === 'deleted' ? 'UndoDelete' : 'Reopen')}
                 />
@@ -715,8 +715,7 @@ export function RecordsContent({
                 <Button
                   buttonRef={purgeButton}
                   label={view === 'deleted' ? t('m_280b10c89cc4') : t('m_9adcdf33dce1')}
-                  variant="dangerOutline"
-                  pill
+                  variant={view === 'deleted' ? 'dangerOutline' : 'outlined'}
                   disabled={guarded || !eligible(view === 'deleted' ? 'Purge' : 'Delete')}
                   onPress={() =>
                     view === 'deleted' ? requestPurge(selectedItems, true) : runBulk('Delete')
@@ -810,7 +809,6 @@ export function RecordsContent({
                   <Button
                     label={t('select_all_results')}
                     variant="secondary"
-                    pill
                     busy={reading}
                     disabled={
                       guarded || reading || !items.length || missingList || selectionChanged
@@ -821,7 +819,6 @@ export function RecordsContent({
                     <Button
                       label={t('m_cea4d2e010b8')}
                       variant="outlined"
-                      pill
                       disabled={guarded}
                       onPress={() => {
                         if (!isGuarded()) setSelection(new Map());
@@ -914,7 +911,6 @@ export function RecordsContent({
     >
       <Sheet
         purpose="commands"
-        contained
         title={t('m_d47d7cb0e4f8')}
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -930,7 +926,7 @@ export function RecordsContent({
         />
         <SettingRow
           intent="action"
-          destructive
+          destructive={view === 'deleted'}
           icon={view === 'deleted' ? 'delete_forever' : 'delete'}
           label={
             view === 'deleted'
@@ -996,7 +992,7 @@ export function RecordsContent({
         }}
       />
       <Sheet
-        contained
+        purpose="form"
         title={t('m_7739c768203f')}
         visible={trashHelpOpen}
         onClose={() => setTrashHelpOpen(false)}
@@ -1017,7 +1013,6 @@ export function RecordsContent({
         purpose="commands"
         title={selected?.title ?? t('m_3ddd2c824c07')}
         visible={!!selected}
-        contained
         onClose={() => {
           if (!isGuarded()) setSelected(null);
         }}
@@ -1029,27 +1024,11 @@ export function RecordsContent({
             <Copy muted>
               {t('routine_trash_days', { count: selected.routineFamily.recordedDays })}
             </Copy>
-            {selected.routineFamily.days.map((day, i) => (
-              <View key={i}>
-                <Copy>{t(routineDayKeys[i])}</Copy>
-                <Copy muted size={14}>
-                  {day.type === 'Rest'
-                    ? t(
-                        selected.routineFamily!.presentationPreset === 'General'
-                          ? 'routine_not_scheduled'
-                          : 'routine_rest',
-                      )
-                    : day.exercises
-                        .map((e) => [e.name, e.target].filter(Boolean).join(' · '))
-                        .join('\n')}
-                </Copy>
-              </View>
-            ))}
           </>
         )}
         {view === 'completed' && (
           <SettingRow
-            intent="action"
+            intent={selected?.routine ? 'navigation' : 'action'}
             label={selected?.routine ? t('routine_title') : t('m_a886d1dc4f12')}
             icon={selected?.routine ? 'checklist' : 'undo'}
             disabled={guarded}
@@ -1088,6 +1067,22 @@ export function RecordsContent({
             }}
           />
         )}
+        {selected?.routineFamily?.days.map((day, i) => (
+          <View key={i}>
+            <Copy>{t(routineDayKeys[i])}</Copy>
+            <Copy muted size={14}>
+              {day.type === 'Rest'
+                ? t(
+                    selected.routineFamily!.presentationPreset === 'General'
+                      ? 'routine_not_scheduled'
+                      : 'routine_rest',
+                  )
+                : day.exercises
+                    .map((e) => [e.name, e.target].filter(Boolean).join(' · '))
+                    .join('\n')}
+            </Copy>
+          </View>
+        ))}
       </Sheet>
       <TrashConfirmation
         item={trashItem}
@@ -1106,7 +1101,6 @@ export function RecordsContent({
       />
       <Sheet
         purpose="form"
-        contained
         visible={!!moveItems.length}
         title={t('history_move_count', { count: moveItems.length })}
         onClose={() => setMoveItems([])}
@@ -1115,15 +1109,11 @@ export function RecordsContent({
         {moveItems.some(changedTarget) && (
           <ActionFeedback tone="warning" message={t('p8_selection_changed')} />
         )}
-        <ActionPair>
-          <Button
-            label={t('m_19766ed6ccb2')}
-            variant="secondary"
-            onPress={() => setMoveItems([])}
-          />
+        <ActionPair primaryLast>
+          <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={() => setMoveItems([])} />
           <Button
             label={t('m_9adcdf33dce1')}
-            variant="danger"
+            variant="neutral"
             disabled={guarded || bulk.guarded || missingList || moveItems.some(changedTarget)}
             onPress={() => {
               setMoveItems([]);

@@ -123,7 +123,6 @@ export default function Settings() {
             >
               <SoundPicker
                 key="sound"
-                contained
                 value={settings.sound}
                 onChange={(sound) => save({ sound })}
                 disabled={pending}
@@ -292,7 +291,6 @@ export default function Settings() {
         </ConnectedGroup>
         <Sheet
           purpose="picker"
-          contained
           title={t('m_a4fe65264ef7')}
           visible={languagePicker}
           returnFocusRef={languageTrigger}
@@ -335,7 +333,6 @@ export default function Settings() {
         </Sheet>
         <Sheet
           purpose="picker"
-          contained
           title={t('m_3f030a6921b9')}
           visible={snoozePicker}
           returnFocusRef={snoozeTrigger}

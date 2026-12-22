@@ -283,7 +283,7 @@ export function RootNavigation({
             <ContainedText role="dock" style={{ flex: 1, color: colors.ink }}>
               {current.label}
             </ContainedText>
-            <ContainedIcon name="expand_more" size={18} color={colors.muted} />
+            <ContainedIcon name="chevron_right" size={18} color={colors.muted} />
           </ContainedButton>
         ) : (
           <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
@@ -371,6 +371,7 @@ export function RootNavigation({
         />
       )}
       <Sheet
+        purpose="picker"
         title={t('m_a8aa078b7ea6')}
         visible={open}
         onClose={() => setOpen(false)}
@@ -684,23 +685,17 @@ export function RootMore({
           setOpen(true);
         }}
       />
-      <Sheet
-        contained
-        purpose="commands"
-        title={t('m_d47d7cb0e4f8')}
-        visible={open}
-        onClose={close}
-      >
+      <Sheet purpose="commands" title={t('m_d47d7cb0e4f8')} visible={open} onClose={close}>
         {origin.kind === 'list' && (
           <>
             <SettingRow
-              intent="action"
+              intent="navigation"
               label={t('m_d028225196e8')}
               icon="check_circle"
               onPress={() => record('completed')}
             />
             <SettingRow
-              intent="action"
+              intent="navigation"
               label={t('m_3001960cedfb')}
               icon="delete"
               onPress={() => record('deleted')}
@@ -733,7 +728,7 @@ export function RootMore({
         )}
         {origin.kind === 'lists' && (
           <SettingRow
-            intent="action"
+            intent="navigation"
             label={t('m_ab81e9366bfe')}
             icon="edit"
             onPress={() => {
@@ -817,7 +812,6 @@ export function ListNameSheet({
   return (
     <Sheet
       purpose="form"
-      contained
       title={title}
       visible={visible}
       onClose={() => {
@@ -835,11 +829,10 @@ export function ListNameSheet({
             }
             tone={action.guarded ? 'warning' : action.feedback?.tone}
           />
-          <ActionPair>
+          <ActionPair primaryLast>
             <Button
               label={t('m_19766ed6ccb2')}
-              variant="secondary"
-              pill
+              variant="outlined"
               disabled={action.guarded}
               onPress={onClose}
             />
@@ -848,7 +841,6 @@ export function ListNameSheet({
               label={
                 action.busy ? t('m_23e39291d613') : action.guarded ? t('m_71fdfa790e50') : title
               }
-              pill
               disabled={action.busy || !name.trim()}
               onPress={action.guarded ? action.retry : save}
             />
@@ -915,7 +907,12 @@ export function ListPicker({
         onPress={() => setOpen(true)}
         disabled={disabled}
       />
-      <Sheet title={t('m_91392cf35939')} visible={open && !create} onClose={() => setOpen(false)}>
+      <Sheet
+        purpose="picker"
+        title={t('m_91392cf35939')}
+        visible={open && !create}
+        onClose={() => setOpen(false)}
+      >
         <Choice
           label={t('m_eacd31d849f9')}
           selected={value === null}

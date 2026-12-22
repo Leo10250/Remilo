@@ -2,14 +2,16 @@
 
 Android loads these packaged static TrueType faces through React Native's
 asset font path. The fixture preview loads the same files locally. The native
-alarm, widget and pre-unlock UI continue to use the platform font.
+alarm (including before unlock), Postpone and widget configuration load these
+same APK assets in Compose, with a system fallback if unavailable. Launcher
+widget content and Android system templates use host fonts.
 
 | Asset         | Source and instance                           | Use                                                                 |
 | ------------- | --------------------------------------------- | ------------------------------------------------------------------- |
 | RemiloDisplay | Outfit Latin, weight 675                      | Agenda heading                                                      |
 | RemiloTitle   | DM Sans Latin, weight 650                     | Titles, section headings, Next, dock labels and English day periods |
 | RemiloClock   | DM Sans Latin, weight 625                     | Proportional clock digits                                           |
-| RemiloText    | DM Sans Latin, weight 545                     | Dates, metadata and date-range controls                             |
+| RemiloText    | DM Sans Latin, weight 545                     | Body text, fields, labels, dates, metadata and date-range controls                             |
 | RemiloSymbols | Material Symbols 400 Regular + Remilo sunset  | Fixed-size controls and decorative marks                            |
 
 The text faces were instantiated and renamed with fontTools 4.55.3 using the

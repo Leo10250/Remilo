@@ -234,6 +234,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
         viewportTestID={management ? undefined : dockViewportId('lists')}
         header={
           <ContainedBrowseHeader
+            childTitle={management}
             singleMenu={!management}
             title={management ? t('m_ab81e9366bfe') : t('m_308d5a0903f2')}
             back={management}
@@ -347,7 +348,6 @@ function ListLibrary({ management = false }: { management?: boolean }) {
         </SectionStack>
       </Page>
       <Sheet
-        contained
         purpose="commands"
         title={selected?.name ?? t('m_abc46aaef9ad')}
         visible={!!selected}

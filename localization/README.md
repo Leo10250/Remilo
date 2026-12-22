@@ -75,6 +75,7 @@ guide new copy and prevent terms from leaking into unrelated scopes.
 | Exercise preset / preset picker | 锻炼 / 用途 | The whole activity can be 锻炼 or 训练 according to the sentence |
 | Individual fitness exercise in its own form/view | 动作 | For example, 动作名称 or 添加动作; avoid 练习 for a fitness movement |
 | Weekday scope | 星期 / 每周这一天 | 工作日 is only the explicit Monday–Friday preset |
+| Weekday buttons in Custom repeat and Routines | 周一 to 周日 | Keep 星期一 to 星期日 for full and spoken day names |
 | Routine Focus widget mode | 计划进度 | Keep generic routine destinations independent of fitness terminology |
 | Additional details / Saved schedule | 更多信息 / 原有时间设置 | Optional event, deadline and notes versus legacy times of unknown origin |
 | Event start and end | 日程 | Use for the optional local event time, distinct from the alert |

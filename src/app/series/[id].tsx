@@ -27,7 +27,7 @@ import {
 import {
   ActionFeedback,
   ActionPair,
-  Card,
+  TimingCard,
   Button,
   Copy,
   Disclosure,
@@ -140,19 +140,19 @@ export default function SeriesDetails() {
   };
   return (
     <Page<Occurrence>
+      containedControls
       contained
       title={t('m_9fcf6f51ee18')}
       onBack={back}
       scrollKey={'family:' + (seriesId ?? id)}
       scrollReady={!query.isLoading && !families.isLoading}
-      header={<ContainedBrowseHeader back title={t('m_9fcf6f51ee18')} onBack={back} />}
+      header={<ContainedBrowseHeader childTitle back title={t('m_9fcf6f51ee18')} onBack={back} />}
       footer={
         <>
           <RootNotice disabled={action.guarded} />
           <CommandRecovery action={action} />
           <Sheet
             purpose="form"
-            contained
             visible={!!removal}
             title={t(
               removal?.kind === 'EndSeries' ? 'series_end_question' : 'series_trash_question',
@@ -163,15 +163,15 @@ export default function SeriesDetails() {
             <Copy>
               {t(removal?.kind === 'EndSeries' ? 'series_end_help' : 'series_trash_help')}
             </Copy>
-            <ActionPair>
+            <ActionPair primaryLast>
               <Button
                 label={t('m_19766ed6ccb2')}
-                variant="secondary"
+                variant="outlined"
                 onPress={() => setRemoval(null)}
               />
               <Button
                 label={t(removal?.kind === 'EndSeries' ? 'series_end' : 'm_9adcdf33dce1')}
-                variant="danger"
+                variant={removal?.kind === 'TrashSeries' ? 'neutral' : 'primary'}
                 onPress={() => {
                   if (!removal || action.isGuarded()) return;
                   const { kind, segmentId, expectedRevision } = removal;
@@ -228,7 +228,7 @@ export default function SeriesDetails() {
                   {repeatLabel(series.rule)}
                 </Copy>
                 {state === 'Active' && upcoming[0] && (
-                  <Card>
+                  <TimingCard>
                     <Copy muted>{t('repeat_next')}</Copy>
                     <Copy>
                       {formatDate(
@@ -248,7 +248,7 @@ export default function SeriesDetails() {
                         )}
                       </Copy>
                     )}
-                  </Card>
+                  </TimingCard>
                 )}
                 {state !== 'Active' && (
                   <Copy muted size={typography.supporting}>
@@ -266,11 +266,13 @@ export default function SeriesDetails() {
                     <SettingRow
                       icon="schedule"
                       label={modeLabel(series.template.mode)}
-                      description={shortDateTime(
-                        series.template.mode === 'None'
-                          ? series.template.eventStartMs
-                          : series.template.alarmAtMs,
-                        series.rule.zoneId ?? undefined,
+                      description={keepClockTogether(
+                        shortDateTime(
+                          series.template.mode === 'None'
+                            ? series.template.eventStartMs
+                            : series.template.alarmAtMs,
+                          series.rule.zoneId ?? undefined,
+                        ),
                       )}
                     />
                     {series.rule.zoneId ? (
@@ -357,7 +359,6 @@ export default function SeriesDetails() {
                       )}
                       <SettingRow
                         intent="action"
-                        destructive
                         icon="delete"
                         label={t('series_trash_all')}
                         disabled={action.guarded}
@@ -378,9 +379,11 @@ export default function SeriesDetails() {
                         intent="action"
                         key={slot.segmentId + ':' + slot.nominalSlot}
                         icon="event"
-                        label={shortDateTime(
-                          mode === 'None' ? slot.eventStartMs : slot.alarmAtMs,
-                          slotZone ?? undefined,
+                        label={keepClockTogether(
+                          shortDateTime(
+                            mode === 'None' ? slot.eventStartMs : slot.alarmAtMs,
+                            slotZone ?? undefined,
+                          ),
                         )}
                         description={modeLabel(mode) + (paused ? ' · ' + t('m_e159b06187d3') : '')}
                       >

@@ -20,7 +20,7 @@ export const presentation = {
     "nightMoonX": 0.703,
     "nightMoonInset": 0.208,
     "title": 38,
-    "longTitle": 32,
+    "longTitle": 30,
     "compactTitle": 30,
     "narrowLongTitle": 26,
     "time": 40,
@@ -386,6 +386,13 @@ export const presentation = {
       "dock": {
         "size": 13,
         "family": "RemiloTitle"
+      },
+      "body": {
+        "size": 16,
+        "family": "RemiloText",
+        "lineHeight": 24,
+        "hanLineHeight": 24,
+        "hanWeight": "400"
       },
       "sheet": {
         "size": 21,

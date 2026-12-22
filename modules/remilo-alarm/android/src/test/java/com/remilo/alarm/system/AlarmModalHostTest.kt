@@ -27,6 +27,7 @@ import com.remilo.alarm.engine.AlarmEngine
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
+import com.remilo.alarm.presentation.remiloTypography
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -88,7 +89,7 @@ class AlarmModalHostTest {
       )
     val hits = mutableListOf<Pair<AlarmControlAction, String?>>()
     host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmControlsScreen(
           snapshot,
           false,
@@ -128,7 +129,7 @@ class AlarmModalHostTest {
     var open by mutableStateOf(false)
     val backgroundFocus = FocusRequester()
     host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmModalFrame(
           open,
           content = {
@@ -183,7 +184,7 @@ class AlarmModalHostTest {
     var closeCount = 0
     var backCount = 0
     val activity = host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmModalFrame(
           open,
           content = { Text("Alarm controls") },
@@ -227,7 +228,7 @@ class AlarmModalHostTest {
   fun zeroPeekCollapseDismissesInsteadOfLeavingAnInvisibleModal() {
     var open by mutableStateOf(true)
     host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmModalFrame(
           open,
           content = { Text("Alarm controls") },
@@ -280,7 +281,7 @@ class AlarmModalHostTest {
     val clock =
       SimpleDateFormat("h:mm a", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
     host {
-      MaterialTheme {
+      MaterialTheme(typography = remiloTypography()) {
         AlarmModalFrame(
           open,
           content = { Text("Alarm controls") },

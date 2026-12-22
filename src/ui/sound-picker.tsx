@@ -114,12 +114,10 @@ export function SoundPicker({
   value,
   onChange,
   disabled = false,
-  contained = false,
 }: {
   value: Sound;
   onChange: (sound: Sound) => void;
   disabled?: boolean;
-  contained?: boolean;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -167,7 +165,6 @@ export function SoundPicker({
       />
       <Sheet
         purpose="picker"
-        contained={contained}
         title={t('m_0fb95a89117b')}
         visible={open}
         returnFocusRef={trigger}

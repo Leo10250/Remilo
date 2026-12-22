@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CommandResult } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { RestoreOperation, type RestoreJob } from './restore';
+import { backupDisplayName, RestoreOperation, type RestoreJob } from './restore';
 
 describe('retry-safe backup restore', () => {
   it('retains the same backup, copy selection and operation after a lost acknowledgement', async () => {
@@ -88,4 +88,10 @@ describe('retry-safe backup restore', () => {
       { json: 'backup-a', copies: ['family-a'], operationId: 'restore-1' },
     ]);
   });
+});
+
+it('keeps the distinct file suffix visible without splitting unicode', () => {
+  expect(backupDisplayName('a.json', 10)).toBe('a.json');
+  expect(backupDisplayName('example_🌱_A.json', 9)).toBe('…🌱_A.json');
+  expect(backupDisplayName('example_🌱_B.json', 9)).toBe('…🌱_B.json');
 });

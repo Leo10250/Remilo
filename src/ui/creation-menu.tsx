@@ -37,6 +37,7 @@ export function CreationMenu({
   };
   return (
     <Sheet
+      purpose="commands"
       title={t('create_title')}
       visible={visible}
       onClose={onClose}

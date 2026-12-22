@@ -36,12 +36,13 @@ export default function Routines() {
   });
   return (
     <Page
+      containedControls
       contained
       title={t('routine_library')}
       onBack={back}
       scrollKey="routines"
       scrollReady={!query.isLoading}
-      header={<ContainedBrowseHeader back title={t('routine_library')} onBack={back} />}
+      header={<ContainedBrowseHeader childTitle back title={t('routine_library')} onBack={back} />}
       footer={
         <>
           <RootNotice />

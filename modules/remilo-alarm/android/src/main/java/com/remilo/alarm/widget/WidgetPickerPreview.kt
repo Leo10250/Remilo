@@ -14,7 +14,7 @@ internal object WidgetPickerPreview {
     runCatching {
       val appearance = widgetRequest(context) { it.widgetSnapshot(-1, false).appearance }
       val key =
-        "generic-routines-7:${appearance.atmosphere}:${appearance.brightness}:${com.remilo.alarm.system.PresentationLanguage.language}:${context.resources.configuration.fontScale}:${java.time.LocalDate.now()}"
+        "generic-routines-8:${appearance.atmosphere}:${appearance.brightness}:${com.remilo.alarm.system.PresentationLanguage.language}:${context.resources.configuration.fontScale}:${java.time.LocalDate.now()}"
       val preferences =
         context.getSharedPreferences("remilo-widget-picker-preview", Context.MODE_PRIVATE)
       val now = System.currentTimeMillis()

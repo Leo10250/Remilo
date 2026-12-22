@@ -21,6 +21,7 @@ import com.remilo.alarm.engine.AlarmEngine
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
+import com.remilo.alarm.presentation.remiloTypography
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.After
@@ -64,6 +65,18 @@ class AlarmControlsScreenTest {
   private var retries = 0
   @Volatile private var scene = false
 
+  @Test
+  fun usesLocalFacesAndSurvivesMissingFonts() {
+    val assets = org.robolectric.RuntimeEnvironment.getApplication().assets
+    val fonts = com.remilo.alarm.presentation.RemiloFonts(assets)
+    val fallback = androidx.compose.ui.text.font.FontFamily.SansSerif
+    for (name in listOf("RemiloTitle", "RemiloText", "RemiloClock")) {
+      assertNotEquals(fallback, fonts.face(name))
+      assertSame(fonts.face(name), fonts.face(name))
+    }
+    assertEquals(fallback, fonts.face("missing-face"))
+  }
+
   @After
   fun close() {
     if (::host.isInitialized) {
@@ -86,7 +99,7 @@ class AlarmControlsScreenTest {
     )
     host.get().setContent {
       CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
-        MaterialTheme {
+        MaterialTheme(typography = remiloTypography()) {
           Box(Modifier.size(if (small) 320.dp else 390.dp, if (small) 568.dp else 844.dp)) {
             AlarmControlsScreen(
               snapshot,
