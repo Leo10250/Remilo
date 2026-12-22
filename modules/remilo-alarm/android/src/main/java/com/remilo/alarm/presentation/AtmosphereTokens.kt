@@ -107,4 +107,16 @@ object AtmosphereTokens {
   const val shapeSheet = 24
   const val shapeAction = 16
   const val shapeRoundAction = 999
+  const val alarmSceneHeight = 0.485f
+  const val alarmSceneMaxAspect = 1.15f
+  const val alarmSceneMinAspect = 0.58f
+  const val alarmNightMoonX = 0.703f
+  const val alarmNightMoonInset = 0.208f
+  const val alarmTitle = 38
+  const val alarmLongTitle = 32
+  const val alarmCompactTitle = 30
+  const val alarmNarrowLongTitle = 26
+  const val alarmTime = 40
+  const val alarmCompactTime = 32
+  const val alarmGutter = 20
 }

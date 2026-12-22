@@ -1268,6 +1268,7 @@
   <string name="l10n_m_79527b2274c6">正在更新闹钟…</string>
   <string name="l10n_m_aa3e565dfaa9">正在启动闹钟…</string>
   <string name="l10n_m_eaf9eb2fb8f9">闹钟时间</string>
+  <string name="l10n_ringing_target_time">闹钟时间：%1$s</string>
   <string name="l10n_m_24873c1de2a9">刷新</string>
   <string name="l10n_m_47a6585d63ac">全部标记为完成（%1$s 项）</string>
   <string name="l10n_m_befa490a5b8a">将所示全部 %1$s 项提醒标记为完成</string>
@@ -1285,6 +1286,7 @@
   <string name="l10n_m_76706ab78dd6">通知提醒</string>
   <string name="l10n_m_a3e18f7210d9">当前没有可操作的响铃提醒</string>
   <string name="l10n_m_1a0163c0e909">%1$s 项提醒正在响铃</string>
+  <string name="l10n_ringing_notification_time">Remilo · %1$s 的闹钟</string>
   <string name="l10n_m_924db4369164">Remilo · 闹钟正在响铃</string>
   <string name="l10n_m_a59e55ab8cc8">未完成提醒</string>
   <string name="l10n_m_794eac3761f4">闹钟在五分钟后结束</string>

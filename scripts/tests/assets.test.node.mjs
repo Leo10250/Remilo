@@ -42,6 +42,8 @@ function fixture(t) {
     'src/ui/atmosphere.generated.ts',
     'modules/remilo-alarm/android/src/main/java/com/remilo/alarm/presentation/AtmosphereTokens.kt',
     'modules/remilo-alarm/android/src/main/res/values/widget_preview_colors.xml',
+    'modules/remilo-alarm/android/src/main/res/values/alarm_symbol.xml',
+    'modules/remilo-alarm/android/src/main/res/values-night/alarm_symbol.xml',
     'modules/remilo-alarm/android/src/main/res/values-night/widget_preview_colors.xml',
     ...selectorPaths,
   ]);
@@ -70,7 +72,7 @@ test('current asset checks pass in a plain directory without Git, historical rec
   const result = verifyAssets(root);
   assert.deepEqual(result.findings, []);
   assert.equal(result.checks.presentationPairs, 8);
-  assert.equal(result.checks.generatedPresentationFiles, 4);
+  assert.equal(result.checks.generatedPresentationFiles, 6);
   assert.deepEqual(snapshot(root, files), before);
 });
 test('corrupt source, derivative and native copy bytes fail current integrity', (t) => {

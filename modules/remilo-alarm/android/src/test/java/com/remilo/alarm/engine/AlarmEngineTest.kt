@@ -977,10 +977,13 @@ class AlarmEngineTest {
       "Reminder",
       notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
     )
+    val target =
+      com.remilo.alarm.system.TimeDisplayPreferences.formatter().format(java.util.Date(now))
     assertEquals(
-      "Remilo · alarm ringing",
+      "Remilo · $target alarm",
       notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
     )
+    assertEquals(now, notification.`when`)
     assertFalse(notification.extras.toString().contains("Private title"))
     assertEquals(
       listOf("Mark as done", "Postpone"),
@@ -3523,10 +3526,11 @@ class AlarmEngineTest {
     val controls = snapshot(activeSession())
     assertEquals("evening", controls.atmosphere)
     assertEquals("dark", controls.theme)
-    val accent =
-      com.remilo.alarm.presentation.AtmosphereTokens.colors("evening", "dark").primary.toInt()
-    assertEquals(accent, notification.color)
-    assertEquals(accent, notification.publicVersion.color)
+    for (version in listOf(notification, notification.publicVersion)) {
+      assertEquals(Notification.COLOR_DEFAULT, version.color)
+      assertEquals(com.remilo.alarm.R.drawable.ic_remilo_notification, version.smallIcon.resId)
+      assertEquals(com.remilo.alarm.R.drawable.ic_alarm_agenda_sun, version.getLargeIcon().resId)
+    }
     val loading = shadowOf(notification.contentIntent).savedIntent
     assertEquals("evening", loading.getStringExtra("atmosphere"))
     assertEquals("dark", loading.getStringExtra("brightness"))

@@ -7646,7 +7646,15 @@
       "en": "Alarm time",
       "zh-Hans": "闹钟时间",
       "args": {},
-      "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmControlsScreen.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmControlsScreen.kt"
+      "context": "Label for the scheduled alarm time in the reminder schedule."
+    },
+    "ringing_target_time": {
+      "en": "Alarm time: {time}",
+      "zh-Hans": "闹钟时间：{time}",
+      "args": {
+        "time": "string"
+      },
+      "context": "Screen reader label for the scheduled clock beside the alarm icon, for a single alarm or one group member. The formatted target time may differ from the current time."
     },
     "m_24873c1de2a9": {
       "en": "Refresh controls",
@@ -7771,6 +7779,14 @@
         "arg0": "string | number"
       },
       "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt"
+    },
+    "ringing_notification_time": {
+      "en": "Remilo · {time} alarm",
+      "zh-Hans": "Remilo · {time} 的闹钟",
+      "args": {
+        "time": "string"
+      },
+      "context": "Single ringing alarm notification subtitle, also visible before unlock. Time is the formatted scheduled target. Keep the app name and omit private content."
     },
     "m_924db4369164": {
       "en": "Remilo · alarm ringing",

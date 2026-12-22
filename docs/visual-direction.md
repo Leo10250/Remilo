@@ -143,10 +143,28 @@ Back, an opaque reading plane and connected sections. Appearance shows the
 current scene with its brightness and atmosphere choices. Locale, sound and
 Snooze choices use the shared Contained sheet. Activity groups recorded actions
 by local date and shows the action time separately from a recorded alert target.
-Native alarm controls, Postpone, notifications and widgets use the shared role
-pairs where Android supports them. Widget configuration uses single radio
-targets and an inert sample preview. The launcher still determines the space
-available to the live widget.
+Native alarm controls, Postpone and widgets use the shared role pairs.
+Widget configuration uses single radio targets and an inert sample preview.
+The launcher still determines the space available to the live widget.
+
+## Ringing alarms
+
+On the full-screen alarm, a single reminder leads with its title followed by
+the scheduled target and a quiet alarm-clock glyph. Fade the captured landscape
+into the opaque reading surface. Short titles are centered. After four measured
+lines, use a smaller, start-aligned title and align the clock with it. Reduce
+the scene first and omit it when the focal detail or text would be crowded.
+Let a long title scroll independently of the clock and bottom actions when they
+fit. At extreme sizes let the controls scroll into reach. Groups prioritize the
+count and each member’s title, target and actions. Recovery feedback and actions
+take priority over scenery.
+
+Keep Android’s standard ringing notification template, background, button
+colors and small-icon tint. Use the fixed Classic notification mark and a
+decorative Agenda sun in the optional large-icon slot. The single-alarm
+subtitle shows the scheduled target in the device clock format. Grouped alarms
+have no common clock. Keep the public version generic and independent of any
+private content. Other notification channels retain their own presentation.
 
 ## Language, accessibility and platform boundaries
 

@@ -11,10 +11,13 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.*
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -718,6 +721,7 @@ class AlarmActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    enableEdgeToEdge()
     setShowWhenLocked(true)
     setTurnScreenOn(true)
     engine = AlarmEngine.get(this)
@@ -808,16 +812,19 @@ class AlarmActivity : ComponentActivity() {
             outline = Color(roles.outline),
             error = Color(roles.error),
           )
+      val sceneVisible = remember { mutableStateOf(false) }
+      val lightStatusBar =
+        if (sceneVisible.value) Color(roles.headerInk).luminance() < .5f else !dark
       SideEffect {
         WindowCompat.getInsetsController(window, window.decorView).apply {
-          isAppearanceLightStatusBars = !dark
+          isAppearanceLightStatusBars = lightStatusBar
           isAppearanceLightNavigationBars = !dark
         }
       }
       val baseType = Typography()
       val englishType =
         Typography(
-          // The larger single-alarm headline remains a deliberate native hierarchy.
+          // Group count. The single title adapts to its measured line count.
           headlineLarge = baseType.headlineLarge.copy(fontSize = 28.sp, lineHeight = 36.sp),
           headlineMedium =
             baseType.headlineMedium.copy(
@@ -945,6 +952,7 @@ class AlarmActivity : ComponentActivity() {
               progress.value,
               refreshError.value,
               unconfirmed.value,
+              onSceneVisible = { sceneVisible.value = it },
             )
           },
           modal = {

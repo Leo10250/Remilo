@@ -13,6 +13,20 @@ export const presentation = {
     "nativeMember": 56,
     "postponeTile": 80
   },
+  "alarm": {
+    "sceneHeight": 0.485,
+    "sceneMaxAspect": 1.15,
+    "sceneMinAspect": 0.58,
+    "nightMoonX": 0.703,
+    "nightMoonInset": 0.208,
+    "title": 38,
+    "longTitle": 32,
+    "compactTitle": 30,
+    "narrowLongTitle": 26,
+    "time": 40,
+    "compactTime": 32,
+    "gutter": 20
+  },
   "typography": {
     "display": 32,
     "title": 24,

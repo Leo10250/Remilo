@@ -152,7 +152,7 @@ class LanguageCoordinator(
         .setLanguageTag(resolved)
         .apply { if (region.isNotEmpty()) setRegion(region) }
         .build()
-    PresentationLanguage.update(context, resolved, locale.toLanguageTag())
+    PresentationLanguage.update(context, resolved, locale.toLanguageTag(), clock24)
     return mapOf(
       "languagePreference" to preference,
       "resolvedLanguage" to resolved,
@@ -191,13 +191,23 @@ object PresentationLanguage {
   var localeTag: String = "en"
     private set
 
+  @Volatile
+  var uses24HourClock: Boolean = false
+    private set
+
   @Volatile private var localized: Context? = null
 
   fun cachedContext(): Context? = localized
 
-  fun update(context: Context, language: String, localeTag: String = language) {
+  fun update(
+    context: Context,
+    language: String,
+    localeTag: String = language,
+    uses24HourClock: Boolean = false,
+  ) {
     this.language = language
     this.localeTag = localeTag
+    this.uses24HourClock = uses24HourClock
     localized =
       context.createConfigurationContext(
         Configuration(context.resources.configuration).apply {

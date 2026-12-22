@@ -2,10 +2,12 @@ package com.remilo.alarm.system
 
 import android.Manifest
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import com.remilo.alarm.R
 import com.remilo.alarm.core.AppearancePolicy
 import com.remilo.alarm.core.RoutinePolicy
 import com.remilo.alarm.data.AlertRecord
@@ -66,6 +68,58 @@ class NotificationPostponeIntentTest {
     } finally {
       PresentationLanguage.update(context, "en")
     }
+  }
+
+  @Test
+  fun ringingUsesTheSystemPaletteAndOnlyTheSingleTargetInEitherLanguage() {
+    val target =
+      java.time.LocalDate.of(2026, 6, 12)
+        .atTime(19, 30)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+    val alarm = record().copy(targetMs = target)
+    val notifications = AlarmNotifications(context)
+    for (scene in listOf("sunrise", "sky", "evening", "night")) {
+      for (mode in listOf("light", "dark")) {
+        val language = if (mode == "dark") "zh-Hans" else "en"
+        val full = scene == "sky" || scene == "night"
+        PresentationLanguage.update(context, language, uses24HourClock = full)
+        val n =
+          notifications.ringing(
+            "session",
+            listOf(alarm to "Private title"),
+            AppearancePolicy.captured(scene, mode),
+            atMs = target + 120000,
+          )
+        val time = if (full) "19:30" else if (language == "en") "7:30 PM" else "下午7:30"
+        val subtitle = if (language == "en") "Remilo · $time alarm" else "Remilo · $time 的闹钟"
+        for (version in listOf(n, n.publicVersion)) {
+          assertEquals(target, version.`when`)
+          assertEquals(Notification.COLOR_DEFAULT, version.color)
+          assertFalse(version.extras.getBoolean(Notification.EXTRA_COLORIZED))
+          assertFalse(version.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
+          assertEquals(R.drawable.ic_remilo_notification, version.smallIcon.resId)
+          assertEquals(R.drawable.ic_alarm_agenda_sun, version.getLargeIcon().resId)
+          assertNotNull(version.getLargeIcon().loadDrawable(context))
+          assertEquals(
+            subtitle,
+            version.extras
+              .getCharSequence(Notification.EXTRA_TEXT)
+              .toString()
+              .replace('\u202f', ' ')
+              .replace('\u00a0', ' '),
+          )
+        }
+        assertFalse(n.publicVersion.extras.toString().contains("Private title"))
+        assertEquals("Private title", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+      }
+    }
+    PresentationLanguage.update(context, "en")
+    val group =
+      notifications.ringing("two", listOf(alarm to "A", record("other") to "B"), appearance)
+    assertEquals("Remilo · alarm ringing", group.extras.getCharSequence(Notification.EXTRA_TEXT))
+    assertFalse(group.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
   }
 
   @Test

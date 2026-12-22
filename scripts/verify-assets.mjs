@@ -379,7 +379,7 @@ export function verifyAssets(root = repository, { generated = true } = {}) {
         encoding: 'utf8',
         stdio: 'pipe',
       });
-      checks.generatedPresentationFiles = 4;
+      checks.generatedPresentationFiles = 6;
     }
   } catch (error) {
     add('presentation', { message: String(error.stderr || error.message).trim() });

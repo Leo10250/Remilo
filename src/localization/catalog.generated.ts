@@ -1277,6 +1277,7 @@ export const catalogs = {
     "m_79527b2274c6": "Updating alarm controls…",
     "m_aa3e565dfaa9": "Starting alarm…",
     "m_eaf9eb2fb8f9": "Alarm time",
+    "ringing_target_time": "Alarm time: {time}",
     "m_24873c1de2a9": "Refresh controls",
     "m_47a6585d63ac": "Mark all as done ({arg0})",
     "m_befa490a5b8a": "Mark all {arg0} shown reminders as done",
@@ -1294,6 +1295,7 @@ export const catalogs = {
     "m_76706ab78dd6": "Notification reminders",
     "m_a3e18f7210d9": "Ringing notifications need actionable members",
     "m_1a0163c0e909": "{arg0} reminders ringing",
+    "ringing_notification_time": "Remilo · {time} alarm",
     "m_924db4369164": "Remilo · alarm ringing",
     "m_a59e55ab8cc8": "Unfinished reminder",
     "m_794eac3761f4": "Alarm ended after five minutes",
@@ -3104,6 +3106,7 @@ export const catalogs = {
     "m_79527b2274c6": "正在更新闹钟…",
     "m_aa3e565dfaa9": "正在启动闹钟…",
     "m_eaf9eb2fb8f9": "闹钟时间",
+    "ringing_target_time": "闹钟时间：{time}",
     "m_24873c1de2a9": "刷新",
     "m_47a6585d63ac": "全部标记为完成（{arg0} 项）",
     "m_befa490a5b8a": "将所示全部 {arg0} 项提醒标记为完成",
@@ -3121,6 +3124,7 @@ export const catalogs = {
     "m_76706ab78dd6": "通知提醒",
     "m_a3e18f7210d9": "当前没有可操作的响铃提醒",
     "m_1a0163c0e909": "{arg0} 项提醒正在响铃",
+    "ringing_notification_time": "Remilo · {time} 的闹钟",
     "m_924db4369164": "Remilo · 闹钟正在响铃",
     "m_a59e55ab8cc8": "未完成提醒",
     "m_794eac3761f4": "闹钟在五分钟后结束",
@@ -4903,6 +4907,7 @@ export interface MessageArguments {
   m_79527b2274c6: Record<string, never>;
   m_aa3e565dfaa9: Record<string, never>;
   m_eaf9eb2fb8f9: Record<string, never>;
+  ringing_target_time: { time: string };
   m_24873c1de2a9: Record<string, never>;
   m_47a6585d63ac: { arg0: string | number };
   m_befa490a5b8a: { arg0: string | number };
@@ -4920,6 +4925,7 @@ export interface MessageArguments {
   m_76706ab78dd6: Record<string, never>;
   m_a3e18f7210d9: Record<string, never>;
   m_1a0163c0e909: { arg0: string | number };
+  ringing_notification_time: { time: string };
   m_924db4369164: Record<string, never>;
   m_a59e55ab8cc8: Record<string, never>;
   m_794eac3761f4: Record<string, never>;

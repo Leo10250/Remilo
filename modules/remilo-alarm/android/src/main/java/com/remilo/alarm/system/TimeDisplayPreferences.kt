@@ -8,9 +8,19 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 /** Bridge observation of the native-owned presentation snapshot; no scheduling. */
 object TimeDisplayPreferences {
+  fun formatter(zone: TimeZone = TimeZone.getDefault()): SimpleDateFormat {
+    val locale = Locale.forLanguageTag(PresentationLanguage.localeTag)
+    val skeleton = if (PresentationLanguage.uses24HourClock) "Hm" else "hm"
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton)
+    return SimpleDateFormat(pattern, locale).apply { timeZone = zone }
+  }
+
   fun read(context: Context): Map<String, Any> =
     com.remilo.alarm.engine.AlarmEngine.get(context).presentationSnapshot()
 

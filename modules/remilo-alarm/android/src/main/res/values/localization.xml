@@ -1277,6 +1277,7 @@
   <string name="l10n_m_79527b2274c6">Updating alarm controls…</string>
   <string name="l10n_m_aa3e565dfaa9">Starting alarm…</string>
   <string name="l10n_m_eaf9eb2fb8f9">Alarm time</string>
+  <string name="l10n_ringing_target_time">Alarm time: %1$s</string>
   <string name="l10n_m_24873c1de2a9">Refresh controls</string>
   <string name="l10n_m_47a6585d63ac">Mark all as done (%1$s)</string>
   <string name="l10n_m_befa490a5b8a">Mark all %1$s shown reminders as done</string>
@@ -1294,6 +1295,7 @@
   <string name="l10n_m_76706ab78dd6">Notification reminders</string>
   <string name="l10n_m_a3e18f7210d9">Ringing notifications need actionable members</string>
   <string name="l10n_m_1a0163c0e909">%1$s reminders ringing</string>
+  <string name="l10n_ringing_notification_time">Remilo · %1$s alarm</string>
   <string name="l10n_m_924db4369164">Remilo · alarm ringing</string>
   <string name="l10n_m_a59e55ab8cc8">Unfinished reminder</string>
   <string name="l10n_m_794eac3761f4">Alarm ended after five minutes</string>

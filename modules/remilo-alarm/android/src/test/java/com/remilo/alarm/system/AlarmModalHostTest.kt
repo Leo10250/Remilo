@@ -112,6 +112,8 @@ class AlarmModalHostTest {
         }
       }
     }
+    // Ordinary completion and Postpone must never acquire the routine via a bulk button.
+    compose.onAllNodes(hasClickAction()).assertCountEquals(5)
     checkMember(1, AlarmControlAction.CompleteDelivery, AlarmControlAction.Postpone)
     checkMember(
       2,
