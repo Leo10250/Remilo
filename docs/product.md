@@ -17,7 +17,8 @@ coordination and dynamic launcher icons are future work until separately
 implemented. iOS comes last, after the Android extensions and optional cloud phase;
 do not add unused platform or integration scaffolding.
 
-The app has one static Classic ring/check/sun identity. Appearance is global:
+The app has one static Clear Ring identity with an open ring, check and sun.
+Appearance is global:
 By time of day, Sunrise, Sky, Evening or Night, independently of Color mode:
 Match device, Light or Dark. Automatic uses the device-local clock:
 

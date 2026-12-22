@@ -13,7 +13,7 @@ as the implementation baseline. An incidental bug is not a new design rule.
   [navigation](../src/ui/navigation.tsx) and [confirmations](../src/ui/confirmation-dialog.tsx)
   implement common behavior and anatomy.
 - Current manifests beside [atmospheres](../assets/atmospheres/manifest.json),
-  [Classic branding](../assets/brand/classic/manifest.json) and
+  [Clear Ring branding](../assets/brand/classic/manifest.json) and
   [exercise illustrations](../assets/exercises/manifest.json) own technical source/export facts.
 - `npm run preview:ui` displays production components with isolated fixture state.
   Inspect relevant states on demand instead of maintaining another screenshot catalog.
@@ -44,11 +44,17 @@ a reflection, and Night a crescent with stars. Use the scene’s primary color
 for the current brightness. Browsing dates leaves the mark alone. Keep it
 silent and noninteractive, and release its space for large text.
 
-The static Classic ring/check/sun remains the identity on the launcher, splash,
-configuration surfaces and Android’s small notification icon. Changing the
-atmosphere never changes that identity. Android adaptive and monochrome
-treatments follow their host. There are no per-reminder themes or task-specific
-alarm scenes. See [brand maintenance](../assets/brand/README.md) for faithful exports.
+Clear Ring is the fixed launcher, splash, configuration and favicon identity.
+Keep the open blue-to-violet ring, dark check and orange sun with two separate
+rays on a solid pale field. Android controls launcher masks and themed tinting.
+The splash isolates the mark and uses lighter ink in dark mode. Its geometry
+stays fixed. Neither treatment follows the Agenda atmosphere.
+
+The small app icon on the ringing banner and other notifications uses the white
+Clear Ring silhouette. Android supplies the tint. The alarm header and widgets
+use that same vector. Keep the optional large ringing symbol separate from the
+app icon. There are no per-reminder themes or task-specific alarm scenes.
+See [brand maintenance](../assets/brand/README.md) for faithful exports.
 
 ## Reading hierarchy and shared controls
 

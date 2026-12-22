@@ -3,33 +3,33 @@
   "assets": {
     "classic-legacy-launcher": {
       "sources": {
-        "source": {
-          "path": "assets/brand/classic/masters/classic-legacy-launcher-v2.png",
-          "sha256": "43486337bd5ab2e0e145c2ee73c329b7484388415871f8115290376223c5d861",
-          "width": 467,
-          "height": 467,
+        "master": {
+          "path": "assets/brand/classic/masters/clear-ring-legacy.png",
+          "sha256": "af2c1c4e782daf1a52089f2fb17e3f3b84707727f8e5c77f2007988c54fcf1dc",
           "format": "PNG",
+          "width": 2048,
+          "height": 2048,
           "alpha": "opaque"
         }
       },
       "outputs": {
         "configuration": {
           "path": "assets/brand/classic/legacy/classic-launcher-v2.png",
-          "sha256": "46c60eca9a0c5fae252726650b2a7ef5c78f42e8e0d0f3c0b331131309d29c04",
+          "sha256": "849892171ab554ba95c3e11939915a8c9781a02565f4fd1d1da2e9e800f7ee19",
           "width": 1024,
           "height": 1024,
           "format": "PNG",
           "alpha": "opaque",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
-            "allowUpscale": true,
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -38,19 +38,19 @@
         },
         "legacy-mdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-mdpi/ic_launcher_classic_v2.webp",
-          "sha256": "184b5f6c26a91d7700a8d032f9eae740b5a1eb83c8af38a53f507ef17d181499",
+          "sha256": "3a6f982d9de6adf36d4dd8e5a607086409c8e3623a7a36c7e29ee3c122d03faa",
           "width": 48,
           "height": 48,
           "format": "WEBP",
           "alpha": "opaque",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
             "lossless": true
@@ -61,27 +61,24 @@
         },
         "legacy-round-mdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-mdpi/ic_launcher_round_classic_v2.webp",
-          "sha256": "3cacea6efe6708c9efbf5fd43b6c6870b36abb46b98a9b784ca3f435f539e2a9",
+          "sha256": "2d94f3f1f94ffa40cb628109b697deff6e84f91d9353685ebf5ee384f06217e6",
           "width": 48,
           "height": 48,
           "format": "WEBP",
           "alpha": "transparent",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
+            "lossless": true,
             "mask": "circle",
-            "losslessWebpEncoding": {
-              "method": 6,
-              "exact": false
-            },
-            "lossless": true
+            "transparentRgbPolicy": "zero"
           },
           "copies": [
             "android/app/src/main/res/mipmap-mdpi/ic_launcher_round.webp"
@@ -89,19 +86,19 @@
         },
         "legacy-hdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-hdpi/ic_launcher_classic_v2.webp",
-          "sha256": "32e2ca5e649191ad9dc04f1ffc394b3796dc0213f0197d897f0446f58a925799",
+          "sha256": "9109dccd8770b4fbadff92b08917fb3badd61bd67a66c0eb29a98ac15b08b801",
           "width": 72,
           "height": 72,
           "format": "WEBP",
           "alpha": "opaque",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
             "lossless": true
@@ -112,27 +109,24 @@
         },
         "legacy-round-hdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-hdpi/ic_launcher_round_classic_v2.webp",
-          "sha256": "de6adb88938add73234875228fa9b8a7ba68a68dda1c8228084d85d3aecdb985",
+          "sha256": "52d0e7bf803152a273d30d539cc50dfc544fb69ab81bd220f4666583a91ca0ed",
           "width": 72,
           "height": 72,
           "format": "WEBP",
           "alpha": "transparent",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
+            "lossless": true,
             "mask": "circle",
-            "losslessWebpEncoding": {
-              "method": 6,
-              "exact": false
-            },
-            "lossless": true
+            "transparentRgbPolicy": "zero"
           },
           "copies": [
             "android/app/src/main/res/mipmap-hdpi/ic_launcher_round.webp"
@@ -140,19 +134,19 @@
         },
         "legacy-xhdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-xhdpi/ic_launcher_classic_v2.webp",
-          "sha256": "794c24bc1bce50b5ab885080662c95429cf6804640c852d1d81ad1a7f80028da",
+          "sha256": "1e4640598b133a9c438b139e1df8cab609741af0c0616520f7802c4f25359775",
           "width": 96,
           "height": 96,
           "format": "WEBP",
           "alpha": "opaque",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
             "lossless": true
@@ -163,27 +157,24 @@
         },
         "legacy-round-xhdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-xhdpi/ic_launcher_round_classic_v2.webp",
-          "sha256": "0df36a21583afe06ac41c025f56d9d1564eefed5dd10ff580d9fcf283a995562",
+          "sha256": "631b5e174a9507de7afa953ce2fa9e7ec74afa9fbeb1877cba493550d8441a18",
           "width": 96,
           "height": 96,
           "format": "WEBP",
           "alpha": "transparent",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
+            "lossless": true,
             "mask": "circle",
-            "losslessWebpEncoding": {
-              "method": 6,
-              "exact": false
-            },
-            "lossless": true
+            "transparentRgbPolicy": "zero"
           },
           "copies": [
             "android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp"
@@ -191,19 +182,19 @@
         },
         "legacy-xxhdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-xxhdpi/ic_launcher_classic_v2.webp",
-          "sha256": "d98d5de45926f9fec604957f60849b38ecfe27c3b0c5bf21059ea12200f43aae",
+          "sha256": "9f3d8f127b52b014bf276f5c29d732cb0ee337d5c1f38fe0a445ec43e866439e",
           "width": 144,
           "height": 144,
           "format": "WEBP",
           "alpha": "opaque",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
             "lossless": true
@@ -214,27 +205,24 @@
         },
         "legacy-round-xxhdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-xxhdpi/ic_launcher_round_classic_v2.webp",
-          "sha256": "fff3ebcb9eee95c9049c32ef5a4bad927090ecb91bdba632457fd737d3305938",
+          "sha256": "6f3ad757fab0d3c65eee0a3bc34366979325d6dcfb08977e184f2090f129d868",
           "width": 144,
           "height": 144,
           "format": "WEBP",
           "alpha": "transparent",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
+            "lossless": true,
             "mask": "circle",
-            "losslessWebpEncoding": {
-              "method": 6,
-              "exact": false
-            },
-            "lossless": true
+            "transparentRgbPolicy": "zero"
           },
           "copies": [
             "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp"
@@ -242,19 +230,19 @@
         },
         "legacy-xxxhdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-xxxhdpi/ic_launcher_classic_v2.webp",
-          "sha256": "1f85bc5a37133c67f2454bcfb435f6a42608d49658c1178fd3ee00a26e6b53be",
+          "sha256": "4d7fad9d4016ab6456c1018e037d97c4fe995021b605ae044d6246d713de66da",
           "width": 192,
           "height": 192,
           "format": "WEBP",
           "alpha": "opaque",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
             "lossless": true
@@ -265,79 +253,65 @@
         },
         "legacy-round-xxxhdpi": {
           "path": "assets/brand/classic/legacy/android/mipmap-xxxhdpi/ic_launcher_round_classic_v2.webp",
-          "sha256": "84a08d528f152a40b6d768ef4b9907db9b8cd5e7f06d1fcc5141005159bb5660",
+          "sha256": "c3ea109822b4384b66ed18f27379f6726758277fd79fc98b2f24976d8cd66a98",
           "width": 192,
           "height": 192,
           "format": "WEBP",
           "alpha": "transparent",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
+            "lossless": true,
             "mask": "circle",
-            "losslessWebpEncoding": {
-              "method": 6,
-              "exact": false
-            },
-            "lossless": true
+            "transparentRgbPolicy": "zero"
           },
           "copies": [
             "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp"
           ]
         }
       },
-      "notes": "Legacy round WebP encoding optimizes fully transparent RGB; alpha and visible colors are lossless. Encoder versions can differ in invisible RGB. The 1024px configuration export interpolates the 448px crop and adds no source detail."
+      "notes": "Centered 72 dp visible window. Only the round fallback receives a circle mask."
     },
     "classic-adaptive": {
       "sources": {
-        "source": {
-          "path": "assets/brand/classic/masters/classic-adaptive-v2.png",
-          "sha256": "43486337bd5ab2e0e145c2ee73c329b7484388415871f8115290376223c5d861",
-          "width": 467,
-          "height": 467,
+        "master": {
+          "path": "assets/brand/classic/masters/clear-ring-adaptive.png",
+          "sha256": "64651e09dc2a776cac896740bd0b158ab45d9fd16fce9bac6841cd2d53aeb5d3",
           "format": "PNG",
-          "alpha": "opaque"
-        },
-        "foreground": {
-          "path": "assets/brand/classic/masters/classic-adaptive-foreground-v2.png",
-          "sha256": "460699483bf61755b5bd698f22ee3ed34c35e9099b24c117e3b156318ae4dfc0",
-          "width": 467,
-          "height": 467,
-          "format": "PNG",
-          "alpha": "transparent"
-        },
-        "background": {
-          "path": "assets/brand/classic/masters/classic-adaptive-background-v2.png",
-          "sha256": "d49487c0f0c578c166764dca49160708cb69275c743e190f48897295aaad281c",
-          "width": 467,
-          "height": 467,
-          "format": "PNG",
-          "alpha": "opaque"
+          "width": 3456,
+          "height": 1728,
+          "alpha": "transparent",
+          "editable": {
+            "path": "assets/brand/classic/masters/clear-ring.svg",
+            "sha256": "c4297230517bdc6ddc15fecc825629ae16c39bb274a75648f14bd51bd6e0d7a2"
+          }
         }
       },
       "outputs": {
         "foreground-mdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-mdpi/ic_launcher_classic_foreground_v2.png",
-          "sha256": "2b78dbe9854d9904fc276deda9c4c58843984a468989b33a8afa8846e019af36",
+          "sha256": "ab2be05649d07c979d4a200c39ea08eff29557291e0a12eb1ff4b5a2c775c968",
           "width": 108,
           "height": 108,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              0,
+              0,
+              1728,
+              1728
             ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -346,14 +320,21 @@
         },
         "background-mdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-mdpi/ic_launcher_classic_background_v2.png",
-          "sha256": "8699b76c79d96a666fe9335194079bb39b4758607535a05ff5db6836d7ccd8e9",
+          "sha256": "ff11eea5894db48a48f731d2d1b7420f2e6be1aa875c2c00eb582e68edd1b00e",
           "width": 108,
           "height": 108,
           "format": "PNG",
           "alpha": "opaque",
-          "source": "background",
+          "source": "master",
           "transform": {
-            "kind": "resize",
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              1728,
+              0,
+              3456,
+              1728
+            ],
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -362,20 +343,21 @@
         },
         "foreground-hdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-hdpi/ic_launcher_classic_foreground_v2.png",
-          "sha256": "8f6c16a15aa62acbbbbb13b6157ee15bf63c6a1e36b6329d5ac39b5d9923ea42",
+          "sha256": "104085d1c0a1ae1a0514e358353ab29d72d4d64da94d144037a452bf1f8744e1",
           "width": 162,
           "height": 162,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              0,
+              0,
+              1728,
+              1728
             ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -384,14 +366,21 @@
         },
         "background-hdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-hdpi/ic_launcher_classic_background_v2.png",
-          "sha256": "cc4cb768953e5c2cd5e8689e548dc86cd60a751610c594a3ee10fcdbc652387e",
+          "sha256": "457129d7f35423047ab977b4d06e2b1e937ab897cd0c79f7a62aae666b0eb1a6",
           "width": 162,
           "height": 162,
           "format": "PNG",
           "alpha": "opaque",
-          "source": "background",
+          "source": "master",
           "transform": {
-            "kind": "resize",
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              1728,
+              0,
+              3456,
+              1728
+            ],
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -400,20 +389,21 @@
         },
         "foreground-xhdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-xhdpi/ic_launcher_classic_foreground_v2.png",
-          "sha256": "453559a306f996f7d07522b247118064bf7967874db332d083d0cac6bae3b2d4",
+          "sha256": "0d4f2527913952ce6415a2c7b52eebbdcd15b4609b12295414d9636abe18e200",
           "width": 216,
           "height": 216,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              0,
+              0,
+              1728,
+              1728
             ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -422,14 +412,21 @@
         },
         "background-xhdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-xhdpi/ic_launcher_classic_background_v2.png",
-          "sha256": "0ad80068515a9014562ca68bec8fb1990fa41c52b7fd5d7d6a69f267da0411c5",
+          "sha256": "1fe940367d9bc03e9f6f54cac7311fb42ac19798ca24178c462f18cc2b96249f",
           "width": 216,
           "height": 216,
           "format": "PNG",
           "alpha": "opaque",
-          "source": "background",
+          "source": "master",
           "transform": {
-            "kind": "resize",
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              1728,
+              0,
+              3456,
+              1728
+            ],
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -438,20 +435,21 @@
         },
         "foreground-xxhdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-xxhdpi/ic_launcher_classic_foreground_v2.png",
-          "sha256": "8e1a739048423646d96a7ccdcc6f659cb4f98662f23f89c3fddf8c7ac756e63e",
+          "sha256": "df6e43efd4bde5b4d851c1f0ee8849612f71ab6ec82d8a2c6579b76dcd5f8745",
           "width": 324,
           "height": 324,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              0,
+              0,
+              1728,
+              1728
             ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -460,14 +458,21 @@
         },
         "background-xxhdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-xxhdpi/ic_launcher_classic_background_v2.png",
-          "sha256": "32400c1e8af9d0b084045dc75fbdc3c449caad7a83bd135458d28c053ae9208b",
+          "sha256": "bd1f62a70cb2d8026c5ed496eb61e0f286759e2d80d92d6053c3b062f2dfa657",
           "width": 324,
           "height": 324,
           "format": "PNG",
           "alpha": "opaque",
-          "source": "background",
+          "source": "master",
           "transform": {
-            "kind": "resize",
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              1728,
+              0,
+              3456,
+              1728
+            ],
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -476,20 +481,21 @@
         },
         "foreground-xxxhdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-xxxhdpi/ic_launcher_classic_foreground_v2.png",
-          "sha256": "903f45513e5174c23d9092a10d1f23f2288d512e03cb986164509e28d6d114e1",
+          "sha256": "0878409d5e7c189396d208a2c4899225375fec02f15f37c74f59990d06477c11",
           "width": 432,
           "height": 432,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              0,
+              0,
+              1728,
+              1728
             ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -499,14 +505,21 @@
         },
         "background-xxxhdpi": {
           "path": "assets/brand/classic/adaptive/android/mipmap-xxxhdpi/ic_launcher_classic_background_v2.png",
-          "sha256": "8d362a70d2c268c7c547aab1e9ec2bdd68286114f3f526c77b47ba6e0a1a220d",
+          "sha256": "4bcc400c0f812f9b7f17ed0c5cf1592b74ecdaed8598c761ede6cc6337e0d436",
           "width": 432,
           "height": 432,
           "format": "PNG",
           "alpha": "opaque",
-          "source": "background",
+          "source": "master",
           "transform": {
-            "kind": "resize",
+            "kind": "crop-resize",
+            "sourceRectPx": [
+              1728,
+              0,
+              3456,
+              1728
+            ],
+            "allowUpscale": false,
             "lossless": true
           },
           "copies": [
@@ -514,44 +527,31 @@
             "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png"
           ]
         }
-      }
+      },
+      "notes": "First square is the isolated mark. Second square is the full-bleed field. Each is a 108 dp layer."
     },
     "classic-monochrome": {
       "sources": {
-        "source": {
-          "path": "assets/brand/classic/masters/classic-monochrome-v2.png",
-          "sha256": "43486337bd5ab2e0e145c2ee73c329b7484388415871f8115290376223c5d861",
-          "width": 467,
-          "height": 467,
+        "master": {
+          "path": "assets/brand/classic/masters/clear-ring-monochrome.png",
+          "sha256": "33a0c96e9717975561bea47286a0001f1960058385a3283e663f331659abacf3",
           "format": "PNG",
-          "alpha": "opaque"
-        },
-        "monochrome": {
-          "path": "assets/brand/classic/masters/classic-monochrome-silhouette-v2.png",
-          "sha256": "c453e37b8df529ec39b97d290e1c07621add0d5afc928a304780bc3cbb96517b",
-          "width": 467,
-          "height": 467,
-          "format": "PNG",
+          "width": 1728,
+          "height": 1728,
           "alpha": "transparent"
         }
       },
       "outputs": {
         "monochrome-mdpi": {
           "path": "assets/brand/classic/monochrome/android/mipmap-mdpi/ic_launcher_classic_monochrome_v2.png",
-          "sha256": "812a95a5a70f7c0b3d202ffc0800d385a5733dd9423b65dff0b3edaba60f817e",
+          "sha256": "97423f32789f7811e7841864762ee4776ecbb6d2db2be73735ece659bbcc8012",
           "width": 108,
           "height": 108,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "monochrome",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -560,20 +560,14 @@
         },
         "monochrome-hdpi": {
           "path": "assets/brand/classic/monochrome/android/mipmap-hdpi/ic_launcher_classic_monochrome_v2.png",
-          "sha256": "cfeb5e68b39f2c6505d349b2c4d44488e217001b7ec90585a34c170b72a0816a",
+          "sha256": "f42dd7f01e255abdb9527eefc065f16c095a3d46ed8c9b711040fae015ef4e02",
           "width": 162,
           "height": 162,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "monochrome",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -582,20 +576,14 @@
         },
         "monochrome-xhdpi": {
           "path": "assets/brand/classic/monochrome/android/mipmap-xhdpi/ic_launcher_classic_monochrome_v2.png",
-          "sha256": "2c145a1a86621bf0e62948395cb0ddfbdc27444c9a696c505e2fd5433f159020",
+          "sha256": "fbcca9fcd5ddebf09debbaa2e98d465d1f931f8f787ca675f019d90a451e233c",
           "width": 216,
           "height": 216,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "monochrome",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -604,20 +592,14 @@
         },
         "monochrome-xxhdpi": {
           "path": "assets/brand/classic/monochrome/android/mipmap-xxhdpi/ic_launcher_classic_monochrome_v2.png",
-          "sha256": "d7ed146d897f0cf9bd3cbecfe0bb6e998d9ec12c15da07edbc785b28110a29f9",
+          "sha256": "24177c80ebc4e8089c6df15a9e4e563f0a8c2e78f77bd17857f6f38530eeea2c",
           "width": 324,
           "height": 324,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "monochrome",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -626,20 +608,14 @@
         },
         "monochrome-xxxhdpi": {
           "path": "assets/brand/classic/monochrome/android/mipmap-xxxhdpi/ic_launcher_classic_monochrome_v2.png",
-          "sha256": "ad48ef4bb3b9b9374b8627a8a6d7571ffb2da08527b324cc17ea38282cfd60b1",
+          "sha256": "e65e58a74f7054eee0cad39c2fab747c6e4d31959c57b415a260bb1a694878a9",
           "width": 432,
           "height": 432,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "monochrome",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.13221180447949465,
-            "layerSizeDp": 108,
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -647,44 +623,31 @@
             "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_monochrome.png"
           ]
         }
-      }
+      },
+      "notes": "White alpha geometry matches the color foreground."
     },
     "classic-splash": {
       "sources": {
-        "source": {
-          "path": "assets/brand/classic/masters/classic-splash-v3.png",
-          "sha256": "43486337bd5ab2e0e145c2ee73c329b7484388415871f8115290376223c5d861",
-          "width": 467,
-          "height": 467,
+        "master": {
+          "path": "assets/brand/classic/masters/clear-ring-splash.png",
+          "sha256": "f583ffb5be24f6a78423d8fc1eda250802265df0e5b23844fda9afb16a2dd79f",
           "format": "PNG",
-          "alpha": "opaque"
-        },
-        "foreground": {
-          "path": "assets/brand/classic/masters/classic-splash-isolated-v3.png",
-          "sha256": "460699483bf61755b5bd698f22ee3ed34c35e9099b24c117e3b156318ae4dfc0",
-          "width": 467,
-          "height": 467,
-          "format": "PNG",
+          "width": 2304,
+          "height": 2304,
           "alpha": "transparent"
         }
       },
       "outputs": {
         "configuration": {
           "path": "assets/brand/classic/splash/classic-splash-v3.png",
-          "sha256": "29b886c005aa5d02c4c74e22966d51cc2c18e9309a14747582319c602d078c1f",
+          "sha256": "c6899d405a5ba69c547c35186d51a54423524c230bcd1bc7864e1ec0f449e1c7",
           "width": 288,
           "height": 288,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "uniform-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.3777480127985562,
-            "layerSizeDp": 288,
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -693,21 +656,14 @@
         },
         "native-288-mdpi": {
           "path": "assets/brand/classic/splash/classic-splash-288-v3.png",
-          "sha256": "29b886c005aa5d02c4c74e22966d51cc2c18e9309a14747582319c602d078c1f",
+          "sha256": "c6899d405a5ba69c547c35186d51a54423524c230bcd1bc7864e1ec0f449e1c7",
           "width": 288,
           "height": 288,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "splash-density-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.3777480127985562,
-            "layerSizeDp": 288,
-            "interpolationPolicy": "preserve-current-splash-size",
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -716,21 +672,14 @@
         },
         "native-432-hdpi": {
           "path": "assets/brand/classic/splash/classic-splash-432-v3.png",
-          "sha256": "a092d1c3aaccc91014cd20deee41b04ae74cf3d32f9188060156139f3e1fa1ba",
+          "sha256": "f53ad10b6074d2e38828cce69e33e70e56eb97e92609a88cb2ebac1eef86fcf6",
           "width": 432,
           "height": 432,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "splash-density-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.3777480127985562,
-            "layerSizeDp": 288,
-            "interpolationPolicy": "preserve-current-splash-size",
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -739,21 +688,14 @@
         },
         "native-576-xhdpi": {
           "path": "assets/brand/classic/splash/classic-splash-576-v3.png",
-          "sha256": "9418885fcb86e901eb71971c860e24f0e7d3a6599384afe126460f108ee29b76",
+          "sha256": "d73860d7ddfbdaef371e817499e59b6aa27bdc89257e2bd38e48162eb87a6ec5",
           "width": 576,
           "height": 576,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "splash-density-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.3777480127985562,
-            "layerSizeDp": 288,
-            "interpolationPolicy": "preserve-current-splash-size",
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -762,21 +704,14 @@
         },
         "native-864-xxhdpi": {
           "path": "assets/brand/classic/splash/classic-splash-864-v3.png",
-          "sha256": "12b5ad9a5d06d6aeeb2566473e08d255ca47cb347b6cdeb5b7a47030ff8a777c",
+          "sha256": "44dff7a80419829c362feb15675ede2fca0022d96f1d8985632abe6f7e570176",
           "width": 864,
           "height": 864,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "splash-density-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.3777480127985562,
-            "layerSizeDp": 288,
-            "interpolationPolicy": "preserve-current-splash-size",
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
@@ -785,50 +720,28 @@
         },
         "native-1152-xxxhdpi": {
           "path": "assets/brand/classic/splash/classic-splash-1152-v3.png",
-          "sha256": "7217f1a89fea57f4b95bc0fb59dffeeebf4387442102fc41e63862c75f0584ec",
+          "sha256": "f2ad8d6cfaa2590927c321e2244ec941ff7d1b93830d630e52c7148aa73430d2",
           "width": 1152,
           "height": 1152,
           "format": "PNG",
           "alpha": "transparent",
-          "source": "foreground",
+          "source": "master",
           "transform": {
-            "kind": "splash-density-affine",
-            "sourceCenterPx": [
-              233,
-              243
-            ],
-            "dpPerSourcePx": 0.3777480127985562,
-            "layerSizeDp": 288,
-            "interpolationPolicy": "preserve-current-splash-size",
+            "kind": "resize",
             "lossless": true
           },
           "copies": [
             "android/app/src/main/res/drawable-xxxhdpi/splashscreen_logo.png"
           ]
         }
-      }
+      },
+      "notes": "Isolated 288 dp composition for the default splash window."
     },
     "classic-notification": {
       "sources": {
-        "source": {
-          "path": "assets/brand/classic/masters/classic-notification-v2.png",
-          "sha256": "43486337bd5ab2e0e145c2ee73c329b7484388415871f8115290376223c5d861",
-          "width": 467,
-          "height": 467,
-          "format": "PNG",
-          "alpha": "opaque"
-        },
-        "monochrome": {
-          "path": "assets/brand/classic/masters/classic-notification-silhouette-v2.png",
-          "sha256": "c453e37b8df529ec39b97d290e1c07621add0d5afc928a304780bc3cbb96517b",
-          "width": 467,
-          "height": 467,
-          "format": "PNG",
-          "alpha": "transparent"
-        },
         "vector": {
           "path": "assets/brand/classic/notification/ic_remilo_notification_v2.xml",
-          "sha256": "f32def671ab76aec54d5693f0dada56449a1b25d78866d01ad73f8a6cb3b4933",
+          "sha256": "d6a183ef2f51b1357f506b555841c8e77effb7647aad09e433faba222c4dd77e",
           "width": 24,
           "height": 24,
           "format": "ANDROIDVECTOR",
@@ -838,7 +751,7 @@
       "outputs": {
         "notification": {
           "path": "assets/brand/classic/notification/ic_remilo_notification_v2.xml",
-          "sha256": "f32def671ab76aec54d5693f0dada56449a1b25d78866d01ad73f8a6cb3b4933",
+          "sha256": "d6a183ef2f51b1357f506b555841c8e77effb7647aad09e433faba222c4dd77e",
           "width": 24,
           "height": 24,
           "format": "ANDROIDVECTOR",
@@ -851,35 +764,36 @@
             "modules/remilo-alarm/android/src/main/res/drawable/ic_remilo_notification.xml"
           ]
         }
-      }
+      },
+      "notes": "Clear Ring in launcher coordinates, fit to the 24 dp Android small icon viewport. Android supplies the tint."
     },
     "classic-favicon": {
       "sources": {
-        "source": {
-          "path": "assets/brand/classic/masters/classic-favicon-v2.png",
-          "sha256": "43486337bd5ab2e0e145c2ee73c329b7484388415871f8115290376223c5d861",
-          "width": 467,
-          "height": 467,
+        "master": {
+          "path": "assets/brand/classic/masters/clear-ring-legacy.png",
+          "sha256": "af2c1c4e782daf1a52089f2fb17e3f3b84707727f8e5c77f2007988c54fcf1dc",
           "format": "PNG",
+          "width": 2048,
+          "height": 2048,
           "alpha": "opaque"
         }
       },
       "outputs": {
         "favicon": {
           "path": "assets/brand/classic/favicon/classic-favicon-v2.png",
-          "sha256": "670d0e01bf3abb50a08d69d21098ea95f5fc23c5d15ad8a276b092bd57cf31e3",
+          "sha256": "cb1effa830824d87eb18f4d0a074cd23397893e266339c87e96ddc070b38009d",
           "width": 48,
           "height": 48,
           "format": "PNG",
           "alpha": "opaque",
-          "source": "source",
+          "source": "master",
           "transform": {
             "kind": "crop-resize",
             "sourceRectPx": [
-              9,
-              19,
-              457,
-              467
+              0,
+              0,
+              2048,
+              2048
             ],
             "allowUpscale": false,
             "lossless": true
@@ -888,7 +802,103 @@
             "assets/images/favicon.png"
           ]
         }
-      }
+      },
+      "notes": "Same 72 dp field as the legacy icon."
+    },
+    "classic-splash-night": {
+      "sources": {
+        "master": {
+          "path": "assets/brand/classic/masters/clear-ring-night.png",
+          "sha256": "7fd040c653979141a02208a8322736c24d24628a4c24f7309b37c310988ceac4",
+          "format": "PNG",
+          "width": 2304,
+          "height": 2304,
+          "alpha": "transparent"
+        }
+      },
+      "outputs": {
+        "native-288-mdpi": {
+          "path": "assets/brand/classic/splash/clear-ring-night-288-v3.png",
+          "sha256": "2b282e71a953d046ecfa8a4b482596c1889dfc1a1c75db5d011efd65aeb0f2e4",
+          "width": 288,
+          "height": 288,
+          "format": "PNG",
+          "alpha": "transparent",
+          "source": "master",
+          "transform": {
+            "kind": "resize",
+            "lossless": true
+          },
+          "copies": [
+            "android/app/src/main/res/drawable-night-mdpi/splashscreen_logo.png"
+          ]
+        },
+        "native-432-hdpi": {
+          "path": "assets/brand/classic/splash/clear-ring-night-432-v3.png",
+          "sha256": "32c35d1e35a39f7a4b3949a8230571c81a35eef8bff7c935f5b05e80691b99b7",
+          "width": 432,
+          "height": 432,
+          "format": "PNG",
+          "alpha": "transparent",
+          "source": "master",
+          "transform": {
+            "kind": "resize",
+            "lossless": true
+          },
+          "copies": [
+            "android/app/src/main/res/drawable-night-hdpi/splashscreen_logo.png"
+          ]
+        },
+        "native-576-xhdpi": {
+          "path": "assets/brand/classic/splash/clear-ring-night-576-v3.png",
+          "sha256": "36a8c08673d0b519765579d33130dd9e5249d50f7c654a2a76aaffa7130106ae",
+          "width": 576,
+          "height": 576,
+          "format": "PNG",
+          "alpha": "transparent",
+          "source": "master",
+          "transform": {
+            "kind": "resize",
+            "lossless": true
+          },
+          "copies": [
+            "android/app/src/main/res/drawable-night-xhdpi/splashscreen_logo.png"
+          ]
+        },
+        "native-864-xxhdpi": {
+          "path": "assets/brand/classic/splash/clear-ring-night-864-v3.png",
+          "sha256": "a6b49a5d4be3941487d6c1a0c970e85485d3f94c07bdb1dc23d62b2cef7604b0",
+          "width": 864,
+          "height": 864,
+          "format": "PNG",
+          "alpha": "transparent",
+          "source": "master",
+          "transform": {
+            "kind": "resize",
+            "lossless": true
+          },
+          "copies": [
+            "android/app/src/main/res/drawable-night-xxhdpi/splashscreen_logo.png"
+          ]
+        },
+        "native-1152-xxxhdpi": {
+          "path": "assets/brand/classic/splash/clear-ring-night-1152-v3.png",
+          "sha256": "f08629cb6e57b41e8d7e1c3030a30be0cc622d4428ff7d00bcb7773fa90a72bf",
+          "width": 1152,
+          "height": 1152,
+          "format": "PNG",
+          "alpha": "transparent",
+          "source": "master",
+          "transform": {
+            "kind": "resize",
+            "lossless": true
+          },
+          "copies": [
+            "android/app/src/main/res/drawable-night-xxxhdpi/splashscreen_logo.png"
+          ]
+        }
+      },
+      "notes": "Light ink for the night-qualified splash. Same geometry and placement as default."
     }
   }
 }

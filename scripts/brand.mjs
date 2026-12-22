@@ -1,4 +1,4 @@
-// Copy current Classic exports without redrawing or re-encoding them.
+// Copy Clear Ring exports without redrawing or re-encoding them. Keep the stable asset IDs.
 import { createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { access, mkdir, open, readFile, realpath, rename, rm } from 'node:fs/promises';
@@ -12,6 +12,7 @@ const required = [
   'classic-splash',
   'classic-notification',
   'classic-favicon',
+  'classic-splash-night',
 ];
 const densities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -65,7 +66,13 @@ export function classicPlan(manifest) {
     !manifest.assets ||
     required.some((id) => !manifest.assets[id])
   )
-    throw new Error('Expected schema-2 current Classic manifest with all six asset families.');
+    throw new Error('Expected schema-2 brand manifest with all required asset families.');
+  const editable = manifest.assets['classic-adaptive'].sources?.master?.editable;
+  if (
+    editable?.path !== 'assets/brand/classic/masters/clear-ring.svg' ||
+    !/^[a-f0-9]{64}$/.test(editable.sha256)
+  )
+    throw new Error('Missing Clear Ring SVG source or hash.');
   const expected = new Map();
   const add = (path, id, width, extension) => expected.set(path, { id, width, extension });
   add('assets/images/icon.png', required[0], 1024, '.png');
@@ -101,12 +108,16 @@ export function classicPlan(manifest) {
       [108, 162, 216, 324, 432][index],
       '.png',
     );
-    add(
-      `android/app/src/main/res/drawable-${density}/splashscreen_logo.png`,
-      required[3],
-      [288, 432, 576, 864, 1152][index],
-      '.png',
-    );
+    for (const [qualifier, family] of [
+      ['', 'classic-splash'],
+      ['night-', 'classic-splash-night'],
+    ])
+      add(
+        `android/app/src/main/res/drawable-${qualifier}${density}/splashscreen_logo.png`,
+        family,
+        [288, 432, 576, 864, 1152][index],
+        '.png',
+      );
   });
   const files = [],
     seen = new Set();
@@ -117,7 +128,7 @@ export function classicPlan(manifest) {
         !output.path.startsWith('assets/brand/classic/') ||
         !/^[a-f0-9]{64}$/.test(output.sha256 ?? '')
       )
-        throw new Error('Invalid current Classic source path/hash.');
+        throw new Error('Invalid current Clear Ring source path/hash.');
       for (const destination of output.copies ?? []) {
         portable(destination);
         const wanted = expected.get(destination);
@@ -130,7 +141,7 @@ export function classicPlan(manifest) {
           extname(output.path) !== wanted.extension
         )
           throw new Error(
-            'Missing, ambiguous or wrong-shape/format Classic mapping: ' + destination,
+            'Missing, ambiguous or wrong-shape/format Clear Ring mapping: ' + destination,
           );
         seen.add(destination);
         files.push({ assetId, source: output.path, sha256: output.sha256, destination });
@@ -138,7 +149,7 @@ export function classicPlan(manifest) {
     }
   }
   for (const target of expected.keys())
-    if (!seen.has(target)) throw new Error('Missing current Classic copy: ' + target);
+    if (!seen.has(target)) throw new Error('Missing current Clear Ring copy: ' + target);
   return files;
 }
 
@@ -148,7 +159,7 @@ export async function validateClassicSources(workspace, files, { sources = [] } 
     const target = await boundedPath(workspace, source.path);
     if (!staged.has(source.path)) staged.set(source.path, Buffer.from(await readFile(target)));
     if (sha(staged.get(source.path)) !== source.sha256)
-      throw new Error('Current Classic source hash differs: ' + source.path);
+      throw new Error('Clear Ring source hash differs: ' + source.path);
   }
   for (const file of files) await boundedPath(workspace, file.destination);
   for (const value of selectorPaths) await boundedPath(workspace, value);
@@ -184,11 +195,12 @@ export async function copyClassic(workspace, manifest, { check = false } = {}) {
     manifestPath = await boundedPath(workspace, 'assets/brand/classic/manifest.json');
   const manifestBytes = await readFile(manifestPath);
   if (JSON.stringify(JSON.parse(manifestBytes.toString('utf8'))) !== JSON.stringify(current))
-    throw new Error('Current Classic manifest changed before staging.');
+    throw new Error('Clear Ring manifest changed before staging.');
   const files = classicPlan(current);
   const sources = Object.values(current.assets).flatMap((asset) =>
     Object.values(asset.sources ?? {}),
   );
+  sources.push(current.assets['classic-adaptive'].sources.master.editable);
   // Snapshot and validate the complete input set; publication never rereads source pixels.
   const staged = await validateClassicSources(workspace, files, { sources });
   const publications = files.map((file) => ({
@@ -201,14 +213,14 @@ export async function copyClassic(workspace, manifest, { check = false } = {}) {
   // Catch concurrent input/manifest changes during staging before any active writes.
   for (const [source, bytes] of staged)
     if (sha(await readFile(await boundedPath(workspace, source))) !== sha(bytes))
-      throw new Error('Current Classic source changed during staging: ' + source);
+      throw new Error('Clear Ring source changed during staging: ' + source);
   if (!(await readFile(manifestPath)).equals(manifestBytes))
-    throw new Error('Current Classic manifest changed during staging.');
+    throw new Error('Clear Ring manifest changed during staging.');
   for (const item of publications) {
     const target = await boundedPath(workspace, item.destination);
     if (check) {
       if (!(await readFile(target)).equals(item.bytes))
-        throw new Error('Classic copy or selector differs: ' + item.destination);
+        throw new Error('Clear Ring copy or selector differs: ' + item.destination);
       if (
         /mipmap-.*\/ic_launcher_(foreground|background|monochrome)\.png$/.test(item.destination)
       ) {
@@ -233,7 +245,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const flags = process.argv.slice(2);
   if (flags.includes('--help'))
     console.log(
-      'node scripts/brand.mjs [--check]\nCopy current Classic manifest bytes; --check is read-only. No image generation, Prebuild or installation.',
+      'node scripts/brand.mjs [--check]\nCopy current Clear Ring manifest bytes; --check is read-only. No image generation, Prebuild or installation.',
     );
   else
     try {
@@ -243,7 +255,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         await readFile(join(workspace, 'assets/brand/classic/manifest.json'), 'utf8'),
       );
       const files = await copyClassic(workspace, manifest, { check: flags.includes('--check') });
-      console.log('Validated ' + files.length + ' current Classic copies.');
+      console.log('Validated ' + files.length + ' current Clear Ring copies.');
     } catch (error) {
       console.error(error.message);
       process.exitCode = 1;

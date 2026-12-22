@@ -277,6 +277,10 @@ export function verifyAssets(root = repository, { generated = true } = {}) {
   }
   try {
     classicPlan(current.brand);
+    const editable = current.brand.assets['classic-adaptive'].sources.master.editable;
+    if (sha256(fs.readFileSync(localPath(root, editable.path))) !== editable.sha256)
+      add('brand-source', { path: editable.path, message: 'Editable SVG hash differs.' });
+    checks.sources++;
     for (const target of selectorPaths)
       if (fs.readFileSync(localPath(root, target), 'utf8') !== adaptiveSelector)
         add('brand-selector', { path: target });

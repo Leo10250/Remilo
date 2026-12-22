@@ -100,6 +100,7 @@ class NotificationPostponeIntentTest {
           assertFalse(version.extras.getBoolean(Notification.EXTRA_COLORIZED))
           assertFalse(version.extras.getBoolean(Notification.EXTRA_SHOW_WHEN))
           assertEquals(R.drawable.ic_remilo_notification, version.smallIcon.resId)
+          assertNotNull(version.smallIcon.loadDrawable(context))
           assertEquals(
             "ic_agenda_${scene}_$mode",
             context.resources.getResourceEntryName(version.getLargeIcon().resId),

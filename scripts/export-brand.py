@@ -1,4 +1,4 @@
-"""Stage faithful Classic exports using the existing pixel transformations."""
+"""Stage faithful Remilo brand exports using the current manifest recipes."""
 from __future__ import annotations
 import argparse, io, json, shutil, sys, re, xml.etree.ElementTree as ET
 from pathlib import Path
