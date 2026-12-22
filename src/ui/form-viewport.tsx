@@ -18,6 +18,7 @@ import {
   Platform,
   StyleSheet,
   View,
+  type HostInstance,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ScrollViewProps,
@@ -29,6 +30,7 @@ import { revealRange } from '../domain/form-geometry';
 import { useReducedMotion } from './motion';
 import { useRouteFocus } from './route-focus';
 import { ScrollReadingPlane, useChromeScroll, useScrollChrome } from './scroll-chrome';
+import { SheetBodyContext } from './sheet-surface';
 type Geometry = {
   imeVisible: boolean;
   overlap: number;
@@ -52,7 +54,7 @@ const FormFocus = createContext<(top: number, bottom: number) => void>(() => {})
 export const useRevealInput = () => useContext(FormFocus);
 
 type ViewportScroll = {
-  getNativeScrollRef: () => Pick<View, 'measureInWindow'> | null | undefined;
+  getNativeScrollRef: () => HostInstance | null | undefined;
   scrollTo: (options: { y: number; animated: boolean }) => void;
 };
 export type ViewportListProps<Item> = Pick<
@@ -149,6 +151,9 @@ export function FormViewport<Item>({
     reduced = useReducedMotion();
   const chrome = useScrollChrome();
   const restoreChrome = chrome?.restoreOffset;
+  const sheet = useContext(SheetBodyContext);
+  const sheetScroll = sheet?.scroll;
+  const sheetOffset = sheet?.scrollY;
   const [viewportHeight, setViewportHeight] = useState(0);
   const latestGeometry = useRef<Geometry | null>(null);
   const measure = useCallback(
@@ -188,9 +193,11 @@ export function FormViewport<Item>({
     );
     restored.current = true;
     offset.current = y;
+    // Applying the same initial contentOffset again may produce no native scroll event.
+    sheetOffset?.set(y);
     restoreChrome?.(y);
     scroll.current?.scrollTo({ y, animated: false });
-  }, [scrollKey, scrollReady, restoreChrome, chrome?.decoration]);
+  }, [scrollKey, scrollReady, restoreChrome, chrome?.decoration, sheetOffset]);
   const revealCaret = useCallback(() => {
     const data = latestGeometry.current;
     if (!active.current || !data?.hasCaret || !data.hasViewport) return;
@@ -268,18 +275,26 @@ export function FormViewport<Item>({
     onScroll,
     scrollEventThrottle: 16,
   };
-  const attachScroll = useCallback((node: ComponentRef<typeof Animated.ScrollView> | null) => {
-    scroll.current = node && typeof node === 'object' && 'scrollTo' in node ? node : null;
-  }, []);
-  const attachList = useCallback((node: Animated.FlatList<Item> | null) => {
-    scroll.current = node && {
-      getNativeScrollRef: () => {
-        const native = node.getNativeScrollRef();
-        return native && 'measureInWindow' in native ? native : null;
-      },
-      scrollTo: ({ y, animated }) => node.scrollToOffset({ offset: y, animated }),
-    };
-  }, []);
+  const attachScroll = useCallback(
+    (node: ComponentRef<typeof Animated.ScrollView> | null) => {
+      scroll.current = node && typeof node === 'object' && 'scrollTo' in node ? node : null;
+      sheetScroll?.(scroll.current?.getNativeScrollRef());
+    },
+    [sheetScroll],
+  );
+  const attachList = useCallback(
+    (node: Animated.FlatList<Item> | null) => {
+      scroll.current = node && {
+        getNativeScrollRef: () => {
+          const native = node.getNativeScrollRef();
+          return native && 'measureInWindow' in native ? native : null;
+        },
+        scrollTo: ({ y, animated }) => node.scrollToOffset({ offset: y, animated }),
+      };
+      sheetScroll?.(scroll.current?.getNativeScrollRef());
+    },
+    [sheetScroll],
+  );
   const contents = (
     <>
       <FormFocus.Provider value={reveal}>

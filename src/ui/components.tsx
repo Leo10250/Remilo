@@ -45,7 +45,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
+  type TextInput,
   View,
   useWindowDimensions,
   type ImageSourcePropType,
@@ -54,7 +54,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SheetSurface } from './sheet-surface';
+import { SheetSurface, SheetTextInput } from './sheet-surface';
 import {
   PresentationProvider,
   useAppearanceHold,
@@ -706,7 +706,7 @@ export function Field({
           {required ? t('field_required_label', { label }) : label}
         </Copy>
       )}
-      <TextInput
+      <SheetTextInput
         ref={inputRef}
         accessibilityLabel={required ? t('field_required_label', { label }) : label}
         placeholderTextColor={colors.muted}

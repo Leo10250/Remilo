@@ -191,11 +191,13 @@ never copies the query into a draft. In collection selection mode, the entire ro
 toggles its checkbox instead of opening details.
 Retained query errors keep known content and contextual recovery.
 
-Pull down on a sheet's grip or header, or tap the dimmed area outside it, to
-close only the top sheet. Both gestures work like Close, including in Reminder
-details and the reminder and routine editors. Unsaved edits and pending actions
-keep their usual safeguards. On cancelable confirmations, pulling down on the
-title or tapping outside cancels the dialog.
+Pull down on a sheet's grip or header at any time, or on its body when the
+content is at the top. A swipe that scrolls back to the top stays a scroll.
+Start a new pull to dismiss. Touches starting in a text field stay with the
+field for editing and selection. Pulling down or tapping the dimmed area
+outside closes only the top sheet, with the same safeguards as Close for
+unsaved edits and pending actions. On cancelable confirmations, pulling down
+on the title or tapping outside cancels the dialog.
 
 Dismissing a menu, picker or review returns focus to the initiating control
 on the active screen. Card More and the card body are distinct triggers.

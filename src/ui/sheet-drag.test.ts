@@ -1,5 +1,17 @@
 import { expect, it } from 'vitest';
-import { shouldDismissSheet } from './sheet-drag';
+import { sheetDragDirection, shouldDismissSheet } from './sheet-drag';
+
+it.each([
+  [0, 0, 'pending'],
+  [3, 5, 'pending'],
+  [0, -7, 'scroll'],
+  [-10, 7, 'scroll'],
+  [10, 10, 'scroll'],
+  [2, 7, 'pull'],
+  [-14, 30, 'pull'],
+] as const)('classifies initial body movement (%i, %i) as %s', (dx, dy, expected) => {
+  expect(sheetDragDirection(dx, dy)).toBe(expected);
+});
 
 it('accepts a deliberate downward pull or a shorter downward flick', () => {
   expect(shouldDismissSheet({ translationX: 12, translationY: 90, velocityY: 0 }, true)).toBe(true);

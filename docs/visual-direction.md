@@ -226,9 +226,11 @@ days above three when a full week cannot fit comfortably in one row.
 
 Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
 rich reviews share a sheet with a draggable grip and a reserved Close target.
-On every bottom sheet, the fixed header shares the grip's drag area. Keep the
-body available for scrolling and text selection. Short or interrupted pulls
-return the sheet to rest. Respect reduced motion without disabling dismissal.
+On every bottom sheet, the fixed header shares the grip's drag area. A downward
+pull in the body moves the same surface when it starts at the top of the content
+and outside a text field. Preserve scrolling, text selection and ordinary taps.
+Short or interrupted pulls return the sheet to rest. Respect reduced motion
+without disabling dismissal.
 Group related commands, radio choices and checkboxes in connected rows on a
 contrasting tonal surface. Align leading glyphs and indicators and share the
 same minimum height, padding and label weight across choices. Allow rows to

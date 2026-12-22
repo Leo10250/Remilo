@@ -1002,11 +1002,18 @@ function sheetSurface(dependencies) {
   function chain() {
     return this;
   }
+  const shared = (value) => ({ get: () => value, set: (next) => (value = next) });
+  const handle = (key) =>
+    function (callback) {
+      this[key] = callback;
+      return this;
+    };
   return compile('src/ui/sheet-surface.tsx', {
     ...dependencies,
     './sheet-drag': compile('src/ui/sheet-drag.ts'),
     'react-native-gesture-handler': {
       GestureDetector: 'GestureDetector',
+      State: { BEGAN: 2 },
       Gesture: {
         Pan: () => ({
           enabled: chain,
@@ -1014,20 +1021,21 @@ function sheetSurface(dependencies) {
           activeOffsetY: chain,
           failOffsetY: chain,
           failOffsetX: chain,
-          onUpdate(callback) {
-            this.update = callback;
-            return this;
-          },
-          onEnd(callback) {
-            this.end = callback;
-            return this;
-          },
+          manualActivation: chain,
+          onBegin: handle('begin'),
+          onFinalize: handle('finalize'),
+          onTouchesDown: handle('down'),
+          onTouchesMove: handle('move'),
+          onUpdate: handle('update'),
+          onEnd: handle('end'),
         }),
       },
     },
     'react-native-reanimated': {
       createAnimatedComponent: (component) => component,
-      useSharedValue: (value) => ({ get: () => value, set: (next) => (value = next) }),
+      useSharedValue: shared,
+      useAnimatedRef: () => () => {},
+      useScrollOffset: () => shared(0),
       useAnimatedStyle: (style) => style(),
       withTiming: (target) => target,
     },
@@ -1078,6 +1086,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             'react-native': {
               View: 'View',
               Text: 'Text',
+              TextInput: 'TextInput',
               Pressable: 'Pressable',
               Modal: 'Modal',
               Platform: { OS: 'web' },
@@ -1115,7 +1124,11 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             },
             './form-viewport': {
               FormViewport: (props) =>
-                jsx('Viewport', { children: [props.children, props.footer] }),
+                jsx('Viewport', {
+                  scrollY: sheets.SheetBodyContext.value.scrollY,
+                  children: [props.children, props.footer],
+                }),
+              useRevealInput: () => () => {},
             },
             './atmosphere.generated': generated,
             './scroll-chrome': { ScrollChromeProvider: 'ScrollChrome' },
@@ -1123,9 +1136,10 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             './confirmation-state': compile('src/ui/confirmation-state.ts'),
             './disclosure-state': compile('src/ui/disclosure-state.ts'),
           };
+          const sheets = sheetSurface(dependencies);
           const components = compile('src/ui/components.tsx', {
             ...dependencies,
-            './sheet-surface': sheetSurface(dependencies),
+            './sheet-surface': sheets,
           });
           // Model the header's foreground and scenic-control context; a Modal retains both.
           contexts.find((context) => context.value === false).value = true;
@@ -1248,6 +1262,34 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           );
           backdrop.props.onPress();
           assert.equal(closes, 2, 'The backdrop uses the same close action.');
+          const body = nodes.find((node) => node.type === 'GestureDetector' && node !== detector);
+          const { scrollY } = collect(body).find((node) => node.type === 'Viewport').props;
+          const gesture = body.props.gesture;
+          const touch = (x, y) => ({
+            state: 2,
+            numberOfTouches: 1,
+            allTouches: [{ absoluteX: x, absoluteY: y }],
+          });
+          const decisions = [];
+          const manager = {
+            activate: () => decisions.push('pull'),
+            fail: () => decisions.push('pass'),
+          };
+          const down = touch(80, 200);
+          scrollY.set(50);
+          gesture.down(down, manager);
+          assert.deepEqual(decisions, ['pass'], 'A scrolled body yields for the entire touch.');
+          scrollY.set(0);
+          gesture.down(down, manager);
+          gesture.move(touch(81, 197), manager);
+          assert.equal(decisions.length, 1, 'A tap with slight movement stays a tap.');
+          gesture.move(touch(81, 185), manager);
+          assert.equal(decisions.at(-1), 'pass', 'An upward drag scrolls.');
+          gesture.down(down, manager);
+          gesture.move(touch(81, 224), manager);
+          assert.equal(decisions.at(-1), 'pull');
+          gesture.end(pull, true);
+          assert.equal(closes, 3, 'The body shares the Close action at the top.');
           assert.ok(
             nodes.some(
               (node) =>
@@ -1271,6 +1313,17 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
                 }),
               ),
             );
+          const editor = renderSheet({ children: jsx(components.Field, { label: 'Title' }) });
+          const [, editorBody, field] = editor.filter((node) => node.type === 'GestureDetector');
+          assert.ok(collect(field).some((node) => node.type === 'TextInput'));
+          field.props.gesture.begin();
+          editorBody.props.gesture.down(down, manager);
+          editorBody.props.gesture.move(touch(81, 245), manager);
+          assert.equal(decisions.at(-1), 'pass', 'A selection drag stays in the text field.');
+          field.props.gesture.finalize();
+          editorBody.props.gesture.down(down, manager);
+          editorBody.props.gesture.move(touch(81, 245), manager);
+          assert.equal(decisions.at(-1), 'pull', 'A new drag outside the field can dismiss.');
           const reviewed = renderSheet({
             children: jsx(components.ConnectedGroup, {
               children: [
