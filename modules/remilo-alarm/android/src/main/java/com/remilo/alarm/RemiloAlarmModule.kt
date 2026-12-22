@@ -197,7 +197,12 @@ class RemiloAlarmModule : Module() {
           }
         }
     }
-    Events("onChange", "onSoundPreviewState", "onTimeDisplayPreferencesChanged")
+    Events(
+      "onChange",
+      "onSoundPreviewState",
+      "onTimeDisplayPreferencesChanged",
+      "onHistoryProgress",
+    )
     OnCreate {
       val context = requireNotNull(appContext.reactContext).applicationContext
       timeObservation =
@@ -246,6 +251,20 @@ class RemiloAlarmModule : Module() {
     }
     AsyncFunction("applyCommand") { command: Map<String, Any?>, promise: Promise ->
       dispatch(promise) { it.apply(command) }
+    }
+    AsyncFunction("historyTargets") { filter: Map<String, Any?>, promise: Promise ->
+      dispatch(promise) { it.historyTargets(filter) }
+    }
+    AsyncFunction("applyHistoryBatch") {
+      id: String,
+      commands: List<Map<String, Any?>>,
+      promise: Promise ->
+      engine()
+        .historyBatch(
+          commands,
+          { done -> sendEvent("onHistoryProgress", mapOf("id" to id, "done" to done)) },
+          { results -> promise.resolve(results) },
+        )
     }
     AsyncFunction("scheduleTestAlarm") { operationId: String, promise: Promise ->
       dispatch(promise) { it.testAlarm(operationId) }

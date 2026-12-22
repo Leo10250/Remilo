@@ -548,6 +548,12 @@ export function recordedCompletionTime(history: Occurrence['history']) {
   const completed = history?.filter((entry) => entry.kind === 'Done');
   return completed?.length ? Math.max(...completed.map((entry) => entry.atMs)) : null;
 }
+export function seriesTrashScope(group: NonNullable<Occurrence['seriesFamily']>) {
+  if (!group.fromDate) return t('m_b76950f065f0');
+  const date = group.zoneId ? group.fromDate + ' (' + group.zoneId + ')' : group.fromDate;
+  return t('series_following_label', { date });
+}
+
 export function historyAction(item: Occurrence) {
   const kind = item.deleted ? 'Delete' : item.completed ? 'Done' : item.skipped ? 'Skip' : null;
   if (!kind) return null;

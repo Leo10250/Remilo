@@ -530,6 +530,148 @@ class AlarmEngineTest {
   }
 
   @Test
+  fun cleanupPreferencesValidateIndependentlyAndRejectReusedOperations() {
+    fun send(cmd: Map<String, Any?>) = request { engine.apply(cmd) } as Map<*, *>
+    val defaults = request { engine.settings() } as Map<*, *>
+    assertEquals(30, defaults["trashDays"])
+    assertEquals(0, defaults["completedDays"])
+    assertEquals(0, defaults["routineHistoryDays"])
+    val base = mapOf("kind" to "Settings", "expectedRevision" to 1, "operationId" to "policy")
+    for ((field, value) in
+      listOf(
+        "trashDays" to 365,
+        "completedDays" to 7,
+        "routineHistoryDays" to 30.5,
+        "trashDays" to null,
+      )) {
+      val failure = send(base + (field to value))
+      assertEquals("Rejected", failure["status"])
+      assertEquals(field, failure["errorField"])
+      assertNotNull(failure["errorMessageKey"])
+    }
+    val patch = base + mapOf("completedDays" to 90, "routineHistoryDays" to 365)
+    assertEquals("Applied", send(patch)["status"])
+    assertEquals("Rejected", send(patch + ("routineHistoryDays" to 180))["status"])
+    assertEquals(
+      "Applied",
+      send(base + mapOf("operationId" to "off", "expectedRevision" to 2, "trashDays" to 0))[
+        "status"],
+    )
+    assertEquals("Applied", send(patch)["status"])
+    val saved = request { engine.settings() } as Map<*, *>
+    assertEquals(0, saved["trashDays"])
+    assertEquals(90, saved["completedDays"])
+    assertEquals(365, saved["routineHistoryDays"])
+  }
+
+  @Test
+  fun completedCleanupUsesLastCompletionAndRestartsTheRecoveryWindowAfterRestore() {
+    val day = 86_400_000L
+    val done = id(create())
+    val active = id(create("active"))
+    fun change(kind: String, revision: Int) =
+      request {
+        engine.apply(
+          mapOf(
+            "operationId" to "change-$revision",
+            "kind" to kind,
+            "occurrenceId" to done,
+            "expectedRevision" to revision,
+          )
+        )
+      }
+        as Map<*, *>
+    fun read() = request { engine.occurrence(done) } as Map<*, *>?
+    fun clean() = request { engine.cleanupBatch() }
+    change("Done", 1)
+    now += 100 * day
+    clean()
+    assertEquals(false, read()!!["deleted"])
+    change("Reopen", 2)
+    change("Done", 3)
+    request {
+      engine.apply(
+        mapOf(
+          "kind" to "Settings",
+          "expectedRevision" to 1,
+          "operationId" to "enable",
+          "completedDays" to 30,
+          "trashDays" to 7,
+        )
+      )
+    }
+    now += 30 * day - 1
+    clean()
+    assertEquals(false, read()!!["deleted"])
+    now++
+    clean()
+    assertEquals(true, read()!!["deleted"])
+    now += 6 * day
+    change("UndoDelete", 5)
+    clean()
+    assertEquals(false, read()!!["deleted"])
+    assertEquals(true, read()!!["completed"])
+    now += 30 * day
+    clean()
+    assertEquals(true, read()!!["deleted"])
+    now += 7 * day - 1
+    clean()
+    assertNotNull(read())
+    now++
+    clean()
+    clean()
+    assertNull(read())
+    assertEquals(false, (request { engine.occurrence(active) } as Map<*, *>)["deleted"])
+  }
+
+  @Test
+  fun defaultTrashCleanupWaitsForUnlockAndHonorsNever() {
+    val id = id(create())
+    request {
+      engine.apply(
+        mapOf(
+          "kind" to "Delete",
+          "operationId" to "remove",
+          "occurrenceId" to id,
+          "expectedRevision" to 1,
+        )
+      )
+    }
+    now += 30 * 86_400_000L - 1
+    request { engine.cleanupBatch() }
+    assertNotNull(request { engine.occurrence(id) })
+    now++
+    val user = shadowOf(context.getSystemService(UserManager::class.java))
+    user.setUserUnlocked(false)
+    assertEquals(false, request { engine.cleanupBatch() })
+    user.setUserUnlocked(true)
+    request {
+      engine.apply(
+        mapOf(
+          "kind" to "Settings",
+          "expectedRevision" to 1,
+          "operationId" to "off",
+          "trashDays" to 0,
+        )
+      )
+    }
+    request { engine.cleanupBatch() }
+    assertNotNull(request { engine.occurrence(id) })
+    request {
+      engine.apply(
+        mapOf(
+          "kind" to "Settings",
+          "expectedRevision" to 2,
+          "operationId" to "on",
+          "trashDays" to 30,
+        )
+      )
+    }
+    request { engine.cleanupBatch() }
+    assertNull(request { engine.occurrence(id) })
+  }
+
+  @Test
   fun listAndSettingsReceiptsRejectReplacementIntent() {
     val list = mapOf("kind" to "CreateList", "name" to "A", "operationId" to "list")
     fun send(command: Map<String, Any?>) = request { engine.apply(command) } as Map<*, *>

@@ -247,24 +247,40 @@ History has Search and More in its browsing header. Search keeps the screen's Mo
 menu, including Settings. More → Select starts selection with zero items checked.
 Touch and hold a card or invoke its Select this item accessibility action to start
 with that card checked. The card's own More opens its individual actions.
-Select all is available when every match has loaded. Select N loaded captures only
-the currently loaded matches. Opening a later page leaves existing checks as they are.
+Select all captures every current match, including unloaded pages. Later matches
+stay unchecked. Opening another page shows the captured checks and lets the user
+exclude individual items. More also offers Move all to Trash and Empty Trash.
+Search and list filters limit both shortcuts. Confirm the captured count before deletion.
 Query and scope changes wait until selection ends. Exit returns to the same browsing
 or search position and restores focus to the originating card or More. If a selected
 record disappears or changes revision, review and select the intended records again.
 
-Selected operations run existing guarded native commands sequentially, with a
-separate operation ID/revision per item. Results are per item, not an atomic batch.
-Retain acknowledged outcomes; an unknown reply stops at that exact child until its
-original command is resolved. Once every item has a definitive result, exit selection
-and keep the summary visible, including mixed outcomes. Rejected items remain
-available for review and require a new deliberate selection.
-Individual and selected permanent Trash deletion requires
-confirmation. Purge removes private logical records and keeps minimal anti-resurrection
+Submitting exits selection immediately. History keeps its list, navigation and
+compact progress available during processing. A successful summary clears after
+four seconds. Mixed results remain available for review and dismissal. An unknown
+reply offers retry from the first unacknowledged item using the same commands.
+Rejected items require a new deliberate selection.
+Manual permanent deletion from Trash requires confirmation for one or more items.
+Purge removes private logical records and keeps minimal anti-resurrection
 identities. Confirmation distinguishes a dated routine record from a whole
 routine plan and its retained days. Purge does not promise secure SQLite erasure
 or delete external backups.
 Activity presents recorded history without inventing lifecycle events or changes.
+
+Settings → Automatic cleanup has three independent choices. Each applies to
+existing items as well as new ones. Saving a shorter period or enabling cleanup
+can affect older items immediately. Android may run cleanup later.
+
+| Collection | Default | Choices | When eligible |
+|---|---|---|---|
+| Trash | 30 days | 7, 30, 90 days or Never | Permanently delete individual reminders and past routine days after their time in Trash. Whole routine plans and grouped repeating reminders require manual deletion. |
+| Completed reminders | Never | 30, 90, 180, 365 days or Never | Move to Trash after the latest recorded completion. Leave skipped reminders and missing completion times alone. |
+| Routine history | Never | 30, 90, 180, 365 days or Never | Move ended days to Trash by local calendar date, including partial and skipped days. Preserve plans, today and future days. |
+
+Each move to Trash starts a full recovery period. Existing Trash gets a fresh
+period on upgrade, as do deleted occurrences imported from a backup. Restoring
+an individual item restarts its time outside Trash. Children of a trashed plan
+remain protected together while the plan is in Trash.
 
 ## Recurrence
 
@@ -272,6 +288,14 @@ Support daily, selected weekday/weekly, every N days/weeks/months, numbered mont
 day, ordinal weekday, last weekday and annual patterns, with date/count endings.
 Preview at least three occurrences. Skip/edit one, this and following, whole family,
 pause/resume and retained earlier unfinished/postponed occurrences have explicit scope.
+
+Moving a repeating reminder to Trash defaults to this occurrence. This and following
+uses the original slot, including later completed dates. Entire series includes all
+segments and their retained history. Both broader scopes create one recoverable
+Trash entry. Restore resumes eligible future dates without replaying elapsed alerts.
+Resolve a partial group in Trash before changing the remaining schedule. Series
+details also offers End repeat to stop future dates while keeping past and completed
+items. Editing the schedule can start it again. Routine plans have separate controls.
 
 Occurrence identity derives from the original nominal slot, never the postponed
 instant. Floating schedules follow the device zone. Pinned schedules keep their

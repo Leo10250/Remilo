@@ -56,7 +56,7 @@ outcomes never justify an automatically allocated replacement operation.
 | Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files                                                                                                               | No permanent picker URI as authored image identity                                                                                       |
 | Portable backup                  | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images                                                                    | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
 
-Current source declares CE **19**, DP **10** and portable format **10** in the linked
+Current source declares CE **20**, DP **10** and portable format **10** in the linked
 databases and [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt).
 Room schemas/migrations and their tests own exact compatibility. Do not infer
 compatibility from a matching version integer alone. DP10 accepts the two known
@@ -75,6 +75,22 @@ Purge commits minimal anti-resurrection identity and receipt with private record
 history/outbox and payload removal. Materialization/import/completion replay respect
 those exclusions. Recurring exclusions restore before replenishment. Late engine callbacks cannot restore erased content. This is logical deletion, not
 secure erasure of database pages or external backups.
+
+CE 20 stores independent cleanup preferences and a local Trash/Restore time
+separate from portable history. Migration starts a fresh recovery window for
+existing Trash without changing action timestamps. Neither preferences nor this
+clock enter DP or portable backups. Unlocked recovery schedules daily WorkManager
+cleanup, with another pass requested on policy changes. Each bounded batch runs
+on the engine worker, rechecks settings and eligible records after reconciliation,
+and uses the same revision guards, delivery fences and purge transactions as manual
+actions. Whole trashed routine plans and grouped repeat dates are excluded.
+
+CE 21 stores the original rules and scope of a trashed repeat family and links
+its retained records. The engine fences affected DP dates, commits the rule
+boundaries and receipt in CE, then reconciles the plans. Recovery uses the
+committed group to distinguish held dates from interrupted transitions. Restore
+reinstates the rules. A whole-family purge retains an identity tombstone. Backups
+omit grouped content and include only the retained schedule after a partial move.
 
 Native failure diagnostics use a bounded allowlist of failure category, numeric
 migration versions and safe exception class. Arbitrary exception messages, SQL,
@@ -366,8 +382,13 @@ and fixed-list scope. Scroll positions are keyed by destination, view and
 applied filters. Search typing does not create additional browse anchors.
 
 Records use the form viewport's geometry and footer with one windowed list. The
-collection owns loaded identities, selection, snapshots and pending commands across
-row mounts. Agenda builds groups from loaded native pages in their original order,
+collection captures all matching identities and revisions through the native
+History filter without mounting more pages. A process-level controller retains
+the submitted job through navigation. A single bridge request yields the engine
+queue between chunks of up to 50 commands. Contiguous content-only changes share
+a transaction. Results acknowledge committed prefixes, with exact per-item
+receipts for retries and one final invalidation.
+Agenda builds groups from loaded native pages in their original order,
 retains native counts for collapsed groups, and uses a measured row anchor when
 restoring its scroll position.
 

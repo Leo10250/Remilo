@@ -29,6 +29,39 @@ const ids = () => {
 };
 
 describe('captured collection batches', () => {
+  it('retries only unacknowledged native commands with the original group and occurrence revisions', async () => {
+    const job = captureBulk(
+      'Purge',
+      [
+        item('a', { deleted: true }),
+        item('b', {
+          deleted: true,
+          seriesFamily: { segmentId: 'segment', count: 6, trashedAtMs: 42 },
+        }),
+        item('c', { deleted: true }),
+      ],
+      ids(),
+    );
+    const calls: Command[][] = [];
+    const operation = new BulkOperation(vi.fn(), undefined, async (id, commands) => {
+      expect(id).toBe(job.id);
+      calls.push(commands);
+      return calls.length === 1
+        ? [{ status: 'Applied' }]
+        : [{ status: 'Rejected', errorCode: 'STALE_REVISION' }, { status: 'Applied' }];
+    });
+    await expect(operation.run(job)).rejects.toThrow();
+    expect(operation.progress).toMatchObject({ confirmed: 1, pending: 2 });
+    await operation.run(job);
+    expect(calls[1]).toEqual(calls[0].slice(1));
+    expect(calls[1][0]).toEqual({
+      kind: 'PurgeSeries',
+      segmentId: 'segment',
+      expectedRevision: 7,
+      operationId: job.entries[1].operationId,
+    });
+    expect(operation.progress).toMatchObject({ confirmed: 2, pending: 0, rejected: 1 });
+  });
   it.each([51, 151])(
     'keeps the first 50 of %i matches and retries only child 17',
     async (total) => {

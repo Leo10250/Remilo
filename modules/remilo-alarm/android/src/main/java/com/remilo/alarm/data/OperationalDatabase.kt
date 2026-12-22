@@ -192,6 +192,8 @@ interface OperationalDao {
 
   @Insert(onConflict = OnConflictStrategy.REPLACE) fun plan(record: SeriesPlan)
 
+  @Query("DELETE FROM series_plans WHERE id = :id") fun removePlan(id: String)
+
   @Query("SELECT * FROM sessions WHERE state IN ('Starting','Active') LIMIT 1")
   fun activeSession(): SessionRecord?
 

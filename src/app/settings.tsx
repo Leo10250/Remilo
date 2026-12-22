@@ -40,6 +40,7 @@ import { PreferenceFeedback } from '../ui/preference-feedback';
 import { SoundPicker } from '../ui/sound-picker';
 import { BackupContentsDisclosure } from '../ui/backup-contents';
 import { BackupExportRow, useBackupExport } from '../ui/backup-export';
+import { CleanupSetting } from '../ui/cleanup-setting';
 import { useChildRouteReturnFocus } from '../ui/route-focus';
 import { SecondaryPage } from '../ui/secondary-page';
 
@@ -233,6 +234,23 @@ export default function Settings() {
             disabled={pending}
           />
         </ConnectedGroup>
+        {settings && (
+          <ConnectedGroup title={t('cleanup_heading')} footer={preferenceFeedback('cleanup')}>
+            <CleanupSetting field="trashDays" settings={settings} disabled={pending} save={save} />
+            <CleanupSetting
+              field="completedDays"
+              settings={settings}
+              disabled={pending}
+              save={save}
+            />
+            <CleanupSetting
+              field="routineHistoryDays"
+              settings={settings}
+              disabled={pending}
+              save={save}
+            />
+          </ConnectedGroup>
+        )}
         <ConnectedGroup title={t('m_3334fee2c77f')}>
           <BackupExportRow key="export" backup={backup} />
           <SettingRow

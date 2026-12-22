@@ -1,6 +1,138 @@
 {
   "version": 1,
   "messages": {
+    "history_progress": {
+      "en": "Processed {done} of {total}…",
+      "zh-Hans": "共 {total} 项，已处理 {done} 项…",
+      "args": {
+        "done": "number",
+        "total": "number"
+      },
+      "context": "History actions across all matching pages, including unloaded results."
+    },
+    "history_empty": {
+      "en": "Empty Trash",
+      "zh-Hans": "清空回收站",
+      "args": {},
+      "context": "History actions across all matching pages, including unloaded results."
+    },
+    "history_move_all": {
+      "en": "Move all to Trash",
+      "zh-Hans": "全部移至回收站",
+      "args": {},
+      "context": "History actions across all matching pages, including unloaded results."
+    },
+    "history_move_matches": {
+      "en": "Move all matches to Trash",
+      "zh-Hans": "将所有符合条件的项目移至回收站",
+      "args": {},
+      "context": "History actions across all matching pages, including unloaded results."
+    },
+    "history_purge_matches": {
+      "en": "Permanently delete all matches",
+      "zh-Hans": "永久删除所有符合条件的项目",
+      "args": {},
+      "context": "History actions across all matching pages, including unloaded results."
+    },
+    "history_move_count": {
+      "en": {
+        "one": "Move {count} item to Trash?",
+        "other": "Move {count} items to Trash?"
+      },
+      "zh-Hans": {
+        "other": "将这 {count} 项移至回收站？"
+      },
+      "args": {
+        "count": "number"
+      },
+      "context": "History actions across all matching pages, including unloaded results."
+    },
+    "history_move_help": {
+      "en": "You can restore items from Trash. This won’t change repeat or routine schedules.",
+      "zh-Hans": "可以从回收站恢复这些项目。重复提醒和日常计划的安排不受影响。",
+      "args": {},
+      "context": "History actions across all matching pages, including unloaded results."
+    },
+    "series_end": {
+      "en": "End repeat",
+      "zh-Hans": "结束重复",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_end_question": {
+      "en": "End this repeat?",
+      "zh-Hans": "结束重复？",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_ended": {
+      "en": "Repeat ended",
+      "zh-Hans": "已结束重复",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_end_help": {
+      "en": "Future occurrences will stop. Past reminders and completed items will stay. You can edit the series to start it again.",
+      "zh-Hans": "不再生成后续提醒。过去的提醒和已完成的记录会保留。你可以编辑整组提醒，重新开始重复。",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_trash_scope": {
+      "en": "What should move to Trash?",
+      "zh-Hans": "要将哪些提醒移至回收站？",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_trash_all": {
+      "en": "Move entire series to Trash",
+      "zh-Hans": "将整组重复提醒移至回收站",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_trash_question": {
+      "en": "Move the entire series to Trash?",
+      "zh-Hans": "将整组重复提醒移至回收站？",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_trash_help": {
+      "en": "This includes past and completed occurrences. Future alerts will stop. You can restore the entire series from Trash.",
+      "zh-Hans": "整组提醒（包括过去和已完成的提醒）都会移至回收站，后续提醒将取消。你可以从回收站恢复整组提醒。",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_following_help": {
+      "en": "This occurrence and all later ones move to Trash together, including completed ones. Their alerts will stop. Earlier occurrences stay.",
+      "zh-Hans": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。这些提醒的闹钟和通知将取消，之前的提醒会保留。",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_trash_locked": {
+      "en": "To change this series, first restore or permanently delete the later occurrences in Trash.",
+      "zh-Hans": "如需更改这组提醒，请先在回收站中恢复或永久删除后续提醒。",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_following_label": {
+      "en": "From {date} onward",
+      "zh-Hans": "自 {date} 起",
+      "args": {
+        "date": "string"
+      },
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_restored": {
+      "en": "Repeating reminders restored",
+      "zh-Hans": "已恢复重复提醒",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
+    "series_purge_help": {
+      "en": "All occurrences in each selected group will be permanently deleted.",
+      "zh-Hans": "所选组内的所有提醒都将被永久删除。",
+      "args": {},
+      "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
+    },
     "p7_close_sheet": {
       "en": "Close",
       "zh-Hans": "关闭",
@@ -3822,6 +3954,74 @@
       "args": {},
       "context": "src\\app\\records.tsx"
     },
+    "cleanup_heading": {
+      "en": "Automatic cleanup",
+      "zh-Hans": "自动清理",
+      "args": {},
+      "context": "Settings group for three independent retention periods."
+    },
+    "cleanup_completed": {
+      "en": "Completed reminders",
+      "zh-Hans": "已完成的提醒",
+      "args": {},
+      "context": "Settings picker for ordinary reminders, separate from routine history."
+    },
+    "cleanup_after": {
+      "en": "After {count} days",
+      "zh-Hans": "{count} 天后",
+      "args": {
+        "count": "number"
+      },
+      "context": "Fixed cleanup picker choices, 7 to 365 days. Zero is shown separately as Never."
+    },
+    "cleanup_delete_after": {
+      "en": "Delete permanently after {count} days",
+      "zh-Hans": "{count} 天后永久删除",
+      "args": {
+        "count": "number"
+      },
+      "context": "Settings summary under Trash. Always at least 7 days."
+    },
+    "cleanup_move_after": {
+      "en": "Move to Trash after {count} days",
+      "zh-Hans": "{count} 天后移至回收站",
+      "args": {
+        "count": "number"
+      },
+      "context": "Settings summary for completed reminders or routine days, always at least 30 days."
+    },
+    "cleanup_trash_help": {
+      "en": "Turning this on or shortening the period can permanently delete older reminders and individual routine days from Trash right away. Groups of repeating reminders and whole routines stay until you restore or delete them yourself.",
+      "zh-Hans": "开启自动清理或缩短保留时间后，回收站中已超过保留期限的提醒和日常计划的每日记录可能会立即被永久删除。成组移至回收站的重复提醒和整个日常计划不会被自动删除。",
+      "args": {},
+      "context": "Trash picker, before saving a potentially destructive retention change."
+    },
+    "cleanup_completed_help": {
+      "en": "Reminders move to Trash after the selected time has passed since completion. This includes past completions. Skipped reminders stay in History.",
+      "zh-Hans": "已完成的提醒会在指定天数后移至回收站，也包括之前已完成的提醒。已跳过的提醒仍保留在历史中。",
+      "args": {},
+      "context": "Completed reminders picker. Uses the completion time, not the original schedule."
+    },
+    "cleanup_routine_help": {
+      "en": "Past routine days move to Trash even if you skipped them or left steps unfinished. Your plans, today’s progress and future days stay intact.",
+      "zh-Hans": "超过保留天数的日常计划记录会移至回收站，包括已跳过或未完成的记录。计划本身、今天的进度和今后的安排不受影响。",
+      "args": {},
+      "context": "Routine history picker. Applies to ended daily records only."
+    },
+    "cleanup_unknown": {
+      "en": "Check Settings for automatic cleanup.",
+      "zh-Hans": "可在设置中查看自动清理选项。",
+      "args": {},
+      "context": "Trash header when the saved retention period is unavailable."
+    },
+    "cleanup_trash_hint": {
+      "en": "Individual reminders and routine days are permanently deleted after {count} days in Trash.",
+      "zh-Hans": "单独移入回收站的提醒和日常计划的每日记录会在 {count} 天后永久删除。",
+      "args": {
+        "count": "number"
+      },
+      "context": "Trash header and help. Minimum 7 days. Excludes entire routine plans."
+    },
     "m_8d95dd748021": {
       "en": "Kept until restored or permanently deleted.",
       "zh-Hans": "保留至恢复或永久删除。",
@@ -3883,8 +4083,8 @@
       "context": "src\\app\\records.tsx"
     },
     "m_e68ea9b473e4": {
-      "en": "Deleted reminders stay here until restored or permanently deleted.",
-      "zh-Hans": "已删除的提醒保留在此，直到恢复或永久删除。",
+      "en": "Groups of repeating reminders and whole routines stay here until you restore or permanently delete them. Restoring an individual reminder or routine day restarts its cleanup period.",
+      "zh-Hans": "成组移至回收站的重复提醒和整个日常计划会保留在这里，直到你手动恢复或永久删除。单独恢复提醒或某一天的计划记录后，保留时间会重新计算。",
       "args": {},
       "context": "src\\app\\records.tsx"
     },
@@ -4651,8 +4851,8 @@
       "context": "src\\app\\settings.tsx"
     },
     "m_cf96192a609d": {
-      "en": "0.4.0 · Android",
-      "zh-Hans": "0.4.0 · Android",
+      "en": "0.5.0 · Android",
+      "zh-Hans": "0.5.0 · Android",
       "args": {},
       "context": "src\\app\\settings.tsx"
     },
@@ -6708,8 +6908,8 @@
       "context": "src\\ui\\trash-confirmation.tsx"
     },
     "m_d24f58583752": {
-      "en": "Only this occurrence moves to Trash. The repeating plan and other occurrences are kept.",
-      "zh-Hans": "仅将本次移至回收站，保留重复计划和其他各次提醒。",
+      "en": "Only this occurrence moves to Trash. Its alert will stop. Other occurrences stay.",
+      "zh-Hans": "仅将本次移至回收站并取消本次提醒。其他各次提醒会保留。",
       "args": {},
       "context": "src\\ui\\trash-confirmation.tsx"
     },
@@ -10893,7 +11093,7 @@
       "en": "Select all",
       "zh-Hans": "全选",
       "args": {},
-      "context": "Available when all current results have loaded."
+      "context": "Includes matching History results beyond the loaded pages."
     },
     "retry_remaining": {
       "en": "Retry this item, then continue with the remaining {count}.",

@@ -194,6 +194,11 @@ internal constructor(
         AlarmNotifications(context).renamePosted(alert, title, resolveAppearance())
       alert?.sessionId?.let { RingingService.refresh(context, it) }
     }
+  private val seriesRemoval =
+    SeriesRemoval(::content, operational, series, scheduler, now) { alert ->
+      AlarmNotifications(context).clearAttention(alert.occurrenceId)
+      alert.sessionId?.let(::refreshOrEndSession)
+    }
   private val routines =
     RoutineCoordinator(
       context,
@@ -258,7 +263,12 @@ internal constructor(
     }
     closeProtectedRoutineDays()
     routines.recoverOperations()
-    if (db.routines().plans().isNotEmpty()) series.recover()
+    if (
+      db.routines().plans().isNotEmpty() ||
+        db.records().pendingSeries().isNotEmpty() ||
+        alerts.plans().any { it.state == "Changing" || it.state == "ChangingPaused" }
+    )
+      series.recover()
     series.materialize()
     routines.reconcile()
     if (elapsed() - lastMediaSweep >= 3_600_000L) {
@@ -601,7 +611,16 @@ internal constructor(
   fun query(filter: String, cursor: String?): Map<String, Any?> =
     query(mapOf("view" to filter), cursor)
 
-  fun query(filter: Map<String, Any?>, cursor: String?): Map<String, Any?> {
+  fun historyTargets(filter: Map<String, Any?>): Any {
+    require(filter["view"] in setOf("completed", "deleted"))
+    return query(filter, null, true).getValue("items")!!
+  }
+
+  fun query(
+    filter: Map<String, Any?>,
+    cursor: String?,
+    targetsOnly: Boolean = false,
+  ): Map<String, Any?> {
     val db = prepareContentActions()
     val queryNow = now()
     val zone = ZoneId.systemDefault()
@@ -634,7 +653,9 @@ internal constructor(
         (filter["overdueOnly"] != true || overdue(record, queryNow, alert))
     val historical = filter["view"] in setOf("completed", "history", "deleted")
     val familyRows = if (filter["view"] == "deleted") routines.trashRows().toMap() else emptyMap()
-    val candidates = db.records().all().filter { !routines.trashed(it.routineId) }
+    val repeatRows = if (filter["view"] == "deleted") seriesRemoval.rows().toMap() else emptyMap()
+    val candidates =
+      db.records().all().filter { it.seriesTrashId == null && !routines.trashed(it.routineId) }
     val delivery by lazy { deliveryCapabilities() }
     fun confirmedFuture(record: ReminderRecord, alert: AlertRecord): Boolean =
       !record.deleted &&
@@ -649,7 +670,7 @@ internal constructor(
     var earliestScheduledAlertMs: Long? = null
     var nextProjectionChangeAtMs = end
     val records =
-      (candidates + familyRows.keys).filter { record ->
+      (candidates + familyRows.keys + repeatRows.keys).filter { record ->
         val alert = projectedAlerts[record.id]
         if (hiddenSeriesDate(record, alert, queryNow)) return@filter false
         val visible by lazy { routines.visible(record) }
@@ -719,6 +740,26 @@ internal constructor(
           }
         selected && matches(record, alert) && (historical || visible)
       }
+    if (targetsOnly)
+      return mapOf(
+        "items" to
+          records.map { row ->
+            val routine = familyRows[row]
+            mapOf(
+              "id" to row.id,
+              "revision" to row.revision,
+              "title" to row.title,
+              "completed" to row.completed,
+              "skipped" to row.skipped,
+              "deleted" to row.deleted,
+              "segmentId" to row.segmentId,
+              "routine" to (row.routineId != null),
+              "routineFamily" to
+                routine?.filterKeys { it in setOf("id", "revision", "recordedDays") },
+              "seriesFamily" to repeatRows[row],
+            )
+          }
+      )
     val groupsById = records.associate {
       it.id to agendaGroup(it, queryNow, zone, projectedAlerts[it.id])
     }
@@ -732,7 +773,7 @@ internal constructor(
             .mapValues { (_, entries) -> entries.maxOf { it.occurredAtMs } }
         records.associate {
           it.id to
-            ((familyRows[it]?.get("trashedAtMs") as? Number)?.toLong()
+            (((familyRows[it] ?: repeatRows[it])?.get("trashedAtMs") as? Number)?.toLong()
               ?: activity[it.id to collectionKind(it)])
         }
       } else emptyMap()
@@ -778,14 +819,23 @@ internal constructor(
               (alert != null &&
                 alert.targetMs == earliestScheduledAlertMs &&
                 confirmedFuture(record, alert))) +
-            (familyRows[record]?.let {
+            (repeatRows[record]?.let {
               mapOf<String, Any?>(
-                "kind" to "RoutineFamily",
-                "routineFamily" to it,
+                "kind" to "SeriesFamily",
+                "seriesFamily" to it,
                 "collectionAtMs" to it["trashedAtMs"],
                 "recordedActionAtMs" to it["trashedAtMs"],
               )
-            } ?: emptyMap<String, Any?>())
+            }
+              ?: familyRows[record]?.let {
+                mapOf<String, Any?>(
+                  "kind" to "RoutineFamily",
+                  "routineFamily" to it,
+                  "collectionAtMs" to it["trashedAtMs"],
+                  "recordedActionAtMs" to it["trashedAtMs"],
+                )
+              }
+              ?: emptyMap<String, Any?>())
         },
       "nextCursor" to
         if (offset + page.size < ordered.size) (offset + page.size).toString() else null,
@@ -838,9 +888,10 @@ internal constructor(
     alert: AlertRecord?,
     at: Long = now(),
   ): Boolean =
-    record.routineId == null &&
-      (alert?.state in setOf("Replaced", "PauseSkipped") ||
-        (alert?.state == "Paused" && agendaAt(record, alert) <= at))
+    record.seriesTrashId != null ||
+      record.routineId == null &&
+        (alert?.state in setOf("Replaced", "PauseSkipped") ||
+          (alert?.state == "Paused" && agendaAt(record, alert) <= at))
 
   private fun agendaAt(record: ReminderRecord, alert: AlertRecord? = alerts.find(record.id)): Long =
     if (record.routineId != null) routines.anchor(record)
@@ -885,7 +936,8 @@ internal constructor(
     at: Long,
     alert: AlertRecord? = alerts.find(record.id),
   ): Boolean =
-    record.routineId == null &&
+    record.seriesTrashId == null &&
+      record.routineId == null &&
       alert?.state !in setOf("Replaced", "Paused", "PauseSkipped") &&
       OverduePolicy.isOverdue(
         overdueAt(record, alert),
@@ -973,6 +1025,9 @@ internal constructor(
       "exception" to record.exception,
       "skipped" to record.skipped,
       "seriesId" to segment?.seriesId,
+      "familyRevision" to segment?.let { content().records().familyRevision(it.seriesId) },
+      "followingInTrash" to
+        (segment != null && content().records().seriesTrash(segment.seriesId) != null),
       "seriesState" to
         (record.routineId?.let { content().routines().plan(it)?.state } ?: segment?.state),
       "repeatSummary" to repeat,
@@ -1186,6 +1241,7 @@ internal constructor(
       flag(command, "vibration", old?.vibration ?: settings.vibration),
       listId = listId,
       details = details,
+      retentionSinceMs = old?.retentionSinceMs,
     )
   }
 
@@ -1209,6 +1265,7 @@ internal constructor(
   private fun modify(
     operation: String,
     command: Map<String, Any?>,
+    batch: Boolean = false,
   ): Map<String, Any?> {
     val db = content()
     val kind = command["kind"] as String
@@ -1240,6 +1297,16 @@ internal constructor(
         "errorField" to "expectedRevision",
         "errorMessage" to "This reminder changed. Refresh before editing.",
       )
+    if (
+      batch &&
+        when (kind) {
+          "UndoDelete" -> !old.deleted
+          "Reopen" -> old.deleted || (!old.completed && !old.skipped)
+          "Delete" -> old.deleted || (!old.completed && !old.skipped && old.routineId == null)
+          else -> true
+        }
+    )
+      return mapOf("status" to "Rejected", "errorCode" to "NOT_ELIGIBLE")
     val record =
       when (kind) {
         "Edit" ->
@@ -1268,10 +1335,11 @@ internal constructor(
             exception = old.exception || old.segmentId != null,
             revision = old.revision + 1,
           )
-        "Delete" -> old.copy(deleted = true, revision = old.revision + 1)
+        "Delete" -> old.copy(deleted = true, revision = old.revision + 1, retentionSinceMs = now())
         "UndoDelete" ->
           old.copy(
             deleted = false,
+            retentionSinceMs = now(),
             exception = old.exception || old.segmentId != null,
             revision = old.revision + 1,
           )
@@ -1286,6 +1354,33 @@ internal constructor(
         else -> error("Unsupported content command")
       }
     val previous = alerts.find(id)
+    // These dates already have a terminal delivery fence. Moving them between
+    // History and Trash cannot reactivate a schedule or require OS cancellation.
+    if (
+      batch &&
+        kind == "Delete" &&
+        (old.completed || old.skipped) &&
+        previous?.state in setOf("Completed", "Skipped") &&
+        previous?.sessionId == null
+    ) {
+      db.runInTransaction {
+        db.records().update(record)
+        db.records().receipt(CreationReceipt(operation, id, kind, commandIdentity(command)))
+        db
+          .records()
+          .history(
+            HistoryRecord(
+              operation,
+              id,
+              kind,
+              now(),
+              previous!!.generation,
+              record.definedAlarmAtMs,
+            )
+          )
+      }
+      return mapOf("status" to "Applied")
+    }
     val changedDefinition =
       (record.definedAlarmAtMs ?: record.eventStartMs) !=
         (old.definedAlarmAtMs ?: old.eventStartMs) || record.mode != old.mode
@@ -1370,13 +1465,27 @@ internal constructor(
     }
     AlarmNotifications(context).clearAttention(id)
     applyPending(db)
+    if (batch)
+      return mapOf(
+        "status" to
+          when (alerts.find(id)?.state) {
+            "Blocked" -> "Blocked"
+            "Pending",
+            "Changing" -> "Pending"
+            else -> "Applied"
+          }
+      )
     series.replenish()
     series.materialize()
     changed()
     return result(id)
   }
 
-  private fun purge(operation: String, command: Map<String, Any?>): Map<String, Any?> {
+  private fun purge(
+    operation: String,
+    command: Map<String, Any?>,
+    batch: Boolean = false,
+  ): Map<String, Any?> {
     val db = content()
     val dao = db.records()
     val id = text(command, "occurrenceId", "", 200)
@@ -1403,6 +1512,8 @@ internal constructor(
         "errorMessage" to "This reminder changed. Refresh before deleting it permanently.",
       )
     validate(record.deleted, "occurrenceId", "Only reminders in Trash can be deleted permanently.")
+    if (record.seriesTrashId != null || routines.trashed(record.routineId))
+      return mapOf("status" to "Rejected", "errorCode" to "IN_TRASH")
     // Moving to Trash already fenced and cancelled delivery. The CE transaction
     // removes content/history together with the exclusion and exact retry receipt.
     db.runInTransaction {
@@ -1414,9 +1525,51 @@ internal constructor(
       dao.receipt(CreationReceipt(operation, id, "Purge", expected.toString()))
       purgeCheckpoint("before-commit")
     }
-    changed()
+    if (!batch) changed()
     purgeCheckpoint("committed")
     return mapOf("status" to "Applied")
+  }
+
+  // Yield the serialized engine between batches. Recheck current policy and revisions
+  // after any intervening user actions, including Restore or switching to Never.
+  internal fun cleanupBatch(): Boolean {
+    if (!unlocked()) return false
+    val dao = prepareContentActions().records()
+    val at = now()
+    val batch =
+      CleanupPolicy.candidateIds(dao, at)
+        .asSequence()
+        .mapNotNull(dao::find)
+        .filterNot { hiddenSeriesDate(it, alerts.find(it.id), at) }
+        .take(25)
+        .toList()
+    if (batch.isEmpty()) return false
+    try {
+      for (record in batch) {
+        val kind = if (record.deleted) "Purge" else "Delete"
+        val operation =
+          UUID.nameUUIDFromBytes("cleanup:$kind:${record.id}:${record.revision}".toByteArray())
+            .toString()
+        val command =
+          mapOf(
+            "kind" to kind,
+            "operationId" to operation,
+            "occurrenceId" to record.id,
+            "expectedRevision" to record.revision,
+          )
+        val result =
+          if (record.deleted) purge(operation, command, batch = true)
+          else modify(operation, command, batch = true)
+        check(result["status"] == "Applied")
+      }
+      if (batch.any { !it.deleted && it.segmentId != null }) {
+        series.replenish()
+        series.materialize()
+      }
+    } finally {
+      changed()
+    }
+    return batch.size == 25
   }
 
   fun settings(): Map<String, Any> {
@@ -1424,6 +1577,9 @@ internal constructor(
     return mapOf(
       "revision" to settings.revision,
       "snoozeMinutes" to settings.snoozeMinutes,
+      "trashDays" to settings.trashDays,
+      "completedDays" to settings.completedDays,
+      "routineHistoryDays" to settings.routineHistoryDays,
       "tomorrowMorning" to settings.tomorrowMorning,
       "tomorrowAfternoon" to settings.tomorrowAfternoon,
       "tomorrowEvening" to settings.tomorrowEvening,
@@ -1639,9 +1795,19 @@ internal constructor(
       "atmosphere",
       "Choose a valid atmosphere.",
     )
+    fun retention(key: String, saved: Int, options: Set<Int>): Int {
+      if (key !in command) return saved
+      val value = (command[key] as? Number)?.toDouble()
+      return options.firstOrNull { it.toDouble() == value }
+        ?: throw InputError(key, "Choose a valid option.")
+    }
     val next =
       old.copy(
         revision = old.revision + 1,
+        trashDays = retention("trashDays", old.trashDays, CleanupPolicy.trashOptions),
+        completedDays = retention("completedDays", old.completedDays, CleanupPolicy.historyOptions),
+        routineHistoryDays =
+          retention("routineHistoryDays", old.routineHistoryDays, CleanupPolicy.historyOptions),
         snoozeMinutes =
           integer(command["snoozeMinutes"] ?: old.snoozeMinutes, "snoozeMinutes", 1, 1440),
         tomorrowMorning =
@@ -1669,6 +1835,12 @@ internal constructor(
     // CE is authority. A failed mirror leaves the same operation retryable; its
     // receipt branch above repairs DP before acknowledging the committed write.
     syncProtectedSettings(next, command.containsKey("language"))
+    if (
+      next.trashDays != old.trashDays ||
+        next.completedDays != old.completedDays ||
+        next.routineHistoryDays != old.routineHistoryDays
+    )
+      CleanupWorker.schedule(context, immediate = true)
     if (command.containsKey("language")) presentationChanged() else changed()
     return mapOf("status" to "Applied")
   }
@@ -1748,6 +1920,10 @@ internal constructor(
 
   fun exportBackup(): String {
     val db = prepareContentActions()
+    val hiddenFamilies =
+      db.records().seriesTrash().filter { it.fromSlot == null }.map { it.id }.toSet()
+    val exportedSeries = db.records().series().filterNot { it.seriesId in hiddenFamilies }
+    val exportedIds = exportedSeries.map { it.id }.toSet()
     val excludedDates =
       alerts
         .all()
@@ -1760,7 +1936,7 @@ internal constructor(
     val excludedIds = excludedDates.map { it.id }.toSet()
     val records =
       db.records().all().filter {
-        (!it.deleted || it.segmentId != null) && it.id !in excludedIds
+        it.seriesTrashId == null && (!it.deleted || it.segmentId != null) && it.id !in excludedIds
       }
     val targets = records.associate { record ->
       record.id to
@@ -1777,12 +1953,12 @@ internal constructor(
       targets,
       records.flatMap { db.records().history(it.id) },
       now(),
-      db.records().series(),
+      exportedSeries,
       db.records().lists(),
       (db.records().purged() + excludedDates)
         .distinctBy { it.id }
         .filter {
-          it.segmentId != null && db.records().series(it.segmentId) != null
+          it.segmentId in exportedIds
         },
       db.routines().plans(),
       db.routines().versions(),
@@ -1825,6 +2001,7 @@ internal constructor(
             "conflict" to
               (id in localFamilies ||
                 content().routines().purged(id) != null ||
+                dao.seriesTrash(id) != null ||
                 segments.any { dao.series(it.id) != null }),
             "futureAlert" to
               segments.any { current ->
@@ -1982,6 +2159,7 @@ internal constructor(
           .filter { (id, segments) ->
             id in localFamilies ||
               db.routines().purged(id) != null ||
+              db.records().seriesTrash(id) != null ||
               segments.any { db.records().series(it.id) != null }
           }
           .keys
@@ -2108,6 +2286,7 @@ internal constructor(
               id = id,
               segmentId = source.segmentId?.let { segmentMap.getValue(it) },
               routineId = source.routineId?.let { routineMap.getValue(it) },
+              retentionSinceMs = if (source.deleted) now() else null,
               listId = source.listId?.let { listMap.getValue(it).id },
               listName = source.listId?.let { listMap.getValue(it).name }.orEmpty(),
               title =
@@ -2221,10 +2400,99 @@ internal constructor(
 
   fun apply(command: Map<String, Any?>): Map<String, Any?> = apply(command, false)
 
-  private fun apply(command: Map<String, Any?>, testAlarm: Boolean): Map<String, Any?> {
+  /**
+   * One bridge request. Yield to alarm actions between chunks and acknowledge only committed
+   * prefixes.
+   */
+  fun historyBatch(
+    commands: List<Map<String, Any?>>,
+    progress: (Int) -> Unit,
+    finish: (List<Map<String, Any?>>) -> Unit,
+  ) {
+    val results = mutableListOf<Map<String, Any?>>()
+    val allowed =
+      setOf(
+        "Delete",
+        "Purge",
+        "Reopen",
+        "UndoDelete",
+        "PurgeRoutine",
+        "RestoreRoutine",
+        "PurgeSeries",
+        "RestoreSeries",
+      )
+    fun step() {
+      submit {
+        try {
+          val db = prepareContentActions()
+          val start = results.size
+          val end = minOf(start + 50, commands.size)
+          var index = start
+          fun perform(command: Map<String, Any?>): Map<String, Any?> {
+            if (command["kind"] !in allowed)
+              return mapOf("status" to "Rejected", "errorCode" to "NOT_ELIGIBLE")
+            if (
+              command["kind"] == "Delete" &&
+                db.records().find(command["occurrenceId"] as? String ?: "")?.let {
+                  !it.completed && !it.skipped
+                } == true &&
+                db.records().receipt(command["operationId"] as? String ?: "") == null
+            )
+              return mapOf("status" to "Rejected", "errorCode" to "NOT_ELIGIBLE")
+            val result = apply(command, false, batch = true)
+            return result.filterKeys { it == "status" || it.startsWith("error") }
+          }
+          fun contentOnly(command: Map<String, Any?>): Boolean {
+            if (command["kind"] == "Purge") return true
+            if (command["kind"] != "Delete") return false
+            val id = command["occurrenceId"] as? String ?: return false
+            val alert = alerts.find(id) ?: return false
+            return alert.state in setOf("Completed", "Skipped") &&
+              alert.sessionId == null &&
+              db.records().receipt(command["operationId"] as? String ?: "") == null
+          }
+          while (index < end) {
+            if (contentOnly(commands[index])) {
+              val committed = mutableListOf<Map<String, Any?>>()
+              db.runInTransaction {
+                while (index < end && contentOnly(commands[index])) committed.add(
+                  perform(commands[index++])
+                )
+              }
+              results.addAll(committed)
+            } else results.add(perform(commands[index++]))
+          }
+          if (
+            (start until end).any {
+              commands[it]["kind"] in setOf("Delete", "Reopen", "UndoDelete")
+            }
+          ) {
+            series.replenish()
+            series.materialize()
+          }
+          if (end < commands.size) {
+            runCatching { progress(end) }
+            step()
+            return@submit
+          }
+        } catch (error: Exception) {
+          Log.e("Remilo", "History batch paused: ${StorageFailureDiagnostics.summary(error)}")
+        }
+        changed()
+        finish(results)
+      }
+    }
+    step()
+  }
+
+  private fun apply(
+    command: Map<String, Any?>,
+    testAlarm: Boolean,
+    batch: Boolean = false,
+  ): Map<String, Any?> {
     val result =
       try {
-        applyValidated(command, testAlarm)
+        applyValidated(command, testAlarm, batch)
       } catch (error: InputError) {
         mapOf(
           "status" to "Rejected",
@@ -2239,7 +2507,11 @@ internal constructor(
     else result + mapOf("errorMessageKey" to message.key, "errorMessageArgs" to message.args)
   }
 
-  private fun applyValidated(command: Map<String, Any?>, testAlarm: Boolean): Map<String, Any?> {
+  private fun applyValidated(
+    command: Map<String, Any?>,
+    testAlarm: Boolean,
+    batch: Boolean,
+  ): Map<String, Any?> {
     val operationId =
       command["operationId"] as? String ?: throw InputError("operationId", "Try this action again.")
     validate(
@@ -2267,7 +2539,7 @@ internal constructor(
           "SnoozeRoutineAlarm",
         )
     ) {
-      prepareContentActions()
+      if (!batch) prepareContentActions()
       if (content().records().receipt(operationId)?.kind == ContentDatabase.RETIRED_OPERATION)
         return mapOf("status" to "Rejected", "errorCode" to "OPERATION_REUSED")
       if (
@@ -2312,7 +2584,7 @@ internal constructor(
           } catch (error: IllegalArgumentException) {
             throw InputError("routine", error.message ?: "Choose a routine day.")
           }
-        changed()
+        if (!batch) changed()
         result
       }
       "Create" -> create(operationId, command, testAlarm)
@@ -2321,8 +2593,17 @@ internal constructor(
       "Reopen",
       "Delete",
       "UndoDelete",
-      "Skip" -> modify(operationId, command)
-      "Purge" -> purge(operationId, command)
+      "Skip" -> modify(operationId, command, batch)
+      "Purge" -> purge(operationId, command, batch)
+      "EndSeries",
+      "TrashSeries",
+      "TrashFollowing",
+      "RestoreSeries",
+      "PurgeSeries" -> {
+        val result = seriesRemoval.apply(operationId, command)
+        if (!batch) changed()
+        result
+      }
       "CreateSeries",
       "EditSeries",
       "EditFollowing",
@@ -3900,6 +4181,7 @@ internal constructor(
         }
       series.recover()
       if (unlocked()) routines.reconcile()
+      if (unlocked()) CleanupWorker.schedule(context)
       val caps = capabilities()
       Log.i(
         "Remilo",

@@ -467,7 +467,7 @@ export function useCapturedCommand(
     busy,
     guarded,
     feedback,
-    clearFeedback: () => setFeedback(undefined),
+    clearFeedback: useCallback(() => setFeedback(undefined), [setFeedback]),
     recovery: recoveryPresentation(operation.captured?.command.kind),
     execute,
     isGuarded: () => running.current || operation.pending,

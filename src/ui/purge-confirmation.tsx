@@ -2,7 +2,8 @@ import { useTranslation } from '../localization/react';
 import type { View } from 'react-native';
 import type { RefObject } from 'react';
 
-import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import type { HistoryTarget } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import { seriesTrashScope } from '../domain/presentation';
 import { ActionFeedback, ActionPair, Button, Copy, Sheet } from './components';
 
 /** Parents capture the displayed identities/revisions before opening this sheet. */
@@ -14,7 +15,7 @@ export function PurgeConfirmation({
   onCancel,
   onConfirm,
 }: {
-  items: readonly Occurrence[];
+  items: readonly HistoryTarget[];
   changed?: boolean;
   returnFocusRef?: RefObject<View | null>;
   returnFocusWhen?: () => boolean;
@@ -44,7 +45,13 @@ export function PurgeConfirmation({
           })}
         </Copy>
       )}
-      {items.some((item) => !!item.segmentId) && <Copy muted>{t('m_75f706a0f85d')}</Copy>}
+      {items.length === 1 && items[0].seriesFamily && (
+        <Copy>{seriesTrashScope(items[0].seriesFamily)}</Copy>
+      )}
+      {items.some((item) => !!item.seriesFamily) && <Copy>{t('series_purge_help')}</Copy>}
+      {items.some((item) => !!item.segmentId && !item.seriesFamily) && (
+        <Copy muted>{t('m_75f706a0f85d')}</Copy>
+      )}
       {changed && <ActionFeedback message={t('p8_selection_changed')} tone="warning" />}
       <ActionPair>
         <Button label={t('m_19766ed6ccb2')} variant="secondary" pill onPress={onCancel} />

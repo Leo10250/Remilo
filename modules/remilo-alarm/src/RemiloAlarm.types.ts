@@ -15,6 +15,7 @@ export type TimeDisplayPreferences = {
   resolvedLanguage?: SupportedLanguage;
 };
 export type RemiloAlarmModuleEvents = {
+  onHistoryProgress: (params: { id: string; done: number }) => void;
   onChange: (params: Record<string, never>) => void;
   onSoundPreviewState: (snapshot: SoundPreviewSnapshot) => void;
   onTimeDisplayPreferencesChanged: (preferences: TimeDisplayPreferences) => void;
@@ -85,7 +86,16 @@ export type ResolvedReminderDraft = Omit<
 > &
   Pick<ReminderDraft, 'listId' | 'details'>;
 export type Occurrence = ResolvedReminderDraft & {
-  kind?: 'RoutineFamily';
+  kind?: 'RoutineFamily' | 'SeriesFamily';
+  seriesFamily?: {
+    segmentId: string;
+    fromDate?: string | null;
+    zoneId?: string | null;
+    count: number;
+    trashedAtMs: number;
+  };
+  familyRevision?: number;
+  followingInTrash?: boolean;
   routineFamily?: RoutinePlan & { recordedDays: number; trashedAtMs: number };
   id: string;
   completed: boolean;
@@ -120,6 +130,16 @@ export type Occurrence = ResolvedReminderDraft & {
   routine?: RoutineProgress | null;
   /** Current globally mirrored native duration, including before first unlock. */
   quickSnoozeMinutes: number;
+};
+export type HistoryTarget = Pick<
+  Occurrence,
+  'id' | 'title' | 'revision' | 'completed' | 'deleted' | 'skipped' | 'segmentId' | 'seriesFamily'
+> & {
+  routine?: boolean | Occurrence['routine'];
+  routineFamily?: Pick<
+    NonNullable<Occurrence['routineFamily']>,
+    'id' | 'revision' | 'recordedDays'
+  >;
 };
 export type ReminderFilter = {
   view:
@@ -187,6 +207,9 @@ export type ContentCommand = Partial<ReminderDraft> & {
 export type AtmosphereSelection = 'automatic' | 'sunrise' | 'sky' | 'evening' | 'night';
 export type AppSettings = {
   revision: number;
+  trashDays: 0 | 7 | 30 | 90;
+  completedDays: 0 | 30 | 90 | 180 | 365;
+  routineHistoryDays: 0 | 30 | 90 | 180 | 365;
   snoozeMinutes: number;
   tomorrowMorning: number;
   tomorrowAfternoon: number;
@@ -210,6 +233,8 @@ export type RecurrenceDraft = {
   zoneMode: 'floating' | 'pinned';
 };
 export type Series = {
+  familyRevision?: number;
+  followingInTrash?: boolean;
   id: string;
   seriesId: string;
   revision: number;
@@ -251,7 +276,16 @@ export type PostponeTimeInput =
   | { kind: 'Relative'; referenceAtMs: number; zoneId: string; minutes: 15 | 30 | 60 | 1440 }
   | { kind: 'Tomorrow'; referenceAtMs: number; zoneId: string; minutesOfDay: number }
   | { kind: 'Custom'; referenceAtMs: number; zoneId: string; local: string };
+export type SeriesRemovalCommand = {
+  kind: 'TrashSeries' | 'TrashFollowing' | 'EndSeries' | 'RestoreSeries' | 'PurgeSeries';
+  operationId: string;
+  segmentId: string;
+  expectedRevision: number;
+  sourceOccurrenceId?: string;
+  expectedOccurrenceRevision?: number;
+};
 export type SeriesCommand =
+  | SeriesRemovalCommand
   | (ReminderDraft & {
       kind: 'CreateSeries';
       recurrence: RecurrenceDraft;

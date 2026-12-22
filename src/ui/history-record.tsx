@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import type { Ref } from 'react';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { historyAction } from '../domain/presentation';
+import { historyAction, seriesTrashScope } from '../domain/presentation';
 import { agendaClock } from '../domain/time-display';
 import { deviceZone } from '../domain/time';
 import { useTranslation } from '../localization/react';
@@ -48,11 +48,13 @@ export function HistoryRecord({
   const original =
     item.allDay && item.mode === 'None' ? t('m_34233e542b7b') : agendaClock(planned, zone, options);
   const action = historyAction(item);
-  const status = item.routineFamily
-    ? t('routine_trash_days', { count: item.routineFamily.recordedDays })
-    : item.deleted || !action
-      ? reminderBrowsingPresentation(item).status?.label
-      : undefined;
+  const status = item.seriesFamily
+    ? seriesTrashScope(item.seriesFamily)
+    : item.routineFamily
+      ? t('routine_trash_days', { count: item.routineFamily.recordedDays })
+      : item.deleted || !action
+        ? reminderBrowsingPresentation(item).status?.label
+        : undefined;
   const recorded =
     action &&
     t(
@@ -67,7 +69,7 @@ export function HistoryRecord({
     item.routine &&
     t('routine_progress', { done: item.routine.completedCount, total: item.routine.totalCount });
   const parts = [
-    item.routineFamily ? t('routine_in_trash') : day,
+    item.seriesFamily ? null : item.routineFamily ? t('routine_in_trash') : day,
     item.listName,
     status,
     recorded,
@@ -94,6 +96,7 @@ export function HistoryRecord({
         accessibilityLabel={[
           spokenTitle,
           !item.routineFamily &&
+            !item.seriesFamily &&
             t('p8_original_schedule', {
               time:
                 item.routine || (item.allDay && item.mode === 'None')
@@ -154,7 +157,7 @@ export function HistoryRecord({
         <View
           style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
         >
-          {!item.routineFamily && !item.routine && (
+          {!item.routineFamily && !item.seriesFamily && !item.routine && (
             <View style={{ minWidth: 64, maxWidth: '100%' }}>
               <ContainedClock clock={original} style={{ color: colors.ink }} />
               <ContainedText role="scheduleLabel" style={{ color: colors.muted }}>

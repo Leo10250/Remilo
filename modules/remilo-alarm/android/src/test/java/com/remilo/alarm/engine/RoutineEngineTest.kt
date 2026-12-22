@@ -569,6 +569,43 @@ class RoutineEngineTest {
     )
 
   @Test
+  fun cleanupMovesOnlyEndedDaysAndPreservesPlansTodayAndFutureSlots() {
+    val id = create()
+    val first = read(id)
+    command(action(first))
+    val held = create(operation = "held")
+    family(held, "TrashRoutine", 1)
+    now += 30 * 86_400_000L
+    val today = read(id)
+    request { engine.cleanupBatch() }
+    assertEquals(1, read(id, "2026-10-12")["completedCount"])
+    assertEquals(1, rows("deleted").size)
+    command(
+      mapOf(
+        "kind" to "Settings",
+        "expectedRevision" to 1,
+        "operationId" to "cleanup",
+        "routineHistoryDays" to 30,
+        "trashDays" to 7,
+      )
+    )
+    request { engine.cleanupBatch() }
+    val trash = rows("deleted")
+    assertTrue(trash.any { it["id"] == first["occurrenceId"] })
+    assertTrue(trash.any { it["kind"] == "RoutineFamily" })
+    assertEquals(today["occurrenceId"], read(id)["occurrenceId"])
+    now += 7 * 86_400_000L
+    request { engine.cleanupBatch() }
+    restart()
+    val after = BackupCodec.decode(request { engine.exportBackup() })
+    assertTrue(after.purged.any { it.id == first["occurrenceId"] })
+    assertTrue(after.routineSessions.none { it.occurrenceId == first["occurrenceId"] })
+    assertTrue(after.routineSessions.any { it.occurrenceId == today["occurrenceId"] })
+    assertNotNull(read(id)["occurrenceId"])
+    assertEquals("Applied", family(held, "RestoreRoutine", 2)["status"])
+  }
+
+  @Test
   fun familyTrashHidesAllNormalCollectionsPreservesChecksAndRestoresAsOneRow() {
     val id = create()
     val monday = read(id)

@@ -9,6 +9,7 @@ import {
   type Occurrence,
   type ReminderDraft,
   type ReminderFilter,
+  type HistoryTarget,
   type ReminderPage,
   type RemiloAlarmModuleEvents,
   type SchedulePreview,
@@ -78,6 +79,8 @@ declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
     nominal: string,
   ): Promise<{ template: ResolvedReminderDraft; remainingCount: number | null }>;
   applyCommand(command: Command): Promise<CommandResult>;
+  historyTargets(filter: ReminderFilter): Promise<HistoryTarget[]>;
+  applyHistoryBatch(id: string, commands: Command[]): Promise<CommandResult[]>;
   scheduleTestAlarm(operationId: string): Promise<CommandResult>;
   getSettings(): Promise<AppSettings>;
   getLists(): Promise<ListRecord[]>;

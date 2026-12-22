@@ -18,6 +18,51 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class MigrationTest {
   @Test
+  fun upgrading19GivesExistingTrashANewWindowWithoutChangingHistoryOrSettings() {
+    val context = RuntimeEnvironment.getApplication()
+    val name = "retention.db"
+    legacy(context, "com.remilo.alarm.data.ContentDatabase", name, 19).use {
+      it.execSQL(
+        "INSERT INTO settings (id,revision,snoozeMinutes,tomorrowMorning,tomorrowAfternoon,tomorrowEvening,sound,vibration,theme,lastOperationId) VALUES ('app',4,15,600,840,1020,'system',0,'dark','saved')"
+      )
+      it.execSQL(
+        "INSERT INTO reminders (id,title,eventStartMs,eventEndMs,dueAtMs,createdAtMs,completed,revision,deleted) VALUES ('old','Old',1000,2000,1000,500,0,7,1)"
+      )
+      it.execSQL(
+        "INSERT INTO history (operationId,occurrenceId,kind,occurredAtMs,generation) VALUES ('trash','old','Delete',3000,2)"
+      )
+    }
+    val before = System.currentTimeMillis()
+    var start: Long? = null
+    repeat(2) {
+      val db = openContent(context, name)
+      try {
+        val dao = db.records()
+        val saved = dao.settings()!!
+        assertEquals(4L, saved.revision)
+        assertEquals("dark", saved.theme)
+        assertEquals(30, saved.trashDays)
+        assertEquals(0, saved.completedDays)
+        assertEquals(0, saved.routineHistoryDays)
+        val row = dao.find("old")!!
+        assertTrue(row.deleted)
+        assertEquals(7L, row.revision)
+        assertEquals(3000L, dao.history("old").single().occurredAtMs)
+        val since = row.retentionSinceMs!!
+        assertTrue(since in before..System.currentTimeMillis())
+        if (start == null) start = since else assertEquals(start, since)
+        assertTrue(dao.cleanupCandidateIds("2026-01-01", since - 1, null, null, null).isEmpty())
+        assertEquals(
+          "old",
+          dao.cleanupCandidateIds("2026-01-01", since, null, null, null).single(),
+        )
+      } finally {
+        db.close()
+      }
+    }
+  }
+
+  @Test
   fun upgrading18PreservesEqualUnknownTimesWithoutInventingAuthorship() {
     val context = RuntimeEnvironment.getApplication()
     val name = "legacy18.db"
@@ -32,7 +77,7 @@ class MigrationTest {
         .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
-      assertEquals(19, db.openHelper.readableDatabase.version)
+      assertEquals(21, db.openHelper.readableDatabase.version)
       val r = db.records().find("legacy")!!
       assertEquals(1801000L, r.eventEndMs)
       assertEquals(7L, r.revision)

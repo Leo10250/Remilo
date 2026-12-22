@@ -234,7 +234,11 @@ internal class SeriesCoordinator(
       .filter { it.segmentId != null && it.nominalSlot != null }
       .forEach { alert ->
         if (dao.purged(alert.occurrenceId) != null) return@forEach
-        if (alert.profile != RoutinePolicy.PROFILE && alert.state == "PauseSkipped") return@forEach
+        if (
+          alert.state.startsWith("Held:") ||
+            (alert.profile != RoutinePolicy.PROFILE && alert.state == "PauseSkipped")
+        )
+          return@forEach
         val segment = dao.series(alert.segmentId!!) ?: return@forEach
         val existing = dao.find(alert.occurrenceId)
         val resolved =
@@ -283,6 +287,7 @@ internal class SeriesCoordinator(
               createdAtMs = existing.createdAtMs,
               completed = existing.completed,
               deleted = existing.deleted,
+              retentionSinceMs = existing.retentionSinceMs,
               skipped = existing.skipped,
             )
           )
@@ -298,6 +303,8 @@ internal class SeriesCoordinator(
 
   fun get(id: String): Map<String, Any?>? =
     db().records().series(id)?.let { series ->
+      val trash = db().records().seriesTrash(series.seriesId)
+      if (trash != null && trash.fromSlot == null) return null
       val rule = RuleCodec.decode(series.rule)
       val rows = alerts.all().filter { it.segmentId == id }
       val original = template(series)
@@ -315,6 +322,8 @@ internal class SeriesCoordinator(
       mapOf(
         "id" to series.id,
         "seriesId" to series.seriesId,
+        "familyRevision" to db().records().familyRevision(series.seriesId),
+        "followingInTrash" to (trash != null),
         "revision" to series.revision,
         "state" to series.state,
         "exhausted" to future.isEmpty(),
@@ -351,6 +360,7 @@ internal class SeriesCoordinator(
       .series()
       .filter { db().routines().plan(it.seriesId)?.state != "Trashed" }
       .groupBy { it.seriesId }
+      .filterKeys { id -> dao.seriesTrash(id)?.let { it.fromSlot != null } ?: true }
       .map { (familyId, segments) ->
         val ordinary = segments.filter { it.state != "Archived" }
         val representative =
@@ -413,6 +423,7 @@ internal class SeriesCoordinator(
           "unfinishedCount" to
             records.values.count {
               it.segmentId in ids &&
+                it.seriesTrashId == null &&
                 !it.completed &&
                 !it.deleted &&
                 !it.skipped &&
@@ -546,6 +557,8 @@ internal class SeriesCoordinator(
       return response(it.occurrenceId)
     }
     val old = dao.series(id) ?: return mapOf("status" to "Rejected", "errorCode" to "NOT_FOUND")
+    if (dao.seriesTrash(old.seriesId) != null)
+      return mapOf("status" to "Rejected", "errorCode" to "IN_TRASH")
     if ((command["expectedRevision"] as? Number)?.toDouble() != old.revision.toDouble())
       return mapOf(
         "status" to "Rejected",
@@ -830,7 +843,19 @@ internal class SeriesCoordinator(
             alerts.plans().filter { it.state in setOf("Changing", "ChangingPaused") }.map { it.id })
           .distinct()
       ids.forEach { id ->
-        val series = dao.series(id) ?: return@forEach
+        val series = dao.series(id)
+        if (series == null) {
+          operational.runInTransaction {
+            alerts
+              .all()
+              .filter { it.segmentId == id && it.state.startsWith("Held:") }
+              .forEach {
+                alerts.put(it.copy(state = "Deleted", previousState = null, targetMs = 0))
+              }
+            alerts.removePlan(id)
+          }
+          return@forEach
+        }
         val private = template(series)
         val rule = RuleCodec.decode(series.rule)
         operational.runInTransaction {
@@ -888,6 +913,27 @@ internal class SeriesCoordinator(
               }
           }
           val previousPlan = alerts.plan(id)
+          val trash = dao.seriesTrash(series.seriesId)
+          if (trash == null) {
+            alerts
+              .all()
+              .filter { it.segmentId == id && it.state.startsWith("Held:") }
+              .forEach { held ->
+                val prior = held.state.removePrefix("Held:")
+                val restored =
+                  when {
+                    dao.purged(held.occurrenceId) != null -> "Deleted"
+                    prior == "PastNoAlert" -> "NoAlert"
+                    prior in setOf("Alerting", "Starting", "Notified") -> "Interrupted"
+                    prior !in setOf("Pending", "Scheduled", "Blocked", "NoAlert", "Paused") -> prior
+                    scheduledAt(held, rule) <= now() ->
+                      if (held.exception) "Elapsed" else "PauseSkipped"
+                    prior == "Paused" -> "Paused"
+                    else -> "Pending"
+                  }
+                alerts.put(held.copy(state = restored, generation = held.generation + 1))
+              }
+          }
           val resumingPaused =
             private.routineId == null &&
               series.state == "Active" &&
@@ -910,7 +956,7 @@ internal class SeriesCoordinator(
             SeriesPlan(
               id,
               RuleCodec.encode(rule),
-              series.state,
+              if (trash != null && trash.fromSlot == null) "Paused" else series.state,
               private.mode,
               private.sound,
               private.vibration,
@@ -963,11 +1009,13 @@ internal class SeriesCoordinator(
               )
             }
         }
-        if (private.routineId == null && series.state == "Active")
+        if (private.routineId == null)
           alerts
             .all()
             .filter {
-              it.segmentId == id && it.exception && it.state == "Pending"
+              it.segmentId == id &&
+                it.state == "Pending" &&
+                (it.exception || series.state == "Active")
             }
             .forEach { register(it) }
       }

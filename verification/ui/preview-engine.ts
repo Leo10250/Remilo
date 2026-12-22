@@ -28,6 +28,9 @@ import { routinePreview } from './preview-routines';
 
 const review = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
 let settings: AppSettings = {
+  trashDays: 30,
+  completedDays: 0,
+  routineHistoryDays: 0,
   revision: 1,
   snoozeMinutes: 10,
   tomorrowMorning: 600,
@@ -735,11 +738,22 @@ function slots(
   }
   return result;
 }
+const repeatTrash = new Map<string, { row: Occurrence; ids: string[] }>();
+const seriesStops = new Map<string, string>();
+function hiddenSeries(value: StoredSeries) {
+  const group = repeatTrash.get(value.seriesId);
+  return !!group && !group.row.seriesFamily?.fromDate;
+}
 function seriesView(value: StoredSeries): Series {
   const upcoming =
-    value.state === 'Archived'
+    value.state === 'Archived' || hiddenSeries(value)
       ? []
       : slots(value.template, value.rule, 10)
+          .filter(
+            (slot) =>
+              !seriesStops.has(value.seriesId) ||
+              slot.nominalSlot < seriesStops.get(value.seriesId)!,
+          )
           .filter(
             (slot) =>
               !items.some(
@@ -752,6 +766,8 @@ function seriesView(value: StoredSeries): Series {
           .slice(0, 3);
   return clone({
     ...value,
+    familyRevision: value.revision,
+    followingInTrash: repeatTrash.has(value.seriesId),
     template: {
       ...value.template,
       listName: value.template.listId ? (lists.get(value.template.listId)?.name ?? '') : '',
@@ -763,8 +779,10 @@ function seriesView(value: StoredSeries): Series {
 }
 function familyViews(): RepeatFamily[] {
   const grouped = new Map<string, StoredSeries[]>();
-  series.forEach((value) =>
-    grouped.set(value.seriesId, [...(grouped.get(value.seriesId) ?? []), value]),
+  series.forEach(
+    (value) =>
+      !hiddenSeries(value) &&
+      grouped.set(value.seriesId, [...(grouped.get(value.seriesId) ?? []), value]),
   );
   return [...grouped].map(([seriesId, members]) => {
     const current =
@@ -799,6 +817,11 @@ function familyViews(): RepeatFamily[] {
 }
 function view(item: Occurrence, now = Date.now()): Occurrence {
   const value = clone(item);
+  const family = value.segmentId ? series.get(value.segmentId) : undefined;
+  if (family) {
+    value.familyRevision = family.revision;
+    value.followingInTrash = repeatTrash.has(family.seriesId);
+  }
   value.listName = value.listId ? (lists.get(value.listId)?.name ?? '') : '';
   value.overdueAtMs = value.routine ? null : overdueReference(value);
   value.quickSnoozeMinutes = settings.snoozeMinutes;
@@ -826,7 +849,9 @@ function view(item: Occurrence, now = Date.now()): Occurrence {
     const times =
       value.history?.filter((entry) => entry.kind === kind).map((entry) => entry.atMs) ?? [];
     value.recordedActionAtMs =
-      value.routineFamily?.trashedAtMs ?? (times.length ? Math.max(...times) : undefined);
+      value.seriesFamily?.trashedAtMs ??
+      value.routineFamily?.trashedAtMs ??
+      (times.length ? Math.max(...times) : undefined);
     value.collectionAtMs = value.recordedActionAtMs ?? value.eventStartMs;
   }
   return value;
@@ -896,7 +921,7 @@ function query(filter: ReminderFilter, cursor: string | null): ReminderPage {
           }),
         )
       : [];
-  const rows = [...items, ...families]
+  const rows = [...items, ...families, ...[...repeatTrash.values()].map((g) => g.row)]
     .filter(
       (item) =>
         !retiredOccurrences.has(item.id) &&
@@ -1282,7 +1307,54 @@ function apply(command: Command): CommandResult {
     const family = [...series.values()].filter(
       (member) => member.seriesId === old.seriesId && member.state !== 'Archived',
     );
-    if (command.kind === 'PauseSeries' || command.kind === 'ResumeSeries') {
+    if (
+      command.kind === 'TrashSeries' ||
+      command.kind === 'TrashFollowing' ||
+      command.kind === 'EndSeries'
+    ) {
+      const source = items.find((row) => row.id === command.sourceOccurrenceId);
+      const from = command.kind === 'TrashFollowing' ? source?.nominalSlot : undefined;
+      if (command.kind === 'TrashFollowing' && !from)
+        return { status: 'Rejected', errorCode: 'NOT_FOUND' };
+      const affected = items.filter(
+        (row) =>
+          row.segmentId &&
+          series.get(row.segmentId)?.seriesId === old.seriesId &&
+          !retiredOccurrences.has(row.id) &&
+          (command.kind === 'EndSeries'
+            ? row.eventStartMs > Date.now() && !row.completed && !row.skipped && !row.deleted
+            : !from || (row.nominalSlot ?? '') >= from),
+      );
+      affected.forEach((row) => retiredOccurrences.add(row.id));
+      old.revision++;
+      if (command.kind === 'EndSeries') seriesStops.set(old.seriesId, '');
+      else {
+        if (from) seriesStops.set(old.seriesId, from);
+        const row = make(old.seriesId, old.template.title, 0, {
+          kind: 'SeriesFamily',
+          deleted: true,
+          revision: old.revision,
+          listId: old.template.listId,
+          seriesFamily: {
+            segmentId: old.id,
+            count: affected.length,
+            trashedAtMs: Date.now(),
+            fromDate: from?.slice(0, 10) ?? null,
+          },
+        });
+        repeatTrash.set(old.seriesId, { row, ids: affected.map((r) => r.id) });
+      }
+    } else if (command.kind === 'RestoreSeries' || command.kind === 'PurgeSeries') {
+      const group = repeatTrash.get(old.seriesId);
+      if (!group) return { status: 'Rejected', errorCode: 'NOT_FOUND' };
+      if (command.kind === 'RestoreSeries') {
+        group.ids.forEach((id) => retiredOccurrences.delete(id));
+        if (group.row.seriesFamily?.fromDate) seriesStops.delete(old.seriesId);
+      } else if (!group.row.seriesFamily?.fromDate)
+        family.forEach((member) => series.delete(member.id));
+      repeatTrash.delete(old.seriesId);
+      old.revision++;
+    } else if (command.kind === 'PauseSeries' || command.kind === 'ResumeSeries') {
       const state = command.kind === 'PauseSeries' ? 'Paused' : 'Active';
       family.forEach((member) => {
         member.state = state;
@@ -1522,6 +1594,7 @@ const preview = {
     return timePreferences();
   },
   addListener: (event: string, fn: (() => void) | ((snapshot: SoundPreviewSnapshot) => void)) => {
+    if (event === 'onHistoryProgress') return { remove: () => {} };
     if (event === 'onTimeDisplayPreferencesChanged') {
       const callback = fn as (
         value: import('../../modules/remilo-alarm/src/RemiloAlarm.types').TimeDisplayPreferences,
@@ -1583,6 +1656,27 @@ const preview = {
   getTimeZones: async (atMs: number) => zones(atMs),
   convertTime: async (input: TimeConversionInput) => convert(input),
   resolvePostponeTime: async (input: PostponeTimeInput) => resolvePostponeTime(input),
+  historyTargets: async (filter: ReminderFilter) => {
+    const targets: Occurrence[] = [];
+    let page = query(filter, null);
+    targets.push(...page.items);
+    while (page.nextCursor) {
+      page = query(filter, page.nextCursor);
+      targets.push(...page.items);
+    }
+    return targets;
+  },
+  applyHistoryBatch: async (_id: string, commands: Command[]): Promise<CommandResult[]> => {
+    const results: CommandResult[] = [];
+    for (const command of commands) {
+      try {
+        results.push(await preview.applyCommand(command));
+      } catch {
+        break;
+      }
+    }
+    return results;
+  },
   queryReminders: async (filter: ReminderFilter, cursor: string | null) => {
     if (
       filter.view === 'completed' &&
@@ -1598,7 +1692,7 @@ const preview = {
   },
   getOccurrence: async (id: string) => {
     const item = items.find((row) => row.id === id);
-    return item ? view(item) : null;
+    return item && !retiredOccurrences.has(id) ? view(item) : null;
   },
   getLists: async () => clone(queryLists()),
   queryLists: async () => clone(queryLists()),
@@ -1607,7 +1701,7 @@ const preview = {
   queryRepeatFamilies: async () => clone(familyViews()),
   getSeries: async (id: string) => {
     const value = series.get(id);
-    return value ? seriesView(value) : null;
+    return value && !hiddenSeries(value) ? seriesView(value) : null;
   },
   getSeriesDraft: async (id: string, nominal: string) => {
     const value = series.get(id);

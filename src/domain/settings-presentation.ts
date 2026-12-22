@@ -16,6 +16,7 @@ export const preferenceGroups = [
   ['postponement', ['snoozeMinutes', 'tomorrowMorning', 'tomorrowAfternoon', 'tomorrowEvening']],
   ['appearance', ['theme', 'atmosphere']],
   ['language', ['language']],
+  ['cleanup', ['trashDays', 'completedDays', 'routineHistoryDays']],
 ] as const;
 export function preferenceRecoveryOwner(fields: (keyof PreferencePatch)[]) {
   return preferenceGroups.find(([, group]) => group.some((field) => fields.includes(field)));

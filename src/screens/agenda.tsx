@@ -115,7 +115,7 @@ import { useChildRouteReturnFocus, useModalReturnFocus } from '../ui/route-focus
 import { useRootState } from '../ui/root-state';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { RoutineActions, type RoutineActionTarget } from '../ui/routine-actions';
-import { TrashConfirmation } from '../ui/trash-confirmation';
+import { TrashConfirmation, trashCommand, type TrashScope } from '../ui/trash-confirmation';
 import { WindowGeometryRegion } from '../ui/form-viewport';
 import {
   AgendaCell,
@@ -743,24 +743,19 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       });
     }
   };
-  const deleteItem = (item: Occurrence) => {
+  const deleteItem = (item: Occurrence, scope: TrashScope = 'Delete') => {
     if (isGuarded()) return;
     if (notice) dismissNotice(notice.id);
     setToast(null);
     void action.execute({
-      command: {
-        kind: 'Delete',
-        occurrenceId: item.id,
-        expectedRevision: item.revision,
-        operationId: engine().createOperationId(),
-      },
+      command: trashCommand(item, scope, engine().createOperationId()),
       item,
       success: t('m_2d65f262cc64'),
     });
   };
   const trash = (item: Occurrence) => {
     if (isGuarded()) return;
-    if (item.completed || item.skipped) {
+    if ((item.completed || item.skipped) && (!item.segmentId || item.routine)) {
       deleteItem(item);
       return;
     }
@@ -1523,11 +1518,11 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
               <TrashConfirmation
                 item={trashItem}
                 onCancel={() => setTrashItem(null)}
-                onConfirm={() => {
+                onConfirm={(scope) => {
                   if (!trashItem || guarded) return;
                   const captured = trashItem;
                   setTrashItem(null);
-                  deleteItem(captured);
+                  deleteItem(captured, scope);
                 }}
               />
               <Sheet

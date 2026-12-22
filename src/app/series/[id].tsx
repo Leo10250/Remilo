@@ -35,6 +35,7 @@ import {
   Page,
   QueryState,
   SettingRow,
+  Sheet,
   Status,
 } from '../../ui/components';
 import { engine, nativeAvailable } from '../../ui/native';
@@ -56,6 +57,7 @@ export default function SeriesDetails() {
   const [expanded, setExpanded] = useState(true);
   const occurrenceTargets = useRef(new Map<string, View>());
   const detailsTrigger = useRef<View>(null);
+  const openedOccurrence = useRef(false);
   const editTrigger = useRef<View>(null);
   const returnDetails = useChildRouteReturnFocus(detailsTrigger);
   const returnEdit = useChildRouteReturnFocus(editTrigger);
@@ -86,7 +88,16 @@ export default function SeriesDetails() {
     queryFn: ({ pageParam }) => engine().queryReminders({ view: 'series', seriesId }, pageParam),
     getNextPageParam: (page) => page.nextCursor,
   });
-  const action = useCapturedCommand(),
+  const [removal, setRemoval] = useState<{
+    kind: 'EndSeries' | 'TrashSeries';
+    segmentId: string;
+    expectedRevision: number;
+    title: string;
+  } | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const action = useCapturedCommand((job) => {
+      if (job.command.kind === 'TrashSeries') setRemoved(true);
+    }),
     back = useDestinationNavigation(
       origin,
       undefined,
@@ -94,6 +105,13 @@ export default function SeriesDetails() {
       origin,
       familyBackRoute(params),
     );
+  useEffect(() => {
+    const retired = openedOccurrence.current && query.isSuccess && series === null;
+    if ((removed || retired) && !action.guarded && focused) {
+      openedOccurrence.current = false;
+      back();
+    }
+  }, [removed, action.guarded, focused, back, query.isSuccess, series]);
   const state =
     family?.state ?? (series?.exhausted || series?.state === 'Archived' ? 'Ended' : series?.state);
   const items = loadedRecords(occurrences.data?.pages);
@@ -111,6 +129,15 @@ export default function SeriesDetails() {
       success: state === 'Paused' ? t('m_56a8e21ebc59') : t('m_aa3a336db555'),
     });
   };
+  const confirmRemoval = (kind: 'EndSeries' | 'TrashSeries') => {
+    if (!series || action.isGuarded()) return;
+    setRemoval({
+      kind,
+      segmentId: series.id,
+      expectedRevision: series.familyRevision ?? series.revision,
+      title: series.template.title,
+    });
+  };
   return (
     <Page<Occurrence>
       contained
@@ -123,6 +150,45 @@ export default function SeriesDetails() {
         <>
           <RootNotice disabled={action.guarded} />
           <CommandRecovery action={action} />
+          <Sheet
+            purpose="form"
+            contained
+            visible={!!removal}
+            title={t(
+              removal?.kind === 'EndSeries' ? 'series_end_question' : 'series_trash_question',
+            )}
+            onClose={() => setRemoval(null)}
+          >
+            <Copy heading>{removal?.title}</Copy>
+            <Copy>
+              {t(removal?.kind === 'EndSeries' ? 'series_end_help' : 'series_trash_help')}
+            </Copy>
+            <ActionPair>
+              <Button
+                label={t('m_19766ed6ccb2')}
+                variant="secondary"
+                onPress={() => setRemoval(null)}
+              />
+              <Button
+                label={t(removal?.kind === 'EndSeries' ? 'series_end' : 'm_9adcdf33dce1')}
+                variant="danger"
+                onPress={() => {
+                  if (!removal || action.isGuarded()) return;
+                  const { kind, segmentId, expectedRevision } = removal;
+                  setRemoval(null);
+                  void action.execute({
+                    command: {
+                      kind,
+                      segmentId,
+                      expectedRevision,
+                      operationId: engine().createOperationId(),
+                    },
+                    success: t(kind === 'EndSeries' ? 'series_ended' : 'm_2d65f262cc64'),
+                  });
+                }}
+              />
+            </ActionPair>
+          </Sheet>
         </>
       }
       virtualList={{
@@ -240,36 +306,65 @@ export default function SeriesDetails() {
                     )}
                   </ConnectedGroup>
                 </Disclosure>
-                {series.state !== 'Archived' && (
-                  <ActionPair>
-                    {state !== 'Ended' && (
-                      <Button
-                        icon={state === 'Paused' ? 'play_arrow' : 'pause'}
-                        label={state === 'Paused' ? t('m_89b7b9146715') : t('m_7c5238809996')}
-                        disabled={action.guarded}
-                        onPress={() => void changeState()}
-                      />
-                    )}
+                {series.followingInTrash ? (
+                  <Copy>{t('series_trash_locked')}</Copy>
+                ) : (
+                  <>
+                    {series.state !== 'Archived' && (
+                      <ActionPair>
+                        {state !== 'Ended' && (
+                          <Button
+                            icon={state === 'Paused' ? 'play_arrow' : 'pause'}
+                            label={state === 'Paused' ? t('m_89b7b9146715') : t('m_7c5238809996')}
+                            disabled={action.guarded}
+                            onPress={() => void changeState()}
+                          />
+                        )}
 
-                    <Button
-                      icon="edit"
-                      label={t('m_9916d68ae209')}
-                      variant="secondary"
-                      disabled={action.guarded}
-                      buttonRef={editTrigger}
-                      onPress={() => {
-                        if (action.isGuarded()) return;
-                        returnEdit();
-                        router.push({
-                          pathname: '/edit',
-                          params: {
-                            segmentId: series.id,
-                            ...familyOriginParams(params, seriesId ?? series.seriesId, series.id),
-                          },
-                        });
-                      }}
-                    />
-                  </ActionPair>
+                        <Button
+                          icon="edit"
+                          label={t('m_9916d68ae209')}
+                          variant="secondary"
+                          disabled={action.guarded}
+                          buttonRef={editTrigger}
+                          onPress={() => {
+                            if (action.isGuarded()) return;
+                            returnEdit();
+                            router.push({
+                              pathname: '/edit',
+                              params: {
+                                segmentId: series.id,
+                                ...familyOriginParams(
+                                  params,
+                                  seriesId ?? series.seriesId,
+                                  series.id,
+                                ),
+                              },
+                            });
+                          }}
+                        />
+                      </ActionPair>
+                    )}
+                    <ConnectedGroup>
+                      {state !== 'Ended' && (
+                        <SettingRow
+                          intent="action"
+                          icon="repeat"
+                          label={t('series_end')}
+                          disabled={action.guarded}
+                          onPress={() => confirmRemoval('EndSeries')}
+                        />
+                      )}
+                      <SettingRow
+                        intent="action"
+                        destructive
+                        icon="delete"
+                        label={t('series_trash_all')}
+                        disabled={action.guarded}
+                        onPress={() => confirmRemoval('TrashSeries')}
+                      />
+                    </ConnectedGroup>
+                  </>
                 )}
                 <ConnectedGroup
                   title={state === 'Paused' ? t('m_9b4aef8693f9') : t('m_2cc2a7090f66')}
@@ -349,6 +444,7 @@ export default function SeriesDetails() {
               onOpen={() => {
                 if (!series || action.isGuarded()) return;
                 detailsTrigger.current = occurrenceTargets.current.get(item.id) ?? null;
+                openedOccurrence.current = true;
                 returnDetails();
                 router.push({
                   pathname: '/reminder/[id]',

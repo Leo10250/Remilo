@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import type {
   ContentCommand,
+  SeriesRemovalCommand,
   DeliveryCommand,
   Occurrence,
 } from '../../../modules/remilo-alarm/src/RemiloAlarm.types';
@@ -60,7 +61,7 @@ import { useChildRouteReturnFocus } from '../../ui/route-focus';
 import { useAppearanceHold, useFontScaleOverride, useTheme } from '../../ui/theme';
 import { useAppearanceConfirmation } from '../../ui/confirmation';
 import { PurgeConfirmation } from '../../ui/purge-confirmation';
-import { TrashConfirmation } from '../../ui/trash-confirmation';
+import { TrashConfirmation, trashCommand } from '../../ui/trash-confirmation';
 
 const activity: Record<string, string> = live(() => ({
   Purge: t('m_ddba37fd352b'),
@@ -167,7 +168,7 @@ export default function ReminderDetails() {
   const [trashItem, setTrashItem] = useState<Occurrence | null>(null);
   const [feedback, setFeedback] = useLocalizedState<Feedback | null>(null);
   const pendingOperation = useRef<{
-    command: ContentCommand | DeliveryCommand;
+    command: ContentCommand | DeliveryCommand | SeriesRemovalCommand;
     item: Occurrence;
     success: string;
   } | null>(null);
@@ -211,7 +212,7 @@ export default function ReminderDetails() {
         notifyTrash(operation.item, result);
         // Allow the confirmed-operation guard to settle before navigation.
         setDeleted(true);
-      } else if (operation.command.kind === 'Purge') {
+      } else if (['Purge', 'TrashFollowing', 'TrashSeries'].includes(operation.command.kind)) {
         setDeleted(true);
       }
     } catch (error) {
@@ -226,12 +227,16 @@ export default function ReminderDetails() {
     }
   };
   const [deleted, setDeleted] = useState(false);
+  const openedSeries = useRef(false);
   useEffect(() => {
-    if (deleted && !command.isPending && !uncertain) {
+    // Ending or trashing a series can remove the date that opened its details.
+    const retired = openedSeries.current && query.isSuccess && item === null;
+    if (focused && (deleted || retired) && !command.isPending && !uncertain) {
+      openedSeries.current = false;
       if (router.canGoBack()) router.back();
       else router.replace(secondaryOriginRoute(routeParams));
     }
-  }, [deleted, command.isPending, uncertain, routeParams]);
+  }, [deleted, command.isPending, uncertain, routeParams, focused, query.isSuccess, item]);
   const content = async (kind: ContentCommand['kind'], captured = item) => {
     if (
       !captured ||
@@ -256,7 +261,7 @@ export default function ReminderDetails() {
     if (command.isPending || pendingOperation.current || runningOperation.current) return;
     setMenu(false);
     if (!item) return;
-    if (item.completed || item.skipped) {
+    if ((item.completed || item.skipped) && (!item.segmentId || item.routine)) {
       void content('Delete');
       return;
     }
@@ -648,7 +653,8 @@ export default function ReminderDetails() {
                 }
                 disabled={command.isPending || uncertain}
                 onPress={() => {
-                  if (!pendingOperation.current && !runningOperation.current)
+                  if (!pendingOperation.current && !runningOperation.current) {
+                    openedSeries.current = true;
                     router.push({
                       pathname: '/series/[id]',
                       params: {
@@ -658,6 +664,7 @@ export default function ReminderDetails() {
                         originReminderId: id,
                       },
                     });
+                  }
                 }}
               />
             </>
@@ -773,7 +780,7 @@ export default function ReminderDetails() {
         returnFocusRef={trashTrigger}
         returnFocusWhen={() => !unavailable}
         onCancel={() => setTrashItem(null)}
-        onConfirm={() => {
+        onConfirm={(scope) => {
           if (
             !trashItem ||
             command.isPending ||
@@ -783,7 +790,12 @@ export default function ReminderDetails() {
             return;
           const captured = trashItem;
           setTrashItem(null);
-          void content('Delete', captured);
+          pendingOperation.current = {
+            command: trashCommand(captured, scope, engine().createOperationId()),
+            item: captured,
+            success: t('m_2d65f262cc64'),
+          };
+          void runPending();
         }}
       />
       <PurgeConfirmation
