@@ -80,7 +80,7 @@ export function ComposerAlertModes({
                 borderRadius: shape.field - 4,
                 borderWidth: 2,
                 borderColor:
-                  focused === choice.value
+                  focused === choice.value || (pressed && checked && !disabled)
                     ? checked
                       ? colors.accentInk
                       : colors.focus
@@ -90,22 +90,30 @@ export function ComposerAlertModes({
                   : checked
                     ? colors.accent
                     : pressed
-                      ? colors.surface
+                      ? colors.tonalPressed
                       : 'transparent',
-                transform: pressed ? [{ scale: 0.97 }] : undefined,
+                transform: pressed && !disabled ? [{ scale: 0.97 }] : undefined,
               })}
             >
-              <Text
-                style={{
-                  color: disabled ? colors.disabledInk : checked ? colors.accentInk : colors.muted,
-                  textAlign: 'center',
-                  fontSize: typography.supporting * scale,
-                  lineHeight: lineHeightFor(typography.supporting) * scale,
-                  ...textMetrics(typography.supporting, scale, '600'),
-                }}
-              >
-                {choice.label}
-              </Text>
+              {({ pressed }) => (
+                <Text
+                  style={{
+                    color: disabled
+                      ? colors.disabledInk
+                      : checked
+                        ? colors.accentInk
+                        : pressed
+                          ? colors.tonalPressedInk.muted
+                          : colors.muted,
+                    textAlign: 'center',
+                    fontSize: typography.supporting * scale,
+                    lineHeight: lineHeightFor(typography.supporting) * scale,
+                    ...textMetrics(typography.supporting, scale, '600'),
+                  }}
+                >
+                  {choice.label}
+                </Text>
+              )}
             </Pressable>
           );
         })}

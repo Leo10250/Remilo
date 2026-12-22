@@ -148,6 +148,12 @@ Postpone is secondary outlined; permanent deletion uses semantic error treatment
 Overdue, failure and scheduling status use text/icon as well as semantic color.
 A confirmed scheduled result does not promise audibility.
 
+Pressing a plain card or row adds the atmosphere tint. Pressing an already
+tinted row or control strengthens that tint, lighter in dark mode and deeper
+in light mode. Keep the target distinct from its surrounding sheet and neighboring
+rows, with readable supporting text throughout. Preserve focus outlines and
+selection marks during the press. Separate targets respond independently.
+
 Settings rows opening a page or picker use a forward chevron and place the
 current value below the label. Reserve up and down cues for inline expansion.
 Switches, checkboxes and leading radio indicators communicate state. Commands

@@ -13,7 +13,16 @@ import { routineFocusStep } from '../domain/routine-focus';
 import { modeLabel } from '../domain/presentation';
 import { useTranslation } from '../localization/react';
 import { exerciseTargetText } from '../domain/exercise-target';
-import { Button, Card, ConnectedGroup, Copy, Disclosure, Icon, Sheet } from './components';
+import {
+  Button,
+  Card,
+  ConnectedGroup,
+  Copy,
+  Disclosure,
+  Icon,
+  RowPressable,
+  Sheet,
+} from './components';
 import { getExerciseIllustration, type ExerciseIllustration } from './exercise-illustrations';
 import { CustomExerciseImageFrame } from './exercise-images';
 import { useRevealInput } from './form-viewport';
@@ -211,7 +220,8 @@ function RoutineSequenceRow({
         backgroundColor: selected ? colors.soft : colors.surface,
       }}
     >
-      <Pressable
+      <RowPressable
+        tonal={selected}
         accessibilityRole="button"
         disabled={guarded}
         accessibilityState={{ disabled: guarded, selected }}
@@ -226,7 +236,7 @@ function RoutineSequenceRow({
         onPress={onSelect}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={({ pressed }) => ({
+        style={{
           flex: 1,
           minWidth: 0,
           minHeight: 48,
@@ -235,9 +245,8 @@ function RoutineSequenceRow({
           gap: 12,
           borderWidth: 2,
           borderColor: focused ? colors.accent : 'transparent',
-          backgroundColor: pressed || selected ? colors.soft : colors.surface,
-          opacity: pressed ? 0.75 : 1,
-        })}
+          backgroundColor: selected ? colors.soft : colors.surface,
+        }}
       >
         <View
           aria-hidden
@@ -281,7 +290,7 @@ function RoutineSequenceRow({
           )}
           {selected && <Copy size={14}>{t('routine_viewing')}</Copy>}
         </View>
-      </Pressable>
+      </RowPressable>
       {onEdit && (
         <Pressable
           ref={editRef}
@@ -307,8 +316,9 @@ function RoutineSequenceRow({
             gap: 4,
             borderWidth: 2,
             borderColor: editFocused || pressed ? colors.accent : 'transparent',
-            backgroundColor: selected ? colors.surface : colors.soft,
-            opacity: guarded ? 0.45 : pressed ? 0.75 : 1,
+            backgroundColor:
+              pressed && !guarded ? colors.tonalPressed : selected ? colors.surface : colors.soft,
+            opacity: guarded ? 0.45 : 1,
           })}
         >
           <Icon name="edit" size={20} color={colors.muted} />

@@ -90,6 +90,7 @@ export function HistoryRecord({
     >
       <ContainedButton
         ref={bodyRef}
+        tonal={checked}
         accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
         accessibilityState={{ disabled, checked }}
         aria-checked={checked}
@@ -132,48 +133,62 @@ export function HistoryRecord({
           borderRadius: containedLayout.cardRadius,
           justifyContent: 'flex-start',
           flexDirection: 'row',
-          backgroundColor: 'transparent',
+          ...(disabled && { backgroundColor: 'transparent' }),
           padding: containedLayout.cardInset,
           gap: 8,
         }}
       >
-        {checked !== undefined && (
-          <View
-            aria-hidden
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: 6,
-              borderWidth: 1,
-              borderColor: colors.focus,
-              backgroundColor: checked ? colors.accent : 'transparent',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {checked && <ContainedIcon name="check" size={18} color={colors.accentInk} />}
-          </View>
-        )}
-        <View
-          style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
-        >
-          {!item.routineFamily && !item.seriesFamily && !item.routine && (
-            <View style={{ minWidth: 64, maxWidth: '100%' }}>
-              <ContainedClock clock={original} style={{ color: colors.ink }} />
-              <ContainedText role="scheduleLabel" style={{ color: colors.muted }}>
-                {t('p8_original')}
-              </ContainedText>
-            </View>
-          )}
-          <View style={{ flexGrow: 1, flexBasis: 124, minWidth: 0 }}>
-            <ContainedText role="title" style={{ color: colors.ink }}>
-              {item.title}
-            </ContainedText>
-            <ContainedText role="support" style={{ color: colors.muted }}>
-              {parts}
-            </ContainedText>
-          </View>
-        </View>
+        {({ pressed }) => {
+          const muted =
+            pressed && checked && !disabled ? colors.tonalPressedInk.muted : colors.muted;
+          return (
+            <>
+              {checked !== undefined && (
+                <View
+                  aria-hidden
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 6,
+                    borderWidth: 1,
+                    borderColor: colors.focus,
+                    backgroundColor: checked ? colors.accent : 'transparent',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {checked && <ContainedIcon name="check" size={18} color={colors.accentInk} />}
+                </View>
+              )}
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                {!item.routineFamily && !item.seriesFamily && !item.routine && (
+                  <View style={{ minWidth: 64, maxWidth: '100%' }}>
+                    <ContainedClock clock={original} style={{ color: colors.ink }} />
+                    <ContainedText role="scheduleLabel" style={{ color: muted }}>
+                      {t('p8_original')}
+                    </ContainedText>
+                  </View>
+                )}
+                <View style={{ flexGrow: 1, flexBasis: 124, minWidth: 0 }}>
+                  <ContainedText role="title" style={{ color: colors.ink }}>
+                    {item.title}
+                  </ContainedText>
+                  <ContainedText role="support" style={{ color: muted }}>
+                    {parts}
+                  </ContainedText>
+                </View>
+              </View>
+            </>
+          );
+        }}
       </ContainedButton>
       {checked === undefined && (
         <ContainedButton

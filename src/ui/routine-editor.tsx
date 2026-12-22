@@ -1,5 +1,5 @@
 import { useRef, useState, type Ref } from 'react';
-import { Keyboard, Pressable, View, useWindowDimensions } from 'react-native';
+import { Keyboard, View, useWindowDimensions } from 'react-native';
 import type {
   RoutineDay,
   RoutineDraft,
@@ -17,6 +17,7 @@ import {
   Disclosure,
   Field,
   Icon,
+  RowPressable,
   SettingRow,
   Sheet,
   useConnectedRowCorners,
@@ -262,7 +263,7 @@ export function RoutineBuilderStepRow({
   const target = exerciseTargetText(exercise),
     corners = useConnectedRowCorners();
   return (
-    <Pressable
+    <RowPressable
       ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={[
@@ -277,18 +278,17 @@ export function RoutineBuilderStepRow({
       onPress={onPress}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
+      style={{
         ...corners,
         minHeight: 64,
         padding: 14,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        backgroundColor: pressed ? colors.surface : 'transparent',
         borderWidth: 2,
         borderColor: focused ? colors.accent : 'transparent',
         opacity: disabled ? 0.5 : 1,
-      })}
+      }}
     >
       <View
         aria-hidden
@@ -314,7 +314,7 @@ export function RoutineBuilderStepRow({
         )}
       </View>
       <Icon name="edit" size={20} />
-    </Pressable>
+    </RowPressable>
   );
 }
 /** One form for nested weekly drafts and a directly saved exercise. Image selection stays draft-only. */

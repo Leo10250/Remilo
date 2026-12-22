@@ -525,6 +525,10 @@ export const presentation = {
         "disabledSurface": "#363D48"
       }
     },
+    "tonalPress": {
+      "accentFraction": 0.16,
+      "inkFraction": 0.32
+    },
     "row": {
       "slot": 40,
       "glyph": 24,

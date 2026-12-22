@@ -306,29 +306,38 @@ export function RootNavigation({
                     backgroundColor: disabled
                       ? colors.disabledSurface
                       : pressed
-                        ? colors.track
+                        ? selected
+                          ? colors.tonalPressed
+                          : colors.track
                         : selected
                           ? colors.selectedSurface
                           : 'transparent',
                   })}
                 >
-                  {glyph(
-                    entry,
-                    disabled ? colors.disabledInk : selected ? colors.selectedInk : colors.ink,
-                  )}
-                  <ContainedText
-                    role="dock"
-                    style={{
-                      textAlign: 'center',
-                      color: disabled
-                        ? colors.disabledInk
-                        : selected
-                          ? colors.selectedInk
-                          : colors.ink,
-                    }}
-                  >
-                    {entry.label}
-                  </ContainedText>
+                  {({ pressed }) => {
+                    const color = disabled
+                      ? colors.disabledInk
+                      : selected
+                        ? colors.selectedInk
+                        : colors.ink;
+                    return (
+                      <>
+                        {glyph(entry, color)}
+                        <ContainedText
+                          role="dock"
+                          style={{
+                            textAlign: 'center',
+                            color:
+                              pressed && selected && !disabled
+                                ? colors.tonalPressedInk.accent
+                                : color,
+                          }}
+                        >
+                          {entry.label}
+                        </ContainedText>
+                      </>
+                    );
+                  }}
                 </Pressable>
               );
             })}

@@ -794,15 +794,34 @@ test('contained text and essential controls keep contrast in every atmosphere an
         },
       );
       const colors = resolveColors();
-      colors.sheetRow = blendColors(
-        colors.surface,
-        colors.soft,
-        generated.presentation.contained.row.sheetTintFraction,
+      assert.equal(
+        colors.sheetRow,
+        blendColors(
+          colors.surface,
+          colors.soft,
+          generated.presentation.contained.row.sheetTintFraction,
+        ),
       );
+      const pressedLuminance = luminance(colors.tonalPressed);
+      // A small visual regression margin for the fill change, separate from text contrast.
+      for (const rest of ['surface', 'sheetRow', 'soft']) {
+        const before = luminance(colors[rest]);
+        const difference =
+          brightness === 'dark'
+            ? (pressedLuminance + 0.05) / (before + 0.05)
+            : (before + 0.05) / (pressedLuminance + 0.05);
+        assert.ok(difference >= 1.15, `${scene}-${brightness}: press should intensify ${rest}`);
+      }
+      for (const [role, ink] of Object.entries(colors.tonalPressedInk)) {
+        const [low, high] = [luminance(ink), pressedLuminance].sort((a, b) => a - b);
+        assert.ok((high + 0.05) / (low + 0.05) >= 4.5, `${scene}-${brightness}: pressed ${role}`);
+      }
       for (const selected of [false, true])
         for (const pressed of [false, true])
           for (const disabled of [false, true]) {
             const { color, backgroundColor } = segmentColors(colors, selected, pressed, disabled);
+            if (pressed && !disabled)
+              assert.equal(backgroundColor, selected ? colors.segment : colors.tonalPressed);
             const [low, high] = [luminance(color), luminance(backgroundColor)].sort(
               (a, b) => a - b,
             );
@@ -820,6 +839,10 @@ test('contained text and essential controls keep contrast in every atmosphere an
         ['danger', 'sheetRow'],
         ['disabledInk', 'sheetRow'],
         ['accent', 'sheetRow', 3],
+        ['ink', 'tonalPressed'],
+        ['focus', 'tonalPressed', 3],
+        ['muted', 'tonalPressed', 3],
+        ['danger', 'tonalPressed', 3],
         ['muted', 'soft'],
         ['accent', 'soft', 3],
         ['muted', 'track'],
@@ -1107,6 +1130,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           // Model the header's foreground and scenic-control context; a Modal retains both.
           contexts.find((context) => context.value === false).value = true;
           contexts.find((context) => context.value === 'default').value = 'focused';
+          let pressedLabel;
           const render = (node) => {
             if (Array.isArray(node)) return node.map(render);
             if (node == null || typeof node !== 'object') return node;
@@ -1119,7 +1143,12 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               return rendered;
             }
             if (typeof node.type === 'function') return render(node.type(node.props));
-            return { ...node, props: { ...node.props, children: render(node.props.children) } };
+            const { children, accessibilityLabel } = node.props;
+            const content =
+              node.type === 'Pressable' && typeof children === 'function'
+                ? children({ pressed: pressedLabel != null && accessibilityLabel === pressedLabel })
+                : children;
+            return { ...node, props: { ...node.props, children: render(content) } };
           };
           const collect = (node) =>
             Array.isArray(node)
@@ -1316,7 +1345,10 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             if (control.props.disabled)
               assert.equal(control.props.style({ pressed: true }).backgroundColor, 'transparent');
             else
-              assert.equal(control.props.style({ pressed: true }).backgroundColor, surface.surface);
+              assert.equal(
+                control.props.style({ pressed: true }).backgroundColor,
+                surface.tonalPressed,
+              );
           }
           const dismiss = controls.find(
             (node) => node.props.accessibilityLabel === close.props.accessibilityLabel,
@@ -1329,6 +1361,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           const tonal = buttons.find((button) => button.props.accessibilityLabel === 'neutral');
           assert.equal(buttonStyle(tonal, false).backgroundColor, palette.soft);
           assert.equal(buttonStyle(tonal, false).borderColor, 'transparent');
+          assert.equal(buttonStyle(tonal, true).backgroundColor, surface.tonalPressed);
           for (const button of buttons) {
             const rest = buttonStyle(button, false),
               pressed = buttonStyle(button, true);
@@ -1366,7 +1399,11 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           );
           assert.equal(radios[1].props.accessibilityLabel, 'This and following, Scope details');
           assert.equal(radios[1].props.style({ pressed: false }).backgroundColor, surface.soft);
-          assert.equal(radios[1].props.style({ pressed: true }).backgroundColor, surface.surface);
+          for (const radio of radios)
+            assert.equal(
+              radio.props.style({ pressed: true }).backgroundColor,
+              surface.tonalPressed,
+            );
           assert.equal(styleOfText(picker, 'Scope details').color, surface.muted);
 
           const filters = renderSheet({
@@ -1381,6 +1418,10 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
           const rowStyles = ['checkbox', 'radio'].map((role) => {
             const control = filters.find((node) => node.props.accessibilityRole === role);
             assert.equal(control.props.accessibilityState.checked, false);
+            assert.equal(
+              control.props.style({ pressed: true }).backgroundColor,
+              surface.tonalPressed,
+            );
             return control.props.style({ pressed: false });
           });
           assert.equal(rowStyles[0].minHeight, 60);
@@ -1419,9 +1460,66 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             assert.equal(props.style.backgroundColor, rowStyles[0].backgroundColor);
             assert.equal(
               props.children.props.style({ pressed: true }).backgroundColor,
-              surface.surface,
+              surface.tonalPressed,
             );
           }
+          const list = localizationFixture().t('m_6f202f54a7b2');
+          const value = localizationFixture().t('m_eacd31d849f9');
+          const listGroup = jsx(components.ConnectedGroup, {
+            children: [
+              jsx(components.SettingRow, {
+                label: list,
+                value,
+                icon: 'checklist',
+                intent: 'navigation',
+                onPress: () => {},
+              }),
+              content.props.children,
+            ],
+          });
+          pressedLabel = [list, value].join(', ');
+          const held = renderSheet({ purpose: 'form', children: listGroup });
+          const listTile = held.find((node) => node.props.accessibilityLabel === pressedLabel);
+          const idleStyle = listTile.props.style({ pressed: false });
+          assert.deepEqual(
+            { ...listTile.props.style({ pressed: true }) },
+            {
+              ...idleStyle,
+              backgroundColor: surface.tonalPressed,
+            },
+          );
+          assert.equal(styleOfText(held, value).color, surface.tonalPressedInk.muted);
+          assert.equal(styleOfText(held, 'App preferences').color, surface.muted);
+          pressedLabel = undefined;
+          const released = renderSheet({ purpose: 'form', children: listGroup });
+          assert.equal(styleOfText(released, value).color, surface.muted);
+          const page = collect(
+            render(
+              jsx(theme.FoundationStyleProvider, {
+                foundation: { colors: palette, tokens: generated.presentation },
+                children: jsx(components.ControlSurface.Provider, {
+                  value: 'page',
+                  children: listGroup,
+                }),
+              }),
+            ),
+          );
+          const pageList = page.find(
+            (node) => node.props.accessibilityLabel === [list, value].join(', '),
+          );
+          assert.equal(pageList.props.style({ pressed: true }).backgroundColor, surface.soft);
+          const expandable = renderSheet({
+            purpose: 'form',
+            children: jsx(components.Disclosure, { title: 'Options', expanded: false }),
+          }).find((node) => node.props['aria-expanded'] === false);
+          assert.equal(
+            expandable.props.style({ pressed: false }).backgroundColor,
+            surface.sheetRow,
+          );
+          assert.equal(
+            expandable.props.style({ pressed: true }).backgroundColor,
+            surface.tonalPressed,
+          );
           const saves = form.filter((node) => node.props.accessibilityState?.busy === false);
           assert.deepEqual(
             saves.map(({ props }) => props.disabled),

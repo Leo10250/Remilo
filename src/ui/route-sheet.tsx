@@ -40,11 +40,7 @@ export function RouteSheet({
   const { height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
   const close = (
-    <ContainedButton
-      accessibilityLabel={t('p7_close_sheet')}
-      onPress={onClose}
-      style={{ backgroundColor: colors.soft }}
-    >
+    <ContainedButton accessibilityLabel={t('p7_close_sheet')} onPress={onClose} tonal>
       <Icon name="close" size={contained.icon.header} color={colors.ink} />
     </ContainedButton>
   );

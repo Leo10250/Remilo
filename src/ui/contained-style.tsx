@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   type ComponentProps,
-  type PropsWithChildren,
   type Ref,
 } from 'react';
 import { Pressable, Text, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
@@ -51,11 +50,7 @@ export function segmentColors(
   disabled: boolean,
 ) {
   if (disabled) return { backgroundColor: colors.disabledSurface, color: colors.disabledInk };
-  if (pressed)
-    return {
-      backgroundColor: selected ? colors.selectedSurface : colors.surface,
-      color: selected ? colors.selectedInk : colors.ink,
-    };
+  if (pressed && !selected) return { backgroundColor: colors.tonalPressed, color: colors.ink };
   return selected
     ? { backgroundColor: colors.segment, color: colors.segmentInk }
     : { backgroundColor: colors.track, color: colors.muted };
@@ -149,13 +144,13 @@ export function ContainedButton({
   children,
   style,
   primary,
+  tonal,
   ...props
-}: PropsWithChildren<
-  Omit<ComponentProps<typeof Pressable>, 'style' | 'children'> & {
-    style?: ViewStyle;
-    primary?: boolean;
-  }
->) {
+}: Omit<ComponentProps<typeof Pressable>, 'style'> & {
+  style?: ViewStyle;
+  primary?: boolean;
+  tonal?: boolean;
+}) {
   const colors = useContainedColors();
   const [focused, setFocused] = useState(false);
   return (
@@ -188,9 +183,13 @@ export function ContainedButton({
             ? colors.disabledSurface
             : primary
               ? colors.accent
-              : pressed
-                ? colors.selectedSurface
-                : colors.surface,
+              : tonal
+                ? pressed
+                  ? colors.tonalPressed
+                  : colors.soft
+                : pressed
+                  ? colors.selectedSurface
+                  : colors.surface,
         },
         style,
       ]}

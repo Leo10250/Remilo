@@ -361,16 +361,22 @@ export function RepeatForm({
                                 : [...(rule.weekdays ?? []), index + 1].sort(),
                             })
                           }
-                          style={{
+                          style={({ pressed }) => ({
                             flex: 1,
                             minWidth: 48,
                             minHeight: 48,
                             borderRadius: 24,
-                            paddingVertical: 6,
+                            paddingVertical: 4,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            backgroundColor: selected ? colors.accent : colors.soft,
-                          }}
+                            borderWidth: 2,
+                            borderColor: pressed && selected ? colors.accentInk : 'transparent',
+                            backgroundColor: selected
+                              ? colors.accent
+                              : pressed
+                                ? colors.tonalPressed
+                                : colors.soft,
+                          })}
                         >
                           {selected && <Icon name="check" size={14} color={colors.accentInk} />}
                           <ContainedText

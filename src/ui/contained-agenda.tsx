@@ -304,7 +304,10 @@ export function ContainedSegments<T extends string>({
                     paddingHorizontal: 6,
                     paddingVertical: 3,
                     borderWidth: 2,
-                    borderColor: focused === entry.value ? color : 'transparent',
+                    borderColor:
+                      focused === entry.value || (pressed && selected && !disabled)
+                        ? color
+                        : 'transparent',
                     backgroundColor,
                   }}
                 >

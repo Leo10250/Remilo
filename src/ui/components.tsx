@@ -8,7 +8,7 @@ import {
   useContainedColors,
 } from './contained-style';
 import { textMetrics, lineHeightFor, typography, space, shape } from './tokens';
-import { blendColors } from './colors';
+import type { Colors } from './colors';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { t, ownedMessage, currentLanguage, type LocalizedMessage } from '../localization';
 import { useTimeFormatting, useTimeDisplay } from './time-display';
@@ -93,18 +93,66 @@ function isSheet(surface: 'page' | SheetPurpose | null) {
   return surface !== null && surface !== 'page';
 }
 
+const PressedRowInk = createContext<Colors['tonalPressedInk'] | null>(null);
+
+function useRowInk() {
+  const colors = useTheme();
+  return useContext(PressedRowInk) ?? colors;
+}
+
+/** Keep press feedback local to the target, including its supporting text and statuses. */
+export function RowPressable({
+  style,
+  tonal,
+  children,
+  ...props
+}: PropsWithChildren<
+  Omit<ComponentProps<typeof Pressable>, 'style' | 'children'> & {
+    style: ViewStyle;
+    tonal?: boolean;
+  }
+>) {
+  const colors = useTheme();
+  const connected = useConnectedRowCorners();
+  const surface = useContext(ControlSurface);
+  const tinted = tonal ?? (!!connected && isSheet(surface));
+  return (
+    <Pressable
+      {...props}
+      style={({ pressed }) =>
+        pressed && !props.disabled
+          ? { ...style, backgroundColor: tinted ? colors.tonalPressed : colors.soft }
+          : style
+      }
+    >
+      {({ pressed }) => (
+        <PressedRowInk.Provider
+          value={tinted && pressed && !props.disabled ? colors.tonalPressedInk : null}
+        >
+          {children}
+        </PressedRowInk.Provider>
+      )}
+    </Pressable>
+  );
+}
+
 function RowLabel({
   label,
   color,
+  destructive,
   prominent = false,
 }: {
   label: string;
   color?: string;
+  destructive?: boolean;
   prominent?: boolean;
 }) {
-  const colors = useTheme();
+  const colors = useRowInk();
   return (
-    <ContainedText role={prominent ? 'heading' : 'label'} style={{ color: color ?? colors.ink }}>
+    <ContainedText
+      role={prominent ? 'heading' : 'label'}
+      style={{ color: color ?? (destructive ? colors.danger : colors.ink) }}
+    >
       {label}
     </ContainedText>
   );
@@ -334,6 +382,9 @@ export function IconButton({
     scenic = useContext(ScenicChrome),
     [focused, setFocused] = useState(false);
   const c = foundation?.colors;
+  const connected = useConnectedRowCorners();
+  const surface = useContext(ControlSurface);
+  const tonal = !!connected && isSheet(surface);
   return (
     <Pressable
       ref={buttonRef}
@@ -365,7 +416,9 @@ export function IconButton({
             ? disabled
               ? c.disabledSurface
               : pressed || state === 'pressed'
-                ? c.secondaryPressed
+                ? tonal
+                  ? colors.tonalPressed
+                  : c.secondaryPressed
                 : 'transparent'
             : pressed
               ? colors.soft
@@ -397,7 +450,7 @@ export function Copy({
   size = typography.body,
   heading = false,
 }: PropsWithChildren<{ muted?: boolean; size?: number; heading?: boolean }>) {
-  const colors = useTheme();
+  const colors = useRowInk();
   const role = heading
     ? size === typography.title
       ? 'detail'
@@ -528,6 +581,7 @@ export function Button({
         else if (active && variant === 'danger') backgroundColor = colors.dangerPressed;
         else if (active && variant === 'primary')
           backgroundColor = c?.primaryPressed ?? colors.accent;
+        else if (active && variant === 'neutral') backgroundColor = colors.tonalPressed;
         else if (tint) backgroundColor = c?.secondaryPressed ?? colors.soft;
         const borderColor = emphasized
           ? filled || variant === 'dangerOutline'
@@ -784,7 +838,13 @@ export function PickerField({
           singleLineFieldMetrics(scale),
           {
             borderRadius: foundation?.tokens.shape.field ?? shape.field,
-            backgroundColor: pressed || tonal ? colors.soft : colors.surface,
+            backgroundColor: tonal
+              ? pressed && !disabled
+                ? colors.tonalPressed
+                : colors.soft
+              : pressed && !disabled
+                ? colors.soft
+                : colors.surface,
             borderColor: focused
               ? (foundation?.colors.focus ?? colors.accent)
               : tonal
@@ -860,7 +920,6 @@ export function SettingRow({
     [focused, setFocused] = useState(false);
   const surface = useContext(ControlSurface);
   const sheetRow = surface === 'commands' || (!!corners && isSheet(surface));
-  const pressedColor = sheetRow && corners ? colors.surface : colors.soft;
   const mutedCommand = foundation?.colors.disabledInk ?? colors.muted;
   const { width, fontScale } = useWindowDimensions();
   const narrow = !!surface && width < 400 && Math.max(scale, fontScale) >= 1.6;
@@ -895,16 +954,19 @@ export function SettingRow({
         <RowLabel
           label={label}
           prominent={prominent}
-          color={sheetRow && disabled ? mutedCommand : destructive ? colors.danger : undefined}
+          color={sheetRow && disabled ? mutedCommand : undefined}
+          destructive={destructive}
         />
-        {!!value && (
-          <ContainedText
-            role="value"
-            style={{ color: sheetRow && disabled ? mutedCommand : colors.muted }}
-          >
-            {value}
-          </ContainedText>
-        )}
+        {!!value &&
+          (sheetRow && disabled ? (
+            <ContainedText role="value" style={{ color: mutedCommand }}>
+              {value}
+            </ContainedText>
+          ) : (
+            <Copy muted size={typography.supporting}>
+              {value}
+            </Copy>
+          ))}
         {!!description && (
           <Copy muted size={typography.supporting}>
             {description}
@@ -924,7 +986,7 @@ export function SettingRow({
     </View>
   );
   return onPress ? (
-    <Pressable
+    <RowPressable
       ref={buttonRef}
       accessibilityRole="button"
       disabled={disabled}
@@ -941,22 +1003,16 @@ export function SettingRow({
         setFocused(true);
       }}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
+      style={{
         ...corners,
         backgroundColor:
-          sheetRow && disabled
-            ? 'transparent'
-            : foundation && disabled
-              ? foundation.colors.disabledSurface
-              : pressed
-                ? pressedColor
-                : 'transparent',
+          !sheetRow && foundation && disabled ? foundation.colors.disabledSurface : 'transparent',
         opacity: foundation ? 1 : disabled ? 0.5 : 1,
-      })}
+      }}
     >
       {body}
       {(corners || sheetRow) && focused && <RowFocus corners={corners ?? {}} />}
-    </Pressable>
+    </RowPressable>
   ) : (
     body
   );
@@ -1147,8 +1203,7 @@ export function InformationRow({
 }) {
   'use no memo';
   useLocale();
-  const colors = useTheme(),
-    corners = useContext(ConnectedRowContext),
+  const corners = useContext(ConnectedRowContext),
     [focused, setFocused] = useState(false);
   const body = (
     <View
@@ -1178,24 +1233,20 @@ export function InformationRow({
     </View>
   );
   return onPress ? (
-    <Pressable
+    <RowPressable
       accessibilityRole="button"
       accessibilityLabel={[label, value, supporting].filter(Boolean).join(', ')}
       onPress={onPress}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({ ...corners, backgroundColor: pressed ? colors.soft : undefined })}
+      style={{ ...corners }}
     >
       {body}
       {corners && focused && <RowFocus corners={corners} />}
-    </Pressable>
+    </RowPressable>
   ) : (
     body
   );
-}
-
-function sheetRowColor(colors: ReturnType<typeof useTheme>) {
-  return blendColors(colors.surface, colors.soft, contained.row.sheetTintFraction);
 }
 
 /** Direct, stable-keyed children are units; fragments remain one composite unit. */
@@ -1217,7 +1268,7 @@ export function ConnectedGroup({
   const items = Children.toArray(children);
   const surface = useContext(ControlSurface);
   const sheet = isSheet(surface);
-  const backgroundColor = sheet ? sheetRowColor(colors) : colors.surface;
+  const backgroundColor = sheet ? colors.sheetRow : colors.surface;
   return (
     <View style={{ gap: space.sm }}>
       {title && <Heading>{title}</Heading>}
@@ -1277,7 +1328,7 @@ export function SectionHeader({
   const colors = useTheme(),
     scale = useFontScaleOverride();
   return (
-    <Pressable
+    <RowPressable
       accessibilityRole="button"
       accessibilityLabel={title + ', ' + count}
       accessibilityState={{ expanded }}
@@ -1313,7 +1364,7 @@ export function SectionHeader({
         {count}
       </Text>
       <Icon name={expanded ? 'expand_less' : 'expand_more'} size={18} />
-    </Pressable>
+    </RowPressable>
   );
 }
 export function Toggle({
@@ -1343,7 +1394,7 @@ export function Toggle({
   const sheetRow = !!corners && isSheet(surface);
   const disabledInk = foundation?.colors.disabledInk ?? colors.muted;
   return (
-    <Pressable
+    <RowPressable
       disabled={disabled}
       accessibilityRole="switch"
       aria-checked={value}
@@ -1352,7 +1403,7 @@ export function Toggle({
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       onPress={() => onChange(!value)}
-      style={({ pressed }) => ({
+      style={{
         minHeight: sheetRow ? contained.row.commandHeight : 56,
         paddingVertical: sheetRow ? contained.row.commandPadding : space.md,
         paddingHorizontal: sheetRow ? contained.row.sheetInset : space.gutter,
@@ -1365,14 +1416,10 @@ export function Toggle({
         backgroundColor:
           corners && foundation && disabled
             ? foundation.colors.disabledSurface
-            : pressed
-              ? sheetRow
-                ? colors.surface
-                : colors.soft
-              : corners
-                ? 'transparent'
-                : colors.surface,
-      })}
+            : corners
+              ? 'transparent'
+              : colors.surface,
+      }}
     >
       <View
         style={{
@@ -1421,7 +1468,7 @@ export function Toggle({
         />
       </View>
       {corners && focused && <RowFocus corners={corners} />}
-    </Pressable>
+    </RowPressable>
   );
 }
 export function DateField({
@@ -2240,12 +2287,12 @@ function SelectionRow({
   const checkbox = role === 'checkbox';
   const muted = disabled ? (foundation?.colors.disabledInk ?? colors.muted) : colors.muted;
   const indicator = selected && !disabled ? colors.accent : muted;
-  const backgroundColor = selected ? colors.soft : sheet ? sheetRowColor(colors) : 'transparent';
-  const pressedColor = sheet || selected ? colors.surface : colors.soft;
+  const backgroundColor = selected ? colors.soft : sheet ? colors.sheetRow : 'transparent';
   const row = contained.row;
   return (
     <View style={{ ...corners, flexDirection: 'row', alignItems: 'center', backgroundColor }}>
-      <Pressable
+      <RowPressable
+        tonal={isSheet(surface) || selected}
         disabled={disabled}
         accessibilityRole={role}
         accessibilityLabel={accessibilityLabel ?? [label, description].filter(Boolean).join(', ')}
@@ -2254,7 +2301,7 @@ function SelectionRow({
         onPress={onPress}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={({ pressed }) => ({
+        style={{
           flex: 1,
           minHeight: row.commandHeight,
           flexDirection: 'row',
@@ -2262,8 +2309,8 @@ function SelectionRow({
           gap: row.gap,
           paddingHorizontal: row.sheetInset,
           paddingVertical: row.commandPadding,
-          backgroundColor: pressed && !disabled ? pressedColor : backgroundColor,
-        })}
+          backgroundColor,
+        }}
       >
         <View
           style={{
@@ -2304,7 +2351,7 @@ function SelectionRow({
             </Copy>
           )}
         </View>
-      </Pressable>
+      </RowPressable>
       {trailingAction && (
         <>
           <View
@@ -2464,9 +2511,9 @@ export function Disclosure({
           )}
           {!!value &&
             (surface ? (
-              <ContainedText role="value" style={{ color: colors.muted }}>
+              <Copy muted size={typography.supporting}>
                 {value}
-              </ContainedText>
+              </Copy>
             ) : (
               <Copy>{value}</Copy>
             ))}
@@ -2495,7 +2542,8 @@ export function Disclosure({
       {forceOpen ? (
         <View style={headerStyle}>{header}</View>
       ) : (
-        <Pressable
+        <RowPressable
+          tonal={formSection ? !open : undefined}
           accessibilityRole="button"
           aria-expanded={open}
           accessibilityState={{ expanded: open }}
@@ -2505,23 +2553,15 @@ export function Disclosure({
           }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={({ pressed }) => [
-            headerStyle,
-            {
-              backgroundColor: pressed
-                ? formSection && !open
-                  ? colors.surface
-                  : colors.soft
-                : formSection && !open
-                  ? sheetRowColor(colors)
-                  : 'transparent',
-            },
-          ]}
+          style={{
+            ...headerStyle,
+            backgroundColor: formSection && !open ? colors.sheetRow : 'transparent',
+          }}
         >
           {header}
           <Icon name={open ? 'expand_less' : 'expand_more'} size={corners ? 20 : 24} />
           {focused && <RowFocus corners={headerCorners ?? {}} />}
-        </Pressable>
+        </RowPressable>
       )}
       {open && (
         <View
@@ -2553,6 +2593,7 @@ export function Status({
   useLocale();
   const colors = useTheme(),
     scale = useFontScaleOverride();
+  const ink = useRowInk();
   const { fontScale } = useWindowDimensions();
   const surface = useContext(ControlSurface);
   const value = containedTextStyle('value', scale, currentLanguage() === 'zh-Hans');
@@ -2590,7 +2631,7 @@ export function Status({
       </View>
       <Text
         style={{
-          color: colors[tone],
+          color: ink[tone],
           fontSize: typography.supporting * scale,
           lineHeight: line * scale,
           flexShrink: 1,

@@ -647,14 +647,19 @@ function DayTab({
         borderRadius: 16,
         paddingVertical: 8,
         borderWidth: focused ? 2 : 1,
-        borderColor: focused
-          ? selected
-            ? colors.accentInk
-            : colors.accent
-          : selected
-            ? colors.accent
-            : colors.border,
-        backgroundColor: selected ? colors.accent : pressed ? colors.soft : colors.surface,
+        borderColor:
+          focused || (selected && pressed && !disabled)
+            ? selected
+              ? colors.accentInk
+              : colors.accent
+            : selected
+              ? colors.accent
+              : colors.border,
+        backgroundColor: selected
+          ? colors.accent
+          : pressed && !disabled
+            ? colors.soft
+            : colors.surface,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.5 : 1,

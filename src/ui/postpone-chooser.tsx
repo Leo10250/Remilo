@@ -368,47 +368,61 @@ export function PostponeChooser({
                       gap: 4,
                       justifyContent: 'center',
                       borderColor: selected || focused === choice ? colors.accent : colors.border,
-                      backgroundColor: selected || pressed ? colors.soft : colors.background,
+                      backgroundColor:
+                        pressed && !frozen && eligible
+                          ? colors.tonalPressed
+                          : selected
+                            ? colors.soft
+                            : colors.background,
                       opacity: frozen || !eligible ? 0.55 : 1,
                     })}
                   >
-                    <Text
-                      onTextLayout={(event) => {
-                        if (!oneColumn && event.nativeEvent.lines.length > 2)
-                          setColumnRequiredFor(fitKey);
-                      }}
-                      style={{
-                        color: colors.ink,
-                        fontSize: typography.body * scale,
-                        lineHeight: lineHeightFor(typography.body) * scale,
-                        ...textMetrics(typography.body, scale, selected ? '500' : '400'),
-                      }}
-                    >
-                      {title(choice)}
-                    </Text>
-                    <Text
-                      onTextLayout={(event) => {
-                        if (!oneColumn && event.nativeEvent.lines.length > 2)
-                          setColumnRequiredFor(fitKey);
-                      }}
-                      style={{
-                        color: colors.muted,
-                        fontSize: typography.supporting * scale,
-                        lineHeight: lineHeightFor(typography.supporting) * scale,
-                        ...textMetrics(typography.supporting, scale),
-                      }}
-                    >
-                      {subtitle(choice)}
-                    </Text>
-                    {selected && (
-                      <View style={{ position: 'absolute', right: 12, top: 8 }}>
-                        <Icon name="check" color={colors.accent} size={20} />
-                      </View>
-                    )}
-                    {choice === 'custom' && (
-                      <View style={{ position: 'absolute', right: 12, top: '50%', marginTop: -10 }}>
-                        <Icon name="chevron_right" size={20} />
-                      </View>
+                    {({ pressed }) => (
+                      <>
+                        <Text
+                          onTextLayout={(event) => {
+                            if (!oneColumn && event.nativeEvent.lines.length > 2)
+                              setColumnRequiredFor(fitKey);
+                          }}
+                          style={{
+                            color: colors.ink,
+                            fontSize: typography.body * scale,
+                            lineHeight: lineHeightFor(typography.body) * scale,
+                            ...textMetrics(typography.body, scale, selected ? '500' : '400'),
+                          }}
+                        >
+                          {title(choice)}
+                        </Text>
+                        <Text
+                          onTextLayout={(event) => {
+                            if (!oneColumn && event.nativeEvent.lines.length > 2)
+                              setColumnRequiredFor(fitKey);
+                          }}
+                          style={{
+                            color:
+                              pressed && !frozen && eligible
+                                ? colors.tonalPressedInk.muted
+                                : colors.muted,
+                            fontSize: typography.supporting * scale,
+                            lineHeight: lineHeightFor(typography.supporting) * scale,
+                            ...textMetrics(typography.supporting, scale),
+                          }}
+                        >
+                          {subtitle(choice)}
+                        </Text>
+                        {selected && (
+                          <View style={{ position: 'absolute', right: 12, top: 8 }}>
+                            <Icon name="check" color={colors.accent} size={20} />
+                          </View>
+                        )}
+                        {choice === 'custom' && (
+                          <View
+                            style={{ position: 'absolute', right: 12, top: '50%', marginTop: -10 }}
+                          >
+                            <Icon name="chevron_right" size={20} />
+                          </View>
+                        )}
+                      </>
                     )}
                   </Pressable>
                 );

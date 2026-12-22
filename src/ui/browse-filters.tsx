@@ -288,7 +288,13 @@ export function BrowseFilterButton({
         borderRadius: 24,
         borderWidth: 2,
         borderColor: focused ? colors.accent : count ? colors.border : 'transparent',
-        backgroundColor: pressed || count ? colors.soft : 'transparent',
+        backgroundColor: count
+          ? pressed && !disabled
+            ? colors.tonalPressed
+            : colors.soft
+          : pressed && !disabled
+            ? colors.soft
+            : 'transparent',
         opacity: disabled ? 0.5 : 1,
       })}
     >
@@ -343,7 +349,7 @@ function RemovableChip({
         borderRadius: 24,
         borderWidth: 2,
         borderColor: focused ? colors.accent : 'transparent',
-        backgroundColor: pressed ? colors.surface : colors.soft,
+        backgroundColor: pressed && !disabled ? colors.tonalPressed : colors.soft,
         opacity: disabled ? 0.5 : 1,
       })}
     >
