@@ -24,6 +24,7 @@ import { useAppearanceHold } from './theme';
 import { useTimeFormatting } from './time-display';
 import { useModalReturnFocus } from './route-focus';
 import { useReducedMotion } from './motion';
+import { SheetPresence } from './sheet-presence';
 import { notify } from './feedback';
 
 let homeController: PostponeController | undefined;
@@ -240,32 +241,36 @@ export function PostponeHost({
         />
         {state.queued && <Copy muted>{t('postpone_request_waiting')}</Copy>}
       </Sheet>
-      <PostponeChooser
-        key={
-          state.capture ? JSON.stringify([state.request, state.capture.referenceAtMs]) : 'closed'
-        }
-        draftOwner={draft}
-        visible={visible && !!state.capture}
-        capture={state.capture}
-        busy={state.submitting}
-        uncertain={state.uncertain}
-        acknowledged={state.acknowledged}
-        eligible={state.eligible}
-        feedback={feedback}
-        retryLabel={recovery.retry}
-        progressLabel={recovery.progress}
-        acknowledgedLabel={destination === 'home' ? t('postpone_return_home') : t('m_59f6ec7bb281')}
-        onClose={close}
-        onSubmit={(target) => {
-          // Custom validation may return after Close has promoted another request.
-          if (controller.snapshot().capture !== state.capture) return;
-          controller.submit(target);
-          draft?.setFrozen(controller.isGuarded());
-        }}
-        onRetry={() => controller.retry()}
-        onSelectionChange={() => controller.select()}
-        onAlarmSettings={settings}
-      />
+      <SheetPresence>
+        {visible && !!state.capture && (
+          <PostponeChooser
+            key={JSON.stringify([state.request, state.capture.referenceAtMs])}
+            draftOwner={draft}
+            visible
+            capture={state.capture}
+            busy={state.submitting}
+            uncertain={state.uncertain}
+            acknowledged={state.acknowledged}
+            eligible={state.eligible}
+            feedback={feedback}
+            retryLabel={recovery.retry}
+            progressLabel={recovery.progress}
+            acknowledgedLabel={
+              destination === 'home' ? t('postpone_return_home') : t('m_59f6ec7bb281')
+            }
+            onClose={close}
+            onSubmit={(target) => {
+              // Custom validation may return after Close has promoted another request.
+              if (controller.snapshot().capture !== state.capture) return;
+              controller.submit(target);
+              draft?.setFrozen(controller.isGuarded());
+            }}
+            onRetry={() => controller.retry()}
+            onSelectionChange={() => controller.select()}
+            onAlarmSettings={settings}
+          />
+        )}
+      </SheetPresence>
     </>
   );
 }

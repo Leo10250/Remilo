@@ -55,6 +55,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SheetSurface, SheetTextInput } from './sheet-surface';
+import { SheetExit, SheetPresence } from './sheet-presence';
 import {
   PresentationProvider,
   useAppearanceHold,
@@ -2085,21 +2086,7 @@ export function useSheetHeader(
   };
 }
 
-export function Sheet<Item>({
-  title,
-  visible: requested,
-  onClose,
-  onBack,
-  children,
-  footer,
-  returnFocusRef,
-  returnFocusWhen,
-  fullHeight = false,
-  actions,
-  purpose,
-  scrollResetToken,
-  virtualList,
-}: PropsWithChildren<{
+type SheetProps<Item> = PropsWithChildren<{
   title: string;
   visible: boolean;
   onClose: () => void;
@@ -2112,22 +2099,45 @@ export function Sheet<Item>({
   scrollResetToken?: number;
   purpose: SheetPurpose;
   virtualList?: ViewportListProps<Item>;
-}>) {
+}>;
+
+export function Sheet<Item>(props: SheetProps<Item>) {
+  const { focused } = useRouteFocus();
+  const reduced = useReducedMotion();
+  const { visible } = useModalReturnFocus(
+    props.visible,
+    props.returnFocusRef,
+    props.returnFocusWhen,
+    reduced,
+  );
+  // A modal cannot outlive its route or cover the next screen.
+  if (!focused) return null;
+  return <SheetPresence>{visible && <SheetWindow {...props} reduced={reduced} />}</SheetPresence>;
+}
+
+function SheetWindow<Item>({
+  title,
+  onClose,
+  onBack,
+  children,
+  footer,
+  fullHeight = false,
+  actions,
+  purpose,
+  scrollResetToken,
+  virtualList,
+  reduced,
+}: SheetProps<Item> & { reduced: boolean }) {
   'use no memo';
   const t = useTranslation();
   const foundation = useFoundationStyle(),
     scale = useFontScaleOverride();
   // Modals retain React context, including scenic header foreground overrides.
   const colors = useContainedColors(foundation?.colors);
-  const reduced = useReducedMotion(),
-    heading = useRef<Text>(null);
-  const { visible, isFocused } = useModalReturnFocus(
-    requested,
-    returnFocusRef,
-    returnFocusWhen,
-    reduced,
-  );
-  useAppearanceHold(visible);
+  const heading = useRef<Text>(null);
+  const { isFocused } = useRouteFocus();
+  const onExited = useContext(SheetExit);
+  useAppearanceHold(true);
   const { height, fontScale } = useWindowDimensions();
   const expanded = !fullHeight && (height < 580 || Math.max(fontScale, scale) >= 1.6);
   const { header, scrollingTitle } = useSheetHeader(
@@ -2166,7 +2176,7 @@ export function Sheet<Item>({
   ) : (
     header
   );
-  // Keep the trigger mounted for cancellation, but only show the dialog's backdrop.
+  // A confirmation takes input and focus while the draft settles behind it.
   const covered =
     useSyncExternalStore(
       confirmations.subscribe,
@@ -2180,11 +2190,12 @@ export function Sheet<Item>({
           <ConnectedRowContext.Provider value={null}>
             <ScrollChromeProvider value={null}>
               <Modal
-                visible={visible}
+                visible
                 transparent
-                animationType={reduced ? 'none' : 'slide'}
+                animationType="none"
                 onRequestClose={() => {
-                  if (isFocused()) (onBack ?? onClose)();
+                  if (!onExited && isFocused() && !confirmations.getSnapshot())
+                    (onBack ?? onClose)();
                 }}
                 onShow={() => {
                   if (Platform.OS === 'android' && heading.current && isFocused())
@@ -2197,13 +2208,15 @@ export function Sheet<Item>({
                     accessibilityElementsHidden={covered}
                     importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
                     pointerEvents={covered ? 'none' : 'auto'}
-                    style={{ flex: 1, justifyContent: 'flex-end', opacity: covered ? 0 : 1 }}
+                    style={{ flex: 1, justifyContent: 'flex-end' }}
                   >
                     <SheetSurface
                       header={fixedHeader}
                       gripColor={fullHeight ? undefined : colors.dot}
                       backdropLabel={t('m_48845bff334a')}
                       onClose={onClose}
+                      onExited={onExited}
+                      covered={covered}
                       reduced={reduced}
                       edges={fullHeight ? ['top', 'left', 'right'] : ['left', 'right']}
                       style={{

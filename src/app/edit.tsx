@@ -5,7 +5,7 @@ import { useTimeFormatting, useTimeDisplay } from '../ui/time-display';
 import { editorSourceKey } from '../domain/query-refresh';
 import { useQuery } from '@tanstack/react-query';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { Redirect, router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
 import type {
@@ -80,7 +80,7 @@ import { SoundPicker } from '../ui/sound-picker';
 import { useAppearanceConfirmation } from '../ui/confirmation';
 import { space } from '../ui/tokens';
 import { AdditionalDetailsSheet, hasInformation } from '../ui/additional-details';
-import { RouteSheet } from '../ui/route-sheet';
+import { RouteSheet, useSheetDispatch } from '../ui/route-sheet';
 
 type Seed = {
   state: EditorState;
@@ -242,7 +242,7 @@ function EditorForm({
   const { focused } = useRouteFocus();
   const settings = useSettings(),
     command = useCommand(),
-    navigation = useNavigation();
+    dispatch = useSheetDispatch();
   const confirm = useAppearanceConfirmation();
   useAppearanceHold(true);
   const [origin] = useState(() => creationOrigin(originParams));
@@ -337,7 +337,7 @@ function EditorForm({
           style: 'destructive',
           onPress: () => {
             finishEditing();
-            navigation.dispatch(data.action);
+            dispatch(data.action);
           },
         },
       ]);

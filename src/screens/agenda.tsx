@@ -85,6 +85,7 @@ import {
 import { resolveRingingMembers, sameRingingScope } from '../domain/ringing-session';
 import { dismissNotice, useNotice } from '../ui/feedback';
 import { useReducedMotion } from '../ui/motion';
+import { SheetPresence } from '../ui/sheet-presence';
 import { engine, nativeAvailable, useCapabilities } from '../ui/native';
 import { ReminderRow } from '../ui/reminder-row';
 import { useAppearanceHold } from '../ui/theme';
@@ -1546,19 +1547,21 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                   </>
                 )}
               </Sheet>
-              {editingList && (
-                <ListNameSheet
-                  key={editingList.id}
-                  visible
-                  list={editingList}
-                  onGuardChange={setListGuarded}
-                  onClose={() => setEditingList(null)}
-                  onSaved={() => {
-                    setEditingList(null);
-                    setToast({ message: t('m_94586ca1f8c1') });
-                  }}
-                />
-              )}
+              <SheetPresence>
+                {editingList && (
+                  <ListNameSheet
+                    key={editingList.id}
+                    visible
+                    list={editingList}
+                    onGuardChange={setListGuarded}
+                    onClose={() => setEditingList(null)}
+                    onSaved={() => {
+                      setEditingList(null);
+                      setToast({ message: t('m_94586ca1f8c1') });
+                    }}
+                  />
+                )}
+              </SheetPresence>
             </WindowGeometryRegion>
           </View>
         </ContainedRegion>

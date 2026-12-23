@@ -1,5 +1,17 @@
 import { requireNativeView } from 'expo';
-import type { PropsWithChildren, ReactNode } from 'react';
+import { useNavigation, useRoute } from 'expo-router';
+import { usePreventRemoveContext, type NavigationAction } from 'expo-router/react-navigation';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { Platform, View, useWindowDimensions, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../localization/react';
@@ -8,11 +20,79 @@ import { FormViewport } from './form-viewport';
 import { contained, ContainedButton, useContainedColors } from './contained-style';
 import { useReducedMotion } from './motion';
 import { SheetSurface } from './sheet-surface';
+import { confirmations } from './confirmation-state';
+import { useRouteFocus } from './route-focus';
 import { FoundationStyleProvider, useFontScaleOverride, useFoundationStyle } from './theme';
 import { space } from './tokens';
 
 const SheetFooter =
   Platform.OS === 'android' ? requireNativeView<ViewProps>('RemiloFormGeometry', 'Footer') : View;
+
+const RouteMotion = createContext<{
+  progress: SharedValue<number>;
+  leave: (action: NavigationAction) => void;
+  finish?: () => void;
+} | null>(null);
+
+/** Keep a single pending removal across loading, editor and review renders.
+ * Existing prevent-remove guards own the decision to discard or stay. */
+export function SheetRoute({ children }: PropsWithChildren) {
+  const navigation = useNavigation();
+  const { focused } = useRouteFocus();
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(reduced ? 0 : 1);
+  const [pending, setPending] = useState<NavigationAction>();
+  if (pending && !focused) setPending(undefined);
+  const leave = useCallback(
+    (action: NavigationAction) => {
+      if (!navigation.isFocused() || reduced) navigation.dispatch(action);
+      else setPending((current) => current ?? action);
+    },
+    [navigation, reduced],
+  );
+  const finish =
+    pending && focused
+      ? () => {
+          if (navigation.isFocused() && !confirmations.getSnapshot()) navigation.dispatch(pending);
+          setPending(undefined);
+        }
+      : undefined;
+  return (
+    <RouteMotion.Provider value={{ progress, leave, finish }}>{children}</RouteMotion.Provider>
+  );
+}
+
+/** Only intercept removals while a real sheet is mounted. Redirects without a
+ * visible surface must still work, including direct links into routine edits. */
+function useSheetRemoval(reduced: boolean) {
+  const navigation = useNavigation();
+  const { key } = useRoute();
+  const { preventedRoutes } = usePreventRemoveContext();
+  const guarded = !!preventedRoutes[key]?.preventRemove;
+  const motion = useContext(RouteMotion);
+  useLayoutEffect(
+    () =>
+      navigation.addListener('beforeRemove', (event) => {
+        if (event.defaultPrevented || !navigation.isFocused()) return;
+        if (motion?.finish || confirmations.getSnapshot()) {
+          event.preventDefault();
+          return;
+        }
+        if (!motion || guarded || reduced) return;
+        event.preventDefault();
+        motion.leave(event.data.action);
+      }),
+    [navigation, guarded, reduced, motion],
+  );
+  return motion;
+}
+
+/** Resume the original, already reviewed action after an explicit Discard. */
+export function useSheetDispatch() {
+  const motion = useContext(RouteMotion);
+  const navigation = useNavigation();
+  return motion?.leave ?? navigation.dispatch;
+}
 
 /** An addressable Stack screen whose existing navigation guard owns every exit. */
 export function RouteSheet({
@@ -34,6 +114,12 @@ export function RouteSheet({
   const t = useTranslation();
   const colors = useContainedColors();
   const reduced = useReducedMotion();
+  const motion = useSheetRemoval(reduced);
+  const covered = !!useSyncExternalStore(
+    confirmations.subscribe,
+    confirmations.getSnapshot,
+    confirmations.getSnapshot,
+  );
   const inherited = useFoundationStyle();
   // Use the already measured root insets on the first frame of this transparent route.
   const safeArea = useSafeAreaInsets();
@@ -63,6 +149,9 @@ export function RouteSheet({
         }}
       >
         <SheetSurface
+          routeProgress={motion?.progress}
+          onExited={motion?.finish}
+          covered={covered}
           header={header}
           gripColor={colors.dot}
           onClose={onClose}

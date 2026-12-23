@@ -1,6 +1,6 @@
 import { useRouteFocus } from '../ui/route-focus';
 import { useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Keyboard, TextInput, View } from 'react-native';
@@ -38,7 +38,7 @@ import { RoutineActions } from '../ui/routine-actions';
 import { RoutineBuilderFields, RoutinePresetField } from '../ui/routine-builder';
 import { RoutineChangeReview } from '../ui/routine-editor';
 import { RoutineTimingField } from '../ui/routine-timing';
-import { RouteSheet } from '../ui/route-sheet';
+import { RouteSheet, useSheetDispatch } from '../ui/route-sheet';
 import { useAppearanceHold } from '../ui/theme';
 import { useTimeFormatting } from '../ui/time-display';
 
@@ -106,7 +106,7 @@ function RoutineEditorForm({
 }) {
   const t = useTranslation(),
     confirm = useAppearanceConfirmation(),
-    navigation = useNavigation(),
+    dispatch = useSheetDispatch(),
     caps = useCapabilities(),
     { formatDate, formatTime } = useTimeFormatting();
   useAppearanceHold(true);
@@ -227,7 +227,7 @@ function RoutineEditorForm({
         style: 'destructive',
         onPress: () => {
           Keyboard.dismiss();
-          navigation.dispatch(data.action);
+          dispatch(data.action);
         },
       },
     ]);

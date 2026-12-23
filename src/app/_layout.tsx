@@ -13,6 +13,7 @@ import { ThemeProvider, useTheme } from '../ui/theme';
 import PresentationPreview from '../ui/presentation-preview';
 import { TimeDisplayProvider } from '../ui/time-display';
 import { ConfirmationHost } from '../ui/confirmation-dialog';
+import { SheetRoute } from '../ui/route-sheet';
 import { PostponeLifecycle, refreshPostpone } from '../ui/postpone-host';
 import { creationOrigin, type OriginParams } from '../domain/navigation';
 
@@ -114,6 +115,7 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+const sheetRoutes = ['edit', 'routine-edit', 'reminder/[id]'];
 function Navigation() {
   'use no memo';
   useLocale();
@@ -122,9 +124,12 @@ function Navigation() {
     <>
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <Stack
+        screenLayout={({ route, children }) =>
+          sheetRoutes.includes(route.name) ? <SheetRoute>{children}</SheetRoute> : <>{children}</>
+        }
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
-        {(['edit', 'routine-edit', 'reminder/[id]'] as const).map((name) => (
+        {sheetRoutes.map((name) => (
           <Stack.Screen
             key={name}
             name={name}
