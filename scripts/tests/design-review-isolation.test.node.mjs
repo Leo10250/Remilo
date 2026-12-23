@@ -998,7 +998,7 @@ test('a modal returns focus once to a live owner after dismissal, never through 
 
 // Keep the actual sheet, including its header, in the presentation tree. Only
 // the native gesture recognizer and animation runtime are simulated here.
-function sheetSurface(dependencies) {
+function sheetSurface(dependencies, animations = {}) {
   function chain() {
     return this;
   }
@@ -1011,6 +1011,7 @@ function sheetSurface(dependencies) {
   return compile('src/ui/sheet-surface.tsx', {
     ...dependencies,
     './sheet-drag': compile('src/ui/sheet-drag.ts'),
+    './sheet-motion': compile('src/ui/sheet-motion.ts'),
     'react-native-gesture-handler': {
       GestureDetector: 'GestureDetector',
       State: { BEGAN: 2 },
@@ -1023,6 +1024,7 @@ function sheetSurface(dependencies) {
           failOffsetX: chain,
           manualActivation: chain,
           onBegin: handle('begin'),
+          onStart: handle('start'),
           onFinalize: handle('finalize'),
           onTouchesDown: handle('down'),
           onTouchesMove: handle('move'),
@@ -1032,16 +1034,110 @@ function sheetSurface(dependencies) {
       },
     },
     'react-native-reanimated': {
+      default: { View: 'AnimatedView' },
+      Easing: { out: (curve) => curve, cubic: (t) => t ** 3 },
+      cancelAnimation: () => {},
       createAnimatedComponent: (component) => component,
       useSharedValue: shared,
+      useAnimatedReaction: () => {},
       useAnimatedRef: () => () => {},
       useScrollOffset: () => shared(0),
       useAnimatedStyle: (style) => style(),
       withTiming: (target) => target,
+      ...animations,
     },
-    'react-native-worklets': { scheduleOnRN: (callback) => callback() },
+    'react-native-worklets': {
+      scheduleOnRN: (callback) => callback(),
+      scheduleOnUI: (callback) => callback(),
+    },
   });
 }
+
+test('sheet exit keeps the drag position and background until completion and ignores stale completions', () => {
+  const values = [],
+    flights = [];
+  let slot = 0,
+    closeRequests = 0,
+    removals = 0,
+    cleanup,
+    measure;
+  const jsx = (type, props) => ({ type, props });
+  const surface = sheetSurface(
+    {
+      react: {
+        createContext: () => ({ Provider: 'Provider' }),
+        useRef: (current) => (values[slot++] ??= { current }),
+        useReducer: (_, value) => [value, () => {}],
+        useLayoutEffect: (fn) => {
+          const release = fn();
+          if (release) cleanup = release;
+        },
+      },
+      'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+      'react-native': { StyleSheet: { create: (styles) => styles } },
+      'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
+      './sheet-presence': { SheetExit: { Provider: 'Provider' } },
+      './tokens': { space: {} },
+      './contained-style': { contained: { layout: {} } },
+      './confirmation-state': { confirmations: { getSnapshot: () => null } },
+      './route-focus': { useRouteFocus: () => ({ isFocused: () => true }) },
+    },
+    {
+      useSharedValue: (value) =>
+        (values[slot++] ??= {
+          get: () => value,
+          set: (next) => {
+            value = next;
+          },
+        }),
+      useAnimatedReaction: (read, react) => {
+        measure = () => react(read(), 0);
+      },
+      useAnimatedStyle: (read) => read,
+      withTiming: (target, config, complete) => {
+        flights.push({ target, config, complete });
+        return target;
+      },
+    },
+  );
+  const render = (closing) => {
+    cleanup?.();
+    slot = 0;
+    return surface.SheetSurface({
+      onClose: () => closeRequests++,
+      onExited: closing ? () => removals++ : undefined,
+      reduced: false,
+    }).props.children;
+  };
+  const [backdrop, sheet] = render(false);
+  const position = () => sheet.props.style.at(-1)().transform[0].translateY;
+  const opacity = () => backdrop.props.children.props.style.at(-1)().opacity;
+  sheet.props.onLayout({ nativeEvent: { layout: { height: 480 } } });
+  measure();
+  assert.equal(position(), 0);
+  const drag = sheet.props.children[0].props.gesture;
+  const event = { translationX: 0, translationY: 120, velocityY: 1200 };
+  drag.start();
+  drag.update(event);
+  drag.end(event, true);
+  assert.equal(closeRequests, 1);
+  assert.equal(position(), 120);
+  assert.equal(opacity(), 0.75);
+  render(true);
+  const first = flights.at(-1);
+  assert.equal(first.target, 1);
+  assert.ok(first.config.easing(0.01) > 0);
+  assert.equal(position(), 480);
+  assert.equal(opacity(), 0);
+  assert.equal(removals, 0);
+  render(false);
+  first.complete(true);
+  assert.equal(removals, 0);
+  assert.equal(position(), 0);
+  render(true);
+  flights.at(-1).complete(true);
+  assert.equal(removals, 1);
+});
 
 test('sheets restore surface foregrounds and controls when opened inside scenic headers in all eight themes', () => {
   for (const language of ['en', 'zh-Hans'])
@@ -1070,6 +1166,8 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
               },
               useContext: (context) => context.value,
               useState: (value) => [value, () => {}],
+              useReducer: (_, value) => [value, () => {}],
+              useLayoutEffect: () => {},
               useRef: (value) => ({ current: value }),
               useCallback: (callback) => callback,
               useEffect: () => {},
@@ -1136,6 +1234,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             './confirmation-state': compile('src/ui/confirmation-state.ts'),
             './disclosure-state': compile('src/ui/disclosure-state.ts'),
           };
+          dependencies['./sheet-presence'] = compile('src/ui/sheet-presence.tsx', dependencies);
           const sheets = sheetSurface(dependencies);
           const components = compile('src/ui/components.tsx', {
             ...dependencies,

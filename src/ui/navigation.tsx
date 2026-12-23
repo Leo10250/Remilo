@@ -75,6 +75,7 @@ import { useAppearanceHold, useFontScaleOverride } from './theme';
 import { rememberConfirmationFocus } from './confirmation-state';
 import { useModalReturnFocus } from './route-focus';
 import { useReducedMotion } from './motion';
+import { SheetPresence } from './sheet-presence';
 import { useAppearanceConfirmation } from './confirmation';
 
 export function returnToOrigin(destination: DestinationOrigin) {
@@ -946,17 +947,19 @@ export function ListPicker({
           onPress={() => setCreate(true)}
         />
       </Sheet>
-      {create && (
-        <ListNameSheet
-          visible
-          onClose={() => setCreate(false)}
-          onSaved={(id) => {
-            onChange(id);
-            setCreate(false);
-            setOpen(false);
-          }}
-        />
-      )}
+      <SheetPresence>
+        {create && (
+          <ListNameSheet
+            visible
+            onClose={() => setCreate(false)}
+            onSaved={(id) => {
+              onChange(id);
+              setCreate(false);
+              setOpen(false);
+            }}
+          />
+        )}
+      </SheetPresence>
     </>
   );
 }

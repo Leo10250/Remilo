@@ -1,8 +1,19 @@
-import { createContext, useContext, type ComponentPropsWithRef, type ReactElement } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  type ComponentPropsWithRef,
+  type ReactElement,
+} from 'react';
 import { Pressable, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
-import {
+import Animated, {
+  cancelAnimation,
   createAnimatedComponent,
+  Easing,
+  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedStyle,
   useScrollOffset,
@@ -12,11 +23,13 @@ import {
   type SharedValue,
 } from 'react-native-reanimated';
 import { SafeAreaView, type Edges } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { confirmations } from './confirmation-state';
 import { contained } from './contained-style';
 import { useRouteFocus } from './route-focus';
 import { sheetDragDirection, shouldDismissSheet } from './sheet-drag';
+import { exitProgress, sheetExit, sheetMotion } from './sheet-motion';
+import { SheetExit } from './sheet-presence';
 import { space } from './tokens';
 
 const AnimatedSurface = createAnimatedComponent(SafeAreaView);
@@ -42,32 +55,71 @@ export function SheetTextInput(props: ComponentPropsWithRef<typeof TextInput>) {
   );
 }
 
-function pullGesture(
-  offset: SharedValue<number>,
+function settle(progress: SharedValue<number>, reduced: boolean) {
+  'worklet';
+  progress.set(
+    reduced
+      ? 0
+      : withTiming(0, {
+          duration: sheetMotion.returnMs,
+          easing: Easing.out(Easing.cubic),
+        }),
+  );
+}
+
+function usePull(
   dismiss: (() => void) | undefined,
   reduced: boolean,
+  sheet: boolean,
+  routeProgress?: SharedValue<number>,
 ) {
+  const height = useSharedValue(sheet ? 0 : 1);
+  const localProgress = useSharedValue(sheet && !reduced ? 1 : 0);
+  const progress = routeProgress ?? localProgress;
+  const velocity = useSharedValue(0);
+  const origin = useSharedValue(0);
+  const motion = useAnimatedStyle(() => ({
+    opacity: height.get() || reduced ? 1 : 0,
+    transform: [{ translateY: progress.get() * height.get() }],
+  }));
+  return { height, progress, velocity, origin, motion, dismiss, reduced };
+}
+
+function pullGesture({
+  height,
+  progress,
+  velocity,
+  origin,
+  dismiss,
+  reduced,
+}: ReturnType<typeof usePull>) {
   return Gesture.Pan()
     .enabled(!!dismiss)
     .maxPointers(1)
+    .onStart(() => {
+      cancelAnimation(progress);
+      origin.set(progress.get());
+    })
     .onUpdate((event) => {
-      if (!reduced) offset.set(Math.max(0, event.translationY));
+      if (!reduced)
+        progress.set(Math.max(0, origin.get() + event.translationY / Math.max(1, height.get())));
     })
     .onEnd((event, success) => {
-      if (dismiss && shouldDismissSheet(event, success)) scheduleOnRN(dismiss);
-      // A busy action or unsaved draft can keep the sheet mounted after Close.
-      offset.set(reduced ? 0 : withTiming(0, { duration: 160 }));
+      if (dismiss && shouldDismissSheet(event, success)) {
+        velocity.set(event.velocityY);
+        scheduleOnRN(dismiss);
+      } else settle(progress, reduced);
     });
 }
 
+function headerGesture(pull: ReturnType<typeof usePull>) {
+  return pullGesture(pull).activeOffsetY(8).failOffsetY(-8).failOffsetX([-20, 20]);
+}
+
+/** Centered confirmations keep their native fade and title-only drag. */
 export function usePullToDismiss(dismiss: (() => void) | undefined, reduced: boolean) {
-  const offset = useSharedValue(0);
-  const motion = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }));
-  const drag = pullGesture(offset, dismiss, reduced)
-    .activeOffsetY(8)
-    .failOffsetY(-8)
-    .failOffsetX([-20, 20]);
-  return { drag, motion, offset };
+  const pull = usePull(dismiss, reduced, false);
+  return { drag: headerGesture(pull), motion: pull.motion };
 }
 
 export function SheetSurface({
@@ -75,6 +127,9 @@ export function SheetSurface({
   gripColor,
   backdropLabel,
   onClose,
+  onExited,
+  routeProgress,
+  covered = false,
   reduced,
   edges = [],
   style,
@@ -85,20 +140,99 @@ export function SheetSurface({
   gripColor?: string;
   backdropLabel?: string;
   onClose: () => void;
+  onExited?: () => void;
+  routeProgress?: SharedValue<number>;
+  covered?: boolean;
   reduced: boolean;
   edges?: Edges;
   style: ViewStyle;
 }) {
   const { isFocused } = useRouteFocus();
+  const closing = !!onExited;
+  const [attempt, checkDismissal] = useReducer((n: number) => n + 1, 0);
   const dismiss = () => {
-    if (isFocused() && !confirmations.getSnapshot()) onClose();
+    if (closing || !isFocused() || confirmations.getSnapshot()) return;
+    onClose();
+    // A controlled sheet can decline Close without changing any parent state.
+    // Route removal is asynchronous and resolves through its navigation guard.
+    if (!routeProgress) checkDismissal();
   };
-  const { drag, motion, offset } = usePullToDismiss(dismiss, reduced);
+  const pull = usePull(closing ? undefined : dismiss, reduced, true, routeProgress);
+  const { height, progress, velocity, motion } = pull;
+  const drag = headerGesture(pull);
+  const shade = useAnimatedStyle(() => ({
+    opacity: covered && !routeProgress ? 0 : Math.max(0, 1 - progress.get()),
+  }));
+  useAnimatedReaction(
+    () => height.get(),
+    (next, previous) => {
+      if (next > 0 && !previous && !closing && !reduced && progress.get() === 1) {
+        progress.set(
+          withTiming(0, { duration: sheetMotion.enterMs, easing: Easing.out(Easing.cubic) }),
+        );
+      }
+    },
+  );
+  const finish = useRef(onExited);
+  useLayoutEffect(() => {
+    finish.current = onExited;
+  });
+  const wasClosing = useRef(false);
+  useLayoutEffect(() => {
+    const interrupted = wasClosing.current;
+    wasClosing.current = closing;
+    if (!closing) {
+      if (attempt || covered || interrupted || reduced) {
+        velocity.set(0);
+        settle(progress, reduced);
+      }
+      return;
+    }
+    if (reduced) {
+      finish.current?.();
+      return;
+    }
+    // Retire only this presentation. A rapid reopen invalidates the callback.
+    let live = true;
+    const complete = () => {
+      if (live) finish.current?.();
+      live = false;
+    };
+    scheduleOnUI(() => {
+      'worklet';
+      const distance = (1 - progress.get()) * height.get();
+      const { duration, slope } = sheetExit(distance, velocity.get());
+      velocity.set(0);
+      if (distance < 1) {
+        progress.set(1);
+        scheduleOnRN(complete);
+        return;
+      }
+      progress.set(
+        withTiming(
+          1,
+          {
+            duration,
+            easing: (t) => {
+              'worklet';
+              return exitProgress(t, slope);
+            },
+          },
+          (finished) => {
+            if (finished) scheduleOnRN(complete);
+          },
+        ),
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [attempt, closing, covered, height, progress, reduced, velocity]);
   const scroll = useAnimatedRef();
   const scrollY = useScrollOffset(scroll);
   const touchingField = useSharedValue(false);
   const start = useSharedValue({ x: 0, y: 0 });
-  const bodyDrag = pullGesture(offset, dismiss, reduced)
+  const bodyDrag = pullGesture(pull)
     .manualActivation(true)
     .onTouchesDown((event, manager) => {
       'worklet';
@@ -127,10 +261,18 @@ export function SheetSurface({
         accessibilityLabel={backdropLabel}
         accessibilityRole={backdropLabel ? 'button' : undefined}
         onPress={dismiss}
-        style={[StyleSheet.absoluteFill, { backgroundColor: contained.scrim }]}
-      />
+        style={StyleSheet.absoluteFill}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: contained.scrim }, shade]}
+        />
+      </Pressable>
       <AnimatedSurface
         edges={edges}
+        onLayout={(event) => height.set(event.nativeEvent.layout.height)}
+        pointerEvents={closing ? 'none' : 'auto'}
+        importantForAccessibility={closing ? 'no-hide-descendants' : 'auto'}
         accessibilityViewIsModal
         style={[style, !!gripColor && styles.rounded, motion]}
       >
@@ -142,16 +284,18 @@ export function SheetSurface({
             {header}
           </View>
         </GestureDetector>
-        <SheetBodyContext.Provider value={{ scroll, scrollY, touchingField }}>
-          <GestureDetector
-            gesture={bodyDrag}
-            touchAction="pan-y"
-            userSelect="auto"
-            enableContextMenu
-          >
-            {children}
-          </GestureDetector>
-        </SheetBodyContext.Provider>
+        <SheetExit.Provider value={undefined}>
+          <SheetBodyContext.Provider value={{ scroll, scrollY, touchingField }}>
+            <GestureDetector
+              gesture={bodyDrag}
+              touchAction="pan-y"
+              userSelect="auto"
+              enableContextMenu
+            >
+              {children}
+            </GestureDetector>
+          </SheetBodyContext.Provider>
+        </SheetExit.Provider>
       </AnimatedSurface>
     </>
   );

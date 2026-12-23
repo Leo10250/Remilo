@@ -33,6 +33,7 @@ import {
 } from '../domain/routine-editor-draft';
 import { modeLabel } from '../domain/presentation';
 import { useFontScaleOverride, useTheme } from './theme';
+import { SheetPresence } from './sheet-presence';
 import { useTimeFormatting } from './time-display';
 import { exerciseTargetText } from '../domain/exercise-target';
 import { ExerciseTargetFieldsView, type ExerciseFormHandle } from './exercise-target-fields';
@@ -222,18 +223,20 @@ export function RoutineWeekFields({
           />
         ))}
       </ConnectedGroup>
-      {selected !== null && (
-        <RoutineDayEditor
-          key={selected}
-          index={selected}
-          day={days[selected]}
-          onClose={() => setSelected(null)}
-          onChange={(day) => {
-            onChange(days.map((value, index) => (index === selected ? day : value)));
-            setSelected(null);
-          }}
-        />
-      )}
+      <SheetPresence>
+        {selected !== null && (
+          <RoutineDayEditor
+            key={selected}
+            index={selected}
+            day={days[selected]}
+            onClose={() => setSelected(null)}
+            onChange={(day) => {
+              onChange(days.map((value, index) => (index === selected ? day : value)));
+              setSelected(null);
+            }}
+          />
+        )}
+      </SheetPresence>
     </>
   );
 }
@@ -394,15 +397,17 @@ export function RoutineExerciseForm({
           }}
         />
       </ConnectedGroup>
-      {imageOpen && (
-        <ExerciseImageChooser
-          key={exercise.id}
-          exercise={exercise}
-          preset={preset}
-          onChange={onChange}
-          onClose={() => onImageOpenChange(false)}
-        />
-      )}
+      <SheetPresence>
+        {imageOpen && (
+          <ExerciseImageChooser
+            key={exercise.id}
+            exercise={exercise}
+            preset={preset}
+            onChange={onChange}
+            onClose={() => onImageOpenChange(false)}
+          />
+        )}
+      </SheetPresence>
     </View>
   );
 }

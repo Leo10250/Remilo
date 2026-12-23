@@ -36,6 +36,7 @@ import {
 } from '../ui/navigation';
 import { rememberConfirmationFocus } from '../ui/confirmation-state';
 import { useReducedMotion } from '../ui/motion';
+import { SheetPresence } from '../ui/sheet-presence';
 import {
   restoreControlFocus,
   useChildRouteReturnFocus,
@@ -375,24 +376,26 @@ function ListLibrary({ management = false }: { management?: boolean }) {
           />
         </ConnectedGroup>
       </Sheet>
-      {!!editing && (
-        <ListNameSheet
-          key={editing === 'create' ? 'create' : editing.id}
-          visible
-          list={editing === 'create' ? undefined : editing}
-          onGuardChange={setFormGuarded}
-          onClose={() => setEditing(null)}
-          onSaved={(id) => {
-            const created = editing === 'create';
-            setEditing(null);
-            if (created && !management) {
-              listTrigger.current = createTrigger.current;
-              restoreList();
-              open(id);
-            }
-          }}
-        />
-      )}
+      <SheetPresence>
+        {!!editing && (
+          <ListNameSheet
+            key={editing === 'create' ? 'create' : editing.id}
+            visible
+            list={editing === 'create' ? undefined : editing}
+            onGuardChange={setFormGuarded}
+            onClose={() => setEditing(null)}
+            onSaved={(id) => {
+              const created = editing === 'create';
+              setEditing(null);
+              if (created && !management) {
+                listTrigger.current = createTrigger.current;
+                restoreList();
+                open(id);
+              }
+            }}
+          />
+        )}
+      </SheetPresence>
     </View>
   );
 }

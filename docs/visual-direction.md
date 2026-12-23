@@ -229,8 +229,14 @@ rich reviews share a sheet with a draggable grip and a reserved Close target.
 On every bottom sheet, the fixed header shares the grip's drag area. A downward
 pull in the body moves the same surface when it starts at the top of the content
 and outside a text field. Preserve scrolling, text selection and ordinary taps.
-Short or interrupted pulls return the sheet to rest. Respect reduced motion
-without disabling dismissal.
+Move a bottom sheet as one surface, including its header and footer. Reveal the
+stationary screen underneath by fading the dimming layer in proportion to the
+pull. On an accepted dismissal, carry the release position and speed through
+the remaining distance until the top edge clears the screen. Close, Back and
+outside taps use the same exit from rest. Slide in and settle when opening.
+Return short, interrupted or blocked pulls to rest. Keep the underlying draft
+in place during discard confirmation. Brief centered dialogs fade. With reduced
+motion, keep the gestures and omit the travel.
 Group related commands, radio choices and checkboxes in connected rows on a
 contrasting tonal surface. Align leading glyphs and indicators and share the
 same minimum height, padding and label weight across choices. Allow rows to
