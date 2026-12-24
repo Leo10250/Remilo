@@ -21,6 +21,7 @@ import { AtmospherePicker } from '../ui/settings-controls';
 import { SecondaryPage } from '../ui/secondary-page';
 import { presentation } from '../ui/atmosphere.generated';
 import { shape } from '../ui/tokens';
+import { useAtmosphere } from '../ui/theme';
 
 export default function Appearance() {
   'use no memo';
@@ -30,6 +31,7 @@ export default function Appearance() {
     query = useSettings(),
     settings = query.data;
   const automatic = normalizeAtmosphere(settings?.atmosphere) === 'automatic';
+  const { scene } = useAtmosphere();
   return (
     <SecondaryPage
       title={t('m_3907fa7f8072')}
@@ -50,15 +52,17 @@ export default function Appearance() {
         />
         {settings && (
           <>
-            <View
-              style={{
-                height: presentation.geometry.secondary,
-                borderRadius: shape.group,
-                overflow: 'hidden',
-              }}
-            >
-              <SceneArt />
-            </View>
+            {scene !== 'plain' && (
+              <View
+                style={{
+                  height: presentation.geometry.secondary,
+                  borderRadius: shape.group,
+                  overflow: 'hidden',
+                }}
+              >
+                <SceneArt />
+              </View>
+            )}
             <ConnectedGroup radioGroup title={t('m_9f1e7d7d98b2')}>
               {(
                 [

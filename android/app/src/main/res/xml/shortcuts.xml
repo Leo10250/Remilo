@@ -1,0 +1,10 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="new_reminder"
+      android:icon="@mipmap/ic_launcher"
+      android:shortcutShortLabel="@string/l10n_launcher_quick_add"
+      android:shortcutLongLabel="@string/l10n_create_reminder">
+    <intent android:action="com.remilo.app.QUICK_ADD"
+        android:targetPackage="com.remilo.app"
+        android:targetClass="com.remilo.alarm.system.QuickAddActivity" />
+  </shortcut>
+</shortcuts>

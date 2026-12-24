@@ -8,6 +8,7 @@ import type {
 import { commandFeedback } from './actions';
 import { modeLabel, scheduleDateTime, usesApproximateNotification } from './presentation';
 import type { TimeDisplayOptions } from './time-display';
+import { alertAccessIssue } from './settings-presentation';
 
 export type SaveContext = { kind: Command['kind']; mode?: ReminderDraft['mode'] };
 export function saveFeedback(
@@ -64,13 +65,12 @@ export function saveFeedback(
     !observation.failed &&
     !observation.checking &&
     Math.abs(now - access.observedAtMs) <= 60_000;
+  const issue = fresh ? alertAccessIssue(mode, access) : undefined;
   const blocker =
-    fresh &&
-    mode !== 'None' &&
-    (!access.notifications ||
-      (mode === 'Alarm'
-        ? !access.exactAlarms || !access.channelEnabled
-        : !access.notificationChannelEnabled));
+    issue === 'notifications' ||
+    issue === 'exact' ||
+    issue === 'alarmChannel' ||
+    issue === 'notificationChannel';
   const problem = ['Blocked', 'Pending', 'Partial'].includes(result.status) || mixed;
   return {
     ...feedback,

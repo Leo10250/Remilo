@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareWorkflow } from '../prepare.mjs';
 import { inspectDevice } from '../device.mjs';
+import { parseInstalledApkSet, validateInstalledApkSet } from '../lib/devices.mjs';
+import { parseBadging } from '../lib/android-tools.mjs';
 
 const build = {
   builtAt: '2026-10-29T00:00:00Z',
@@ -156,4 +158,57 @@ test('inspection errors remain failures rather than successful diagnostics', asy
   );
   assert.equal(malformed.ok, false);
   assert.equal(malformed.error.code, 'BUILD_ARTIFACT');
+});
+
+test('split inspection validates installed identity without comparing with the local beta APK', async () => {
+  const directory = '/data/app/~~fixture==/com.remilo.app-fixture==/';
+  const basePath = directory + 'base.apk';
+  const abiPath = directory + 'split_config.x86_64.apk';
+  const densityPath = directory + 'split_config.xhdpi.apk';
+  const output = `package:${abiPath}\npackage:${densityPath}\npackage:${basePath}\n`;
+  assert.deepEqual(parseInstalledApkSet(output), [basePath, abiPath, densityPath]);
+  for (const broken of [
+    `package:${abiPath}`,
+    output + `package:${abiPath}`,
+    output + 'package:/other/split_fake.apk',
+    output.replace(abiPath, `${directory}../split_bad.apk`),
+  ])
+    assert.throws(() => parseInstalledApkSet(broken), { code: 'INSTALLED_INSPECTION' });
+  const signers = ['a'.repeat(64)];
+  const base = {
+    file: 'base.apk',
+    sha256: 'base hash',
+    signed: true,
+    signers,
+    ...parseBadging("package: name='com.remilo.app' versionCode='5' versionName='0.5.0'", true),
+  };
+  const split = {
+    file: 'split_config.x86_64.apk',
+    sha256: 'split hash',
+    signed: true,
+    signers,
+    ...parseBadging(
+      "package: name='com.remilo.app' versionCode='5' versionName='' split='config.x86_64'",
+      true,
+    ),
+  };
+  const evidence = validateInstalledApkSet([base, split]);
+  assert.equal(evidence.versionCode, 5);
+  assert.equal(evidence.certificateSha256, signers[0]);
+  assert.equal(evidence.apks[1].splitName, 'config.x86_64');
+  assert.throws(() => validateInstalledApkSet([base, { ...split, signers: ['b'.repeat(64)] }]), {
+    code: 'INSTALLED_INSPECTION',
+  });
+  assert.throws(() => validateInstalledApkSet([base, { ...split, versionCode: 4 }]), {
+    code: 'INSTALLED_INSPECTION',
+  });
+  const report = await inspectDevice(
+    { device: 'chosen', splits: true },
+    deviceDependencies({
+      installedSet: () => evidence,
+      localRelease: () => assert.fail('unexpected beta comparison'),
+    }),
+  );
+  assert.equal(report.comparison, 'inapplicable');
+  assert.equal(report.installedApkSet, evidence);
 });

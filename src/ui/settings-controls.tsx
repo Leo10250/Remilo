@@ -204,15 +204,18 @@ function AtmosphereChoice({
       selected={selected}
       onPress={onPress}
       accessibilityLabel={
-        atmosphereNames[value] +
-        (value === 'automatic' && selected
+        value === 'automatic' && selected
           ? t('m_11b1199e1cb3', { arg0: String(atmosphereNames[scene]) })
-          : '')
+          : value === 'plain'
+            ? t('appearance_plain_label')
+            : atmosphereNames[value]
       }
       description={
-        value === 'automatic' && selected
-          ? t('m_6819898282aa', { arg0: String(atmosphereNames[scene]) })
-          : undefined
+        value === 'plain'
+          ? t('appearance_plain_detail')
+          : value === 'automatic' && selected
+            ? t('m_6819898282aa', { arg0: String(atmosphereNames[scene]) })
+            : undefined
       }
       thumbnail={
         value === 'automatic' ? (
@@ -263,7 +266,7 @@ export function AtmospherePicker({
         onClose={() => setOpen(false)}
       >
         <ConnectedGroup radioGroup>
-          {(['automatic', 'sunrise', 'sky', 'evening', 'night'] as const).map((choice) => (
+          {(['automatic', 'sunrise', 'sky', 'evening', 'night', 'plain'] as const).map((choice) => (
             <AtmosphereChoice
               key={choice}
               value={choice}

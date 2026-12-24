@@ -1,7 +1,7 @@
 import { textMetrics, lineHeightFor, shape, space, typography } from './tokens';
 import { useTranslation } from '../localization/react';
 import { t, live } from '../localization';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import type { ReminderDraft } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { Copy } from './components';
@@ -27,11 +27,13 @@ export function ComposerAlertModes({
   value,
   onChange,
   disabled,
+  selectedRef,
   showDescription = false,
 }: {
   value: AlertMode;
   onChange: (value: AlertMode) => void;
   disabled: boolean;
+  selectedRef?: Ref<View>;
   showDescription?: boolean;
 }) {
   const t = useTranslation();
@@ -62,6 +64,7 @@ export function ComposerAlertModes({
           return (
             <Pressable
               key={choice.value}
+              ref={checked ? selectedRef : undefined}
               accessibilityRole="radio"
               aria-checked={checked}
               accessibilityState={{ checked, disabled }}

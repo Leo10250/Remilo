@@ -87,6 +87,8 @@ guide new copy and prevent terms from leaking into unrelated scopes.
 | Sound preview / stop preview | 试听 / 停止试听 | Do not imply stopping or completing a ringing reminder |
 | Alert modes | 闹钟 / 通知 / 无提醒 | Preserve the selected mode and its delivery semantics |
 | Exact-alarm permission | 精确闹钟 | Explain on-time ringing in plain help text |
+| Plain atmosphere | 简约 | Manual appearance without scenery, independent of 明暗模式 |
+| Launcher shortcut | 快捷方式 | The short label 快速添加 and long label 新建提醒 open the same draft. See [Android Help](https://support.google.com/android/answer/9450271?hl=zh-Hans) |
 | Database diagnostics | 内容数据库版本 / 提醒数据库版本 | Keep technical diagnostics separate from ordinary recovery wording |
 
 Use a neutral, direct voice, with 你 where useful, Chinese punctuation and natural
@@ -126,7 +128,7 @@ limitations briefly; do not create per-feature research or evidence dossiers.
 owns typography metrics shared by React Native and native presentation. The
 contained roles use embedded Latin faces with Android glyph fallback. Simplified
 Chinese and other uncovered scripts use the system font. Preserve the eight
-atmosphere/brightness pairs, artwork,
+landscape/brightness pairs and both Plain palettes, artwork,
 geometry, contrast and interaction targets. Paragraphs are left-aligned; rows and
 actions grow or wrap rather than squeezing essential copy.
 

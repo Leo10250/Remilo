@@ -35,17 +35,28 @@ import { space } from '../ui/tokens';
 
 type Action = 'test' | 'permissions';
 type Feedback = { message: string; tone: Tone };
-type PermissionKind = 'exact' | 'notifications' | 'fullScreen';
-function testFeedback(result: CommandResult, format: (value: number) => string): Feedback {
+type PermissionKind = Parameters<ReturnType<typeof engine>['openSettings']>[0];
+function testFeedback(
+  result: CommandResult,
+  format: (value: number) => string,
+  retrying: boolean,
+): Feedback {
   if (result.status === 'Rejected')
     return { message: result.errorMessage ?? t('m_36ef6cf2c46c'), tone: 'danger' };
   if (result.status === 'Blocked') return { message: t('m_010a597d991e'), tone: 'warning' };
-  if (result.status === 'Pending') return { message: t('m_7a5132b4d647'), tone: 'warning' };
+  if (result.status === 'Pending')
+    return { message: t('test_alarm_pending_retry'), tone: 'warning' };
   if (
-    result.retry &&
+    retrying &&
     (result.occurrence?.nextAlertMs == null || result.occurrence.nextAlertMs <= Date.now())
   )
-    return { message: t('m_031724e4ae59'), tone: 'muted' };
+    return {
+      message:
+        result.occurrence?.alarmAtMs != null
+          ? t('test_alarm_previous_time', { time: format(result.occurrence.alarmAtMs) })
+          : t('m_031724e4ae59'),
+      tone: 'muted',
+    };
   return {
     message:
       result.status === 'Scheduled' &&
@@ -116,17 +127,21 @@ export default function AlarmCheck() {
   const scheduleTest = () =>
     void run('test', async () => {
       try {
+        const retrying = operation.pending;
         const result = await operation.run();
         if (mounted.current) {
           setTest(result);
-          setUncertainTest(false);
+          setUncertainTest(operation.pending);
         }
-        return testFeedback(result, (at) =>
-          testAlarmClock(
-            at,
-            display.localeTag ?? display.resolvedLanguage ?? 'en',
-            display.uses24HourClock,
-          ),
+        return testFeedback(
+          result,
+          (at) =>
+            testAlarmClock(
+              at,
+              display.localeTag ?? display.resolvedLanguage ?? 'en',
+              display.uses24HourClock,
+            ),
+          retrying,
         );
       } catch {
         if (mounted.current) setUncertainTest(operation.pending);
@@ -161,19 +176,20 @@ export default function AlarmCheck() {
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: '/settings', params: routeParams });
   };
+  const oldAccess = !!caps.data && (caps.isStale || caps.isFetching || !!caps.error);
   const permissionLabel = (enabled?: boolean, limited = false) => {
     if (!nativeAvailable) return t('m_ca1844969742');
     if (caps.isLoading) return t('m_0dfe1d63c9d8');
     if (enabled == null) return t('permission_unknown');
     const state = t(enabled ? 'm_1bb201d18835' : limited ? 'm_e5125d9f63d2' : 'm_18f2a0947f9d');
-    return caps.error ? t('permission_previous', { state }) : state;
+    return oldAccess ? t('permission_previous', { state }) : state;
   };
   const permission = (enabled?: boolean, limited = false) => (
     <Status
       label={permissionLabel(enabled, limited)}
-      icon={caps.error && caps.data ? 'history' : enabled == null ? 'info' : undefined}
+      icon={oldAccess ? 'history' : enabled == null ? 'info' : undefined}
       tone={
-        caps.error || enabled == null
+        oldAccess || enabled == null
           ? 'muted'
           : enabled
             ? 'success'
@@ -189,7 +205,7 @@ export default function AlarmCheck() {
     notificationCommand(
       notificationDenied,
       Platform.OS === 'android' && Number(Platform.Version) >= 33,
-      caps.error ? undefined : caps.data?.notifications,
+      oldAccess ? undefined : caps.data?.notifications,
     ) === 'request';
   const specialAvailable = (api: number) =>
     Platform.OS !== 'android' || Number(Platform.Version) >= api;
@@ -201,18 +217,14 @@ export default function AlarmCheck() {
         )}
         {nativeAvailable && (
           <>
-            {caps.data && !caps.error && (
+            {caps.data && !oldAccess && (
               <ActionFeedback message={summary.message} tone={summary.tone} />
             )}
-            {caps.error && (
+            {(caps.error || (oldAccess && !caps.isFetching)) && (
               <View style={{ gap: space.sm }}>
                 <ActionFeedback
                   tone="warning"
-                  message={
-                    caps.data
-                      ? t('m_9f70c8e0c9ba', { arg0: String(shortDateTime(caps.data.observedAtMs)) })
-                      : t('m_9461fb5601f6')
-                  }
+                  message={caps.error ? t('m_284323d925fe') : t('permission_outdated')}
                 />
                 <Button
                   label={t('m_4fbcda2801db')}
@@ -222,123 +234,26 @@ export default function AlarmCheck() {
                 />
               </View>
             )}
-            {caps.isLoading && <ActionFeedback loading message={t('m_9c3f5ca13afe')} />}
+            {caps.isFetching && <ActionFeedback loading message={t('m_9c3f5ca13afe')} />}
+            {oldAccess && (
+              <Copy muted size={14}>
+                {t('permission_checked_at', { time: shortDateTime(caps.data!.observedAtMs) })}
+              </Copy>
+            )}
           </>
         )}
-        <ConnectedGroup
-          title={t('m_abccc78cc93c')}
-          footer={
-            <>
-              {(pending === 'permissions' || feedback.permissions) && (
-                <ActionFeedback
-                  loading={pending === 'permissions'}
-                  message={
-                    pending === 'permissions' ? t('m_e824800717b4') : feedback.permissions?.message
-                  }
-                  tone={feedback.permissions?.tone}
-                />
-              )}
-            </>
-          }
-        >
-          <Disclosure
-            key="exact"
-            title={t('m_142c2ae8d0bb')}
-            icon="schedule"
-            status={permission(caps.data?.exactAlarms)}
-          >
+        <ConnectedGroup title={t('m_94ff0d164e2e')}>
+          <View key="test" style={{ gap: space.sm }}>
             <RowSupport>
-              <Copy>{t('m_9ac9a33b0a76')}</Copy>
-              {specialAvailable(31) && nativeAvailable ? (
-                <Button
-                  variant="secondary"
-                  label={t('permission_exact')}
-                  disabled={frozen}
-                  onPress={() => openPermission('exact')}
-                />
-              ) : (
-                <Copy muted>{t('permission_unsupported')}</Copy>
-              )}
-            </RowSupport>
-          </Disclosure>
-          <Disclosure
-            key="notifications"
-            autoOpen={notifications === 'blocked' || notifications === 'limited'}
-            title={t('m_788011833a5a')}
-            icon="notifications"
-            status={permission(
-              notifications === 'unknown' ? undefined : notifications === 'allowed',
-              notifications === 'limited',
-            )}
-          >
-            <RowSupport>
-              <Copy muted>
-                {t(
-                  notifications === 'blocked'
-                    ? 'ui_notifications_app_blocked'
-                    : notifications === 'limited'
-                      ? 'permission_partial'
-                      : 'permission_notification_help',
-                )}
+              <Copy muted size={14}>
+                {t('m_cf04d66fee50')}
               </Copy>
-              {notifications === 'blocked' && (
-                <Copy muted>{t('permission_previous_channels')}</Copy>
-              )}
-              {caps.data &&
-                (
-                  [
-                    [t('m_9cbbfcb9624f'), caps.data.channelEnabled],
-                    [t('m_261078774b32'), caps.data.notificationChannelEnabled],
-                    [t('permission_channel_routine'), caps.data.routineChannelEnabled],
-                  ] as const
-                ).map(([label, allowed]) => (
-                  <ReadOnlyRow compact key={label} label={label} value={permission(allowed)} />
-                ))}
-              {nativeAvailable && (
-                <Button
-                  label={t(request ? 'permission_request' : 'm_c6885c8ebcb2')}
-                  variant="secondary"
-                  disabled={frozen}
-                  onPress={() => openPermission('notifications', request)}
-                />
-              )}
             </RowSupport>
-          </Disclosure>
-          <Disclosure
-            key="lock-screen"
-            title={t('m_66b41af0ba4b')}
-            icon="lock"
-            status={permission(caps.data?.fullScreen, true)}
-          >
-            <RowSupport>
-              <Copy muted>{t('permission_full_help')}</Copy>
-              {specialAvailable(34) && nativeAvailable ? (
-                <Button
-                  variant="secondary"
-                  label={t('permission_full')}
-                  disabled={frozen}
-                  onPress={() => openPermission('fullScreen')}
-                />
-              ) : (
-                <Copy muted>{t('permission_unsupported')}</Copy>
-              )}
-            </RowSupport>
-          </Disclosure>
-        </ConnectedGroup>
-        <ConnectedGroup
-          title={t('m_94ff0d164e2e')}
-          footer={
-            <Copy muted size={14}>
-              {t('m_cf04d66fee50')}
-            </Copy>
-          }
-        >
-          <View key="test">
             <Button
               variant="secondary"
               icon="alarm"
               label={test && !uncertainTest ? t('test_another') : t('m_a16e4f038ad7')}
-              accessibilityHint={test && !uncertainTest ? t('m_076475e48b36') : undefined}
+              accessibilityHint={t('m_cf04d66fee50')}
               disabled={frozen || !nativeAvailable}
               onPress={scheduleTest}
             />
@@ -377,6 +292,153 @@ export default function AlarmCheck() {
               }}
             />
           )}
+        </ConnectedGroup>
+        <ConnectedGroup
+          title={t('m_abccc78cc93c')}
+          footer={
+            <>
+              {(pending === 'permissions' || feedback.permissions) && (
+                <ActionFeedback
+                  loading={pending === 'permissions'}
+                  message={
+                    pending === 'permissions' ? t('m_e824800717b4') : feedback.permissions?.message
+                  }
+                  tone={feedback.permissions?.tone}
+                />
+              )}
+            </>
+          }
+        >
+          <Disclosure
+            key="exact"
+            autoOpen={caps.data?.exactAlarms === false}
+            title={t('m_142c2ae8d0bb')}
+            icon="schedule"
+            status={permission(caps.data?.exactAlarms)}
+          >
+            <RowSupport>
+              <Copy>{t('m_9ac9a33b0a76')}</Copy>
+              {specialAvailable(31) && nativeAvailable ? (
+                <Button
+                  variant="secondary"
+                  label={t('permission_exact')}
+                  disabled={frozen}
+                  onPress={() => openPermission('exact')}
+                />
+              ) : (
+                <Copy muted>{t('permission_unsupported')}</Copy>
+              )}
+            </RowSupport>
+          </Disclosure>
+          <Disclosure
+            key="notifications"
+            autoOpen={notifications === 'blocked' || notifications === 'limited'}
+            title={t('m_788011833a5a')}
+            icon="notifications"
+            status={permission(
+              notifications === 'unknown' ? undefined : notifications === 'allowed',
+              notifications === 'limited',
+            )}
+          >
+            <RowSupport>
+              <Copy muted>
+                {t(
+                  oldAccess
+                    ? 'permission_notification_help'
+                    : notifications === 'blocked'
+                      ? 'ui_notifications_app_blocked'
+                      : notifications === 'limited'
+                        ? 'permission_partial'
+                        : 'permission_notification_help',
+                )}
+              </Copy>
+              {notifications === 'blocked' && (
+                <Copy muted>{t('permission_previous_channels')}</Copy>
+              )}
+              {caps.data &&
+                (
+                  [
+                    [t('m_9cbbfcb9624f'), caps.data.channelEnabled, 'alarmChannel'],
+                    [
+                      t('m_261078774b32'),
+                      caps.data.notificationChannelEnabled,
+                      'notificationChannel',
+                    ],
+                    [
+                      t('permission_channel_routine'),
+                      caps.data.routineChannelEnabled,
+                      'routineChannel',
+                    ],
+                  ] as const
+                ).map(([label, allowed, kind]) => (
+                  <View key={kind} style={{ gap: space.xs }}>
+                    <ReadOnlyRow compact label={label} value={permission(allowed)} />
+                    {notifications === 'limited' && allowed === false && !oldAccess && (
+                      <Button
+                        label={t('permission_channel_settings', { channel: label })}
+                        variant="secondary"
+                        disabled={frozen}
+                        onPress={() => openPermission(kind, false)}
+                      />
+                    )}
+                  </View>
+                ))}
+              {nativeAvailable && (
+                <Button
+                  label={t(request ? 'permission_request' : 'm_c6885c8ebcb2')}
+                  variant="secondary"
+                  disabled={frozen}
+                  onPress={() => openPermission('notifications', request)}
+                />
+              )}
+            </RowSupport>
+          </Disclosure>
+          <Disclosure
+            key="lock-screen"
+            autoOpen={
+              caps.data?.fullScreen === false &&
+              notifications === 'allowed' &&
+              caps.data.exactAlarms
+            }
+            title={t('m_66b41af0ba4b')}
+            icon="lock"
+            status={permission(caps.data?.fullScreen, true)}
+          >
+            <RowSupport>
+              <Copy muted>
+                {t(
+                  caps.data?.fullScreen === false && !oldAccess
+                    ? 'editor_alarm_access_full_screen'
+                    : 'permission_full_help',
+                )}
+              </Copy>
+              {specialAvailable(34) && nativeAvailable ? (
+                <Button
+                  variant="secondary"
+                  label={t('permission_full')}
+                  disabled={frozen}
+                  onPress={() => openPermission('fullScreen')}
+                />
+              ) : (
+                <Copy muted>{t('permission_unsupported')}</Copy>
+              )}
+            </RowSupport>
+          </Disclosure>
+        </ConnectedGroup>
+        <ConnectedGroup title={t('alarm_troubleshooting')}>
+          {(
+            [
+              ['alarm_help_sound', 'alarm_help_sound_body'],
+              ['alarm_help_late', 'alarm_help_late_body'],
+              ['alarm_help_screen', 'alarm_help_screen_body'],
+            ] as const
+          ).map(([question, answer]) => (
+            <Disclosure key={question} title={t(question)}>
+              <RowSupport>
+                <Copy>{t(answer)}</Copy>
+              </RowSupport>
+            </Disclosure>
+          ))}
         </ConnectedGroup>
       </SectionStack>
     </SecondaryPage>

@@ -2,7 +2,12 @@ import { join, resolve } from 'node:path';
 import { localEvidence } from './tools.mjs';
 import { cli, options, allowedOptions } from './lib/cli.mjs';
 import { androidTools } from './lib/android-tools.mjs';
-import { targetDevice, installedHash, compareApkHashes } from './lib/devices.mjs';
+import {
+  targetDevice,
+  installedHash,
+  compareApkHashes,
+  inspectInstalledApkSet,
+} from './lib/devices.mjs';
 import { releaseApkPath } from './lib/build.mjs';
 import { fileHash, writeJson } from './lib/files.mjs';
 
@@ -14,6 +19,7 @@ export async function inspectDevice(
     localRelease = releaseApkPath,
     hash = fileHash,
     installed = installedHash,
+    installedSet = inspectInstalledApkSet,
     now = () => new Date().toISOString(),
   } = {},
 ) {
@@ -21,6 +27,10 @@ export async function inspectDevice(
   try {
     const selectedTools = tools();
     report.device = await target(selectedTools, flags.device);
+    if (flags.splits) {
+      report.installedApkSet = await installedSet(selectedTools, report.device.serial);
+      return { ...report, comparison: 'inapplicable', ok: true };
+    }
     report.localApk = null;
     try {
       const path = localRelease();
@@ -40,17 +50,21 @@ export async function inspectDevice(
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename))
   await cli(async () => {
     const flags = options(process.argv.slice(2), ['device']);
-    allowedOptions(flags, ['device', 'json', 'help']);
+    allowedOptions(flags, ['device', 'json', 'help', 'splits']);
     if (flags.help)
       return console.log(
-        'npm run verify:device -- [--device SERIAL] [--json]\nOptional read-only comparison of local and installed APK hashes. No receipts or Git attribution. Missing/different APKs are diagnostic; inspection errors fail. Never installs or declares alarm tests passed.',
+        'npm run verify:device -- [--device SERIAL] [--json] [--splits]\nRead-only standalone APK hash comparison, or inspect the installed base and split APKs with --splits. Never installs or declares alarm tests passed.',
       );
     const report = await inspectDevice(flags);
     writeJson(join(localEvidence, 'device-preflight.json'), report);
     if (flags.json) console.log(JSON.stringify(report));
-    else
+    else {
+      const outcome = report.ok ? report.comparison : report.error.message;
+      if (report.installedApkSet)
+        console.log(`${report.installedApkSet.apks.length} installed APK(s) verified.`);
       console.log(
-        `APK comparison: ${report.ok ? report.comparison : report.error.message}.\nPrivate report: ${join(localEvidence, 'device-preflight.json')}`,
+        `APK comparison: ${outcome}.\nPrivate report: ${join(localEvidence, 'device-preflight.json')}`,
       );
+    }
     if (!report.ok) process.exitCode = 1;
   });

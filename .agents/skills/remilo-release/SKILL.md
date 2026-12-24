@@ -1,9 +1,9 @@
 ---
 name: remilo-release
-description: Prepare a signed Remilo Android milestone build with automated verification. Use for local release preparation; it does not install, publish, commit, push, or declare physical acceptance passed.
+description: Prepare a signed Remilo standalone Android beta APK with automated verification. Use for local beta preparation.
 ---
 
-# Prepare a Remilo milestone
+# Prepare a Remilo beta APK
 
 From the repository root, run `npm run release:prepare -- --json`; add
 `--abi x86_64` only for that target. It runs shared/tooling checks, native tests and
@@ -21,3 +21,4 @@ do not create a physical-check ledger from preparation alone.
 Preparation does not install or publish. Deployment, commits and pushes need
 applicable user authorization. Keep keys, serials and private diagnostics local.
 See [verification guidance](../../../docs/verification.md).
+Use `$remilo-play-preflight` for Play App Bundles and generated APK sets.

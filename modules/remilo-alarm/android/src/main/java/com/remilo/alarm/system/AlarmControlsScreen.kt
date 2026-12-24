@@ -927,7 +927,7 @@ private fun AlarmGlyph(ink: Color, dimension: Dp) {
   }
 }
 
-private fun sceneResource(name: String): Int? =
+private fun sceneResource(name: String?): Int? =
   when (name) {
     "remilo_scene_sunrise_light_v1" -> R.drawable.remilo_scene_sunrise_light_v1
     "remilo_scene_sunrise_dark_v1" -> R.drawable.remilo_scene_sunrise_dark_v1
@@ -969,7 +969,7 @@ private fun SceneArtwork(
   roles: AtmosphereTokens.Roles,
   modifier: Modifier,
 ) {
-  val night = roles.drawableName.startsWith("remilo_scene_night_")
+  val night = roles.drawableName?.startsWith("remilo_scene_night_") == true
   val cropAlignment =
     remember(roles) {
       object : Alignment {

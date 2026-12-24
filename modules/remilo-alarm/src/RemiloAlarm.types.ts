@@ -17,6 +17,7 @@ export type TimeDisplayPreferences = {
 export type RemiloAlarmModuleEvents = {
   onHistoryProgress: (params: { id: string; done: number }) => void;
   onChange: (params: Record<string, never>) => void;
+  onQuickAdd: (params: Record<string, never>) => void;
   onSoundPreviewState: (snapshot: SoundPreviewSnapshot) => void;
   onTimeDisplayPreferencesChanged: (preferences: TimeDisplayPreferences) => void;
 };
@@ -204,7 +205,7 @@ export type ContentCommand = Partial<ReminderDraft> & {
   occurrenceId: string;
   expectedRevision: number;
 };
-export type AtmosphereSelection = 'automatic' | 'sunrise' | 'sky' | 'evening' | 'night';
+export type AtmosphereSelection = 'automatic' | 'sunrise' | 'sky' | 'evening' | 'night' | 'plain';
 export type AppSettings = {
   revision: number;
   trashDays: 0 | 7 | 30 | 90;
@@ -216,6 +217,7 @@ export type AppSettings = {
   tomorrowEvening: number;
   sound: 'remilo' | 'system';
   vibration: boolean;
+  hideAlarmTitlesWhenLocked: boolean;
   theme: 'system' | 'light' | 'dark';
   atmosphere: AtmosphereSelection;
   language: LanguagePreference;

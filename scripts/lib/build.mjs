@@ -47,6 +47,72 @@ export function buildEnvironment(env) {
   return clean;
 }
 
+export function betaGradleProperties(abi, requireSigning) {
+  return [
+    ...(requireSigning ? ['-Premilo.requireSigning=true'] : []),
+    `-PreactNativeArchitectures=${abi}`,
+  ];
+}
+
+export const nativeReleaseChecks = [
+  ':app:spotlessCheck',
+  ':remilo-alarm:spotlessCheck',
+  ':remilo-alarm:testDebugUnitTest',
+  ':remilo-alarm:lintDebug',
+  ':app:lintRelease',
+];
+
+export async function releaseInputs() {
+  const tools = androidTools();
+  const versions = await toolVersions(tools);
+  const expected = configuredVersions();
+  return { tools, versions, expected };
+}
+
+export function runAlignedGradle(tools, tasks, properties, { json = false, quiet = false } = {}) {
+  if (!existsSync(join(root, 'node_modules/expo/package.json')))
+    throw new WorkflowError(
+      'DEPENDENCIES_MISSING',
+      'Install project dependencies with npm ci before building.',
+    );
+  const wrapper = join(root, 'android/gradle/wrapper/gradle-wrapper.jar');
+  if (!existsSync(wrapper))
+    throw new WorkflowError(
+      'WRAPPER_MISSING',
+      'Restore the committed Android Gradle wrapper from Git.',
+    );
+  // Invoke the wrapper JAR directly to preserve arguments on Windows, including paths with spaces.
+  const gradle = (requestedTasks, { stream, timeout }) =>
+    checked(
+      tools.java,
+      [
+        '-Xmx64m',
+        '-Xms64m',
+        '-Dorg.gradle.appname=gradlew',
+        '-classpath',
+        wrapper,
+        'org.gradle.wrapper.GradleWrapperMain',
+        ...requestedTasks,
+        ...properties,
+        '--console=plain',
+        '--no-daemon',
+      ],
+      {
+        cwd: join(root, 'android'),
+        env: buildEnvironment(tools.env),
+        stream,
+        stderrStream: json,
+        timeout,
+      },
+    );
+  return runComposeAlignedRelease({
+    report: async () =>
+      (await gradle([':reportReleaseComposeClasspath'], { stream: false, timeout: 300_000 }))
+        .stdout,
+    assemble: () => gradle(tasks, { stream: !quiet, timeout: 1_800_000 }),
+  });
+}
+
 export function releaseApkPath(workspace = root) {
   const directory = join(workspace, 'android/app/build/outputs/apk/release');
   const listing = readJson(join(directory, 'output-metadata.json'));
@@ -78,63 +144,15 @@ export async function buildRelease({
 } = {}) {
   if (!['arm64-v8a', 'x86_64'].includes(abi))
     throw new WorkflowError('ABI', 'Use --abi arm64-v8a or --abi x86_64.');
-  const tools = androidTools();
-  await toolVersions(tools);
-  const expected = configuredVersions();
+  const { tools, expected } = await releaseInputs();
   const signed = existsSync(join(root, 'android/signing.properties'));
   if (requireSigning || signed) checkSigning();
-  if (!existsSync(join(root, 'node_modules/expo/package.json')))
-    throw new WorkflowError(
-      'DEPENDENCIES_MISSING',
-      'Install project dependencies with npm ci before building.',
-    );
-  const wrapper = join(root, 'android/gradle/wrapper/gradle-wrapper.jar');
-  if (!existsSync(wrapper))
-    throw new WorkflowError(
-      'WRAPPER_MISSING',
-      'Restore the committed Android Gradle wrapper from Git.',
-    );
-  const tasks = verify
-    ? [
-        ':app:spotlessCheck',
-        ':remilo-alarm:spotlessCheck',
-        ':remilo-alarm:testDebugUnitTest',
-        ':remilo-alarm:lintDebug',
-        ':app:lintRelease',
-        ':app:assembleRelease',
-      ]
-    : [':app:assembleRelease'];
-  // Invoke the committed wrapper JAR directly to preserve arguments on Windows, including paths with spaces.
-  const gradle = (requestedTasks, { stream, timeout }) =>
-    checked(
-      tools.java,
-      [
-        '-Xmx64m',
-        '-Xms64m',
-        '-Dorg.gradle.appname=gradlew',
-        '-classpath',
-        wrapper,
-        'org.gradle.wrapper.GradleWrapperMain',
-        ...requestedTasks,
-        ...(requireSigning ? ['-Premilo.requireSigning=true'] : []),
-        `-PreactNativeArchitectures=${abi}`,
-        '--console=plain',
-        '--no-daemon',
-      ],
-      {
-        cwd: join(root, 'android'),
-        env: buildEnvironment(tools.env),
-        stream,
-        stderrStream: json,
-        timeout,
-      },
-    );
-  const composeAlignment = await runComposeAlignedRelease({
-    report: async () =>
-      (await gradle([':reportReleaseComposeClasspath'], { stream: false, timeout: 300_000 }))
-        .stdout,
-    assemble: () => gradle(tasks, { stream: true, timeout: 1_800_000 }),
-  });
+  const composeAlignment = await runAlignedGradle(
+    tools,
+    [...(verify ? nativeReleaseChecks : []), ':app:assembleRelease'],
+    betaGradleProperties(abi, requireSigning),
+    { json },
+  );
   const path = releaseApkPath();
   const metadata = await inspectApk(path, tools, { allowUnsigned: !signed });
   validateApk(metadata, abi, expected, signed || requireSigning);

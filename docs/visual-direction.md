@@ -23,9 +23,9 @@ state/recovery, and [localization](../localization/README.md) owns language sema
 
 ## Atmosphere and identity
 
-One global selection offers By time of day or Sunrise, Sky, Sunset and Moonlit.
-Color mode is independently Match device, Light or Dark. The four atmospheres
-share component structure across their eight light/dark combinations:
+One global selection offers By time of day, Sunrise, Sky, Sunset, Moonlit and
+Plain. Color mode is independently Match device, Light or Dark. All five
+manual choices share the same components in both brightness modes.
 
 | Atmosphere | Visual character                                                             |
 | ---------- | ---------------------------------------------------------------------------- |
@@ -33,6 +33,7 @@ share component structure across their eight light/dark combinations:
 | Sky        | Open daytime mountains/clouds; cool surfaces and blue actions                |
 | Sunset     | Rose/plum sunset; related warm surfaces and plum/rose actions                |
 | Moonlit    | Moon/stars and cool landscape; lavender or deep indigo surfaces and violet actions |
+| Plain      | Neutral gray canvas, white or charcoal cards, restrained blue actions and no scenery |
 
 Use the configured role pairs rather than sampling pixels or inventing per-page
 colors. Preserve recognizable scene details through the current focal settings.
@@ -40,6 +41,11 @@ In light mode use a tinted canvas behind white cards and controls, with a deeper
 tint for pressed and selected surfaces. Keep essential outlines and marks legible
 against both resting and pressed surfaces.
 Automatic selection follows local clock periods, not weather or location.
+Only manual selection enables Plain. Use compact opaque toolbars and release
+the space occupied by landscapes, the Appearance preview and the decorative
+Agenda mark. Single alarms use the full reading area and ringing notifications
+omit the optional large symbol. Preserve functional icons, Clear Ring, status
+colors, authored photos and widget progress marks.
 
 The decorative mark beside the Agenda title follows the resolved atmosphere.
 Sunrise has rays above a horizon, Sky a full sun, Sunset a solid low sun with
@@ -168,7 +174,7 @@ actions have distinct roles rather than interchangeable floating controls.
 
 Settings, its child screens and Activity use a compact Contained toolbar with
 Back, an opaque reading plane and connected sections. Appearance shows the
-current scene with its brightness and atmosphere choices. Locale, sound and
+current landscape when present, with brightness and atmosphere choices. Locale, sound and
 Snooze choices use the shared Contained sheet. Show quick preference changes in
 the control itself. Use a fixed toolbar indicator for slower saves and keep
 errors and Retry by the affected setting. Activity groups recorded actions
@@ -189,7 +195,10 @@ lines, use a smaller, start-aligned title and align the clock with it. Reduce
 the scene first and omit it when the focal detail or text would be crowded.
 Let a long title scroll independently of the clock and bottom actions when they
 fit. At extreme sizes let the controls scroll into reach. Groups prioritize the
-count and each member’s title, target and actions. Recovery feedback and actions
+count and each member’s title, target and actions. When lock-screen privacy hides
+titles, use the same text roles for a generic single label or numbered group labels
+and keep each target and the accessible action scope visible. The Postpone chooser
+uses the same current label. Recovery feedback and actions
 take priority over scenery.
 
 Keep Android’s standard ringing notification template, background, button

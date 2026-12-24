@@ -13,6 +13,7 @@ const initial: AppSettings = {
   tomorrowEvening: 1020,
   sound: 'remilo',
   vibration: true,
+  hideAlarmTitlesWhenLocked: false,
   theme: 'system',
   atmosphere: 'automatic',
   language: 'system',
@@ -47,6 +48,22 @@ const settled = async (controller: Preferences) =>
   vi.waitFor(() => expect(controller.snapshot().saving).toBe(false));
 afterEach(() => confirmLanguage('en'));
 describe('serialized preference writes', () => {
+  it('retries the same Plain choice before applying an independent brightness change', async () => {
+    const f = fixture();
+    f.read.mockRejectedValueOnce(new Error('Lost reply'));
+    f.controller.change({ atmosphere: 'plain' });
+    await settled(f.controller);
+    expect(f.controller.snapshot().data?.atmosphere).toBe('automatic');
+    f.controller.change({ theme: 'dark' });
+    f.controller.retry();
+    await settled(f.controller);
+    expect(f.write.mock.calls[1][0]).toEqual(f.write.mock.calls[0][0]);
+    expect(f.saved).toMatchObject({ atmosphere: 'plain', theme: 'dark', revision: 3 });
+    f.controller.change({ atmosphere: 'automatic' });
+    await settled(f.controller);
+    expect(f.saved).toMatchObject({ atmosphere: 'automatic', theme: 'dark' });
+  });
+
   it('keeps independent cleanup periods when changing one back to Never', async () => {
     const f = fixture();
     f.controller.change({ completedDays: 90 });

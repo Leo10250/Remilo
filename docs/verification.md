@@ -42,6 +42,10 @@ editing the manifest or lockfile. The shared CI job runs this check on dependenc
 pull requests. Local `npm run verify` and release preparation keep their existing
 checks.
 
+Doctor compares all direct installed versions with the lockfile and checks the
+local Expo command under `node_modules/.bin`. If a shim is missing or a direct
+package differs from its locked version, run `npm ci` with the pinned Node.
+
 If Expo reports a mismatch, use `npx expo install <package>` for the affected
 packages, review the manifest and lockfile changes, then run `npm ci` and
 `npm run verify:expo` again. Keep fixes within the current SDK. If the CLI falls
@@ -119,6 +123,14 @@ each response.
 `reviewStartup=retry` fails the initial language read. On the alarm check page,
 `reviewPermissions=retry` fails the initial query and its automatic retry.
 Both let the user retry successfully.
+Use `reviewPermissions=blocked` to review the Agenda warning and editor recovery.
+On Settings, `reviewSaveCopy=cancel`, `failed` or `interrupted` exercise synthetic
+backup feedback. The default synthetic save succeeds. `reviewDenseBrowse=1` adds
+150 Agenda and 150 Completed reminders to the retained-shell fixture.
+Use `reviewScene=plain` with `reviewBrightness=light`, `dark` or `system`.
+`reviewQuickAdd=1` simulates an incoming shortcut during startup. In a
+controlled preview, call the event detail's `quickAdd()` to simulate another
+request while using the app. These checks cover the editor and navigation only.
 For time and naming checks, use `reviewTimeEdges=1` on Agenda, optionally with
 `reviewTie=1` for repeated titles. Use `reviewText=unbroken` for wrapping and
 `reviewReminderState=zone` or `deadline` on `/reminder/review` for date boundaries.
@@ -148,6 +160,86 @@ Select relevant scenarios from this reusable release smoke menu:
 This is a menu, not a full matrix required for every feature. A reported failure
 remains actionable; absence of old paperwork alone is not a failure. Describe the
 scope of new reliability claims without inferring coverage from generic success.
+
+### Appearance and launcher smoke
+
+On a shortcut-capable Android launcher, check English and Simplified Chinese,
+including larger text and TalkBack. Use synthetic reminders.
+
+1. Confirm By time of day on a fresh install and preservation of a manual
+   choice on upgrade. Select Plain in Appearance. Exercise Light, Dark and
+   Match device, change device brightness mode and restart. Check Agenda,
+   scoped pages, widget setup and live widgets. Verify that changing appearance
+   leaves future targets and dated progress intact.
+2. In Plain, set an ordinary reminder to Alarm. When it rings, check the
+   full-screen controls, both notification privacy variants and Postpone.
+   Switch to a landscape while ringing. Verify the artwork and symbol on
+   Agenda and check that only a new ringing session picks up the change.
+   Read the troubleshooting help offline and confirm that expanding help
+   starts no test or permission request.
+3. Long-press Remilo and choose New reminder or Quick add. From a cold start,
+   close the blank editor to Agenda. Repeat from Lists and History and verify
+   the original root and focus on return. Repeat while editing, selecting,
+   reviewing a confirmation, choosing a backup destination and resolving a save.
+   Check that the original work survives and no deferred editor appears.
+   Test repeated taps and Recents. Check that only explicit Save creates a
+   reminder and that Back with changes prompts for discard. Check the shortcut
+   label after a language change and record any launcher caching.
+
+### Offline persistence and recovery smoke
+
+Start on an authorized clean API 34 emulator with bundled JavaScript. Use local
+storage and synthetic data. Record Android version, app version and whether the
+build was installed standalone or delivered by Play. Repeat on the current
+supported Android release and an authorized physical target for delivery evidence.
+
+1. Turn off Wi-Fi and mobile data. Create a uniquely named future **No alert**
+   reminder with a known date, time and list. Stop the Remilo process, reopen from
+   the launcher and verify title, date, time, list and mode. Keep the same app data.
+2. Populate a repeating Alarm draft with notes, a list and a time zone. Open Alarm
+   check from the draft with exact access denied. Recover access in Android, return
+   through Alarm check and verify the draft and mode. Save once. Repeat with
+   notification denial, a disabled reminder channel and full-screen denial alone.
+   Try the 15-second test and record the accepted time and whether it was heard.
+3. Enable title hiding and use synthetic simultaneous alarms to inspect the lock
+   screen and TalkBack. Open Postpone, relock or rotate, and complete or postpone
+   the intended member after unlocking. Check a later arrival, an ordinary/routine
+   group, the original timeout and generic pre-unlock text after reboot. Repeat
+   with the option off to verify the default behavior. Exercise notification-based
+   controls when full-screen access is denied.
+4. Save a copy to a local folder, cancel a second save, and verify that Share can
+   still open the prepared backup. On a separate test installation, restore the
+   saved file offline and compare lists, recurrence exceptions, routine progress,
+   photos and history. Exercise both conflict choices and compare future and
+   elapsed alerts. Where the provider can fail or run out of space, verify the
+   incomplete-copy feedback and check that Remilo has left the selected file in place.
+
+### Dense Agenda and History timing
+
+Create a synthetic archive on both baseline and candidate from the same fixture
+file. Pass the test date in UTC and use a test profile with the same zone. Import
+with Restore on authorized test installations. The fixture adds 150 No alert
+Agenda entries and 150 Completed entries with two lists and completion history.
+
+```sh
+node scripts/dense-browse-fixture.mjs YYYY-MM-DD > verification/local/dense-browse.json
+```
+
+Keep build type, Android version, device, text scale, display refresh rate, peer
+motion, app filters, dataset and navigation sequence fixed. Record the first Agenda
+visit from launcher and first Completed visit from Agenda after each process restart.
+Measure repeated Agenda → History → Agenda peer switches separately after each
+destination has rendered. Capture the tap and the first frame with readable fixture
+rows. Report the sample count, median and p95 separately for each direction and
+cold/warm sequence. Repeat with pagination, preserved scroll, search, list and date
+filters, and check Next and alarm responsiveness on the same build.
+
+Record Android frame deadlines with
+[FrameTimingMetric](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-metrics)
+or a FrameTimeline trace over the same interval. Attribute delays to foreground
+recovery, the native query and JS projection/rendering separately. Browser fixture
+timings are only host observations. Tune one demonstrated bottleneck and repeat
+the matched run before closing the performance item.
 
 ## Build and device workflows
 
@@ -180,8 +272,112 @@ Cancelled installation is uncertain; inspect before retrying. Installation and
 optional launch have separate outcomes.
 
 `verify:device -- --device SERIAL --json` compares optional local/installed APK
-hashes. Missing/different artifacts are diagnostic; inspection errors fail. A
-match establishes bytes, not source attribution or physical alarm behavior.
+hashes for Android user 0 and one standalone base APK. Split-installed builds
+such as Play delivery use `--splits` to inspect the installed APKs, version and
+signing certificate. Split inspection does not compare against a standalone APK.
+Missing/different artifacts are diagnostic. A hash match establishes bytes.
+
+## Google Play preflight
+
+Install the locked dependencies with the pinned Node and use the README-listed
+JDK and Android tools. Download the official
+[bundletool 1.18.3 JAR](https://github.com/google/bundletool/releases/tag/1.18.3)
+to `verification/local/bundletool-all-1.18.3.jar`. To keep it elsewhere, set
+`REMILO_BUNDLETOOL_JAR` to its path. The command checks SHA-256
+`a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29`
+before executing it.
+
+```sh
+npm ci
+npm run verify:expo
+npm run --silent play:prepare -- --unsigned --json
+```
+
+Preflight runs shared checks, native Spotless, unit tests, lint, Compose classpath
+alignment and release bundling. Unsigned packaging needs no signing configuration.
+CI runs `--unsigned --packaging-only` after shared and Android verification to
+avoid repeating those suites. The Android job runs APK verification and bundle
+production sequentially in the same checkout.
+
+The bundle is validated as a JAR and a Play App Bundle. Preflight generates
+English-only API 34 x86-64 and API 36 ARM64 APK sets, checks each base APK for
+identity, permissions, bundled bilingual JavaScript and representative English
+and Simplified Chinese native resources, and verifies ZIP and ELF 16 KB alignment.
+Density and ABI splits are retained. Language resources stay in the base APK for
+offline switching. Each generated base APK is checked for the declared languages,
+backup and transfer exclusions, disabled Expo Updates, Direct Boot components,
+ringing service type and private launcher shortcut with bilingual labels. The
+report distinguishes completed shared and native checks from a later inspection
+failure. Each run keeps its AAB, synthetic specs, APK sets and JSON
+report in its own ignored directory under `verification/local/play/`.
+
+For signed preparation, omit `--unsigned` after the release owner approves
+signing and confirms continuity:
+
+- `android/play-upload.properties` points to an existing approved upload key.
+  Use Java properties with `storeFile`, `storePassword`, `keyAlias` and
+  `keyPassword`. Relative paths resolve from `android/app`.
+- `android/play-inspection.properties` uses those same fields for an explicitly
+  selected existing key to sign locally generated APKs. Relative paths resolve
+  from `android`.
+- `verification/local/play-signing.json` holds the approved lowercase,
+  unseparated SHA-256 fingerprints in `uploadCertificateSha256`,
+  `inspectionCertificateSha256`, `betaCertificateSha256` and
+  `playDeliveryCertificateSha256`. Enter confirmed version histories in
+  `highestCirculatedBetaCode` and `highestUploadedPlayCode`. Use zero only for
+  a confirmed empty history. The native and JavaScript versions must agree and
+  the candidate code must exceed both histories.
+
+Signed preflight authenticates all payload entries against the upload certificate
+and generated APKs against the inspection certificate. The inspection certificate
+does not establish Play delivery identity. Only a Play-delivered upgrade can
+confirm continuity with a circulated beta on an existing installation. Keep
+private properties and keys local. Preparation does not generate or change keys,
+install, use a connected device, upload or publish.
+
+For distribution decisions use the [declaration worksheet](play-declarations.md)
+and [candidate dependencies](backlog.md#release-candidate). Runtime language
+switching, notification and alarm behavior, 16 KB operation on an ARM64 device
+and traffic observations require separately authorized testing.
+
+## Release candidate review
+
+Keep a private record of the exact source including uncommitted changes, locked
+dependencies, package/version, bundle digest, relevant signer fingerprints and
+preflight report. Compare the signed artifact with the [declarations](play-declarations.md)
+and the build actually used for testing. Keep each result tied to its original
+build and repeat affected checks after changes. Keep private diagnostics out
+of public issues.
+
+Use synthetic data on authorized installations. Run the following in English
+and Simplified Chinese. Record build, Android version, form factor, language,
+font size, permission states, actual outcome and the smallest reproducible failure.
+
+| Area | What to verify |
+|---|---|
+| Alarms and reboot | Follow the [recovery smoke](#offline-persistence-and-recovery-smoke). Include grouped alarms, user-denied access, relock privacy, restart before first unlock and future delivery after unlock. Check actual sound, vibration, actions and timestamps. |
+| Backup and diagnostics | Save a copy, cancel, restore from a provider, handle a conflict and retry an interrupted response. Check counts, photos and future alerts. While two synthetic alarms are active, inspect the diagnostics preview in a controlled local target. It must contain only the documented fields. Cancel without sending. |
+| TalkBack and larger text | With TalkBack on, use 100% and 200% text. Navigate the dock, quick-add, editor, date/time picker, permission recovery, ringing controls, widget setup, backup review and confirmations. Listen for action, target, state and error. Verify traversal, dismissal and focus return. Check that long content scrolls and controls remain reachable with the keyboard up. |
+| Tablets and resizable windows | Exercise portrait, landscape and narrow split-screen windows where Android permits them. Resize while editing and reviewing a restore. Check reading order, insets, keyboard, scroll position, retained choices and a single submission. Follow the [appearance and launcher smoke](#appearance-and-launcher-smoke) on the device. |
+| Play delivery and performance | Use the [Play upgrade procedure](backlog.md#reliability-and-recovery-verification) and separate [frame measurements](#dense-agenda-and-history-timing). Preserve their own outcomes. |
+
+Check the account's [closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
+in Play Console. For affected personal accounts created after 13 November 2023,
+at least 12 testers must stay opted into a closed test continuously for 14 days
+before applying for production access. Recheck the applicable rule at submission.
+An installed beta or an internal track does not establish closed-test participation.
+
+For an authorized test, record the tested version, period, participation and
+feedback channel privately. Ask what the tester attempted, what happened and
+what they expected. Review recurring themes and blockers. For each issue record
+impact, reproduction, decision, fix or reason for deferral, and the result on
+the replacement build. Summarize engagement, changes and residual risks for the
+release owner. Missing feedback leaves the assessment open.
+
+Before any production action, use the [launch and incident guide](play-launch.md)
+to compare the retained artifact with the exact owner decision, confirm markets
+and prepare monitoring and a compatible fix. Keep earlier device and Play
+results tied to their original builds.
 
 ## Private diagnostics and handoff
 

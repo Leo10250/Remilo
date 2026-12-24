@@ -29,6 +29,7 @@ import {
   Copy,
   Field,
   QueryState,
+  RowSupport,
   SectionStack,
   SettingRow,
   Sheet,
@@ -234,6 +235,28 @@ export default function Settings() {
             disabled={pending}
           />
         </ConnectedGroup>
+        {query.confirmed && (
+          <ConnectedGroup title={t('alarm_privacy_heading')} footer={preferenceFeedback('privacy')}>
+            <View key="hide-alarm-titles">
+              <Toggle
+                label={t('alarm_privacy_hide_titles')}
+                icon="lock"
+                value={query.confirmed.hideAlarmTitlesWhenLocked}
+                disabled={
+                  pending ||
+                  (query.preferenceFields.includes('hideAlarmTitlesWhenLocked') &&
+                    (query.saving || !!query.saveError))
+                }
+                onChange={(hideAlarmTitlesWhenLocked) => save({ hideAlarmTitlesWhenLocked })}
+              />
+              <RowSupport>
+                <Copy muted size={14}>
+                  {t('alarm_privacy_explanation')}
+                </Copy>
+              </RowSupport>
+            </View>
+          </ConnectedGroup>
+        )}
         {settings && (
           <ConnectedGroup title={t('cleanup_heading')} footer={preferenceFeedback('cleanup')}>
             <CleanupSetting field="trashDays" settings={settings} disabled={pending} save={save} />

@@ -76,8 +76,25 @@ test('current asset checks pass in a plain directory without Git, historical rec
   const result = verifyAssets(root);
   assert.deepEqual(result.findings, []);
   assert.equal(result.checks.presentationPairs, 8);
+  assert.equal(result.checks.plainPalettes, 2);
   assert.equal(result.checks.generatedPresentationFiles, 12);
   assert.deepEqual(snapshot(root, files), before);
+});
+test('Plain requires both complete palettes without scene metadata', (t) => {
+  const { root } = fixture(t);
+  const file = 'assets/atmospheres/presentation.json';
+  for (const alter of [
+    (plain) => delete plain.dark,
+    (plain) => (plain.light.primary = 'blue'),
+    (plain) => (plain.dark.native = 'remilo_scene_sky_dark_v1'),
+  ]) {
+    const canonical = read(repo, file);
+    alter(canonical.plain);
+    write(root, file, canonical);
+    assert.ok(
+      verifyAssets(root, { generated: false }).findings.some((f) => /Plain/.test(f.message)),
+    );
+  }
 });
 test('corrupt source, derivative and native copy bytes fail current integrity', (t) => {
   const { root } = fixture(t),

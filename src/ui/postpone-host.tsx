@@ -61,6 +61,10 @@ export function refreshPostpone() {
   if (nativeAvailable) void getPostponeController().refresh();
 }
 
+export function postponeOwnsPresentation() {
+  return !!homeController?.snapshot().request || !!homeController?.isGuarded();
+}
+
 /** System-link intake has one owner even before Agenda is visited. */
 export function PostponeLifecycle() {
   const [controller] = useState(getPostponeController);

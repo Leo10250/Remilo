@@ -136,7 +136,10 @@ export function useModalReturnFocus(
 }
 
 /** Arm only when opening a child route and restore the current instance of its trigger. */
-export function useChildRouteReturnFocus(trigger: RefObject<View | null>) {
+export function useChildRouteReturnFocus(
+  trigger: RefObject<View | null>,
+  fallback?: RefObject<View | null>,
+) {
   const { focused, isFocused } = useRouteFocus();
   const returning = useRef(false);
   useEffect(() => {
@@ -145,11 +148,11 @@ export function useChildRouteReturnFocus(trigger: RefObject<View | null>) {
     const timer = setTimeout(() => {
       if (!isFocused()) return;
       returning.current = false;
-      const target = trigger.current;
+      const target = trigger.current ?? fallback?.current;
       if (target) restoreControlFocus(target);
     }, presentation.contained.motion.focusReturnMs);
     return () => clearTimeout(timer);
-  }, [focused, isFocused, trigger]);
+  }, [focused, isFocused, trigger, fallback]);
   return () => {
     returning.current = true;
   };

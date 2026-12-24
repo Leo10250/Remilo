@@ -20,6 +20,18 @@ export function androidTools(env = toolEnvironment()) {
       BUILD_TOOLS,
       process.platform === 'win32' ? 'aapt.exe' : 'aapt',
     ),
+    aapt2: join(
+      env.ANDROID_HOME,
+      'build-tools',
+      BUILD_TOOLS,
+      `aapt2${process.platform === 'win32' ? '.exe' : ''}`,
+    ),
+    zipalign: join(
+      env.ANDROID_HOME,
+      'build-tools',
+      BUILD_TOOLS,
+      `zipalign${process.platform === 'win32' ? '.exe' : ''}`,
+    ),
     signer: join(env.ANDROID_HOME, 'build-tools', BUILD_TOOLS, 'lib/apksigner.jar'),
     java: env.JAVA_HOME
       ? join(env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
@@ -80,9 +92,12 @@ export function configuredVersions(workspace = root) {
   }
   return { package: APP_ID, versionName: name, versionCode: code };
 }
-export function parseBadging(output) {
-  const pkg = output.match(/^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/m);
-  if (!pkg) throw new WorkflowError('APK_INVALID', 'Could not inspect APK package/version.');
+export function parseBadging(output, allowSplit = false) {
+  const pkg = output.match(
+    /^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'(?: split='([^']+)')?/m,
+  );
+  if (!pkg || (!pkg[3] && !(allowSplit && pkg[4])))
+    throw new WorkflowError('APK_INVALID', 'Could not inspect APK package/version.');
   return {
     package: pkg[1],
     versionCode: Number(pkg[2]),
@@ -94,17 +109,25 @@ export function parseBadging(output) {
     ),
     debuggable: /^application-debuggable/m.test(output),
     launcher: output.match(/^launchable-activity: name='([^']+)'/m)?.[1] ?? null,
+    ...(allowSplit ? { splitName: pkg[4] ?? null } : {}),
   };
 }
-export async function inspectApk(path, tools, { allowUnsigned = false } = {}) {
+export async function inspectApk(path, tools, { allowUnsigned = false, allowSplit = false } = {}) {
   requireFiles(tools, ['aapt', 'signer', 'java']);
   const badging = await checked(tools.aapt, ['dump', 'badging', path], { env: tools.env });
-  const metadata = parseBadging(badging.stdout);
+  const metadata = parseBadging(badging.stdout, allowSplit);
   const contents = await checked(tools.aapt, ['list', path], { env: tools.env });
   metadata.bundledJs = contents.stdout.split(/\r?\n/).includes('assets/index.android.bundle');
   const signature = await execute(
     tools.java,
-    ['-jar', tools.signer, 'verify', '--print-certs', path],
+    [
+      '-jar',
+      tools.signer,
+      'verify',
+      '--print-certs',
+      ...(metadata.splitName ? ['--min-sdk-version', '34'] : []),
+      path,
+    ],
     { env: tools.env },
   );
   const signers = [...signature.stdout.matchAll(/certificate SHA-256 digest:\s*([a-f0-9]{64})/gi)]

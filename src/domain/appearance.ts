@@ -1,8 +1,12 @@
-export type Atmosphere = 'sunrise' | 'sky' | 'evening' | 'night';
+export type Atmosphere = 'sunrise' | 'sky' | 'evening' | 'night' | 'plain';
 export type AtmosphereSelection = Atmosphere | 'automatic';
 export type Brightness = 'light' | 'dark';
 export function normalizeAtmosphere(value: unknown): AtmosphereSelection {
-  return value === 'sunrise' || value === 'sky' || value === 'evening' || value === 'night'
+  return value === 'sunrise' ||
+    value === 'sky' ||
+    value === 'evening' ||
+    value === 'night' ||
+    value === 'plain'
     ? value
     : 'automatic';
 }

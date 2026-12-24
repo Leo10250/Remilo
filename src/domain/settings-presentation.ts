@@ -1,5 +1,5 @@
 import { t, live } from '../localization';
-import type { Capabilities } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import type { Capabilities, ReminderDraft } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import type { Tone } from './actions';
 import type { PreferencePatch } from './preferences';
 import type { AtmosphereSelection } from './appearance';
@@ -10,12 +10,14 @@ export const atmosphereNames: Record<AtmosphereSelection, string> = live(() => (
   sky: t('m_b72804afefc3'),
   evening: t('m_458c1fed5743'),
   night: t('m_4e9f8db8242b'),
+  plain: t('appearance_plain'),
 }));
 export const preferenceGroups = [
   ['defaults', ['sound', 'vibration']],
   ['postponement', ['snoozeMinutes', 'tomorrowMorning', 'tomorrowAfternoon', 'tomorrowEvening']],
   ['appearance', ['theme', 'atmosphere']],
   ['language', ['language']],
+  ['privacy', ['hideAlarmTitlesWhenLocked']],
   ['cleanup', ['trashDays', 'completedDays', 'routineHistoryDays']],
 ] as const;
 export function preferenceRecoveryOwner(fields: (keyof PreferencePatch)[]) {
@@ -44,6 +46,47 @@ export function notificationAccess(access?: Partial<PermissionAccess>) {
 export function notificationCommand(denied: boolean, runtime: boolean, access?: boolean) {
   return runtime && !denied && access === false ? 'request' : 'settings';
 }
+
+/** Assess only the access used by the selected mode. App denial supersedes channel state. */
+export function alertAccessIssue(mode: ReminderDraft['mode'], access?: Partial<PermissionAccess>) {
+  if (mode === 'None') return undefined;
+  if (access?.notifications === false) return 'notifications';
+  const alarm = mode !== 'Notification';
+  if (alarm && access?.exactAlarms === false) return 'exact';
+  if (access?.notifications === true) {
+    if (alarm && access.channelEnabled === false) return 'alarmChannel';
+    if (!alarm && access.notificationChannelEnabled === false) return 'notificationChannel';
+  }
+  if (
+    access?.notifications !== true ||
+    access.exactAlarms == null ||
+    (alarm ? access.channelEnabled == null : access.notificationChannelEnabled == null)
+  )
+    return 'unknown';
+  if (!alarm) return access.exactAlarms === false ? 'approximate' : undefined;
+  if (access.fullScreen == null) return 'unknown';
+  return access.fullScreen === false ? 'fullScreen' : undefined;
+}
+
+export const alertAccessCopy = {
+  notifications: 'ui_notifications_app_blocked',
+  exact: 'editor_alarm_access_exact',
+  alarmChannel: 'editor_alarm_access_channel',
+  notificationChannel: 'editor_notification_access_channel',
+  approximate: 'editor_notification_access_approximate',
+  fullScreen: 'editor_alarm_access_full_screen',
+  unknown: 'permission_incomplete',
+} as const;
+
+export const alertAccessStatus = {
+  ...alertAccessCopy,
+  notifications: 'm_9b91d39d87a6',
+  exact: 'm_f7c1307035cf',
+  alarmChannel: 'm_1f9695c484ed',
+  notificationChannel: 'm_ed79c85d64e5',
+  approximate: 'm_f7c1307035cf',
+  fullScreen: 'm_2c9a231165b5',
+} as const;
 export type PermissionSummary = {
   message: string;
   tone: Tone;

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.ContextThemeWrapper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -78,19 +79,39 @@ class AlarmActivity : ComponentActivity() {
   private var pickerViewState: Bundle? = null
   private var dismissingPicker = false
   private var resumed = false
+  private var screenOff = false
   private val screenChanges =
     object : BroadcastReceiver() {
       override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_SCREEN_OFF) {
-          concealContent()
-        } else if (resumed) refresh()
+        when (intent.action) {
+          Intent.ACTION_SCREEN_OFF -> {
+            screenOff = true
+            concealContent()
+          }
+          Intent.ACTION_SCREEN_ON -> {
+            screenOff = false
+            if (resumed) refreshForLockState()
+          }
+          Intent.ACTION_USER_PRESENT -> if (resumed) refreshForLockState()
+        }
       }
     }
 
   private fun concealContent() {
-    snapshot.value = snapshot.value?.redacted(L10n.text(this, NativeMessages.m_31757bbfa17e()))
+    snapshot.value = snapshot.value?.redactedForAlarmWindow(this)
     // A pending progress message can include a title. Keep the command and picker intact.
     progress.value = null
+  }
+
+  private fun windowLockState(): Boolean? {
+    if (!resumed || screenOff || getSystemService(PowerManager::class.java)?.isInteractive != true)
+      return null
+    return AlarmWindowPrivacy.locked(this)
+  }
+
+  private fun refreshForLockState() {
+    if (windowLockState() != false) concealContent()
+    refresh()
   }
 
   private fun select(intent: Intent) {
@@ -153,9 +174,11 @@ class AlarmActivity : ComponentActivity() {
       { current ->
         runOnUiThread {
           if (!isDestroyed && guard.accepts(ticket) && current.id == ticket.sessionId) {
-            snapshot.value = current
-            if (!resumed || !getSystemService(android.os.PowerManager::class.java).isInteractive)
-              concealContent()
+            // Recheck on the UI thread before publishing a result read on the worker.
+            val locked = windowLockState()
+            snapshot.value = current.forWindow(this, locked)
+            if (!AlarmWindowPrivacy.revealsTitles(locked, current.hideAlarmTitlesWhenLocked))
+              progress.value = null
             refreshError.value = null
             scheduleSnoozeCutoff(current)
             val draft = postpone.value
@@ -213,10 +236,12 @@ class AlarmActivity : ComponentActivity() {
       },
       {
         runOnUiThread {
-          if (!isDestroyed && guard.accepts(ticket))
+          if (!isDestroyed && guard.accepts(ticket)) {
+            concealContent()
             refreshError.value =
               if (snapshot.value == null) "Could not load alarm controls."
               else "Could not refresh alarm controls."
+          }
         }
       },
       forAlarmWindow = true,
@@ -244,7 +269,12 @@ class AlarmActivity : ComponentActivity() {
   override fun onResume() {
     super.onResume()
     resumed = true
-    refresh()
+    refreshForLockState()
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus && resumed) refreshForLockState()
   }
 
   override fun onPause() {
@@ -265,8 +295,10 @@ class AlarmActivity : ComponentActivity() {
     error.value = null
     refreshError.value = null
     val title =
-      current.members.firstOrNull { it.first.occurrenceId == record?.occurrenceId }?.second
-        ?: "Reminder"
+      if (AlarmWindowPrivacy.revealsTitles(windowLockState(), current.hideAlarmTitlesWhenLocked))
+        current.members.firstOrNull { it.first.occurrenceId == record?.occurrenceId }?.second
+          ?: L10n.text(this, NativeMessages.m_31757bbfa17e())
+      else L10n.text(this, NativeMessages.m_31757bbfa17e())
     progress.value =
       L10n.text(
         this,

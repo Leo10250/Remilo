@@ -24,8 +24,19 @@ import {
   type ResolvedReminderDraft,
 } from './RemiloAlarm.types';
 
+export type BackupSaveStatus =
+  | 'saved'
+  | 'cancelled'
+  | 'expiredAfterPicker'
+  | 'saveUnavailable'
+  | 'providerUnavailable'
+  | 'writeFailed'
+  | 'closeFailed'
+  | 'saveInterrupted';
+
 declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
   createOperationId(): string;
+  takeQuickAdd(): boolean;
   chooseExercisePhoto(request: string): Promise<import('./RemiloAlarm.types').ExercisePhoto | null>;
   getExerciseImage(
     id: string,
@@ -33,6 +44,8 @@ declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
   ): Promise<import('./RemiloAlarm.types').ExercisePhoto | null>;
   releaseExerciseImage(lease: string): Promise<boolean>;
   prepareBackupExport(): Promise<{ uri: string; imageCount: number; bytes: number }>;
+  saveBackupCopy(uri: string, bytes: number): Promise<BackupSaveStatus>;
+  wasBackupSaveInterrupted(): Promise<boolean>;
   prepareBackupImport(uri: string): Promise<ImportPreview & { handle: string; imageCount: number }>;
   applyPreparedImport(handle: string, copies: string[], operation: string): Promise<CommandResult>;
   releasePreparedImport(handle: string): Promise<boolean>;
@@ -93,7 +106,15 @@ declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
   previewImport(json: string): Promise<ImportPreview>;
   importBackup(json: string, copyIds: string[], operationId: string): Promise<CommandResult>;
   reconcile(): Promise<void>;
-  openSettings(kind: 'exact' | 'notifications' | 'fullScreen' | 'routineChannel'): Promise<void>;
+  openSettings(
+    kind:
+      | 'exact'
+      | 'notifications'
+      | 'fullScreen'
+      | 'alarmChannel'
+      | 'notificationChannel'
+      | 'routineChannel',
+  ): Promise<void>;
 }
 
 export default requireOptionalNativeModule<RemiloAlarmModule>('RemiloAlarm');

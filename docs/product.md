@@ -19,8 +19,11 @@ do not add unused platform or integration scaffolding.
 
 The app has one static Clear Ring identity with an open ring, check and sun.
 Appearance is global:
-By time of day, Sunrise, Sky, Sunset or Moonlit, independently of Color mode:
-Match device, Light or Dark. Automatic uses the device-local clock:
+By time of day, Sunrise, Sky, Sunset, Moonlit or Plain, independently of Color mode
+(Match device, Light or Dark). Plain is opt-in. It uses neutral surfaces without
+landscapes or decorative scene symbols across the app and new ringing sessions.
+Widgets use the same color roles. By time of day remains the default and uses
+only the four landscapes on the device-local clock.
 
 | Atmosphere | Start inclusive, end exclusive |
 | ---------- | ------------------------------ |
@@ -78,11 +81,11 @@ work unfinished. Sound-preview Stop ends preview only.
 Before first unlock, native controls use generic content, operational time and
 allowlisted non-private preferences. Titles, notes, list names, images and
 credentials remain private. After the first unlock following a restart, full-screen
-alarms show the reminder titles even if the device locks again. Public notifications
-stay generic. Android may restrict full-screen, exact
-alarm, notification and audio behavior; no overlay permission or forced takeover
-is part of the product. Power off, force-stop, locked Private Space, revoked access
-and OEM restrictions can prevent delivery.
+alarms show reminder titles by default. Hide alarm titles when locked keeps
+them private when the device locks again. Public notifications stay generic.
+Android may restrict full-screen, exact alarm, notification and audio behavior.
+Remilo uses no overlay permission or forced takeover. Power off, force-stop,
+locked Private Space, revoked access and OEM restrictions can prevent delivery.
 
 ## Completion and postponement
 
@@ -190,6 +193,15 @@ search with no matches uses the same field and scope controls. Add retains the l
 never copies the query into a draft. In collection selection mode, the entire row
 toggles its checkbox instead of opening details.
 Retained query errors keep known content and contextual recovery.
+
+On supported Android launchers, long-press Remilo and choose New reminder
+(Quick add when space is limited). A cold launch opens a blank ordinary draft
+over Agenda. With the app already running, the shortcut uses Add on the current
+Agenda, Lists or History root. Closing returns to that origin. The shortcut
+accepts no reminder content. Only explicit Save submits the draft.
+An editor, child page, selection, open sheet, confirmation, pending action or
+ringing session keeps priority. A blocked shortcut leaves that work in place
+and never opens a second draft later.
 
 Pull down on a sheet's grip or header at any time, or on its body when the
 content is at the top. A swipe that scrolls back to the top stays a scroll.
@@ -405,13 +417,28 @@ The Tomorrow shortcuts page labels the three saved slots Morning, Afternoon and
 Evening. The Android time picker changes only the selected slot on confirmation.
 A preview error cannot block a real alarm. The Settings permissions tile and the
 alarm check screen keep the last observed permission status visible during routine
-checks and surface failed checks. An accepted Test request is not proof of sound.
+checks and surface failed checks. The Agenda alert warning opens the alarm check.
+The editor explains the access needed by the selected alert mode and opens the
+check on request. Back returns to the same draft. Missing access never changes
+the mode or prevents saving, and No alert needs no permission guidance.
+An accepted Test request is not proof of sound. The 15-second test creates a real
+reminder so the user can listen for it.
 Notification details open when blocking is first observed or returns after access
 was allowed. Tapping the row only expands or collapses it. A separate named
 action requests permission when available or opens the appropriate settings.
 Missing observations stay unknown. A master denial overrides remembered channel
 settings. The test receipt shows the accepted clock time including seconds.
 A lost reply retains the same request until its outcome is resolved.
+Offline troubleshooting on the same page covers alarm volume and Do Not Disturb,
+the selected alert mode, notification settings and lock-screen presentation.
+
+Hide alarm titles when locked is off by default. After the first unlock following
+a restart, the native full-screen alarm can show titles over keyguard. With the
+preference enabled, it uses generic labels while locked and restores titles after
+unlock. Hidden groups use member position and scheduled time, including for
+simultaneous alarms. Done, Postpone and routine controls keep their captured scope.
+The choice is local to the ringing window. Public notification text and all
+pre-unlock alarm text remain generic.
 
 English and Simplified Chinese are required for every new or changed app-owned feature,
 including native/widget/notification/accessibility copy and error/recovery states.
@@ -430,9 +457,13 @@ or secure-erasure guarantee.
 
 In Settings, Export backup asks before creating a temporary, unencrypted file.
 Cancel and dismissal return focus to Export backup and keep any earlier file
-available. Only successful preparation replaces that file. Share backup opens
-Android sharing for the prepared copy. Save a copy outside Remilo to keep it.
-If Android reclaims the temporary file, create a new backup before sharing.
+available. Only successful preparation replaces that file. **Save a copy** opens
+Android’s system file picker and streams that prepared backup to the chosen location.
+**Share backup** opens Android sharing for the same file. Either action can use
+the explicitly labelled previous backup after a replacement fails. Cancelling the
+picker keeps the prepared archive. Create another backup if Android reclaims the
+temporary file. Check the chosen location after a failed or interrupted save, as
+the selected provider can leave an empty or incomplete document.
 
 Restore applies the whole selected backup. New entries and lists are included automatically.
 The action names the prepared file even if a replacement fails. The original
@@ -451,6 +482,8 @@ with delivery warnings is an acknowledged import, not an uncertain one.
 Export/diagnostic sharing confirms preparation or opening the share sheet only,
 never external saving, sending or receipt. Retain the captured prepared file/report
 for its supported retry; route departure invalidates stale launches/feedback.
-Diagnostics shows an observed snapshot of capabilities, schema versions and scoped
-state/pending counts. Zero counts do not repair access or establish audibility.
+Diagnostics shows an observed snapshot of delivery and unlock flags, schema
+versions and scoped state/pending counts. Sharing excludes live session and
+occurrence identifiers, generations and action payloads. Zero counts do not
+repair access or establish audibility.
 Private authored content and credentials never belong in diagnostics or automatic uploads.

@@ -16,6 +16,7 @@ type Adapter = {
 };
 export type PreferenceState = {
   data?: AppSettings;
+  confirmed?: AppSettings;
   saving: boolean;
   error?: string;
   fields?: (keyof PreferencePatch)[];
@@ -71,6 +72,7 @@ export class Preferences {
   private publish(error: string | LocalizedMessage | undefined = this.failure) {
     this.failure = typeof error === 'string' ? (describeMessage(error) ?? error) : error;
     this.state = {
+      confirmed: this.confirmed,
       data: this.confirmed
         ? error
           ? this.confirmed

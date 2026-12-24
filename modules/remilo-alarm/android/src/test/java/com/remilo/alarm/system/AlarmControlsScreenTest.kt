@@ -135,6 +135,22 @@ class AlarmControlsScreenTest {
     )
 
   @Test
+  fun plainReleasesTheLandscapeAndKeepsTheSameAlarmControlsInBothModes() {
+    show()
+    compose.waitUntil(5000) { scene }
+    for (theme in listOf("light", "dark")) {
+      compose.runOnIdle { snapshot = initial.copy(theme = theme, atmosphere = "plain") }
+      compose.waitForIdle()
+      assertNull(AtmosphereTokens.containedColors("plain", theme).drawableName)
+      assertFalse(scene)
+      compose.onNodeWithText("Water the plants").assertIsDisplayed()
+      clock().assertIsDisplayed()
+      button("Mark as done").assertHeightIsAtLeast(64.dp).assertIsDisplayed()
+      button("Postpone").assertHeightIsAtLeast(64.dp).assertIsDisplayed()
+    }
+  }
+
+  @Test
   fun allCapturedScenesKeepTheTargetAboveStableOrdinaryActions() {
     show()
     val done = button("Mark as done")
@@ -303,5 +319,52 @@ class AlarmControlsScreenTest {
         initial.copy(members = listOf(routine.copy(expiresAtMs = target + 120000) to "Routine"))
     }
     button(L10n.text(NativeMessages.m_ba743825e921(routine.snoozeMinutes))).assertIsNotEnabled()
+  }
+
+  @Test
+  fun relockedMixedGroupUsesNumberedSpokenActionsForTheSameMembers() {
+    val routine =
+      first.copy(
+        occurrenceId = "two",
+        generation = 9,
+        profile = RoutinePolicy.PROFILE,
+        expiresAtMs = target + 3600000,
+      )
+    val visible =
+      initial.copy(
+        members = initial.members + (routine to "Private routine title"),
+        hideAlarmTitlesWhenLocked = true,
+      )
+    snapshot = visible
+    show(small = true, scale = 1.8f, chinese = true, full = true)
+    compose.runOnIdle { snapshot = visible.forWindow(host.get(), true) }
+    compose.onNodeWithText("Water the plants").assertDoesNotExist()
+    compose.onNodeWithText("Private routine title").assertDoesNotExist()
+    val ordinary = L10n.text(NativeMessages.alarm_private_member(1))
+    val routineLabel = L10n.text(NativeMessages.alarm_private_member(2))
+    val dismiss = L10n.text(NativeMessages.routine_alarm_dismiss())
+    compose
+      .onNodeWithContentDescription(
+        L10n.text(
+          NativeMessages.postpone_member_accessibility(
+            ordinary,
+            L10n.text(NativeMessages.m_b22fd07a194a()),
+          )
+        )
+      )
+      .performScrollTo()
+      .performClick()
+    compose
+      .onNodeWithContentDescription(
+        L10n.text(NativeMessages.routine_alarm_member_action(dismiss, routineLabel))
+      )
+      .performScrollTo()
+      .performClick()
+    compose.runOnIdle {
+      assertEquals(
+        listOf(AlarmControlAction.Postpone to first, AlarmControlAction.DismissRoutine to routine),
+        actions,
+      )
+    }
   }
 }

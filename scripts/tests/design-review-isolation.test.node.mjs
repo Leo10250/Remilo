@@ -195,6 +195,9 @@ test('Agenda decorates the title from the resolved scene independently of the di
     const tree = ContainedHeader({ title: 'Agenda', date: new Date('2030-05-01T23:00:00Z') });
     return tree.props.children[0].props.children[0].props.children;
   };
+  scene = 'plain';
+  scale = 1;
+  for (brightness of ['light', 'dark']) assert.equal(header()[1], false);
   for (const [name, code] of Object.entries({
     sunrise: 0xe1c6,
     sky: 0xe430,
@@ -392,8 +395,8 @@ test('Next fixture retains the earliest eligible instant across pages and filter
   }
 });
 
-test('fixture scene/brightness controls recognize all eight pairs and ignore unknown or missing values', async () => {
-  for (const scene of ['sunrise', 'sky', 'evening', 'night'])
+test('fixture scene/brightness controls recognize all ten pairs and ignore unknown or missing values', async () => {
+  for (const scene of ['sunrise', 'sky', 'evening', 'night', 'plain'])
     for (const brightness of ['light', 'dark']) {
       const settings = await loadPreview(
         `?reviewScene=${scene}&reviewBrightness=${brightness}`,
@@ -515,7 +518,7 @@ test('preference saves keep the toolbar footprint stable and reserve inline feed
   assert.equal(button.props.onPress, retry);
 });
 
-test('Settings prepares only on confirmation and shares the same file on explicit retries', async () => {
+test('Settings prepares only on confirmation and hands off the captured backup on explicit retries', async () => {
   const { HandoffScope } = compile('src/domain/handoff.ts');
   const scope = new HandoffScope(true);
   scope.focus(true);
@@ -531,10 +534,13 @@ test('Settings prepares only on confirmation and shares the same file on explici
       if (shared.length === 1) throw new Error('Share failed');
     },
   };
+  const copies = [];
+  let confirmSave;
   const { useBackupExport: renderExport } = compile('src/ui/backup-export.tsx', {
     'react/jsx-runtime': {},
     'react-native': {},
     react: {
+      useEffect: () => {},
       useRef: (value) => (slots[index++] ??= { current: value }),
       useState: () => {
         const slot = index++;
@@ -563,7 +569,11 @@ test('Settings prepares only on confirmation and shares the same file on explici
         prepareBackupExport: async () => {
           attempts++;
           if (attempts === 2) throw new Error('Replacement failed');
-          return { uri: 'memory://backup/' + attempts };
+          return { uri: 'memory://backup/' + attempts, bytes: 124 };
+        },
+        saveBackupCopy: (uri, bytes) => {
+          copies.push([uri, bytes]);
+          return new Promise((resolve) => (confirmSave = resolve));
         },
       }),
     },
@@ -590,6 +600,20 @@ test('Settings prepares only on confirmation and shares the same file on explici
   await render().share();
   assert.equal(render().result.status, 'returned');
   await render().create();
+  assert.equal(render().result.prepared.previous, true);
+  const save = render().save;
+  const cancelled = save();
+  await save();
+  assert.equal(render().operation, 'save');
+  assert.deepEqual(copies, [['memory://backup/1', 124]]);
+  confirmSave('cancelled');
+  await cancelled;
+  assert.equal(render().result.status, 'cancelled');
+  assert.equal(render().result.prepared.previous, true);
+  const failed = render().save();
+  confirmSave('closeFailed');
+  await failed;
+  assert.equal(render().result.status, 'closeFailed');
   assert.equal(render().result.prepared.previous, true);
   await render().share();
   assert.deepEqual(shared, Array(3).fill(['memory://backup/1', 'application/zip']));
@@ -750,7 +774,7 @@ test('ordinary atmosphere and brightness settings resolve independently with saf
       colors.atmosphereColors(expectedScene, expected),
     );
   }
-  for (const atmosphere of ['sunrise', 'sky', 'evening', 'night']) {
+  for (const atmosphere of ['sunrise', 'sky', 'evening', 'night', 'plain']) {
     Object.assign(environment, { setting: 'dark', system: 'light', atmosphere });
     const provider = theme.ThemeProvider({ children: 'content' });
     assert.equal(provider.props.value.scene, atmosphere);
@@ -778,7 +802,7 @@ test('contained text and essential controls keep contrast in every atmosphere an
       return sum + linear * [0.2126, 0.7152, 0.0722][channel];
     }, 0);
   }
-  for (const scene of ['sunrise', 'sky', 'evening', 'night']) {
+  for (const scene of ['sunrise', 'sky', 'evening', 'night', 'plain']) {
     for (const brightness of ['light', 'dark']) {
       const { useContainedColors: resolveColors, segmentColors } = compile(
         'src/ui/contained-style.tsx',
@@ -1139,10 +1163,10 @@ test('sheet exit keeps the drag position and background until completion and ign
   assert.equal(removals, 1);
 });
 
-test('sheets restore surface foregrounds and controls when opened inside scenic headers in all eight themes', () => {
+test('sheets restore surface foregrounds and controls across all ten appearance pairs', () => {
   for (const language of ['en', 'zh-Hans'])
     for (const fontScale of [1, 2])
-      for (const scene of ['sunrise', 'sky', 'evening', 'night'])
+      for (const scene of ['sunrise', 'sky', 'evening', 'night', 'plain'])
         for (const brightness of ['light', 'dark']) {
           localizationFixture().confirmLanguage(language);
           const { theme, colors, contexts } = loadPresentation();
@@ -1232,6 +1256,7 @@ test('sheets restore surface foregrounds and controls when opened inside scenic 
             './scroll-chrome': { ScrollChromeProvider: 'ScrollChrome' },
             './snackbar-timeout': {},
             './confirmation-state': compile('src/ui/confirmation-state.ts'),
+            '../domain/launcher-draft': compile('src/domain/launcher-draft.ts'),
             './disclosure-state': compile('src/ui/disclosure-state.ts'),
           };
           dependencies['./sheet-presence'] = compile('src/ui/sheet-presence.tsx', dependencies);

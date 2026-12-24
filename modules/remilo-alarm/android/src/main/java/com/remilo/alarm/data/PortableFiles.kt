@@ -4,7 +4,11 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.OutputStream
+import java.nio.file.Files
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -17,14 +21,34 @@ class PortableFiles(private val context: Context) {
     get() = File(context.filesDir, "prepared-imports").apply { mkdirs() }
 
   fun directory(handle: String): File {
-    require(handle.matches(Regex("[a-f0-9-]{36}")))
+    require(isImportHandle(handle))
     return File(imports, handle)
   }
 
-  fun discard(handle: String) {
+  fun discard(handle: String): Boolean {
     val dir = directory(handle)
     require(dir.canonicalFile.parentFile == imports.canonicalFile)
-    dir.deleteRecursively()
+    return !dir.exists() || dir.deleteRecursively()
+  }
+
+  fun abandonedImports(now: Long, protected: Set<String>): List<String> {
+    val cutoff = now - TimeUnit.DAYS.toMillis(1)
+    val folder = imports
+    return Files.newDirectoryStream(folder.toPath()).use { entries ->
+      entries
+        .asSequence()
+        .map { it.toFile() }
+        .filter { dir ->
+          isImportHandle(dir.name) &&
+            dir.name !in protected &&
+            !Files.isSymbolicLink(dir.toPath()) &&
+            dir.isDirectory &&
+            dir.lastModified() in 1..cutoff
+        }
+        .take(16)
+        .map { it.name }
+        .toList()
+    }
   }
 
   fun export(json: String, images: List<ExerciseImage>): Map<String, Any> {
@@ -60,9 +84,26 @@ class PortableFiles(private val context: Context) {
     }
   }
 
-  fun prepare(uri: Uri): String {
-    val handle = UUID.randomUUID().toString()
-    val dir = directory(handle).apply { mkdirs() }
+  /** Only files created by export() are eligible for a document handoff. */
+  fun saveExport(source: Uri, bytes: Long, destination: Uri): String {
+    if (destination.scheme != "content") return "saveInterrupted"
+    val parent = File(context.cacheDir, "remilo-exports").canonicalFile
+    val file = source.path?.let(::File) ?: return "expiredAfterPicker"
+    if (
+      source.scheme != "file" ||
+        file.canonicalFile != File(parent, file.name) ||
+        !exportName.matches(file.name) ||
+        !file.isFile ||
+        bytes !in 1..LIMIT ||
+        file.length() != bytes
+    )
+      return "expiredAfterPicker"
+    return writeExport(file, bytes) { context.contentResolver.openOutputStream(destination, "wt") }
+  }
+
+  fun prepare(uri: Uri, handle: String = UUID.randomUUID().toString()): String {
+    val dir = directory(handle)
+    require(dir.mkdir())
     try {
       val source = File(dir, "source")
       context.contentResolver.openInputStream(uri)!!.use { input ->
@@ -165,6 +206,38 @@ class PortableFiles(private val context: Context) {
 
   companion object {
     const val LIMIT = 200L * 1024 * 1024
+    private val importHandle = Regex("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}")
+    private val exportName = Regex("remilo-${importHandle.pattern}\\.remilo")
+
+    fun isImportHandle(handle: String) = handle.matches(importHandle)
+
+    internal fun writeExport(source: File, bytes: Long, open: () -> OutputStream?): String {
+      val input =
+        try {
+          source.inputStream()
+        } catch (_: FileNotFoundException) {
+          return "expiredAfterPicker"
+        }
+      return input.use {
+        val output =
+          try {
+            open()
+          } catch (_: Exception) {
+            null
+          } ?: return "providerUnavailable"
+        var complete = false
+        try {
+          output.use {
+            check(copy(input, output, bytes) == bytes)
+            output.flush()
+            complete = true
+          }
+          "saved"
+        } catch (_: Exception) {
+          if (complete) "closeFailed" else "writeFailed"
+        }
+      }
+    }
 
     private fun copy(input: java.io.InputStream, output: java.io.OutputStream, limit: Long): Long {
       var count = 0L

@@ -66,7 +66,8 @@ class WidgetRenderTest {
   @Test
   fun structuredPrescriptionsRenderFromTheSameDataInEveryAppearance() {
     for (language in listOf("en", "zh-Hans")) for (scene in
-      listOf("sunrise", "sky", "evening", "night")) for (brightness in listOf("light", "dark")) {
+      listOf("sunrise", "sky", "evening", "night", "plain")) for (brightness in
+      listOf("light", "dark")) {
       val ctx = context(language, 1f)
       val base = previewSnapshot().copy(configuration = WidgetConfiguration("Routine", "example"))
       val step =
@@ -290,9 +291,10 @@ class WidgetRenderTest {
   }
 
   @Test
-  fun actualRemoteViewsRenderEightAppearancesBothLanguagesAndAdaptiveSizes() {
+  fun actualRemoteViewsRenderTenAppearancesBothLanguagesAndAdaptiveSizes() {
     for (language in listOf("en", "zh-Hans")) for (scene in
-      listOf("sunrise", "sky", "evening", "night")) for (brightness in listOf("light", "dark")) {
+      listOf("sunrise", "sky", "evening", "night", "plain")) for (brightness in
+      listOf("light", "dark")) {
       val sample =
         previewSnapshot()
           .copy(
@@ -901,7 +903,7 @@ class WidgetRenderTest {
       bitmap.recycle()
       return bounds to alpha
     }
-    for (scene in listOf("sunrise", "sky", "evening", "night")) for (brightness in
+    for (scene in listOf("sunrise", "sky", "evening", "night", "plain")) for (brightness in
       listOf("light", "dark")) for (scale in listOf(1f, 1.5f)) {
       val ctx = context("en", scale)
       val roles = AtmosphereTokens.containedColors(scene, brightness)
@@ -992,8 +994,8 @@ class WidgetRenderTest {
   }
 
   @Test
-  fun everyProgressSegmentSurvivesAndUsesTheAppColorsAcrossAllEightPairs() {
-    for (scene in listOf("sunrise", "sky", "evening", "night")) for (brightness in
+  fun everyProgressSegmentSurvivesAndUsesTheAppColorsAcrossAllTenPairs() {
+    for (scene in listOf("sunrise", "sky", "evening", "night", "plain")) for (brightness in
       listOf("light", "dark")) {
       val roles = AtmosphereTokens.containedColors(scene, brightness)
       fun luminance(color: Long): Double {
@@ -1223,7 +1225,7 @@ class WidgetRenderTest {
 
   @Test
   fun genericExamplesAndExercisePresetUseProductionLayoutAcrossAppearancesAndScaling() {
-    for (scene in listOf("sunrise", "sky", "evening", "night")) for (brightness in
+    for (scene in listOf("sunrise", "sky", "evening", "night", "plain")) for (brightness in
       listOf("light", "dark")) for (language in listOf("en", "zh-Hans")) for (scale in
       listOf(1f, 2f)) {
       val ctx = context(language, scale)
@@ -1363,7 +1365,8 @@ class WidgetRenderTest {
   @Test
   fun compactProductionActionsFitEveryAppearanceAndIntermediateTextScaleFallsBack() {
     for (language in listOf("en", "zh-Hans")) for (scene in
-      listOf("sunrise", "sky", "evening", "night")) for (brightness in listOf("light", "dark")) {
+      listOf("sunrise", "sky", "evening", "night", "plain")) for (brightness in
+      listOf("light", "dark")) {
       val ctx = context(language, 1f)
       for (mode in listOf("Routine", "Today")) {
         val sample =

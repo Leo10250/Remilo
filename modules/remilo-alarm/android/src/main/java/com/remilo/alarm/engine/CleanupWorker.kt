@@ -5,12 +5,16 @@ import android.os.UserManager
 import android.util.Log
 import androidx.work.*
 import com.remilo.alarm.data.ContentDao
+import com.remilo.alarm.data.PortableFiles
 import com.remilo.alarm.data.SettingsRecord
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 internal object CleanupPolicy {
   val trashOptions = setOf(0, 7, 30, 90)
@@ -61,6 +65,7 @@ class CleanupWorker(context: Context, parameters: WorkerParameters) :
     if (!applicationContext.getSystemService(UserManager::class.java).isUserUnlocked)
       return Result.retry()
     val engine = AlarmEngine.get(applicationContext)
+    val swept = sweepPreparedImports(engine)
     while (!isStopped) {
       val more =
         suspendCancellableCoroutine<Boolean?> { reply ->
@@ -70,8 +75,41 @@ class CleanupWorker(context: Context, parameters: WorkerParameters) :
             { reply.resume(null) },
           )
         } ?: return Result.retry()
-      if (!more) return Result.success()
+      if (!more) return if (swept) Result.success() else Result.retry()
     }
     return Result.retry()
   }
+
+  private suspend fun sweepPreparedImports(engine: AlarmEngine) =
+    withContext(Dispatchers.IO + NonCancellable) {
+      try {
+        val files = PortableFiles(applicationContext)
+        val protected =
+          suspendCancellableCoroutine<Set<String>?> { reply ->
+            engine.request(
+              { engine.protectedPreparedImports() },
+              { @Suppress("UNCHECKED_CAST") reply.resume(it as Set<String>) },
+              { reply.resume(null) },
+            )
+          } ?: return@withContext false
+        val candidates = files.abandonedImports(System.currentTimeMillis(), protected)
+        if (candidates.isEmpty()) return@withContext true
+        val claimed =
+          suspendCancellableCoroutine<List<String>?> { reply ->
+            engine.request(
+              { engine.claimAbandonedImports(candidates) },
+              { @Suppress("UNCHECKED_CAST") reply.resume(it as List<String>) },
+              { reply.resume(null) },
+            )
+          } ?: return@withContext false
+        try {
+          // Delete only after the engine has ruled out an active preview or apply.
+          claimed.map(files::discard).all { it }
+        } finally {
+          engine.request({ engine.finishAbandonedImports(claimed) }, {}, {})
+        }
+      } catch (_: Exception) {
+        false
+      }
+    }
 }

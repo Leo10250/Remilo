@@ -8,7 +8,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { readRootSnapshot } from '../domain/navigation';
-import { useFontScaleOverride, useTheme } from './theme';
+import { useAtmosphere, useFontScaleOverride, useTheme } from './theme';
 import { presentation } from './atmosphere.generated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { headerBlendBounds, headerTransition } from './header-transition';
@@ -63,7 +63,10 @@ export function usePageChrome(scrollKey?: string, compact = false): ScrollChrome
     reviewScale = useFontScaleOverride();
   const insets = useSafeAreaInsets();
   const constrained =
-    compact || height - insets.top - insets.bottom < 480 || Math.max(fontScale, reviewScale) >= 1.6;
+    useAtmosphere().scene === 'plain' ||
+    compact ||
+    height - insets.top - insets.bottom < 480 ||
+    Math.max(fontScale, reviewScale) >= 1.6;
   const [toolbar, setToolbar] = useState<number>(presentation.geometry.toolbar);
   const opening = constrained ? toolbar : Math.max(presentation.geometry.home, toolbar);
   const decoration = opening - toolbar;

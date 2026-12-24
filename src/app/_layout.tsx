@@ -15,6 +15,7 @@ import { TimeDisplayProvider } from '../ui/time-display';
 import { ConfirmationHost } from '../ui/confirmation-dialog';
 import { SheetRoute } from '../ui/route-sheet';
 import { PostponeLifecycle, refreshPostpone } from '../ui/postpone-host';
+import { LauncherQuickAdd } from '../ui/launcher-quick-add';
 import { creationOrigin, type OriginParams } from '../domain/navigation';
 
 const client = new QueryClient({
@@ -107,6 +108,7 @@ export default function RootLayout() {
                 <Navigation />
                 <ConfirmationHost />
                 <PostponeLifecycle />
+                <LauncherQuickAdd />
               </PresentationPreview>
             </ThemeProvider>
           </TimeDisplayProvider>

@@ -47,6 +47,8 @@ example
 **/build/
 android/local.properties
 android/signing.properties
+android/play-upload.properties
+android/play-inspection.properties
 verification/local/
 # Local Codex chat attachments
 /.codex-remote-attachments/

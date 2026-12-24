@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alertAccessIssue,
   notificationAccess,
   notificationCommand,
   permissionSummary,
@@ -75,6 +76,24 @@ describe('observed permission summaries', () => {
     expect(preferenceRecoveryOwner(['tomorrowEvening'])?.[0]).toBe('postponement');
     expect(preferenceRecoveryOwner([])).toBeUndefined();
   });
+});
+
+it('offers recovery only for access relevant to the selected reminder mode', () => {
+  expect(alertAccessIssue('None', { ...allowed, notifications: false })).toBeUndefined();
+  expect(alertAccessIssue('Alarm', { ...allowed, notifications: false, exactAlarms: false })).toBe(
+    'notifications',
+  );
+  expect(alertAccessIssue('Alarm', { ...allowed, exactAlarms: false })).toBe('exact');
+  expect(alertAccessIssue('Notification', { ...allowed, exactAlarms: false })).toBe('approximate');
+  expect(alertAccessIssue('Notification', { ...allowed, notificationChannelEnabled: false })).toBe(
+    'notificationChannel',
+  );
+  expect(alertAccessIssue('Alarm', { ...allowed, channelEnabled: false })).toBe('alarmChannel');
+  expect(alertAccessIssue('Alarm', { ...allowed, fullScreen: false })).toBe('fullScreen');
+  expect(alertAccessIssue('Notification', { ...allowed, fullScreen: false })).toBeUndefined();
+  expect(alertAccessIssue('Alarm', { ...allowed, routineChannelEnabled: false })).toBeUndefined();
+  expect(alertAccessIssue('Alarm', { ...allowed, channelEnabled: undefined })).toBe('unknown');
+  expect(alertAccessIssue('Notification')).toBe('unknown');
 });
 
 it('reports missing observations separately and honors the notification master switch', () => {

@@ -104,6 +104,35 @@ class AlarmEngineTest {
   }
 
   @Test
+  fun noAlertDraftPersistsAcrossEngineRestartWithoutRegistration() {
+    val target = now + 86_400_000L
+    @Suppress("UNCHECKED_CAST")
+    val saved =
+      request {
+        engine.apply(
+          mapOf(
+            "kind" to "Create",
+            "operationId" to "offline-no-alert-smoke",
+            "title" to "Synthetic offline reminder",
+            "eventStartMs" to target,
+            "zoneId" to "UTC",
+            "mode" to "None",
+          )
+        )
+      }
+        as Map<String, Any?>
+    val reminder = id(saved)
+    engine.close()
+    engine = AlarmEngine(context, os, { now }, { 10_000L })
+    val stored = readOccurrence(reminder)
+    assertEquals("Synthetic offline reminder", stored["title"])
+    assertEquals(target, stored["eventStartMs"])
+    assertEquals("UTC", stored["zoneId"])
+    assertEquals("None", stored["mode"])
+    assertTrue(os.registered.isEmpty())
+  }
+
+  @Test
   fun privateChangesDoNotTouchDeliveryEvenForSentBlockedSilentAllDayOrRingingReminders() {
     val fold = java.time.Instant.parse("2027-11-07T09:30:00Z").toEpochMilli()
     fun check(id: String) {
@@ -1356,7 +1385,12 @@ class AlarmEngineTest {
   fun preparedReceiptRejectsAnotherHandleOrCopySetAfterProcessLoss() {
     val id = id(create())
     val json = request { engine.exportBackup() } as String
-    val fingerprint = org.json.JSONArray(listOf("handle", listOf(id))).toString()
+    val files = com.remilo.alarm.data.PortableFiles(context)
+    val uri = android.net.Uri.parse(files.export(json, emptyList())["uri"] as String)
+    val handle = files.prepare(uri)
+    request { engine.retainPreparedImport(handle) }
+    assertEquals(emptyList<String>(), request { engine.claimAbandonedImports(listOf(handle)) })
+    val fingerprint = org.json.JSONArray(listOf(handle, listOf(id))).toString()
     os.fail = true
     val result =
       request { engine.importBackup(json, listOf(id), "prepare", fingerprint) } as Map<*, *>
@@ -1365,13 +1399,22 @@ class AlarmEngineTest {
     assertEquals(1, result["blocked"])
     engine.close()
     engine = AlarmEngine(context, os, { now }, { 10000L })
+    assertTrue(files.directory(handle).exists())
+    val user = shadowOf(context.getSystemService(UserManager::class.java))
+    user.setUserUnlocked(false)
+    assertEquals(emptyList<String>(), request { engine.claimAbandonedImports(listOf(handle)) })
+    user.setUserUnlocked(true)
+    assertEquals(listOf(handle), request { engine.claimAbandonedImports(listOf(handle)) })
+    assertTrue(files.discard(handle))
+    request { engine.finishAbandonedImports(listOf(handle)) }
+    assertFalse(files.directory(handle).exists())
     repeat(2) {
       val replay = request { engine.preparedImportReplay("prepare", fingerprint) } as Map<*, *>
       assertEquals(mapOf("status" to "Applied", "retry" to true), replay)
       for (other in
         listOf(
-          org.json.JSONArray(listOf("handle", emptyList<String>())).toString(),
-          fingerprint.replace("handle", "other"),
+          org.json.JSONArray(listOf(handle, emptyList<String>())).toString(),
+          fingerprint.replace(handle, "other"),
         )) {
         assertEquals(
           "Rejected",
@@ -2404,6 +2447,51 @@ class AlarmEngineTest {
     assertEquals(0, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
     now++
     assertEquals(1, (request { engine.query("overdue", null) } as Map<*, *>)["total"])
+  }
+
+  @Test
+  fun sharedDiagnosticsExcludeRingingSessionAndMemberIdentities() {
+    val first = id(create("first"))
+    val second = id(create("second"))
+    now += 60_000
+    fire(first)
+    fire(second)
+
+    val live = request { engine.capabilities() } as Map<*, *>
+    val actions = live["activeSessionActions"] as Map<*, *>
+    assertEquals(2, (actions["members"] as List<*>).size)
+    val report = request { engine.diagnostics() } as Map<*, *>
+    assertEquals(
+      setOf(
+        "observedAtMs",
+        "capabilities",
+        "contentSchema",
+        "operationalSchema",
+        "states",
+        "pendingOperations",
+      ),
+      report.keys,
+    )
+    assertEquals(ContentDatabase.VERSION, report["contentSchema"])
+    assertEquals(OperationalDatabase.VERSION, report["operationalSchema"])
+    assertEquals(0, report["pendingOperations"])
+    assertEquals(mapOf("Alerting" to 2), report["states"])
+    assertEquals(now, report["observedAtMs"])
+    val fields =
+      setOf(
+        "observedAtMs",
+        "unlocked",
+        "exactAlarms",
+        "notifications",
+        "channelEnabled",
+        "notificationChannelEnabled",
+        "fullScreen",
+      )
+    assertEquals(fields.associateWith { live[it] }, report["capabilities"])
+    for (value in listOf(first, second, actions["sessionId"] as String, "Private title")) {
+      assertFalse(report.toString().contains(value))
+    }
+    assertEquals(actions, (request { engine.capabilities() } as Map<*, *>)["activeSessionActions"])
   }
 
   @Test
@@ -3691,6 +3779,106 @@ class AlarmEngineTest {
     }
     assertEquals("Water plants", snapshot(session).members.single().second)
     assertEquals("Completed", protectedRows().single { it.occurrenceId == first }.state)
+  }
+
+  @Test
+  fun optedInPrivacySurvivesRestartAndRedactsALateProjectionWithoutChangingMembers() {
+    val command =
+      mapOf(
+        "kind" to "Settings",
+        "expectedRevision" to 1,
+        "operationId" to "alarm-title-privacy",
+        "hideAlarmTitlesWhenLocked" to true,
+      )
+    val applied = request { engine.apply(command) }
+    engine.close()
+    engine = AlarmEngine(context, os, { now }, { 10_000L })
+    assertEquals(applied, request { engine.apply(command) })
+    val settings = request { engine.settings() } as Map<*, *>
+    assertEquals(true, settings["hideAlarmTitlesWhenLocked"])
+    assertEquals(2L, settings["revision"])
+    assertFalse((request { engine.exportBackup() } as String).contains("hideAlarmTitlesWhenLocked"))
+
+    val first = id(create("private-group-one", title = "Private milk order"))
+    val second = id(create("private-group-two", title = "Private appointment"))
+    now += 60_000
+    fire(first)
+    val session = activeSession()
+    val keyguard = shadowOf(context.getSystemService(android.app.KeyguardManager::class.java))
+    keyguard.setKeyguardLocked(true)
+    try {
+      assertEquals("Reminder", snapshot(session, forAlarmWindow = true).members.single().second)
+      fire(second)
+      val hidden = snapshot(session, forAlarmWindow = true)
+      assertEquals(listOf("Reminder 1", "Reminder 2"), hidden.members.map { it.second })
+      assertEquals(setOf(first, second), hidden.members.map { it.first.occurrenceId }.toSet())
+      assertTrue(hidden.content.isEmpty())
+
+      keyguard.setKeyguardLocked(false)
+      val unlocked = snapshot(session, forAlarmWindow = true)
+      assertEquals(
+        setOf("Private milk order", "Private appointment"),
+        unlocked.members.map { it.second }.toSet(),
+      )
+      keyguard.setKeyguardLocked(true)
+      assertEquals(hidden.members, unlocked.forWindow(context, true).members)
+      assertEquals(hidden.members, unlocked.forWindow(context, null).members)
+      assertTrue(unlocked.forWindow(context, true).content.isEmpty())
+      assertTrue(
+        unlocked.copy(hideAlarmTitlesWhenLocked = null).forWindow(context, false).content.isEmpty()
+      )
+      action(second, "Stop", 1, "privacy-done-second")
+      assertEquals(
+        first,
+        snapshot(session, forAlarmWindow = true).members.single().first.occurrenceId,
+      )
+      assertEquals("Completed", protectedRows().single { it.occurrenceId == second }.state)
+    } finally {
+      keyguard.setKeyguardLocked(false)
+    }
+  }
+
+  @Test
+  fun plainIsOptInAndCapturedBeforeUnlockWithoutAddingNotificationArtwork() {
+    val first = id(create("plain-alarm"))
+    val rows = protectedRows()
+    val before = request { engine.occurrence(first) }
+    assertEquals("automatic", (request { engine.settings() } as Map<*, *>)["atmosphere"])
+    val change =
+      mapOf(
+        "kind" to "Settings",
+        "expectedRevision" to 1,
+        "operationId" to "plain-settings",
+        "atmosphere" to "plain",
+        "theme" to "system",
+      )
+    repeat(2) { request { engine.apply(change) } }
+    assertEquals("plain", (request { engine.settings() } as Map<*, *>)["atmosphere"])
+    assertEquals(rows, protectedRows())
+    assertEquals(before, request { engine.occurrence(first) })
+    engine.close()
+    shadowOf(context.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+    var dark = true
+    engine = AlarmEngine(context, os, { now }, { 10_000L }, systemDark = { dark })
+    now += 60_000
+    fire(first)
+    val session = activeSession()
+    val notification = deliveryNotification().second
+    dark = false
+    val controls = snapshot(session, forAlarmWindow = true)
+    assertEquals("plain", controls.atmosphere)
+    assertEquals("dark", controls.theme)
+    assertEquals("Reminder", controls.members.single().second)
+    assertTrue(controls.content.isEmpty())
+    for (version in listOf(notification, notification.publicVersion)) {
+      assertNull(version.getLargeIcon())
+      assertEquals(com.remilo.alarm.R.drawable.ic_remilo_notification, version.smallIcon.resId)
+      assertEquals(listOf("Mark as done", "Postpone"), version.actions.map { it.title.toString() })
+    }
+    assertEquals(
+      "plain",
+      shadowOf(notification.contentIntent).savedIntent.getStringExtra("atmosphere"),
+    )
   }
 
   @Test

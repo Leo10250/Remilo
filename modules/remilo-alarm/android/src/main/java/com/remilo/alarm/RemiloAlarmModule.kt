@@ -1,23 +1,55 @@
 package com.remilo.alarm
 
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import com.remilo.alarm.data.BackupCodec
+import com.remilo.alarm.data.PortableFiles
 import com.remilo.alarm.engine.AlarmEngine
+import com.remilo.alarm.system.QuickAddRequests
 import com.remilo.alarm.system.TimeDisplayPreferences
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.UUID
+
+private const val CREATE_BACKUP_DOCUMENT = 6173
 
 class RemiloAlarmModule : Module() {
   private val fileIO = java.util.concurrent.Executors.newSingleThreadExecutor()
   private var photoRequest: String? = null
   private var observation: AutoCloseable? = null
+  private var quickAddObservation: AutoCloseable? = null
   private var previewObservation: AutoCloseable? = null
   private var timeObservation: AutoCloseable? = null
 
+  private data class BackupSave(
+    val source: Uri,
+    val bytes: Long,
+    val promise: Promise,
+    val previouslyUnconfirmed: Boolean,
+    var awaitingPicker: Boolean = true,
+  )
+
+  private var backupSave: BackupSave? = null // Main-thread owned through picker and write.
+
+  private fun backupHandoff(context: Context) =
+    context.getSharedPreferences("backup-document-handoff", Context.MODE_PRIVATE)
+
   private fun engine() = AlarmEngine.get(requireNotNull(appContext.reactContext).applicationContext)
+
+  private fun discardPreparedImport(owner: AlarmEngine, files: PortableFiles, handle: String) {
+    fileIO.execute {
+      try {
+        runCatching { files.discard(handle) }
+      } finally {
+        owner.request({ owner.releasePreparedImport(handle) }, {}, {})
+      }
+    }
+  }
 
   private fun dispatch(promise: Promise, body: (AlarmEngine) -> Any?) {
     val owner = engine()
@@ -109,36 +141,109 @@ class RemiloAlarmModule : Module() {
         { promise.reject(it, "Could not prepare this backup.", null) },
       )
     }
-    AsyncFunction("prepareBackupImport") { uri: String, promise: Promise ->
+    AsyncFunction("saveBackupCopy") { uri: String, bytes: Long, promise: Promise ->
+        val activity = appContext.currentActivity
+        if (
+          backupSave != null || activity == null || activity.isFinishing || activity.isDestroyed
+        ) {
+          promise.resolve("saveUnavailable")
+        } else {
+          val marker = backupHandoff(activity)
+          val previouslyUnconfirmed = marker.getBoolean("unconfirmed", false)
+          backupSave = BackupSave(Uri.parse(uri), bytes, promise, previouslyUnconfirmed)
+          marker.edit().putBoolean("unconfirmed", true).apply()
+          try {
+            activity.startActivityForResult(
+              Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/zip")
+                .putExtra(Intent.EXTRA_TITLE, "Remilo-${java.time.LocalDate.now()}.remilo"),
+              CREATE_BACKUP_DOCUMENT,
+            )
+          } catch (_: Exception) {
+            backupSave = null
+            if (!previouslyUnconfirmed) marker.edit().remove("unconfirmed").apply()
+            promise.resolve("saveUnavailable")
+          }
+        }
+      }
+      .runOnQueue(Queues.MAIN)
+    AsyncFunction("wasBackupSaveInterrupted") {
       val context = requireNotNull(appContext.reactContext).applicationContext
-      val owner = engine()
+      backupHandoff(context).getBoolean("unconfirmed", false)
+    }
+    OnActivityResult { activity, (requestCode, resultCode, intent) ->
+      if (requestCode != CREATE_BACKUP_DOCUMENT) return@OnActivityResult
+      val save = backupSave ?: return@OnActivityResult
+      if (!save.awaitingPicker) return@OnActivityResult
+      save.awaitingPicker = false
+      val destination = intent?.data
+      if (resultCode != Activity.RESULT_OK || destination == null) {
+        backupSave = null
+        if (resultCode == Activity.RESULT_CANCELED && !save.previouslyUnconfirmed)
+          backupHandoff(activity).edit().remove("unconfirmed").apply()
+        save.promise.resolve(
+          if (resultCode == Activity.RESULT_CANCELED) "cancelled" else "saveInterrupted"
+        )
+        return@OnActivityResult
+      }
+      val context = activity.applicationContext
       fileIO.execute {
-        try {
-          val files = com.remilo.alarm.data.PortableFiles(context)
-          val handle = files.prepare(Uri.parse(uri))
-          val json = java.io.File(files.directory(handle), "content.json").readText()
-          val bundle = com.remilo.alarm.data.BackupCodec.decode(json)
-          owner.request(
-            {
-              owner.previewImport(json) +
-                mapOf("handle" to handle, "imageCount" to bundle.images.size)
-            },
-            { promise.resolve(it) },
-            {
-              fileIO.execute { runCatching { files.discard(handle) } }
-              promise.reject(it, "Could not read this backup.", null)
-            },
-          )
-        } catch (_: Exception) {
-          promise.reject("INVALID_BACKUP", "Could not read this backup.", null)
+        val marker = backupHandoff(context)
+        val outcome =
+          try {
+            if (!marker.edit().putBoolean("unconfirmed", true).commit()) "saveInterrupted"
+            else
+              PortableFiles(context).saveExport(save.source, save.bytes, destination).also {
+                if (it == "saved") marker.edit().remove("unconfirmed").commit()
+              }
+          } catch (_: Exception) {
+            "saveInterrupted"
+          }
+        activity.runOnUiThread {
+          if (backupSave === save) {
+            backupSave = null
+            save.promise.resolve(outcome)
+          }
         }
       }
     }
+    AsyncFunction("prepareBackupImport") { uri: String, promise: Promise ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      val owner = engine()
+      val files = PortableFiles(context)
+      val handle = UUID.randomUUID().toString()
+      owner.request(
+        { owner.retainPreparedImport(handle) },
+        {
+          fileIO.execute {
+            try {
+              files.prepare(Uri.parse(uri), handle)
+              val json = java.io.File(files.directory(handle), "content.json").readText()
+              val bundle = BackupCodec.decode(json)
+              owner.request(
+                {
+                  owner.previewImport(json) +
+                    mapOf("handle" to handle, "imageCount" to bundle.images.size)
+                },
+                { promise.resolve(it) },
+                {
+                  discardPreparedImport(owner, files, handle)
+                  promise.reject(it, "Could not read this backup.", null)
+                },
+              )
+            } catch (_: Exception) {
+              discardPreparedImport(owner, files, handle)
+              promise.reject("INVALID_BACKUP", "Could not read this backup.", null)
+            }
+          }
+        },
+        { promise.reject(it, "Could not read this backup.", null) },
+      )
+    }
     AsyncFunction("releasePreparedImport") { handle: String ->
       val context = requireNotNull(appContext.reactContext).applicationContext
-      fileIO.execute {
-        runCatching { com.remilo.alarm.data.PortableFiles(context).discard(handle) }
-      }
+      discardPreparedImport(engine(), PortableFiles(context), handle)
       true
     }
     AsyncFunction("applyPreparedImport") {
@@ -150,13 +255,19 @@ class RemiloAlarmModule : Module() {
       val owner = engine()
       val fingerprint = org.json.JSONArray(listOf(handle, copies.sorted())).toString()
       owner.request(
-        { owner.preparedImportReplay(operation, fingerprint) },
+        {
+          owner.preparedImportReplay(operation, fingerprint)
+            ?: run {
+              owner.retainPreparedImport(handle)
+              null
+            }
+        },
         { replay ->
           if (replay != null) promise.resolve(replay)
           else
             fileIO.execute {
               try {
-                val files = com.remilo.alarm.data.PortableFiles(context)
+                val files = PortableFiles(context)
                 val bundle = files.validate(handle)
                 files.install(handle, bundle)
                 val json = java.io.File(files.directory(handle), "content.json").readText()
@@ -199,12 +310,16 @@ class RemiloAlarmModule : Module() {
     }
     Events(
       "onChange",
+      "onQuickAdd",
       "onSoundPreviewState",
       "onTimeDisplayPreferencesChanged",
       "onHistoryProgress",
     )
     OnCreate {
       val context = requireNotNull(appContext.reactContext).applicationContext
+      quickAddObservation = QuickAddRequests.observe {
+        sendEvent("onQuickAdd", emptyMap<String, Any>())
+      }
       timeObservation =
         runCatching {
           TimeDisplayPreferences.observe(context) {
@@ -223,6 +338,9 @@ class RemiloAlarmModule : Module() {
       owner.recover(preserveDueCallbacks = true)
     }
     OnDestroy {
+      quickAddObservation?.close()
+      quickAddObservation = null
+      backupSave = null
       photoRequest?.let { com.remilo.alarm.media.ExercisePhotoActivity.callbacks.remove(it) }
       photoRequest = null
       fileIO.shutdown()
@@ -238,6 +356,7 @@ class RemiloAlarmModule : Module() {
       owner.presentationChanged { promise.resolve(owner.presentationSnapshot()) }
     }
     Function("createOperationId") { UUID.randomUUID().toString() }
+    Function("takeQuickAdd") { QuickAddRequests.take() }
     AsyncFunction("getCapabilities") { promise: Promise -> dispatch(promise) { it.capabilities() } }
     AsyncFunction("queryReminders") { filter: Map<String, Any?>, cursor: String?, promise: Promise
       ->
@@ -340,12 +459,19 @@ class RemiloAlarmModule : Module() {
           "notifications" ->
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
               .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+          "alarmChannel",
+          "notificationChannel",
           "routineChannel" ->
             Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
               .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
               .putExtra(
                 Settings.EXTRA_CHANNEL_ID,
-                com.remilo.alarm.system.AlarmNotifications.ROUTINE_CHANNEL,
+                when (kind) {
+                  "alarmChannel" -> com.remilo.alarm.system.AlarmNotifications.RINGING_CHANNEL
+                  "notificationChannel" ->
+                    com.remilo.alarm.system.AlarmNotifications.NOTIFICATION_CHANNEL
+                  else -> com.remilo.alarm.system.AlarmNotifications.ROUTINE_CHANNEL
+                },
               )
           else -> throw IllegalArgumentException("Unknown settings destination")
         }

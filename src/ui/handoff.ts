@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { HandoffScope, type HandoffTicket } from '../domain/handoff';
 
-/** Defers acknowledgement feedback while the captured OS share owns focus. */
+/** Defers acknowledgement feedback while the captured Android handoff owns focus. */
 export function usePageHandoff(onActive: () => void) {
   const [scope] = useState(() => new HandoffScope(AppState.currentState === 'active'));
   const activeCallback = useRef(onActive),
