@@ -51,6 +51,7 @@ android/play-upload.properties
 android/play-inspection.properties
 verification/local/
 # Local Codex chat attachments
+/.codex-attachments/
 /.codex-remote-attachments/
 __pycache__/
 *.keystore
