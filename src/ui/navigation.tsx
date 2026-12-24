@@ -9,6 +9,7 @@ import {
   useTextWidths,
 } from './contained-style';
 import { rootLabelWidths } from '../domain/navigation-fit';
+import { launcherDraft } from '../domain/launcher-draft';
 import { blendColors } from './colors';
 import { queryRefresh } from '../domain/query-refresh';
 import { errorText, t, live, describeMessage, renderMessage } from '../localization';
@@ -161,6 +162,7 @@ export function RootNavigation({
   destination,
   disabled = false,
   atRoot = true,
+  dockReady,
   isGuarded,
   onChoose,
   creation,
@@ -168,6 +170,7 @@ export function RootNavigation({
   destination: RootDestination['kind'];
   disabled?: boolean;
   atRoot?: boolean;
+  dockReady: boolean;
   isGuarded?: () => boolean;
   onChoose?: (kind: RootDestination['kind']) => void;
   creation?: { bindTrigger: (node: View | null) => void; onPress: () => void };
@@ -195,6 +198,19 @@ export function RootNavigation({
   const compact = open || !labelWidths;
   const trigger = useRef<View>(null);
   const blocked = () => !navigation.isFocused() || disabled || !!isGuarded?.();
+  const add = useRef(creation);
+  const canAdd = useRef<() => boolean>(() => false);
+  useLayoutEffect(() => {
+    add.current = creation;
+    canAdd.current = () => !blocked() && !open && !!creation;
+  });
+  useLayoutEffect(() => {
+    if (!focused || !dockReady) return;
+    return launcherDraft.attach({
+      available: () => canAdd.current(),
+      open: () => add.current?.onPress(),
+    });
+  }, [focused, destination, dockReady]);
   const selectedPeer = peerDestination(destination);
   const current = rootEntries.find((entry) => entry.kind === selectedPeer)!;
   const glyph = (entry: (typeof rootEntries)[number], color: string) =>

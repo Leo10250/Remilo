@@ -118,6 +118,7 @@ data class SettingsRecord(
   @ColumnInfo(defaultValue = "30") val trashDays: Int = 30,
   @ColumnInfo(defaultValue = "0") val completedDays: Int = 0,
   @ColumnInfo(defaultValue = "0") val routineHistoryDays: Int = 0,
+  @ColumnInfo(defaultValue = "0") val hideAlarmTitlesWhenLocked: Boolean = false,
 )
 
 @Entity(tableName = "history")
@@ -272,7 +273,7 @@ abstract class ContentDatabase : RoomDatabase() {
   abstract fun routines(): RoutineDao
 
   companion object {
-    const val VERSION = 21
+    const val VERSION = 22
     internal const val RETIRED_OPERATION = "Retired"
 
     fun open(context: Context): ContentDatabase =
@@ -582,6 +583,13 @@ abstract class ContentDatabase : RoomDatabase() {
             db.execSQL("ALTER TABLE reminders ADD COLUMN seriesTrashId TEXT DEFAULT NULL")
             db.execSQL(
               "CREATE TABLE series_trash (id TEXT NOT NULL PRIMARY KEY, segmentId TEXT NOT NULL, fromSlot TEXT, atMs INTEGER NOT NULL, rules TEXT NOT NULL)"
+            )
+          }
+        },
+        object : Migration(21, 22) {
+          override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+              "ALTER TABLE settings ADD COLUMN hideAlarmTitlesWhenLocked INTEGER NOT NULL DEFAULT 0"
             )
           }
         },

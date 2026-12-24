@@ -5,7 +5,7 @@ import java.time.ZoneId
 
 /** Global presentation only. This policy never observes reminder content or schedules work. */
 object AppearancePolicy {
-  val selections = setOf("automatic", "sunrise", "sky", "evening", "night")
+  val selections = setOf("automatic", "sunrise", "sky", "evening", "night", "plain")
   val brightnesses = setOf("system", "light", "dark")
   val atmospheres = selections - "automatic"
 

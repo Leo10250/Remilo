@@ -32,6 +32,11 @@ import {
   type TimedDraftSnapshot,
 } from '../domain/editor-draft';
 import { saveFeedback, type SaveContext } from '../domain/save-feedback';
+import {
+  alertAccessCopy,
+  alertAccessIssue,
+  alertAccessStatus,
+} from '../domain/settings-presentation';
 
 import { cleanRepeat, repeatLabel } from '../domain/repeat';
 import {
@@ -273,8 +278,9 @@ function EditorForm({
   const pendingSave = useRef<Command | null>(null);
   const savedContext = useRef<SaveContext>(null);
   const savedNotified = useRef(false);
-  const caps = useCapabilities(),
+  const caps = useCapabilities(draft.mode !== 'None'),
     timeDisplay = useTimeDisplay();
+  const { shortDateTime } = useTimeFormatting();
   const timingWork = useRef(false);
   const [updatingTiming, setUpdatingTiming] = useState(false);
   const timedSnapshot = useRef<TimedDraftSnapshot | null>(null);
@@ -288,6 +294,13 @@ function EditorForm({
     draft.details.endMs <= draft.details.startMs;
   const routineTrigger = useRef<View>(null);
   const restoreRoutineTrigger = useChildRouteReturnFocus(routineTrigger);
+  const alarmCheckTrigger = useRef<View>(null);
+  const alertModeTrigger = useRef<View>(null);
+  const restoreAlarmCheckTrigger = useChildRouteReturnFocus(alarmCheckTrigger, alertModeTrigger);
+  const openingAlarmCheck = useRef(false);
+  useEffect(() => {
+    if (focused) openingAlarmCheck.current = false;
+  }, [focused]);
   const [initialTitleFocus] = useState(
     () => !id && !seed.series && !duplicate && !seed.state.draft.title.trim(),
   );
@@ -558,6 +571,7 @@ function EditorForm({
   };
   const save = async () => {
     if (
+      openingAlarmCheck.current ||
       submitting.current ||
       busy ||
       timingWork.current ||
@@ -729,6 +743,9 @@ function EditorForm({
   const frozen = busy || retrySave || !!review || !!saved;
   const resolvedDraft = { ...draft, ...preview.data };
   const noAlert = draft.mode === 'None';
+  const accessIssue = alertAccessIssue(draft.mode, caps.data);
+  const oldAccess = !!caps.data && (caps.isStale || caps.isFetching || !!caps.error);
+  const accessMessage = accessIssue && t(alertAccessCopy[accessIssue]);
   const listName =
     draft.listId == null
       ? origin.kind === 'list' && origin.listId === null
@@ -937,9 +954,55 @@ function EditorForm({
         {noAlert && invalid(['eventStartMs']) && <ActionFeedback message={message} tone="danger" />}
         <ComposerAlertModes
           value={draft.mode ?? 'Alarm'}
+          selectedRef={alertModeTrigger}
           disabled={frozen}
           onChange={(mode) => patch({ mode })}
         />
+        {nativeAvailable && !noAlert && (accessIssue || oldAccess || caps.error) && (
+          <RowSupport>
+            <Copy muted>
+              {caps.isFetching
+                ? t('m_9c3f5ca13afe')
+                : caps.error
+                  ? t('m_284323d925fe')
+                  : oldAccess
+                    ? t('permission_outdated')
+                    : accessMessage}
+            </Copy>
+            {oldAccess && (
+              <Copy muted size={14}>
+                {t('permission_previous_at', {
+                  state: t(
+                    accessIssue ? alertAccessStatus[accessIssue] : 'editor_alert_access_allowed',
+                  ),
+                  time: shortDateTime(caps.data!.observedAtMs),
+                })}
+              </Copy>
+            )}
+            <Button
+              buttonRef={alarmCheckTrigger}
+              label={t('m_b7902c54f3ec')}
+              variant="secondary"
+              disabled={frozen || resolvingTime}
+              onPress={() => {
+                if (
+                  !focused ||
+                  openingAlarmCheck.current ||
+                  submitting.current ||
+                  pendingSave.current ||
+                  timingWork.current ||
+                  pickerWork.current ||
+                  frozen
+                )
+                  return;
+                openingAlarmCheck.current = true;
+                finishEditing();
+                restoreAlarmCheckTrigger();
+                router.push({ pathname: '/alarm-check', params: originParams });
+              }}
+            />
+          </RowSupport>
+        )}
         {footerStacked && routineEntry}
         {preview.error && (
           <>

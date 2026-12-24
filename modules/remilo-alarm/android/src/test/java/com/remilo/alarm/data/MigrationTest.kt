@@ -77,7 +77,7 @@ class MigrationTest {
         .addMigrations(*ContentDatabase.MIGRATIONS)
         .build()
     try {
-      assertEquals(21, db.openHelper.readableDatabase.version)
+      assertEquals(22, db.openHelper.readableDatabase.version)
       val r = db.records().find("legacy")!!
       assertEquals(1801000L, r.eventEndMs)
       assertEquals(7L, r.revision)
@@ -414,6 +414,32 @@ class MigrationTest {
             assertEquals("Reminder $version", db.records().find("one")!!.title)
           }
         }
+      }
+    } finally {
+      context.deleteDatabase(name)
+    }
+  }
+
+  @Test
+  fun upgrading21PreservesSettingsAndDefaultsToShowingAlarmTitles() {
+    val context = RuntimeEnvironment.getApplication()
+    val name = "alarm-window-privacy.db"
+    try {
+      legacy(context, "com.remilo.alarm.data.ContentDatabase", name, 21).use {
+        it.execSQL(
+          "INSERT INTO settings (id,revision,snoozeMinutes,tomorrowMorning,tomorrowAfternoon,tomorrowEvening,sound,vibration,theme,lastOperationId,language) VALUES ('app',8,15,600,840,1020,'system',0,'dark','saved','zh-Hans')"
+        )
+      }
+      openContent(context, name).withDatabase { db ->
+        val migrated = db.records().settings()!!
+        assertFalse(migrated.hideAlarmTitlesWhenLocked)
+        assertEquals(8L, migrated.revision)
+        assertEquals("zh-Hans", migrated.language)
+        assertEquals("saved", migrated.lastOperationId)
+        db.records().settings(migrated.copy(hideAlarmTitlesWhenLocked = true))
+      }
+      openContent(context, name).withDatabase { db ->
+        assertTrue(db.records().settings()!!.hideAlarmTitlesWhenLocked)
       }
     } finally {
       context.deleteDatabase(name)

@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { root, toolEnvironment, localNode, execute, findExecutable } from './tools.mjs';
 import { cli, options, allowedOptions } from './lib/cli.mjs';
 import { androidTools, checkSigning, configuredVersions } from './lib/android-tools.mjs';
+import { dependencyChecks } from './lib/dependencies.mjs';
 
 export async function diagnose() {
   const env = toolEnvironment(),
@@ -113,25 +114,7 @@ export async function diagnose() {
         `Java on PATH is ${pathJava}; builds use ${tools.java}.`,
       );
   }
-  const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
-  for (const name of [
-    'expo',
-    'react-native',
-    'expo-modules-core',
-    'expo-router',
-    'typescript',
-    'eslint',
-    'vitest',
-  ]) {
-    const path = join(root, 'node_modules', name, 'package.json');
-    const version = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).version : null;
-    add(
-      `dependency-${name}`,
-      version && version === lock.packages?.[`node_modules/${name}`]?.version ? 'ok' : 'error',
-      `${name}: ${version ?? 'missing'}`,
-      'Run npm ci with the selected Node.',
-    );
-  }
+  checks.push(...dependencyChecks());
   add(
     'gradle-wrapper',
     existsSync(join(root, 'android/gradle/wrapper/gradle-wrapper.jar')) ? 'ok' : 'error',

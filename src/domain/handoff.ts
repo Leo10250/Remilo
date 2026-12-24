@@ -4,7 +4,7 @@ export type HandoffTicket = Readonly<{
   activeAtCapture: boolean;
 }>;
 
-/** A read-only handoff may finish; it must not open UI for a departed page. */
+/** Owns a user-initiated handoff across Android backgrounding and return. */
 export class HandoffScope {
   private pageRevision = 0;
   private foregroundRevision = 0;

@@ -1077,7 +1077,7 @@
       "en": "New reminder",
       "zh-Hans": "新建提醒",
       "args": {},
-      "context": "Separate creation"
+      "context": "New ordinary reminder editor, also the long Android launcher shortcut label. Opens a draft only. Keep short and distinct from routine creation."
     },
     "create_reminder_help": {
       "en": "Something to do once or repeatedly.",
@@ -1505,7 +1505,7 @@
       "en": "Moved to Trash",
       "zh-Hans": "已移至回收站",
       "args": {},
-      "context": "src\\app\\activity.tsx, src\\app\\index.tsx, src\\app\\records.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\navigation.tsx"
+      "context": "Confirmation or Activity entry for a move to recoverable Trash."
     },
     "m_9151e9a2464d": {
       "en": "Occurrence skipped",
@@ -1619,7 +1619,7 @@
       "en": "Retry",
       "zh-Hans": "重试",
       "args": {},
-      "context": "src\\app\\activity.tsx, src\\app\\diagnostics.tsx, src\\app\\edit.tsx, src\\app\\index.tsx, src\\app\\records.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\components.tsx"
+      "context": "Retry the displayed failed operation or read. Pending writes retain their original identity."
     },
     "m_b4c4124aa85a": {
       "en": "Recorded actions for this occurrence.",
@@ -1655,7 +1655,7 @@
       "en": "Postpone",
       "zh-Hans": "推迟提醒",
       "args": {},
-      "context": "src\\app\\activity.tsx, src\\app\\index.tsx, src\\app\\reminder\\[id].tsx, src\\domain\\quick-reminder.ts"
+      "context": "Postpone changes alert time without completing the occurrence."
     },
     "m_a6e6d7148c57": {
       "en": "Alert moved to {targetTime}",
@@ -1713,7 +1713,7 @@
       "args": {
         "arg0": "string | number"
       },
-      "context": "src\\app\\alarm-check.tsx"
+      "context": "Test alarm scheduling receipt with accepted local time including seconds. Does not confirm sound."
     },
     "m_cd2217e1cbe2": {
       "en": "Test reminder saved. Check its next alert status.",
@@ -1855,13 +1855,13 @@
       "en": "On-time alarms",
       "zh-Hans": "精确闹钟",
       "args": {},
-      "context": "src\\app\\alarm-check.tsx, src\\app\\diagnostics.tsx"
+      "context": "Exact-alarm scheduling permission in Alarm check and Diagnostics."
     },
     "m_9ac9a33b0a76": {
       "en": "Allow access to schedule alarms on time.",
       "zh-Hans": "允许此权限，以便闹钟准时响铃。",
       "args": {},
-      "context": "src\\app\\alarm-check.tsx"
+      "context": "Explanation under exact-alarm access. Does not guarantee sound."
     },
     "m_788011833a5a": {
       "en": "Notifications",
@@ -1891,19 +1891,19 @@
       "en": "Alarm notifications",
       "zh-Hans": "闹钟通知",
       "args": {},
-      "context": "src\\app\\alarm-check.tsx"
+      "context": "Ringing alarm notification channel in Alarm check, distinct from ordinary notification reminders."
     },
     "m_261078774b32": {
       "en": "Reminder notifications",
       "zh-Hans": "提醒通知",
       "args": {},
-      "context": "src\\app\\alarm-check.tsx"
+      "context": "Ordinary reminder notification channel in Alarm check. Routine and alarm channels are separate."
     },
     "m_66b41af0ba4b": {
       "en": "Lock-screen alarms",
       "zh-Hans": "锁屏闹钟",
       "args": {},
-      "context": "src\\app\\alarm-check.tsx, src\\app\\diagnostics.tsx"
+      "context": "Full-screen alarm access in Alarm check and Diagnostics. Separate from the title privacy preference."
     },
     "m_69bbfaef0807": {
       "en": "Full-screen alarm display is unavailable.",
@@ -1912,16 +1912,16 @@
       "context": "src\\app\\alarm-check.tsx"
     },
     "m_94ff0d164e2e": {
-      "en": "Alarm check",
-      "zh-Hans": "闹钟检查",
+      "en": "Test alarm",
+      "zh-Hans": "测试闹钟",
       "args": {},
       "context": "src\\app\\alarm-check.tsx"
     },
     "m_cf04d66fee50": {
-      "en": "Permissions alone don’t confirm sound. A test creates a real reminder.",
-      "zh-Hans": "拥有权限不代表一定有声音。测试会创建真实提醒。",
+      "en": "This creates a real reminder. When the time comes, listen for the alarm to confirm sound.",
+      "zh-Hans": "测试会创建一条真实提醒。到时间时，请留意闹钟是否响起。",
       "args": {},
-      "context": "src\\app\\alarm-check.tsx"
+      "context": "Visible before testing an alarm and read as the button hint. Scheduling does not establish audibility."
     },
     "m_95e37a41ce17": {
       "en": "Schedule a new test alarm",
@@ -1931,9 +1931,9 @@
     },
     "m_a16e4f038ad7": {
       "en": "Test alarm in 15 seconds",
-      "zh-Hans": "15 秒后测试闹钟",
+      "zh-Hans": "安排 15 秒后的测试闹钟",
       "args": {},
-      "context": "src\\app\\alarm-check.tsx"
+      "context": "Starts a real test reminder on request, with a target 15 seconds later. Does not just preview a sound."
     },
     "m_076475e48b36": {
       "en": "In 15 seconds",
@@ -1951,7 +1951,7 @@
       "en": "Retry same test",
       "zh-Hans": "重试此次测试",
       "args": {},
-      "context": "src\\app\\alarm-check.tsx"
+      "context": "Retry the identical unconfirmed test request. Does not start another 15-second delay."
     },
     "m_e3193f30edce": {
       "en": "View test reminder",
@@ -1981,13 +1981,13 @@
       "en": "Color mode",
       "zh-Hans": "明暗模式",
       "args": {},
-      "context": "src\\app\\appearance.tsx"
+      "context": "Light, Dark or Match device on Appearance. Separate from atmosphere."
     },
     "m_5e4aca65d4a4": {
       "en": "Match device",
       "zh-Hans": "跟随系统",
       "args": {},
-      "context": "src\\app\\appearance.tsx, src\\app\\settings.tsx"
+      "context": "Color mode follows Android light or dark mode. Independent of interface language and atmosphere."
     },
     "m_dbcd5e7bb7a0": {
       "en": "Light",
@@ -2017,13 +2017,13 @@
       "en": "Sunrise",
       "zh-Hans": "晨曦",
       "args": {},
-      "context": "src\\app\\appearance.tsx, src\\domain\\settings-presentation.ts"
+      "context": "Sunrise landscape name in the atmosphere picker, Settings and automatic schedule."
     },
     "m_b72804afefc3": {
       "en": "Sky",
       "zh-Hans": "晴空",
       "args": {},
-      "context": "src\\app\\appearance.tsx, src\\domain\\settings-presentation.ts"
+      "context": "Daytime mountain landscape name in the atmosphere picker, Settings and automatic schedule."
     },
     "m_458c1fed5743": {
       "en": "Sunset",
@@ -2351,7 +2351,7 @@
       "en": "Cancel",
       "zh-Hans": "取消",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\lists\\index.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\browse-filters.tsx, src\\ui\\navigation.tsx, src\\ui\\purge-confirmation.tsx"
+      "context": "Dismiss the current choice or confirmation without applying it."
     },
     "m_ba805b089799": {
       "en": "Retry review",
@@ -2375,7 +2375,7 @@
       "en": "No list",
       "zh-Hans": "无清单",
       "args": {},
-      "context": "src\\app\\edit.tsx, src\\app\\index.tsx, src\\app\\lists\\index.tsx, src\\app\\records.tsx, src\\app\\reminder\\[id].tsx, src\\domain\\browse-filters.ts, src\\ui\\browse-filters.tsx, src\\ui\\navigation.tsx"
+      "context": "Default grouping for reminders outside any named list. Never translate a user-authored list name."
     },
     "m_b3d544d5d55c": {
       "en": " · All day",
@@ -2471,7 +2471,7 @@
       "en": "Delete",
       "zh-Hans": "删除",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx, src\\app\\reminder\\[id].tsx, src\\domain\\bulk-actions.ts, src\\ui\\reminder-row.tsx"
+      "context": "Legacy deletion label. Use the current scope-specific confirmation for new actions."
     },
     "m_859390eb495b": {
       "en": "Publish",
@@ -2501,7 +2501,7 @@
       "en": "List",
       "zh-Hans": "清单",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\reminder\\[id].tsx, src\\app\\series\\[id].tsx, src\\domain\\editor-draft.ts, src\\ui\\browse-filters.tsx, src\\ui\\navigation.tsx"
+      "context": "Label for an assigned reminder list in forms, details and filters. The authored value is never translated."
     },
     "m_8a7525b1492f": {
       "en": "Notes",
@@ -2845,7 +2845,7 @@
       "en": "Edit reminder",
       "zh-Hans": "编辑提醒",
       "args": {},
-      "context": "src\\app\\edit.tsx, src\\app\\index.tsx, src\\app\\reminder\\[id].tsx"
+      "context": "Edit an existing reminder in the reminder editor. Distinct from starting a new draft."
     },
     "m_21b111cbfe6e": {
       "en": "Default",
@@ -3367,421 +3367,415 @@
       "en": "Done",
       "zh-Hans": "完成",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\reminder\\[id].tsx, src\\domain\\presentation.ts, src\\domain\\quick-reminder.ts"
+      "context": "Completion in Routine Focus. Distinguish from stopping sound preview."
     },
     "m_99d8ddda9f1d": {
       "en": "List removed",
       "zh-Hans": "清单已移除",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "src\\screens\\agenda.tsx"
     },
     "m_f65890724d03": {
       "en": "Remilo",
       "zh-Hans": "Remilo",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\settings.tsx, src\\ui\\sound-picker.tsx"
+      "context": "Product name in Settings. Keep the spelling unchanged."
     },
     "m_1ecfa283c074": {
       "en": "Reminder completed",
       "zh-Hans": "提醒已完成",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Confirmation of completed work in Agenda and on the native single-alarm screen after Done."
     },
     "m_d0a143683c18": {
       "en": "Reminder is already open",
       "zh-Hans": "提醒已经处于未完成状态",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Undo feedback when the reminder is already unfinished. Open refers to completion state."
     },
     "m_6d3dc336368d": {
       "en": "Reminder changed; this completion can no longer be undone",
       "zh-Hans": "提醒已更改，无法再撤销此次完成操作",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "src\\screens\\agenda.tsx"
     },
     "m_3202cb804f79": {
       "en": "Reminder reopened",
       "zh-Hans": "提醒已标记为未完成",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "src\\screens\\agenda.tsx"
     },
     "m_1573dcd227e5": {
       "en": "Could not undo. Try again.",
       "zh-Hans": "无法撤销。请重试。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "src\\screens\\agenda.tsx"
     },
     "m_0c08198f562b": {
       "en": "Remove list?",
       "zh-Hans": "移除清单？",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\lists\\index.tsx"
+      "context": "Confirmation title for removing a list. Its reminders move to No list."
     },
     "m_43b9eb53e46f": {
       "en": "Reminders in “",
       "zh-Hans": "清单“",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\lists\\index.tsx"
+      "context": "Legacy list-removal prefix. Use the complete remove_list_confirmation message in new UI."
     },
     "m_78f5805021e4": {
       "en": "” move to No list. Their schedules and completion stay the same.",
       "zh-Hans": "”中的提醒将移至“无清单”，其日程和完成状态保持不变。",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\lists\\index.tsx"
+      "context": "Legacy list-removal suffix. Use the complete remove_list_confirmation message in new UI."
     },
     "m_669f24b0f91d": {
       "en": "Remove list",
       "zh-Hans": "移除清单",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\lists\\index.tsx, src\\ui\\navigation.tsx"
+      "context": "Remove the named list without deleting its reminders."
     },
     "m_3e8157774f26": {
       "en": "List removed. Reminders moved to No list.",
       "zh-Hans": "清单已移除，提醒已移至“无清单”。",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\lists\\index.tsx"
+      "context": "Success message after removing a list. The reminders still exist without a named list."
     },
     "m_7289470d5860": {
       "en": "On-time alarms need permission",
       "zh-Hans": "需要精确闹钟权限",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Agenda warning opening Alarm check when exact-alarm access is missing."
     },
     "m_8276fc8f3d9a": {
       "en": "Notifications are blocked",
       "zh-Hans": "通知受阻",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Agenda warning opening Alarm check for app-wide notification access."
     },
     "m_35a1741a1501": {
       "en": "Alarm notifications are blocked",
       "zh-Hans": "闹钟通知受阻",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Agenda warning opening Alarm check for the ringing alarm channel."
     },
     "m_aaeb8e7dbd8f": {
       "en": "Lock-screen alarms are limited",
       "zh-Hans": "锁屏闹钟受限",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Agenda warning opening Alarm check for full-screen access. Does not refer to title privacy."
     },
     "m_1655ed829a84": {
       "en": "Exit search",
       "zh-Hans": "退出搜索",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx"
+      "context": "Close search and return to the underlying collection."
     },
     "m_be16218d3058": {
       "en": "Search reminders",
       "zh-Hans": "搜索提醒",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "src\\screens\\agenda.tsx"
     },
     "m_608e5f5e0f40": {
       "en": "Search reminders and notes",
       "zh-Hans": "搜索提醒和备注",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Search field for reminder titles and notes in browse views."
     },
     "m_48a1982ccf79": {
       "en": "Clear query",
       "zh-Hans": "清空搜索内容",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Clear the text in the active search field without leaving search."
     },
     "m_a52ace420f21": {
       "en": "All",
       "zh-Hans": "全部",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Agenda date range without a date restriction. Other filters still apply."
     },
     "m_2b065c7c9ce4": {
       "en": "Today",
       "zh-Hans": "今天",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\domain\\presentation.ts"
+      "context": "Current local day in Agenda date groups and filters, and the Today widget mode."
     },
     "m_5f1a2542e4e4": {
       "en": "Upcoming",
       "zh-Hans": "即将到来",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Agenda date range from tomorrow onward."
     },
     "m_3363e5f143b7": {
       "en": "Search: ",
       "zh-Hans": "搜索：",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx"
+      "context": "Legacy search prefix. Keep user-entered queries unchanged."
     },
     "m_3b7ea51793e9": {
       "en": "Clear search",
       "zh-Hans": "清除搜索",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx"
+      "context": "Legacy command to clear a reminder search."
     },
     "m_1e930ff715ad": {
       "en": "This list was removed. Its reminders are in No list.",
       "zh-Hans": "此清单已移除，其中的提醒已移至“无清单”。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "src\\screens\\agenda.tsx"
     },
     "m_8055353d4b41": {
       "en": "Open No list",
       "zh-Hans": "打开无清单",
       "args": {},
-      "context": "src\\app\\index.tsx"
-    },
-    "m_cd7dac8a7f6b": {
-      "en": ". Open Settings",
-      "zh-Hans": "。打开设置",
-      "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "src\\screens\\agenda.tsx"
     },
     "m_e0b2d5621800": {
       "en": "Mark all as done (",
       "zh-Hans": "全部标记为完成（",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Legacy group completion prefix. Current group actions use complete messages with captured counts."
     },
     "m_a6167e44d2cf": {
       "en": " ringing reminders completed.",
       "zh-Hans": "项响铃提醒已完成。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Legacy group completion suffix following a count. Refers to ringing occurrences only."
     },
     "m_1b57fa0b0d9e": {
       "en": "Snooze all · ",
       "zh-Hans": "全部稍后提醒 ·",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Legacy group Snooze command prefix. Snooze leaves ringing occurrences unfinished."
     },
     "m_b020b25f9113": {
       "en": " reminders snoozed. Still unfinished.",
       "zh-Hans": "项提醒已设为稍后提醒，仍未完成。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Legacy Snooze result suffix following a count. No work was completed."
     },
     "m_3d982a3fc277": {
       "en": "Could not refresh. Showing previously loaded information.",
       "zh-Hans": "无法刷新。正在显示先前加载的信息。",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx"
+      "context": "Failed refresh of a browse or detail view with previously loaded data still visible."
     },
     "m_2ff2d9a672c5": {
       "en": "Use the Android app to manage reminders.",
       "zh-Hans": "请在 Android 应用中管理提醒。",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx"
+      "context": "Fallback in reminder collections without the Android engine."
     },
     "m_75bf15d2c28d": {
       "en": "No reminders match these filters.",
       "zh-Hans": "没有符合这些筛选条件的提醒。",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx"
+      "context": "No matches in the current search or filters. Other reminders may exist."
     },
     "m_fc926e22caaa": {
       "en": "No reminders today.",
       "zh-Hans": "今天没有提醒。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Empty Agenda in the Today range."
     },
     "m_e22b01420e5f": {
       "en": "No reminders from tomorrow onward.",
       "zh-Hans": "明天及以后没有提醒。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Empty Agenda in the Upcoming range, starting tomorrow."
     },
     "m_284f8a392982": {
       "en": "No reminders in this list yet.",
       "zh-Hans": "此清单中还没有提醒。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Empty Agenda scoped to one reminder list."
     },
     "m_057d33f49512": {
       "en": "No reminders yet.",
       "zh-Hans": "暂无提醒。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Empty unfiltered Agenda."
     },
     "m_1ee0df0ecf27": {
       "en": "Create a reminder",
       "zh-Hans": "创建提醒",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Legacy creation prompt for an ordinary reminder."
     },
     "m_10afa98480f2": {
       "en": "Reset filters",
       "zh-Hans": "重置筛选",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx, src\\ui\\browse-filters.tsx"
+      "context": "Reset exposed filters while keeping the search query and fixed list scope."
     },
     "m_964e5f88d036": {
       "en": "Loading more…",
       "zh-Hans": "正在加载更多…",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx, src\\app\\series\\[id].tsx"
+      "context": "Progress while loading the next page of an existing collection."
     },
     "m_6c13d1198cd5": {
       "en": "Retry loading more",
       "zh-Hans": "重试加载更多",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx, src\\app\\series\\[id].tsx"
+      "context": "Retry the failed next page while keeping previous results visible."
     },
     "m_cd566803bf39": {
       "en": "Add reminder",
       "zh-Hans": "添加提醒",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Spoken Add label in the shared dock and visible button in scoped Agenda. Opens a reminder draft without saving."
     },
     "m_a8283ade3185": {
       "en": "Undo",
       "zh-Hans": "撤销",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\ui\\navigation.tsx"
+      "context": "Reverse the just-confirmed change while the action remains valid."
     },
     "m_76d11d556a30": {
       "en": "Filter reminders",
       "zh-Hans": "筛选提醒",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "Heading of the Agenda filter sheet. Selections are a draft until applied."
     },
     "m_3ddd2c824c07": {
       "en": "Reminder actions",
       "zh-Hans": "提醒操作",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\reminder-row.tsx"
+      "context": "src\\screens\\agenda.tsx, src\\screens\\records.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\reminder-row.tsx"
     },
     "m_62aa4b87cc52": {
       "en": "Mark as done",
       "zh-Hans": "标记为完成",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\reminder-row.tsx"
+      "context": "Complete the selected occurrence. Applies to that occurrence only."
     },
     "m_9adcdf33dce1": {
       "en": "Move to Trash",
       "zh-Hans": "移至回收站",
       "args": {},
-      "context": "src\\app\\index.tsx, src\\app\\records.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\trash-confirmation.tsx"
+      "context": "Move to recoverable Trash. Scope depends on the confirmation. Distinct from permanent deletion."
     },
     "m_94586ca1f8c1": {
       "en": "List renamed.",
       "zh-Hans": "清单已重命名。",
       "args": {},
-      "context": "src\\app\\index.tsx"
+      "context": "src\\screens\\agenda.tsx"
     },
     "m_681249f877d8": {
       "en": "Showing previously loaded lists.",
       "zh-Hans": "正在显示先前加载的清单。",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "src\\screens\\lists.tsx"
     },
     "m_fbdcfe720b26": {
       "en": "Could not refresh the No list count. Showing the previous count.",
       "zh-Hans": "无法刷新“无清单”数量。正在显示先前数量。",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "src\\screens\\lists.tsx"
     },
     "m_958b2d3a27c2": {
       "en": "Could not check the No list overdue count.",
       "zh-Hans": "无法检查“无清单”的逾期数量。",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "src\\screens\\lists.tsx"
     },
     "m_95f979075b92": {
       "en": "Retry No list count",
       "zh-Hans": "重新检查无清单数量",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "src\\screens\\lists.tsx"
     },
     "m_ca72dba87f89": {
       "en": " overdue occurrences",
       "zh-Hans": " 项逾期提醒",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "Legacy suffix after a count of overdue occurrences in a list."
     },
     "m_05d82d5eb6ee": {
       "en": "More actions for ",
       "zh-Hans": "更多操作：",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx, src\\ui\\reminder-row.tsx"
+      "context": "Spoken lead-in to the accessible name of a reminder overflow action. Preserve the authored title."
     },
     "m_ab81e9366bfe": {
       "en": "Manage lists",
       "zh-Hans": "管理清单",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx, src\\ui\\navigation.tsx"
+      "context": "src\\screens\\lists.tsx, src\\ui\\navigation.tsx"
     },
     "m_308d5a0903f2": {
       "en": "Lists",
       "zh-Hans": "清单",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx, src\\ui\\navigation.tsx"
+      "context": "Lists, a peer destination in the main dock. Distinct from a specific named list."
     },
     "m_6395ef0c2432": {
       "en": "No list is the default. Lists organize reminders without changing their alerts.",
       "zh-Hans": "默认为“无清单”。清单用于整理提醒，不会更改其提醒方式和时间。",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "src\\screens\\lists.tsx"
     },
     "m_3fb9aa9bdbb5": {
       "en": "Create new list",
       "zh-Hans": "创建新清单",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx, src\\ui\\navigation.tsx"
+      "context": "src\\screens\\lists.tsx, src\\ui\\navigation.tsx"
     },
     "m_ff3b424445ad": {
       "en": "Built-in views",
       "zh-Hans": "内置视图",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "Legacy heading for built-in list views."
     },
     "m_92ee0233f013": {
       "en": "Repeats",
       "zh-Hans": "重复提醒",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx, src\\app\\series\\index.tsx"
+      "context": "src\\screens\\lists.tsx, src\\app\\series\\index.tsx"
     },
     "m_baa6cb3b3dc6": {
       "en": "Manage recurring reminders",
       "zh-Hans": "管理重复提醒",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "Legacy explanation for the Repeats destination in Lists."
     },
     "m_76edd8d2cf44": {
       "en": "Use the Android app to manage lists.",
       "zh-Hans": "请在 Android 应用中管理清单。",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "src\\screens\\lists.tsx"
     },
     "m_230fe389ffc2": {
       "en": "No named lists yet.",
       "zh-Hans": "还没有创建清单。",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "src\\screens\\lists.tsx"
     },
     "m_b3d21ebfbaf7": {
       "en": "Your lists",
       "zh-Hans": "你的清单",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "Legacy heading for user-created reminder lists."
     },
     "m_4408d1a48e1e": {
       "en": "Create list",
       "zh-Hans": "创建清单",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx, src\\ui\\navigation.tsx"
+      "context": "Title of the sheet for creating a named reminder list."
     },
     "m_abc46aaef9ad": {
       "en": "List actions",
       "zh-Hans": "清单操作",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx"
+      "context": "src\\screens\\lists.tsx"
     },
     "m_e01205cfdbd9": {
       "en": "Rename list",
       "zh-Hans": "重命名清单",
       "args": {},
-      "context": "src\\app\\lists\\index.tsx, src\\ui\\navigation.tsx"
+      "context": "src\\screens\\lists.tsx, src\\ui\\navigation.tsx"
     },
     "m_c560122ac470": {
       "en": "Trash",
@@ -5778,7 +5772,7 @@
       "en": "By time of day",
       "zh-Hans": "按时段",
       "args": {},
-      "context": "src\\domain\\settings-presentation.ts"
+      "context": "Automatic atmosphere follows the local clock through four landscapes. It never selects Plain or changes brightness."
     },
     "m_284323d925fe": {
       "en": "Could not check permissions",
@@ -6688,24 +6682,24 @@
       "context": "src\\ui\\schedule.tsx"
     },
     "m_11b1199e1cb3": {
-      "en": ", Now: {arg0}",
-      "zh-Hans": "，当前：{arg0}",
+      "en": "By time of day, currently {arg0}",
+      "zh-Hans": "按时段，当前为{arg0}",
       "args": {
         "arg0": "string | number"
       },
-      "context": "src\\ui\\settings-controls.tsx"
+      "context": "Full spoken name of the selected automatic atmosphere. The argument is a localized scene name, not a clock time."
     },
     "m_09af5350700d": {
       "en": "Now:",
       "zh-Hans": "当前：",
       "args": {},
-      "context": "src\\ui\\settings-controls.tsx"
+      "context": "Legacy automatic atmosphere prefix. Use the complete localized message with the current scene name."
     },
     "m_402b3d52f2b5": {
       "en": "Atmosphere",
       "zh-Hans": "氛围",
       "args": {},
-      "context": "src\\ui\\settings-controls.tsx"
+      "context": "Appearance picker for a landscape, automatic clock selection or Plain. Independent of color mode."
     },
     "m_6819898282aa": {
       "en": "Now: {arg0}",
@@ -6713,7 +6707,7 @@
       "args": {
         "arg0": "string | number"
       },
-      "context": "src\\ui\\settings-controls.tsx"
+      "context": "Subtitle for the automatic atmosphere. The argument is the current localized landscape name."
     },
     "m_6a05d9e751b1": {
       "en": "System alarm",
@@ -11331,6 +11325,253 @@
       },
       "context": "Date or time of a task without an alert",
       "zh-Hans": "任务时间 · {time}"
+    },
+    "agenda_alarm_check": {
+      "en": "{status}. Open Permissions & alarm check",
+      "zh-Hans": "{status}。打开闹钟与权限",
+      "args": {
+        "status": "string"
+      },
+      "context": "Accessible name for the Agenda warning. Opens Remilo alarm check."
+    },
+    "editor_alarm_access_exact": {
+      "en": "Alarm delivery is blocked until you allow exact alarms in Android.",
+      "zh-Hans": "请在 Android 中允许精确闹钟，否则闹钟无法响起。",
+      "args": {},
+      "context": "Editor guidance for the selected Alarm mode. Saving is still allowed."
+    },
+    "editor_alarm_access_channel": {
+      "en": "Alarm notifications are turned off. Enable the alarm channel in Android to receive alarms.",
+      "zh-Hans": "闹钟通知已关闭。请在 Android 中开启闹钟通知，才能收到闹钟提醒。",
+      "args": {},
+      "context": "Editor guidance about the alarm notification channel, with app notifications allowed."
+    },
+    "editor_notification_access_channel": {
+      "en": "Reminder notifications are turned off. Enable the reminder channel in Android to receive notifications.",
+      "zh-Hans": "提醒通知已关闭。请在 Android 中开启提醒通知。",
+      "args": {},
+      "context": "Editor guidance for the ordinary reminder notification channel."
+    },
+    "editor_notification_access_approximate": {
+      "en": "Android may deliver this notification late without exact alarm access.",
+      "zh-Hans": "未允许精确闹钟时，这条通知可能会延迟。",
+      "args": {},
+      "context": "Editor guidance for approximate delivery in Notification mode."
+    },
+    "editor_alarm_access_full_screen": {
+      "en": "Full-screen display is off. You can still use alarm controls in the notification when notifications are allowed.",
+      "zh-Hans": "全屏显示已关闭。如果允许闹钟通知，仍可在通知中操作闹钟。",
+      "args": {},
+      "context": "Full-screen access is independent of alarm and notification access."
+    },
+    "permission_outdated": {
+      "en": "This permission check is out of date.",
+      "zh-Hans": "权限状态已过期，请重新检查。",
+      "args": {},
+      "context": "A previously successful observation is no longer recent."
+    },
+    "permission_checked_at": {
+      "en": "Last checked at {time}",
+      "zh-Hans": "上次检查时间：{time}",
+      "args": {
+        "time": "string"
+      },
+      "context": "Timestamp of the last successful Android permission observation."
+    },
+    "permission_channel_settings": {
+      "en": "Notification settings for {channel}",
+      "zh-Hans": "打开“{channel}”通知设置",
+      "args": {
+        "channel": "string"
+      },
+      "context": "Opens Android settings for one disabled notification category. The placeholder is the localized category name."
+    },
+    "alarm_privacy_heading": {
+      "en": "Alarm privacy",
+      "zh-Hans": "闹钟隐私",
+      "args": {},
+      "context": "Settings group for the native ringing window privacy preference."
+    },
+    "alarm_privacy_hide_titles": {
+      "en": "Hide alarm titles when locked",
+      "zh-Hans": "锁屏时隐藏闹钟标题",
+      "args": {},
+      "context": "Opt-in switch. Does not affect alarm sound or the chosen action."
+    },
+    "alarm_privacy_explanation": {
+      "en": "After the first unlock following a restart, titles can appear in the full-screen alarm even when the phone is locked. Turn this on to hide titles and use the alarm controls as usual.",
+      "zh-Hans": "手机重启并首次解锁后，即使再次锁屏，全屏闹钟也可能显示标题。开启后，锁屏时会隐藏标题，仍可照常操作闹钟。",
+      "args": {},
+      "context": "Settings help. Scope is the full-screen Remilo ringing window with its controls; first unlock refers to after restarting the phone."
+    },
+    "alarm_private_member": {
+      "en": "Reminder {position}",
+      "zh-Hans": "提醒 {position}",
+      "args": {
+        "position": "number"
+      },
+      "context": "Position in the ringing group when titles are hidden. This distinguishes simultaneous alarms without revealing private data."
+    },
+    "backup_save_copy": {
+      "en": "Save a copy",
+      "zh-Hans": "保存副本",
+      "args": {},
+      "context": "Opens the Android document creation picker for this successfully prepared backup."
+    },
+    "backup_save_previous": {
+      "en": "Save a copy of the previous backup",
+      "zh-Hans": "保存上一次备份的副本",
+      "args": {},
+      "context": "The latest preparation failed. This saves the earlier prepared archive."
+    },
+    "backup_saving_copy": {
+      "en": "Saving backup copy…",
+      "zh-Hans": "正在保存备份副本…",
+      "args": {},
+      "context": "While choosing the destination or writing the selected document."
+    },
+    "backup_copy_saved": {
+      "en": "Backup copy saved. You can choose this file in Restore.",
+      "zh-Hans": "备份副本已保存，可在恢复备份时选择此文件。",
+      "args": {},
+      "context": "Appears only after the full archive was written and the destination stream closed successfully."
+    },
+    "backup_copy_cancelled": {
+      "en": "Saving cancelled. The prepared backup is still available.",
+      "zh-Hans": "已取消保存，仍可使用已生成的备份。",
+      "args": {},
+      "context": "Android document creation picker returned without a destination."
+    },
+    "backup_copy_expired": {
+      "en": "The temporary backup is no longer available. Create a new backup. Check the chosen location for an incomplete file.",
+      "zh-Hans": "临时备份已失效，请重新生成备份。请检查所选位置是否有不完整的文件。",
+      "args": {},
+      "context": "The prepared cache file was evicted after a document may have been created."
+    },
+    "backup_copy_picker_unavailable": {
+      "en": "Android couldn’t open the save picker. You can still share the prepared backup.",
+      "zh-Hans": "Android 无法打开保存窗口。你仍可分享已生成的备份。",
+      "args": {},
+      "context": "Cannot launch Android document creation UI."
+    },
+    "backup_copy_provider_unavailable": {
+      "en": "Couldn’t open the chosen file for saving. Check that location before choosing where to save again.",
+      "zh-Hans": "无法打开所选文件进行保存。再次选择保存位置前，请先检查原位置。",
+      "args": {},
+      "context": "A location was selected but its provider refused or could not open the output stream. There may be an empty file."
+    },
+    "backup_copy_write_failed": {
+      "en": "Couldn’t finish writing the backup. Check the chosen location for an incomplete file before saving again.",
+      "zh-Hans": "备份未能完整保存。再次保存前，请检查所选位置是否有不完整的文件。",
+      "args": {},
+      "context": "The provider accepted the document but streaming or flushing the backup failed."
+    },
+    "backup_copy_close_failed": {
+      "en": "The copy was written, but Android couldn’t finish saving it. Check the chosen file before trying again.",
+      "zh-Hans": "未能完成保存。请检查所选文件是否可用，再决定是否重试。",
+      "args": {},
+      "context": "Streaming finished but destination close failed. The file may be incomplete or unavailable."
+    },
+    "backup_copy_interrupted": {
+      "en": "Saving was interrupted. Check the chosen location for a copy before saving again.",
+      "zh-Hans": "保存过程已中断。再次保存前，请先检查所选位置是否已有备份副本。",
+      "args": {},
+      "context": "The previous external save could not be confirmed. No write is repeated automatically."
+    },
+    "permission_previous_at": {
+      "en": "Last checked at {time} · {state}",
+      "zh-Hans": "上次检查时间：{time} · {state}",
+      "args": {
+        "time": "string",
+        "state": "string"
+      },
+      "context": "In the editor. Prior mode-specific permission status while refreshing, stale, or after a failed check."
+    },
+    "editor_alert_access_allowed": {
+      "en": "Access allowed for the selected mode",
+      "zh-Hans": "所选提醒方式所需的权限已开启",
+      "args": {},
+      "context": "Mode-specific permission check succeeded. Does not claim actual delivery or audibility."
+    },
+    "test_alarm_pending_retry": {
+      "en": "The test reminder was saved. Retry the same test to confirm scheduling.",
+      "zh-Hans": "测试提醒已保存。请重试此次测试，确认闹钟是否已安排。",
+      "args": {},
+      "context": "Native test creation was acknowledged and alarm registration is pending. Retry uses the same operation ID."
+    },
+    "test_alarm_previous_time": {
+      "en": "The previous test reminder is saved. Its original test time was {time}.",
+      "zh-Hans": "上次的测试提醒已保存，原定测试时间为 {time}。",
+      "args": {
+        "time": "string"
+      },
+      "context": "A retry confirms the same test reminder after its original time. This does not claim that the sound played."
+    },
+    "appearance_plain": {
+      "en": "Plain",
+      "zh-Hans": "简约",
+      "args": {},
+      "context": "Manual global appearance in Settings and its picker. No landscapes or decorative scene symbols. Light, dark and device mode remain independent."
+    },
+    "appearance_plain_detail": {
+      "en": "Neutral colors without scenery",
+      "zh-Hans": "中性色调，无风景图",
+      "args": {},
+      "context": "Description under Plain in the atmosphere picker. Functional icons and status colors remain."
+    },
+    "appearance_plain_label": {
+      "en": "Plain, neutral colors without scenery",
+      "zh-Hans": "简约，中性色调，无风景图",
+      "args": {},
+      "context": "Spoken name and description of the Plain radio option."
+    },
+    "launcher_quick_add": {
+      "en": "Quick add",
+      "zh-Hans": "快速添加",
+      "args": {},
+      "context": "Short Android launcher shortcut label. Opens the ordinary New reminder form. No content is saved until Save."
+    },
+    "alarm_troubleshooting": {
+      "en": "Troubleshooting",
+      "zh-Hans": "常见问题",
+      "args": {},
+      "context": "Section of expandable offline help below the permission controls in Alarm check."
+    },
+    "alarm_help_sound": {
+      "en": "Why was my alarm silent?",
+      "zh-Hans": "闹钟为什么没响？",
+      "args": {},
+      "context": "Expandable help in Alarm check. Sound is separate from a successful scheduling receipt."
+    },
+    "alarm_help_sound_body": {
+      "en": "Check that the reminder uses Alarm. Turn up the alarm volume on your phone and check whether Do Not Disturb allows alarms. Then run a test above and listen for it.",
+      "zh-Hans": "请确认提醒方式选的是“闹钟”。调高手机的闹钟音量，检查“勿扰”模式是否允许闹钟响铃，再使用上方的测试功能，确认能否听到闹钟。",
+      "args": {},
+      "context": "Offline steps for checking alarm audio. Do not imply permission or registration proves audibility."
+    },
+    "alarm_help_late": {
+      "en": "Why was a reminder late or missing?",
+      "zh-Hans": "为什么没按时收到提醒？",
+      "args": {},
+      "context": "Alarm check help on time-sensitive delivery and notification channels."
+    },
+    "alarm_help_late_body": {
+      "en": "Open the reminder and check its next alert. For Alarm, check On-time alarms above. For Notification, Android may deliver it later. Check that notifications are allowed for Remilo and for the relevant category.",
+      "zh-Hans": "打开提醒，查看下次提醒时间和状态。若选了“闹钟”，请检查上方的“精确闹钟”权限。若选了“通知”，提醒可能晚于设定时间送达。请确认已允许 Remilo 发送通知，并开启了相应类别的通知。",
+      "args": {},
+      "context": "Match the alert modes and exact-alarm row. App-wide permission and per-channel settings both matter."
+    },
+    "alarm_help_screen": {
+      "en": "Why didn’t the alarm fill the screen?",
+      "zh-Hans": "闹钟为什么没有全屏显示？",
+      "args": {},
+      "context": "Expandable help distinguishes full-screen access from sound and delivery."
+    },
+    "alarm_help_screen_body": {
+      "en": "Check Lock-screen alarms above. When you’re using your phone, Android may show a notification instead. Tap the ringing notification to open the alarm controls.",
+      "zh-Hans": "请检查上方的“锁屏闹钟”权限。使用手机时，Android 可能只显示通知。点按闹钟响铃时显示的通知，即可打开闹钟操作界面。",
+      "args": {},
+      "context": "The ringing notification opens the native alarm controls. Do not guarantee a full-screen interruption."
     }
   }
 }

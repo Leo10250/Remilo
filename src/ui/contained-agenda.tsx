@@ -204,7 +204,7 @@ export function ContainedHeader({
           >
             {title}
           </ContainedText>
-          {scale <= contained.agendaSymbolMaxScale && (
+          {scene !== 'plain' && scale <= contained.agendaSymbolMaxScale && (
             <View
               aria-hidden
               pointerEvents="none"

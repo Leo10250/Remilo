@@ -2,6 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CommandResult } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { testAlarmClock, TestAlarmOperation } from './test-alarm';
 
+it('retries a pending native registration with the original operation ID', async () => {
+  const schedule = vi
+    .fn()
+    .mockResolvedValueOnce({ status: 'Pending' })
+    .mockResolvedValueOnce({ status: 'Scheduled' });
+  const id = vi.fn(() => 'pending-test');
+  const operation = new TestAlarmOperation({ id, schedule });
+  await operation.run();
+  expect(operation.pending).toBe(true);
+  await operation.run();
+  expect(operation.pending).toBe(false);
+  expect(id).toHaveBeenCalledTimes(1);
+  expect(schedule.mock.calls).toEqual([['pending-test'], ['pending-test']]);
+});
+
 describe('identified native Test alarm', () => {
   it('retains the same identity after a lost reply, then allocates a new deliberate test', async () => {
     let next = 0;

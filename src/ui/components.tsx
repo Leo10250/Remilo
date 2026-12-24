@@ -26,6 +26,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -75,6 +76,7 @@ import { ScrollChromeProvider, usePageChrome, useScrollChrome } from './scroll-c
 import { headerScrimGeometry, headerTransition } from './header-transition';
 import { scheduleSnackbarDismiss } from './snackbar-timeout';
 import { confirmations, rememberConfirmationFocus } from './confirmation-state';
+import { launcherDraft } from '../domain/launcher-draft';
 import { disclosureAutoOpen } from './disclosure-state';
 
 type ConnectedCorners = Pick<
@@ -1737,10 +1739,11 @@ const scenes = {
 export function SceneArt({ home = false }: { home?: boolean }) {
   'use no memo';
   useLocale();
-  const { scene, brightness } = useAtmosphere(),
-    key = `${scene}-${brightness}` as keyof typeof scenes;
+  const { scene, brightness } = useAtmosphere();
   const [bounds, setBounds] = useState({ width: 0, height: 0 }),
     [failed, setFailed] = useState<string>();
+  if (scene === 'plain') return null;
+  const key = `${scene}-${brightness}` as const;
   const focal = home ? presentation.pairs[key].heroFocal : presentation.pairs[key].compactFocal;
   const ratio = Math.max(bounds.width / 1440, bounds.height / 810),
     width = 1440 * ratio,
@@ -1797,11 +1800,12 @@ export function AtmosphericHeader({
     width: number;
     height: number;
   }>();
+  const { scene } = useAtmosphere();
   const chromeState = useScrollChrome(),
     toolbar = chromeState?.toolbar ?? localToolbar;
   const opening =
     chromeState?.opening ??
-    (height < 480 || Math.max(fontScale, reviewScale) >= 1.6
+    (scene === 'plain' || height < 480 || Math.max(fontScale, reviewScale) >= 1.6
       ? toolbar
       : Math.max(presentation.geometry.home, toolbar));
   const decoration = opening - toolbar,
@@ -2137,6 +2141,7 @@ function SheetWindow<Item>({
   const heading = useRef<Text>(null);
   const { isFocused } = useRouteFocus();
   const onExited = useContext(SheetExit);
+  useLayoutEffect(() => launcherDraft.holdSheet(), []);
   useAppearanceHold(true);
   const { height, fontScale } = useWindowDimensions();
   const expanded = !fullHeight && (height < 580 || Math.max(fontScale, scale) >= 1.6);

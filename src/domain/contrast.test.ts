@@ -18,7 +18,7 @@ function contrast(a: string, b: string) {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 }
-it.each(['sunrise', 'sky', 'evening', 'night'] as const)(
+it.each(['sunrise', 'sky', 'evening', 'night', 'plain'] as const)(
   '%s body, supporting, status and actions meet 4.5:1 in both brightness modes',
   (scene) => {
     for (const mode of ['light', 'dark'] as const) {

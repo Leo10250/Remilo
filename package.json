@@ -64,13 +64,14 @@
     "preview:ui": "node scripts/preview-ui.mjs",
     "verify:all": "node scripts/prepare.mjs verify",
     "release:prepare": "node scripts/prepare.mjs release",
+    "play:prepare": "node scripts/play-prepare.mjs",
     "test:tooling": "node scripts/tooling-tests.mjs",
     "localization:generate": "node scripts/localization.mjs",
     "verify:localization": "node scripts/localization.mjs --check"
   },
   "private": true,
   "overrides": {
-    "decode-uri-component": "0.5.0"
+    "decode-uri-component": "0.5.1"
   },
   "engines": {
     "node": "22.23.x"

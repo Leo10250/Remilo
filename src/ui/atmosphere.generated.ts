@@ -269,6 +269,28 @@ export const presentation = {
       "native": "remilo_scene_night_dark_v2"
     }
   },
+  "plain": {
+    "light": {
+      "canvas": "#E8E9EB",
+      "surface": "#FFFFFF",
+      "onSurface": "#191B20",
+      "onSurfaceVariant": "#515761",
+      "primary": "#224D87",
+      "onPrimary": "#FFFFFF",
+      "container": "#DADFE5",
+      "outline": "#707780"
+    },
+    "dark": {
+      "canvas": "#141518",
+      "surface": "#232529",
+      "onSurface": "#F1F2F4",
+      "onSurfaceVariant": "#C0C5CD",
+      "primary": "#ADCEFF",
+      "onPrimary": "#0F2C50",
+      "container": "#3B4048",
+      "outline": "#959DA7"
+    }
+  },
   "semantic": {
     "light": {
       "error": "#A8231B",

@@ -29,7 +29,13 @@ function compile(file, dependencies = {}) {
   return module.exports;
 }
 
-function loadChrome({ initial = 112, height = 800, scale = 1, platform = 'android' } = {}) {
+function loadChrome({
+  initial = 112,
+  height = 800,
+  scale = 1,
+  platform = 'android',
+  scene = 'sky',
+} = {}) {
   const evaluate = (value) => (typeof value === 'number' ? value : value.read());
   class Value {
     constructor(value) {
@@ -82,7 +88,7 @@ function loadChrome({ initial = 112, height = 800, scale = 1, platform = 'androi
       useWindowDimensions: () => ({ height, fontScale: scale }),
     },
     '../domain/navigation': { readRootSnapshot: () => initial },
-    './theme': { useFontScaleOverride: () => 1 },
+    './theme': { useFontScaleOverride: () => 1, useAtmosphere: () => ({ scene }) },
     './atmosphere.generated': { presentation: { geometry: { toolbar: 56, home: 200 } } },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 24, bottom: 24 }) },
     './header-transition': compile('src/ui/header-transition.ts'),
@@ -119,7 +125,7 @@ test('native chrome restores its intermediate opacity and scrolls through the bo
 });
 
 test('compact height and large text remain opaque, and web preview retains its own driver', () => {
-  for (const options of [{ height: 400 }, { scale: 2 }]) {
+  for (const options of [{ height: 400 }, { scale: 2 }, { scene: 'plain' }]) {
     const fixture = loadChrome(options),
       state = fixture.chrome.usePageChrome('settings');
     assert.equal(state.decoration, 0);

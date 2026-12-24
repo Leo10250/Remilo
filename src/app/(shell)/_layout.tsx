@@ -40,11 +40,12 @@ function Dock({ state, navigation }: BottomTabBarProps) {
       <WindowGeometryRegion fill={false}>
         <RootNavigation
           destination={kind}
+          dockReady={!!chrome}
           disabled={chrome?.disabled}
           isGuarded={chrome?.isGuarded}
           creation={
             chrome?.creation ??
-            (kind !== 'agenda' && nativeAvailable
+            (kind !== 'agenda' && nativeAvailable && chrome && !chrome.hidden
               ? {
                   bindTrigger: (node) => {
                     creationTrigger.current = node;

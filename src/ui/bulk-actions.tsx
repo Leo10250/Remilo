@@ -43,9 +43,9 @@ const operation = new BulkOperation(
     }
   },
 );
+export const historyOperationPending = () => busy || operation.pending;
 const isGuarded = () =>
-  busy ||
-  operation.pending ||
+  historyOperationPending() ||
   !!operation.progress.rejected ||
   !!operation.progress.deliveryProblems;
 function clear() {

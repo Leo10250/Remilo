@@ -19,7 +19,7 @@ export class TestAlarmOperation {
     this.inFlight = this.adapter
       .schedule(this.operationId)
       .then((result) => {
-        this.operationId = undefined;
+        if (result.status !== 'Pending') this.operationId = undefined;
         return result;
       })
       .finally(() => {

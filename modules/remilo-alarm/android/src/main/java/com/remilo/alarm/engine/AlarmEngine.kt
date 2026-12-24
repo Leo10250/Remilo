@@ -17,6 +17,7 @@ import com.remilo.alarm.core.Recurrence
 import com.remilo.alarm.core.RoutinePolicy
 import com.remilo.alarm.core.StorageFailureDiagnostics
 import com.remilo.alarm.data.*
+import com.remilo.alarm.presentation.L10n
 import com.remilo.alarm.presentation.NativeMessages
 import com.remilo.alarm.system.*
 import java.time.Instant
@@ -49,6 +50,8 @@ internal constructor(
 ) {
   private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "Remilo-state") }
   private var lastMediaSweep = -3_600_000L
+  private val retainedImports = mutableSetOf<String>()
+  private val deletingImports = mutableSetOf<String>()
   private val operational = OperationalDatabase.open(context)
   private val alerts = operational.records()
   private val languages =
@@ -498,6 +501,26 @@ internal constructor(
     if (receipt.kind != "Import" || receipt.sourceId != fingerprint)
       return mapOf("status" to "Rejected", "errorCode" to "OPERATION_REUSED")
     return importBackup("", emptyList(), operation, fingerprint)
+  }
+
+  fun retainPreparedImport(handle: String) {
+    check(unlocked())
+    require(PortableFiles.isImportHandle(handle) && handle !in deletingImports)
+    retainedImports.add(handle)
+  }
+
+  fun releasePreparedImport(handle: String) {
+    retainedImports.remove(handle)
+  }
+
+  internal fun protectedPreparedImports() = retainedImports + deletingImports
+
+  internal fun claimAbandonedImports(candidates: List<String>): List<String> =
+    if (unlocked()) candidates.filter { it !in retainedImports && deletingImports.add(it) }
+    else emptyList()
+
+  internal fun finishAbandonedImports(handles: List<String>) {
+    deletingImports.removeAll(handles.toSet())
   }
 
   private val widgets by lazy {
@@ -1585,6 +1608,7 @@ internal constructor(
       "tomorrowEvening" to settings.tomorrowEvening,
       "sound" to settings.sound,
       "vibration" to settings.vibration,
+      "hideAlarmTitlesWhenLocked" to settings.hideAlarmTitlesWhenLocked,
       "theme" to settings.theme,
       "atmosphere" to AppearancePolicy.selection(settings.atmosphere),
       "language" to settings.language,
@@ -1823,6 +1847,8 @@ internal constructor(
           integer(command["tomorrowEvening"] ?: old.tomorrowEvening, "tomorrowEvening", 0, 1439),
         sound = sound,
         vibration = flag(command, "vibration", old.vibration),
+        hideAlarmTitlesWhenLocked =
+          flag(command, "hideAlarmTitlesWhenLocked", old.hideAlarmTitlesWhenLocked),
         theme = theme,
         atmosphere = atmosphere,
         language = language,
@@ -1908,9 +1934,23 @@ internal constructor(
 
   fun diagnostics(): Map<String, Any> {
     prepareContentActions()
+    // This snapshot is shared verbatim. Keep the live session and action identities in
+    // capabilities().
+    val observed = now()
+    val delivery = deliveryCapabilities()
+    val status =
+      mapOf(
+        "observedAtMs" to observed,
+        "unlocked" to unlocked(),
+        "exactAlarms" to delivery.getValue("exactAlarms"),
+        "notifications" to delivery.getValue("notifications"),
+        "channelEnabled" to delivery.getValue("channelEnabled"),
+        "notificationChannelEnabled" to delivery.getValue("notificationChannelEnabled"),
+        "fullScreen" to delivery.getValue("fullScreen"),
+      )
     return mapOf(
-      "observedAtMs" to now(),
-      "capabilities" to capabilities(),
+      "observedAtMs" to observed,
+      "capabilities" to status,
       "contentSchema" to ContentDatabase.VERSION,
       "operationalSchema" to OperationalDatabase.VERSION,
       "states" to alerts.all().groupingBy { it.state }.eachCount(),
@@ -4025,19 +4065,37 @@ internal constructor(
     val presentationRevision: Long = 0,
     val observedAtMs: Long = 0,
     val postponePreferences: PostponePreferencesRecord? = null,
+    val hideAlarmTitlesWhenLocked: Boolean? = null,
   ) {
     fun redacted(label: String): SessionSnapshot =
       copy(members = members.map { it.first to label }, content = emptyMap())
+
+    fun forWindow(context: Context, locked: Boolean?): SessionSnapshot =
+      when {
+        !AlarmWindowPrivacy.revealsTitles(locked, hideAlarmTitlesWhenLocked) ->
+          redactedForAlarmWindow(context)
+        locked == true -> copy(content = emptyMap())
+        else -> this
+      }
+
+    fun redactedForAlarmWindow(context: Context): SessionSnapshot =
+      copy(
+        members =
+          members.mapIndexed { index, (record, _) ->
+            record to
+              L10n.text(
+                context,
+                if (members.size == 1) NativeMessages.m_31757bbfa17e()
+                else NativeMessages.alarm_private_member(index + 1),
+              )
+          },
+        content = emptyMap(),
+      )
   }
 
   /** Credential storage stays open after the first unlock, including on a later lock screen. */
   private fun notificationContentLocked(): Boolean {
-    return try {
-      val keyguard = context.getSystemService(android.app.KeyguardManager::class.java)
-      !unlocked() || keyguard.isKeyguardLocked || keyguard.isDeviceLocked
-    } catch (_: RuntimeException) {
-      true
-    }
+    return AlarmWindowPrivacy.locked(context) != false
   }
 
   fun sessionSnapshot(
@@ -4054,11 +4112,17 @@ internal constructor(
         val appearance =
           AppearancePolicy.captured(session?.resolvedAtmosphere, session?.resolvedBrightness)
         val members = alerts.members(sessionId)
-        // Only the full-screen alarm may show titles over keyguard. memberContent
-        // still requires first unlock, and no other CE details cross the lock screen.
-        val locked = notificationContentLocked()
+        val locked = AlarmWindowPrivacy.locked(context)
+        val hideTitles =
+          if (forAlarmWindow && locked != null)
+            runCatching { content().records().settings()?.hideAlarmTitlesWhenLocked ?: false }
+              .getOrNull()
+          else null
+        val showTitles =
+          if (forAlarmWindow) AlarmWindowPrivacy.revealsTitles(locked, hideTitles)
+          else locked == false
         val content =
-          if (locked && !forAlarmWindow) emptyMap()
+          if (!showTitles) emptyMap()
           else
             members
               .mapNotNull { record ->
@@ -4066,23 +4130,25 @@ internal constructor(
               }
               .toMap()
         SessionSnapshot(
-          sessionId,
-          session?.state ?: "Ended",
-          members.map {
-            it to
-              (content[it.occurrenceId]?.title
-                ?: com.remilo.alarm.presentation.L10n.text(
-                  context,
-                  NativeMessages.m_31757bbfa17e(),
-                ))
-          },
-          appearance.brightness,
-          appearance.atmosphere,
-          if (locked) emptyMap() else content,
-          presentationRevision = presentationRevision,
-          observedAtMs = now(),
-          postponePreferences = alerts.postponePreferences(),
-        )
+            sessionId,
+            session?.state ?: "Ended",
+            members.map {
+              it to
+                (content[it.occurrenceId]?.title
+                  ?: com.remilo.alarm.presentation.L10n.text(
+                    context,
+                    NativeMessages.m_31757bbfa17e(),
+                  ))
+            },
+            appearance.brightness,
+            appearance.atmosphere,
+            if (locked == false) content else emptyMap(),
+            presentationRevision = presentationRevision,
+            observedAtMs = now(),
+            postponePreferences = alerts.postponePreferences(),
+            hideAlarmTitlesWhenLocked = hideTitles,
+          )
+          .let { if (forAlarmWindow && !showTitles) it.redactedForAlarmWindow(context) else it }
       },
       { callback(it as SessionSnapshot) },
       failed,

@@ -38,6 +38,7 @@ let settings: AppSettings = {
   tomorrowEvening: 1020,
   sound: 'remilo',
   vibration: true,
+  hideAlarmTitlesWhenLocked: false,
   theme: 'light',
   atmosphere: 'automatic',
   language: 'system',
@@ -53,7 +54,8 @@ if (
   reviewScene === 'sunrise' ||
   reviewScene === 'sky' ||
   reviewScene === 'evening' ||
-  reviewScene === 'night'
+  reviewScene === 'night' ||
+  reviewScene === 'plain'
 )
   settings.atmosphere = reviewScene;
 if (reviewBrightness === 'system' || reviewBrightness === 'light' || reviewBrightness === 'dark')
@@ -179,6 +181,26 @@ const items: Occurrence[] = [
 ];
 const trashCount = review.get('reviewTrashCount');
 const historyCount = trashCount ?? review.get('reviewHistoryCount');
+if (review.get('reviewDenseBrowse') === '1') {
+  for (let index = 1; index <= 150; index++) {
+    const position = String(index).padStart(3, '0');
+    const common = { mode: 'None', nextAlertMs: null } as const;
+    items.push(
+      make('dense-agenda-' + position, 'Synthetic Agenda ' + position, index * 300_000, {
+        ...common,
+        listId: index % 2 ? 'work' : 'personal',
+        listName: index % 2 ? 'Work' : 'Personal',
+        deliveryState: 'NoAlert',
+      }),
+      make('dense-history-' + position, 'Synthetic History ' + position, -dayMs - index * 60_000, {
+        ...common,
+        completed: true,
+        deliveryState: 'Completed',
+        history: [{ kind: 'Done', atMs: today.getTime() - index * 1000, targetMs: null }],
+      }),
+    );
+  }
+}
 if (historyCount !== null) {
   const base = today.getTime() - dayMs;
   for (const item of items) {
@@ -399,6 +421,12 @@ if (review.get('reviewText') === 'long') {
 }
 const listeners = new Set<() => void>(),
   receipts = new Map<string, CommandResult>();
+const shortcutListeners = new Set<() => void>();
+let shortcutPending = review.get('reviewQuickAdd') === '1';
+function quickAdd() {
+  shortcutPending = true;
+  shortcutListeners.forEach((listener) => listener());
+}
 const routines = routinePreview(
   review.get('reviewRoutine') === '1',
   () => listeners.forEach((fn) => fn()),
@@ -1532,6 +1560,13 @@ const preview = {
     imageCount: 2,
     bytes: 240,
   }),
+  saveBackupCopy: async () =>
+    review.get('reviewSaveCopy') === 'failed'
+      ? 'writeFailed'
+      : review.get('reviewSaveCopy') === 'cancel'
+        ? 'cancelled'
+        : 'saved',
+  wasBackupSaveInterrupted: async () => review.get('reviewSaveCopy') === 'interrupted',
   prepareBackupImport: async (uri: string) => {
     if (!['memory://backup/remilo-backup.zip', 'memory://backup/replacement'].includes(uri))
       throw new Error('Invalid synthetic backup.');
@@ -1586,6 +1621,11 @@ const preview = {
   queryRoutineHistory: routines.queryRoutineHistory,
   previewRoutine: routines.previewRoutine,
   createOperationId: () => 'preview-operation-' + nextId(),
+  takeQuickAdd: () => {
+    const pending = shortcutPending;
+    shortcutPending = false;
+    return pending;
+  },
   getTimeDisplayPreferences: async () => {
     if (languageUnavailable) {
       languageUnavailable = false;
@@ -1594,6 +1634,11 @@ const preview = {
     return timePreferences();
   },
   addListener: (event: string, fn: (() => void) | ((snapshot: SoundPreviewSnapshot) => void)) => {
+    if (event === 'onQuickAdd') {
+      const callback = fn as () => void;
+      shortcutListeners.add(callback);
+      return { remove: () => shortcutListeners.delete(callback) };
+    }
     if (event === 'onHistoryProgress') return { remove: () => {} };
     if (event === 'onTimeDisplayPreferencesChanged') {
       const callback = fn as (
@@ -1829,6 +1874,8 @@ const preview = {
 // Let an isolated browser test hold or reject individual reads and trigger a native-style
 // invalidation. This adapter and all its data exist only in the opt-in web fixture.
 if (review.get('reviewControlled') === '1')
-  window.dispatchEvent(new CustomEvent('remilo-preview', { detail: { preview, changed } }));
+  window.dispatchEvent(
+    new CustomEvent('remilo-preview', { detail: { preview, changed, quickAdd } }),
+  );
 
 export default preview;

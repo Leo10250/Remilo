@@ -562,6 +562,8 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const restoreCreateTrigger = useChildRouteReturnFocus(creationTrigger);
   const detailsTrigger = useRef<View>(null);
   const restoreDetailsTrigger = useChildRouteReturnFocus(detailsTrigger);
+  const alarmCheckTrigger = useRef<View>(null);
+  const restoreAlarmCheckTrigger = useChildRouteReturnFocus(alarmCheckTrigger, filterTrigger);
   const bindCreate = useCallback((node: View | null) => {
     creationTrigger.current = node;
   }, []);
@@ -821,10 +823,10 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   };
   const caps = capabilities.data,
     warning = caps
-      ? !caps.exactAlarms
-        ? t('m_7289470d5860')
-        : !caps.notifications
-          ? t('m_8276fc8f3d9a')
+      ? !caps.notifications
+        ? t('m_8276fc8f3d9a')
+        : !caps.exactAlarms
+          ? t('m_7289470d5860')
           : !caps.channelEnabled
             ? t('m_35a1741a1501')
             : !caps.fullScreen
@@ -1163,15 +1165,18 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                       )}
                       {!!warning && (
                         <Pressable
+                          ref={alarmCheckTrigger}
                           accessibilityRole="button"
-                          accessibilityLabel={warning + t('m_cd7dac8a7f6b')}
+                          accessibilityLabel={t('agenda_alarm_check', { status: warning })}
                           disabled={guarded}
-                          onPress={() =>
+                          onPress={() => {
+                            if (isGuarded()) return;
+                            restoreAlarmCheckTrigger();
                             router.push({
-                              pathname: '/settings',
+                              pathname: '/alarm-check',
                               params: originParams(destination),
-                            })
-                          }
+                            });
+                          }}
                           style={{ paddingHorizontal: 16, paddingVertical: 8, minHeight: 48 }}
                         >
                           <Status

@@ -35,7 +35,10 @@ export type Colors = {
   success: string;
 };
 export function atmosphereColors(scene: Atmosphere, brightness: Brightness) {
-  const pair = presentation.pairs[`${scene}-${brightness}`],
+  const pair =
+      scene === 'plain'
+        ? presentation.plain[brightness]
+        : presentation.pairs[`${scene}-${brightness}`],
     semantic = presentation.semantic[brightness];
   const roles = { ...pair, ...semantic };
   const alias = presentation.roleAliases;

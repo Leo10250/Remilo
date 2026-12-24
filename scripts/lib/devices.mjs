@@ -1,5 +1,8 @@
-import { checked, WorkflowError } from '../tools.mjs';
-import { APP_ID, requireFiles } from './android-tools.mjs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { basename, join, posix } from 'node:path';
+import { checked, localEvidence, WorkflowError } from '../tools.mjs';
+import { APP_ID, inspectApk, requireFiles } from './android-tools.mjs';
+import { fileHash } from './files.mjs';
 
 export function parseDevices(output) {
   return output.split(/\r?\n/).flatMap((line) => {
@@ -89,13 +92,16 @@ export function parseInstalledPath(output) {
     );
   return paths[0];
 }
-export async function installedPath(tools, serial) {
+async function installedPathOutput(tools, serial) {
   const list = (
     await adb(tools, serial, ['shell', 'pm', 'list', 'packages', '--user', '0', APP_ID])
   ).stdout;
   if (!list.split(/\r?\n/).includes(`package:${APP_ID}`)) return null;
-  const output = (await adb(tools, serial, ['shell', 'pm', 'path', '--user', '0', APP_ID])).stdout;
-  return parseInstalledPath(output);
+  return (await adb(tools, serial, ['shell', 'pm', 'path', '--user', '0', APP_ID])).stdout;
+}
+export async function installedPath(tools, serial) {
+  const output = await installedPathOutput(tools, serial);
+  return output === null ? null : parseInstalledPath(output);
 }
 export async function installedHash(tools, serial) {
   const path = await installedPath(tools, serial);
@@ -115,4 +121,89 @@ export function compareApkHashes(local, installed) {
   if (!local) return 'local_missing';
   if (!installed) return 'not_installed';
   return local === installed ? 'match' : 'different';
+}
+
+export function parseInstalledApkSet(output) {
+  const paths = output.trim().split(/\r?\n/);
+  const valid = paths.every(
+    (line) =>
+      /^package:\/(?:[A-Za-z0-9+=_.~-]+\/)+(?:base|split_[A-Za-z0-9_.-]+)\.apk$/.test(line) &&
+      !line.split('/').some((part) => part === '.' || part === '..'),
+  );
+  const files = paths.map((line) => line.slice(8)).sort();
+  if (
+    !valid ||
+    new Set(files).size !== files.length ||
+    !files[0].endsWith('/base.apk') ||
+    files.some((file) => posix.dirname(file) !== posix.dirname(files[0]))
+  )
+    throw new WorkflowError(
+      'INSTALLED_INSPECTION',
+      'Expected a base APK and any splits in one installed package directory for Android user 0.',
+    );
+  return files;
+}
+
+export function validateInstalledApkSet(apks) {
+  const [base, ...splits] = apks;
+  if (
+    !base ||
+    base.package !== APP_ID ||
+    base.splitName ||
+    !base.versionName ||
+    !base.signed ||
+    base.signers.length !== 1 ||
+    new Set(splits.map((split) => split.splitName)).size !== splits.length ||
+    splits.some(
+      (split) =>
+        !split.splitName ||
+        split.package !== base.package ||
+        split.versionCode !== base.versionCode ||
+        (split.versionName && split.versionName !== base.versionName) ||
+        !split.signed ||
+        split.signers.length !== 1 ||
+        split.signers[0] !== base.signers[0],
+    )
+  )
+    throw new WorkflowError(
+      'INSTALLED_INSPECTION',
+      'Installed base and splits do not have one consistent Remilo version and certificate.',
+    );
+  return {
+    package: base.package,
+    versionCode: base.versionCode,
+    versionName: base.versionName,
+    certificateSha256: base.signers[0],
+    apks: apks.map(({ file, sha256, splitName }) => ({ file, sha256, splitName })),
+  };
+}
+
+export async function inspectInstalledApkSet(tools, serial) {
+  const output = await installedPathOutput(tools, serial);
+  if (output === null) return null;
+  const files = parseInstalledApkSet(output);
+  mkdirSync(localEvidence, { recursive: true });
+  const directory = mkdtempSync(join(localEvidence, 'installed-apks-'));
+  try {
+    const apks = [];
+    for (const source of files) {
+      const file = basename(source);
+      const path = join(directory, file);
+      await adb(tools, serial, ['pull', source, path], { timeout: 120_000 });
+      apks.push({
+        file,
+        sha256: fileHash(path),
+        ...(await inspectApk(path, tools, { allowSplit: true })),
+      });
+    }
+    const after = await installedPathOutput(tools, serial);
+    if (after === null || JSON.stringify(parseInstalledApkSet(after)) !== JSON.stringify(files))
+      throw new WorkflowError(
+        'INSTALLED_INSPECTION',
+        'Installed APK paths changed during inspection.',
+      );
+    return validateInstalledApkSet(apks);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }

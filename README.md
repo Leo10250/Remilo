@@ -101,6 +101,7 @@ For Windows Ninja path limits, ignored `android/local.properties` can set
 | `npm run verify:all` | Combined shared/native checks with a private summary |
 | `npm run build:beta` | Signed bundled beta APK |
 | `npm run release:prepare` | Combined checks and required signed assembly; no installation |
+| `npm run play:prepare` | Play bundle build and ARM64/x86-64 APK-set inspection with approved signing inputs |
 | `npm run doctor` / `npm run devices` | Read-only prerequisites / transport discovery |
 | `npm run verify:device -- --device SERIAL` | Optional local/installed APK hash comparison |
 | `npm run device:logs -- --device SERIAL` | Bounded logs; `--follow` streams or `--crashes` selects scoped AndroidRuntime blocks |
@@ -110,6 +111,13 @@ Workflow commands provide `--help`. Doctor, devices, APK comparison and preparat
 support `--json`; use `npm run --silent COMMAND -- --json` to omit npm's banner.
 Build/verification accepts `--abi x86_64`; ARM64 is the default. Run one
 release-producing command per checkout at a time.
+
+For local Play packaging without private keys, set up the pinned bundletool and
+run `npm run --silent play:prepare -- --unsigned --json`. Signed Play preparation
+uses separate upload and inspection signing inputs. Find both workflows in
+[Play preflight](docs/verification.md#google-play-preflight).
+For production decisions, support and compatible fixes, see the
+[Google Play launch guide](docs/play-launch.md).
 
 See [verification](docs/verification.md) for change-based checks. Logs, captures,
 artwork working files and summaries stay under ignored `verification/local/`.

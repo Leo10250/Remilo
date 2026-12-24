@@ -17,6 +17,7 @@
     { "label": "manual sky at night", "instant": "2026-10-10T04:00:00Z", "zone": "America/Los_Angeles", "selection": "sky", "expected": "sky" },
     { "label": "manual evening at dawn", "instant": "2026-10-09T13:00:00Z", "zone": "America/Los_Angeles", "selection": "evening", "expected": "evening" },
     { "label": "manual night at midday", "instant": "2026-10-09T19:00:00Z", "zone": "America/Los_Angeles", "selection": "night", "expected": "night" },
+    { "label": "manual Plain at midday", "instant": "2026-10-09T19:00:00Z", "zone": "America/Los_Angeles", "selection": "plain", "expected": "plain" },
     { "label": "before DST gap", "instant": "2027-03-14T09:59:59Z", "zone": "America/Los_Angeles", "selection": "automatic", "expected": "night" },
     { "label": "after DST gap", "instant": "2027-03-14T10:00:00Z", "zone": "America/Los_Angeles", "selection": "automatic", "expected": "night" },
     { "label": "first DST fold", "instant": "2026-11-01T08:30:00Z", "zone": "America/Los_Angeles", "selection": "automatic", "expected": "night" },

@@ -56,7 +56,7 @@ outcomes never justify an automatically allocated replacement operation.
 | Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files                                                                                                               | No permanent picker URI as authored image identity                                                                                       |
 | Portable backup                  | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images                                                                    | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
 
-Current source declares CE **20**, DP **10** and portable format **10** in the linked
+Current source declares CE **22**, DP **10** and portable format **10** in the linked
 databases and [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt).
 Room schemas/migrations and their tests own exact compatibility. Do not infer
 compatibility from a matching version integer alone. DP10 accepts the two known
@@ -84,6 +84,14 @@ cleanup, with another pass requested on policy changes. Each bounded batch runs
 on the engine worker, rechecks settings and eligible records after reconciliation,
 and uses the same revision guards, delivery fences and purge transactions as manual
 actions. Whole trashed routine plans and grouped repeat dates are excluded.
+
+Restore staging in credential-protected files can survive process loss during
+copy, preview or apply. Unlocked maintenance considers up to 16 staging directories
+aged at least a day per run. The engine protects active handles and claims only
+unretained candidates before the worker deletes files off the alarm mutation
+thread. Committed restore receipts are replayed before accessing the staged file.
+Export archives and picker cache copies have Android-managed cache lifetimes.
+Copies saved through another app or provider have independent lifetimes.
 
 CE 21 stores the original rules and scope of a trashed repeat family and links
 its retained records. The engine fences affected DP dates, commits the rule
@@ -118,10 +126,14 @@ The engine constructs an actionable notification snapshot before dispatching the
 non-exported service intent. Foreground promotion does not wait for another Room
 query on the main thread or display an actionless placeholder. Public/pre-unlock
 variants use generic text. Ringing notifications also withhold private content when
-keyguard returns after first unlock. The full-screen alarm can read member titles
-from CE after first unlock, including over keyguard. The alarm window drops cached
-names and title-bearing progress on pause or screen off, preserving operational
-choices, and refreshes on resume or screen on.
+keyguard returns after first unlock. The full-screen alarm reads its title privacy
+preference from CE before projecting titles. The opt-in flag defaults to false on
+upgrade and remains in CE. Before first unlock or when lock state or preference
+availability is unknown, native controls use generic labels. The Activity also
+checks current keyguard and screen state before publishing a queued result. It drops
+cached names, content and title-bearing progress on pause or screen off, then
+reprojects on screen on, resume or unlock without resetting native session state,
+the Postpone draft, the action receipt or the original audio deadline.
 Refresh updates the same notification with captured
 member generations; stale PendingIntents remain harmless through native validation.
 
@@ -299,11 +311,15 @@ rejection. The JSON bridge binds the file content and copy set. Native receipts 
 memory is not a promise to recover every screen draft after process death. A
 confirmed content import with registration warnings is not an unknown import.
 
-Export holds a snapshot/media lease through streaming. Share files are private CE
-cache and can later be reclaimed by Android. Export/Diagnostics launch only from
-the owning foreground page; returning from a share sheet permits captured feedback,
-while route departure invalidates late launch/feedback. Retry retains the prepared
-file/report where supported. A share handoff cannot prove receipt or external saving.
+Export holds a snapshot/media lease through streaming. The prepared archive lives
+in reclaimable CE cache. Save a copy uses Android’s document creation picker and
+streams the same bounded ZIP from native file I/O. The picker grant is used only
+for that write. A local interruption marker records unresolved writes without a
+URI or private content. Success requires the full byte count and a successful
+close. The app never retries an external write automatically or removes its output.
+Export/Diagnostics launch only from the owning foreground page. The captured
+picker/share result can finish after backgrounding, and route departure invalidates
+its feedback. A share handoff cannot prove receipt or external saving.
 
 ## Presentation and build boundaries
 
@@ -314,6 +330,9 @@ pair and keeps it across arrivals, refresh, rotation, unlock and clock boundarie
 Bundled assets/mirrors work before unlock; missing artwork cannot block audio,
 foreground promotion or actions. Exact roles/crops/geometry live in current source,
 with intent in [visual direction](visual-direction.md).
+Plain uses the existing manual atmosphere field and allowlisted mirror, with
+separate light and dark color roles. It has no scene resource or Agenda symbol.
+The automatic periods, captured session lifetime and backup exclusions are unchanged.
 
 Native language reconciliation and read-only clock observers feed one confirmed
 formatting context. Clock preferences remain independent of interface language.
@@ -363,6 +382,18 @@ the underlying Agenda anchor. The query key carries the exact current input and
 applied filters; a total is displayed only from a successful confirmed response.
 The active search IME hides the reserved dock and Add without changing navigation
 or native mutation ownership. Direct creation uses the existing guarded editor.
+
+The static launcher shortcut targets a private no-display activity with empty
+task affinity. This isolates [Android's shortcut task clearing](https://developer.android.com/develop/ui/compose/system/shortcuts/managing-shortcuts)
+from MainActivity. If another activity sits above the singleTask root, the
+shortcut brings that task back intact and stops. Otherwise it launches the
+main activity with an ordinary launcher intent and signals
+one process-only request without forwarding extras or URLs. Cold intake waits
+for language startup and focused dock registration. Foreground intake consumes
+the request once and rechecks the same dock, modal ownership and action guards
+after reading native unlock and ringing status. The dock opens the ordinary
+editor, preserving its origin, validation, explicit Save and retry identities.
+No request survives process death or a rejected guard.
 
 Native change events carry no affected identifiers. They dirty the native query
 dependencies, including series pages, routine progress, list counts, occurrence

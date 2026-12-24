@@ -342,8 +342,8 @@ export const catalogs = {
     "m_261078774b32": "Reminder notifications",
     "m_66b41af0ba4b": "Lock-screen alarms",
     "m_69bbfaef0807": "Full-screen alarm display is unavailable.",
-    "m_94ff0d164e2e": "Alarm check",
-    "m_cf04d66fee50": "Permissions alone don’t confirm sound. A test creates a real reminder.",
+    "m_94ff0d164e2e": "Test alarm",
+    "m_cf04d66fee50": "This creates a real reminder. When the time comes, listen for the alarm to confirm sound.",
     "m_95e37a41ce17": "Schedule a new test alarm",
     "m_a16e4f038ad7": "Test alarm in 15 seconds",
     "m_076475e48b36": "In 15 seconds",
@@ -610,7 +610,6 @@ export const catalogs = {
     "m_3b7ea51793e9": "Clear search",
     "m_1e930ff715ad": "This list was removed. Its reminders are in No list.",
     "m_8055353d4b41": "Open No list",
-    "m_cd7dac8a7f6b": ". Open Settings",
     "m_e0b2d5621800": "Mark all as done (",
     "m_a6167e44d2cf": " ringing reminders completed.",
     "m_1b57fa0b0d9e": "Snooze all · ",
@@ -1123,7 +1122,7 @@ export const catalogs = {
     "m_94dfde1d9df6": "Schedule time zone · ",
     "m_88d759ea02ce": "Original",
     "m_b430ca266a8a": "Postponement keeps event and due times unchanged.",
-    "m_11b1199e1cb3": ", Now: {arg0}",
+    "m_11b1199e1cb3": "By time of day, currently {arg0}",
     "m_09af5350700d": "Now:",
     "m_402b3d52f2b5": "Atmosphere",
     "m_6819898282aa": "Now: {arg0}",
@@ -1875,7 +1874,46 @@ export const catalogs = {
       "other": "{count} hours"
     },
     "details_under_minute": "Less than a minute",
-    "details_task": "Task · {time}"
+    "details_task": "Task · {time}",
+    "agenda_alarm_check": "{status}. Open Permissions & alarm check",
+    "editor_alarm_access_exact": "Alarm delivery is blocked until you allow exact alarms in Android.",
+    "editor_alarm_access_channel": "Alarm notifications are turned off. Enable the alarm channel in Android to receive alarms.",
+    "editor_notification_access_channel": "Reminder notifications are turned off. Enable the reminder channel in Android to receive notifications.",
+    "editor_notification_access_approximate": "Android may deliver this notification late without exact alarm access.",
+    "editor_alarm_access_full_screen": "Full-screen display is off. You can still use alarm controls in the notification when notifications are allowed.",
+    "permission_outdated": "This permission check is out of date.",
+    "permission_checked_at": "Last checked at {time}",
+    "permission_channel_settings": "Notification settings for {channel}",
+    "alarm_privacy_heading": "Alarm privacy",
+    "alarm_privacy_hide_titles": "Hide alarm titles when locked",
+    "alarm_privacy_explanation": "After the first unlock following a restart, titles can appear in the full-screen alarm even when the phone is locked. Turn this on to hide titles and use the alarm controls as usual.",
+    "alarm_private_member": "Reminder {position}",
+    "backup_save_copy": "Save a copy",
+    "backup_save_previous": "Save a copy of the previous backup",
+    "backup_saving_copy": "Saving backup copy…",
+    "backup_copy_saved": "Backup copy saved. You can choose this file in Restore.",
+    "backup_copy_cancelled": "Saving cancelled. The prepared backup is still available.",
+    "backup_copy_expired": "The temporary backup is no longer available. Create a new backup. Check the chosen location for an incomplete file.",
+    "backup_copy_picker_unavailable": "Android couldn’t open the save picker. You can still share the prepared backup.",
+    "backup_copy_provider_unavailable": "Couldn’t open the chosen file for saving. Check that location before choosing where to save again.",
+    "backup_copy_write_failed": "Couldn’t finish writing the backup. Check the chosen location for an incomplete file before saving again.",
+    "backup_copy_close_failed": "The copy was written, but Android couldn’t finish saving it. Check the chosen file before trying again.",
+    "backup_copy_interrupted": "Saving was interrupted. Check the chosen location for a copy before saving again.",
+    "permission_previous_at": "Last checked at {time} · {state}",
+    "editor_alert_access_allowed": "Access allowed for the selected mode",
+    "test_alarm_pending_retry": "The test reminder was saved. Retry the same test to confirm scheduling.",
+    "test_alarm_previous_time": "The previous test reminder is saved. Its original test time was {time}.",
+    "appearance_plain": "Plain",
+    "appearance_plain_detail": "Neutral colors without scenery",
+    "appearance_plain_label": "Plain, neutral colors without scenery",
+    "launcher_quick_add": "Quick add",
+    "alarm_troubleshooting": "Troubleshooting",
+    "alarm_help_sound": "Why was my alarm silent?",
+    "alarm_help_sound_body": "Check that the reminder uses Alarm. Turn up the alarm volume on your phone and check whether Do Not Disturb allows alarms. Then run a test above and listen for it.",
+    "alarm_help_late": "Why was a reminder late or missing?",
+    "alarm_help_late_body": "Open the reminder and check its next alert. For Alarm, check On-time alarms above. For Notification, Android may deliver it later. Check that notifications are allowed for Remilo and for the relevant category.",
+    "alarm_help_screen": "Why didn’t the alarm fill the screen?",
+    "alarm_help_screen_body": "Check Lock-screen alarms above. When you’re using your phone, Android may show a notification instead. Tap the ringing notification to open the alarm controls."
   },
   "zh-Hans": {
     "history_progress": "共 {total} 项，已处理 {done} 项…",
@@ -2210,10 +2248,10 @@ export const catalogs = {
     "m_261078774b32": "提醒通知",
     "m_66b41af0ba4b": "锁屏闹钟",
     "m_69bbfaef0807": "全屏闹钟显示不可用。",
-    "m_94ff0d164e2e": "闹钟检查",
-    "m_cf04d66fee50": "拥有权限不代表一定有声音。测试会创建真实提醒。",
+    "m_94ff0d164e2e": "测试闹钟",
+    "m_cf04d66fee50": "测试会创建一条真实提醒。到时间时，请留意闹钟是否响起。",
     "m_95e37a41ce17": "安排新的测试闹钟",
-    "m_a16e4f038ad7": "15 秒后测试闹钟",
+    "m_a16e4f038ad7": "安排 15 秒后的测试闹钟",
     "m_076475e48b36": "15 秒后",
     "m_617e1821a820": "正在安排测试闹钟…",
     "m_1a57cd6677a5": "重试此次测试",
@@ -2478,7 +2516,6 @@ export const catalogs = {
     "m_3b7ea51793e9": "清除搜索",
     "m_1e930ff715ad": "此清单已移除，其中的提醒已移至“无清单”。",
     "m_8055353d4b41": "打开无清单",
-    "m_cd7dac8a7f6b": "。打开设置",
     "m_e0b2d5621800": "全部标记为完成（",
     "m_a6167e44d2cf": "项响铃提醒已完成。",
     "m_1b57fa0b0d9e": "全部稍后提醒 ·",
@@ -2991,7 +3028,7 @@ export const catalogs = {
     "m_94dfde1d9df6": "日程时区 ·",
     "m_88d759ea02ce": "原定",
     "m_b430ca266a8a": "推迟仅更改提醒时间，日程和截止时间保持不变。",
-    "m_11b1199e1cb3": "，当前：{arg0}",
+    "m_11b1199e1cb3": "按时段，当前为{arg0}",
     "m_09af5350700d": "当前：",
     "m_402b3d52f2b5": "氛围",
     "m_6819898282aa": "当前：{arg0}",
@@ -3730,7 +3767,46 @@ export const catalogs = {
       "other": "{count} 小时"
     },
     "details_under_minute": "不到 1 分钟",
-    "details_task": "任务时间 · {time}"
+    "details_task": "任务时间 · {time}",
+    "agenda_alarm_check": "{status}。打开闹钟与权限",
+    "editor_alarm_access_exact": "请在 Android 中允许精确闹钟，否则闹钟无法响起。",
+    "editor_alarm_access_channel": "闹钟通知已关闭。请在 Android 中开启闹钟通知，才能收到闹钟提醒。",
+    "editor_notification_access_channel": "提醒通知已关闭。请在 Android 中开启提醒通知。",
+    "editor_notification_access_approximate": "未允许精确闹钟时，这条通知可能会延迟。",
+    "editor_alarm_access_full_screen": "全屏显示已关闭。如果允许闹钟通知，仍可在通知中操作闹钟。",
+    "permission_outdated": "权限状态已过期，请重新检查。",
+    "permission_checked_at": "上次检查时间：{time}",
+    "permission_channel_settings": "打开“{channel}”通知设置",
+    "alarm_privacy_heading": "闹钟隐私",
+    "alarm_privacy_hide_titles": "锁屏时隐藏闹钟标题",
+    "alarm_privacy_explanation": "手机重启并首次解锁后，即使再次锁屏，全屏闹钟也可能显示标题。开启后，锁屏时会隐藏标题，仍可照常操作闹钟。",
+    "alarm_private_member": "提醒 {position}",
+    "backup_save_copy": "保存副本",
+    "backup_save_previous": "保存上一次备份的副本",
+    "backup_saving_copy": "正在保存备份副本…",
+    "backup_copy_saved": "备份副本已保存，可在恢复备份时选择此文件。",
+    "backup_copy_cancelled": "已取消保存，仍可使用已生成的备份。",
+    "backup_copy_expired": "临时备份已失效，请重新生成备份。请检查所选位置是否有不完整的文件。",
+    "backup_copy_picker_unavailable": "Android 无法打开保存窗口。你仍可分享已生成的备份。",
+    "backup_copy_provider_unavailable": "无法打开所选文件进行保存。再次选择保存位置前，请先检查原位置。",
+    "backup_copy_write_failed": "备份未能完整保存。再次保存前，请检查所选位置是否有不完整的文件。",
+    "backup_copy_close_failed": "未能完成保存。请检查所选文件是否可用，再决定是否重试。",
+    "backup_copy_interrupted": "保存过程已中断。再次保存前，请先检查所选位置是否已有备份副本。",
+    "permission_previous_at": "上次检查时间：{time} · {state}",
+    "editor_alert_access_allowed": "所选提醒方式所需的权限已开启",
+    "test_alarm_pending_retry": "测试提醒已保存。请重试此次测试，确认闹钟是否已安排。",
+    "test_alarm_previous_time": "上次的测试提醒已保存，原定测试时间为 {time}。",
+    "appearance_plain": "简约",
+    "appearance_plain_detail": "中性色调，无风景图",
+    "appearance_plain_label": "简约，中性色调，无风景图",
+    "launcher_quick_add": "快速添加",
+    "alarm_troubleshooting": "常见问题",
+    "alarm_help_sound": "闹钟为什么没响？",
+    "alarm_help_sound_body": "请确认提醒方式选的是“闹钟”。调高手机的闹钟音量，检查“勿扰”模式是否允许闹钟响铃，再使用上方的测试功能，确认能否听到闹钟。",
+    "alarm_help_late": "为什么没按时收到提醒？",
+    "alarm_help_late_body": "打开提醒，查看下次提醒时间和状态。若选了“闹钟”，请检查上方的“精确闹钟”权限。若选了“通知”，提醒可能晚于设定时间送达。请确认已允许 Remilo 发送通知，并开启了相应类别的通知。",
+    "alarm_help_screen": "闹钟为什么没有全屏显示？",
+    "alarm_help_screen_body": "请检查上方的“锁屏闹钟”权限。使用手机时，Android 可能只显示通知。点按闹钟响铃时显示的通知，即可打开闹钟操作界面。"
   }
 } as const;
 export type MessageKey = keyof typeof catalogs.en;
@@ -4317,7 +4393,6 @@ export interface MessageArguments {
   m_3b7ea51793e9: Record<string, never>;
   m_1e930ff715ad: Record<string, never>;
   m_8055353d4b41: Record<string, never>;
-  m_cd7dac8a7f6b: Record<string, never>;
   m_e0b2d5621800: Record<string, never>;
   m_a6167e44d2cf: Record<string, never>;
   m_1b57fa0b0d9e: Record<string, never>;
@@ -5544,4 +5619,43 @@ export interface MessageArguments {
   details_hours: { count: number };
   details_under_minute: Record<string, never>;
   details_task: { time: string };
+  agenda_alarm_check: { status: string };
+  editor_alarm_access_exact: Record<string, never>;
+  editor_alarm_access_channel: Record<string, never>;
+  editor_notification_access_channel: Record<string, never>;
+  editor_notification_access_approximate: Record<string, never>;
+  editor_alarm_access_full_screen: Record<string, never>;
+  permission_outdated: Record<string, never>;
+  permission_checked_at: { time: string };
+  permission_channel_settings: { channel: string };
+  alarm_privacy_heading: Record<string, never>;
+  alarm_privacy_hide_titles: Record<string, never>;
+  alarm_privacy_explanation: Record<string, never>;
+  alarm_private_member: { position: number };
+  backup_save_copy: Record<string, never>;
+  backup_save_previous: Record<string, never>;
+  backup_saving_copy: Record<string, never>;
+  backup_copy_saved: Record<string, never>;
+  backup_copy_cancelled: Record<string, never>;
+  backup_copy_expired: Record<string, never>;
+  backup_copy_picker_unavailable: Record<string, never>;
+  backup_copy_provider_unavailable: Record<string, never>;
+  backup_copy_write_failed: Record<string, never>;
+  backup_copy_close_failed: Record<string, never>;
+  backup_copy_interrupted: Record<string, never>;
+  permission_previous_at: { time: string; state: string };
+  editor_alert_access_allowed: Record<string, never>;
+  test_alarm_pending_retry: Record<string, never>;
+  test_alarm_previous_time: { time: string };
+  appearance_plain: Record<string, never>;
+  appearance_plain_detail: Record<string, never>;
+  appearance_plain_label: Record<string, never>;
+  launcher_quick_add: Record<string, never>;
+  alarm_troubleshooting: Record<string, never>;
+  alarm_help_sound: Record<string, never>;
+  alarm_help_sound_body: Record<string, never>;
+  alarm_help_late: Record<string, never>;
+  alarm_help_late_body: Record<string, never>;
+  alarm_help_screen: Record<string, never>;
+  alarm_help_screen_body: Record<string, never>;
 }

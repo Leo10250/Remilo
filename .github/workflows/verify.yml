@@ -59,6 +59,14 @@ jobs:
           "$task_sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;36.0.0' 'build-tools;35.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
       - id: verify-android
         run: npm run verify:android
+      - name: Download pinned bundletool
+        run: |
+          mkdir -p verification/local
+          curl --fail --location --retry 3 --output verification/local/bundletool-all-1.18.3.jar 'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar'
+      - name: Play artifact fixtures and unsigned bundle preflight
+        run: |
+          node --test scripts/tests/play-artifacts.fixture.mjs
+          npm run --silent play:prepare -- --unsigned --packaging-only --json
       - name: Upload Android verification reports
         if: ${{ failure() && steps.verify-android.outcome == 'failure' }}
         uses: actions/upload-artifact@v7.0.2

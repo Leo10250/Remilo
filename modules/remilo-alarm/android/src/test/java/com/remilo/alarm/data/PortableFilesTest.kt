@@ -116,7 +116,14 @@ class PortableFilesTest {
       BackupCodec.encode(listOf(record), emptyMap(), emptyList(), 0, images = listOf(image))
     val files = PortableFiles(context)
     val archive = files.export(json, listOf(image))
-    val handle = files.prepare(Uri.parse(archive["uri"] as String))
+    val captured = File(Uri.parse(archive["uri"] as String).path!!)
+    val saved = File(context.cacheDir, "selected.remilo")
+    assertEquals(
+      "saved",
+      PortableFiles.writeExport(captured, archive["bytes"] as Long) { saved.outputStream() },
+    )
+    assertArrayEquals(captured.readBytes(), saved.readBytes())
+    val handle = files.prepare(Uri.fromFile(saved))
     assertEquals(listOf(image), files.validate(handle).images)
     assertEquals(details, files.validate(handle).records.single().details)
     val older =
@@ -135,6 +142,38 @@ class PortableFilesTest {
         .toString()
     val source = File(context.cacheDir, "legacy.json").apply { writeText(legacy) }
     assertTrue(files.validate(files.prepare(Uri.fromFile(source))).images.isEmpty())
+  }
+
+  @Test
+  fun distinguishesEvictionProviderFailurePartialWriteAndCloseFailure() {
+    val source = File(context.cacheDir, "captured.remilo").apply { writeBytes(ByteArray(16)) }
+    assertEquals("providerUnavailable", PortableFiles.writeExport(source, 16) { null })
+    val partial =
+      object : java.io.OutputStream() {
+        var count = 0
+
+        override fun write(value: Int) {
+          if (++count > 4) throw java.io.IOException("Provider ran out of space")
+        }
+      }
+    assertEquals("writeFailed", PortableFiles.writeExport(source, 16) { partial })
+    val brokenClose =
+      object : java.io.ByteArrayOutputStream() {
+        override fun close() {
+          throw java.io.IOException("Provider stopped")
+        }
+      }
+    assertEquals("closeFailed", PortableFiles.writeExport(source, 16) { brokenClose })
+    assertEquals(16, brokenClose.size())
+    assertEquals(
+      "writeFailed",
+      PortableFiles.writeExport(source, 17) { java.io.ByteArrayOutputStream() },
+    )
+    assertTrue(source.delete())
+    assertEquals(
+      "expiredAfterPicker",
+      PortableFiles.writeExport(source, 16) { error("Do not open destination") },
+    )
   }
 
   @Test
@@ -193,6 +232,50 @@ class PortableFilesTest {
       files.prepare(Uri.fromFile(File(context.cacheDir, "missing")))
     }
     assertTrue(files.directory(handle).parentFile!!.listFiles()!!.isEmpty())
+  }
+
+  @Test
+  fun interruptedStagingAndPreviewLeavePrivateFilesForBoundedCleanupAfterRestart() {
+    val files = PortableFiles(context)
+    val partial = files.directory(java.util.UUID.randomUUID().toString()).apply { mkdirs() }
+    File(partial, "source").writeText("Partial archive")
+    val export =
+      files.export(
+        BackupCodec.encode(emptyList(), emptyMap(), emptyList(), 0),
+        emptyList(),
+      )
+    val uri = Uri.parse(export["uri"] as String)
+    val previewed = files.prepare(uri)
+    val active = files.prepare(uri)
+    val recent = files.prepare(uri)
+    val now = System.currentTimeMillis()
+    val old = now - 172_800_000
+    for (handle in listOf(partial.name, previewed, active)) {
+      assertTrue(files.directory(handle).setLastModified(old))
+    }
+
+    // Simulate losing the module and UI without their release callback.
+    val restarted = PortableFiles(context)
+    assertTrue(File(partial, "source").isFile)
+    assertTrue(restarted.validate(previewed).records.isEmpty())
+    assertEquals(
+      setOf(partial.name, previewed),
+      restarted.abandonedImports(now, setOf(active)).toSet(),
+    )
+    for (handle in listOf(partial.name, previewed)) assertTrue(restarted.discard(handle))
+    assertFalse(partial.exists())
+    assertFalse(restarted.directory(previewed).exists())
+    assertTrue(restarted.directory(active).exists())
+    assertTrue(restarted.directory(recent).exists())
+    assertTrue(File(uri.path!!).isFile)
+    val separateCopy = File(context.filesDir, "saved-copy.remilo").apply { writeText("Saved copy") }
+    repeat(20) {
+      val handle = java.util.UUID.randomUUID().toString()
+      assertTrue(restarted.directory(handle).mkdir())
+      assertTrue(restarted.directory(handle).setLastModified(old))
+    }
+    assertEquals(16, restarted.abandonedImports(now, setOf(active)).size)
+    assertTrue(separateCopy.isFile)
   }
 
   @Test

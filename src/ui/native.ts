@@ -54,6 +54,7 @@ export function useSettings() {
   return {
     ...query,
     data: state.data ?? query.data,
+    confirmed: state.confirmed ?? query.data,
     saving: state.saving,
     saveError: state.error ? ownedMessage(state.error) : undefined,
     preferenceFields: state.fields ?? [],
@@ -76,6 +77,7 @@ export function useCapabilities(enabled = true) {
   return useQuery({
     queryKey: ['capabilities'],
     queryFn: () => engine().getCapabilities(),
+    staleTime: 60_000,
     enabled: !!Alarm && enabled && focused,
   });
 }

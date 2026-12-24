@@ -186,6 +186,7 @@ export function verifyAssets(root = repository, { generated = true } = {}) {
       exports: 0,
       copies: 0,
       presentationPairs: 0,
+      plainPalettes: 0,
       generatedPresentationFiles: 0,
     };
   const add = (check, details) => findings.push({ check, ...details });
@@ -305,7 +306,27 @@ export function verifyAssets(root = repository, { generated = true } = {}) {
       expected.some((id) => !canonical.pairs[id] || !scenes[id]) ||
       Object.keys(scenes).length !== expected.length
     )
-      throw new Error('Expected the current four atmosphere pairs.');
+      throw new Error('Expected the current four landscape pairs.');
+    const paletteRoles = [
+      'canvas',
+      'surface',
+      'onSurface',
+      'onSurfaceVariant',
+      'primary',
+      'onPrimary',
+      'container',
+      'outline',
+    ];
+    for (const mode of ['light', 'dark']) {
+      const palette = canonical.plain?.[mode];
+      if (
+        !palette ||
+        Object.keys(palette).length !== paletteRoles.length ||
+        paletteRoles.some((role) => !/^#[0-9a-f]{6}$/i.test(palette[role] ?? ''))
+      )
+        throw new Error('Expected color roles only for Plain ' + mode);
+      checks.plainPalettes++;
+    }
     const components = fs.readFileSync(localPath(root, 'src/ui/components.tsx'), 'utf8');
     const imports = new Map(
       [
@@ -343,14 +364,7 @@ export function verifyAssets(root = repository, { generated = true } = {}) {
           throw new Error('Invalid presentation focal coordinates: ' + id);
       const roles = { ...pair, ...canonical.semantic?.[id.endsWith('-dark') ? 'dark' : 'light'] };
       for (const role of [
-        'canvas',
-        'surface',
-        'onSurface',
-        'onSurfaceVariant',
-        'primary',
-        'onPrimary',
-        'container',
-        'outline',
+        ...paletteRoles,
         'error',
         'onError',
         'warning',
