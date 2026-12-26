@@ -1,12 +1,11 @@
-import { textMetrics, lineHeightFor, shape, space, typography } from './tokens';
+import { space, typography } from './tokens';
 import { useTranslation } from '../localization/react';
 import { t, live } from '../localization';
-import { useState, type Ref } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { type Ref } from 'react';
+import { View } from 'react-native';
 import type { ReminderDraft } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { Copy } from './components';
-import { useContainedColors } from './contained-style';
-import { useFontScaleOverride } from './theme';
+import { SegmentPicker } from './segment-picker';
 
 type AlertMode = NonNullable<ReminderDraft['mode']>;
 const choices: { value: AlertMode; label: string; description: string }[] = live(() => [
@@ -37,90 +36,20 @@ export function ComposerAlertModes({
   showDescription?: boolean;
 }) {
   const t = useTranslation();
-  const colors = useContainedColors();
-  const scale = useFontScaleOverride();
-  const { width, fontScale } = useWindowDimensions();
-  const [focused, setFocused] = useState<AlertMode | null>(null);
-  const stacked = width - space.gutter * 2 < 300 * Math.max(scale, fontScale);
   const label = t('m_ab30d609b7e2');
   return (
     <View style={{ gap: space.xs }}>
       <Copy muted size={typography.supporting}>
         {label}
       </Copy>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={label}
-        style={{
-          flexDirection: stacked ? 'column' : 'row',
-          padding: space.xs,
-          gap: space.xs,
-          backgroundColor: colors.track,
-          borderRadius: shape.field,
-        }}
-      >
-        {choices.map((choice) => {
-          const checked = choice.value === value;
-          return (
-            <Pressable
-              key={choice.value}
-              ref={checked ? selectedRef : undefined}
-              accessibilityRole="radio"
-              aria-checked={checked}
-              accessibilityState={{ checked, disabled }}
-              accessibilityHint={choice.description}
-              disabled={disabled}
-              onFocus={() => setFocused(choice.value)}
-              onBlur={() => setFocused(null)}
-              onPress={() => onChange(choice.value)}
-              style={({ pressed }) => ({
-                flex: stacked ? undefined : 1,
-                minWidth: 0,
-                minHeight: 48,
-                padding: space.xs,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: shape.field - 4,
-                borderWidth: 2,
-                borderColor:
-                  focused === choice.value || (pressed && checked && !disabled)
-                    ? checked
-                      ? colors.accentInk
-                      : colors.focus
-                    : 'transparent',
-                backgroundColor: disabled
-                  ? colors.disabledSurface
-                  : checked
-                    ? colors.accent
-                    : pressed
-                      ? colors.tonalPressed
-                      : 'transparent',
-                transform: pressed && !disabled ? [{ scale: 0.97 }] : undefined,
-              })}
-            >
-              {({ pressed }) => (
-                <Text
-                  style={{
-                    color: disabled
-                      ? colors.disabledInk
-                      : checked
-                        ? colors.accentInk
-                        : pressed
-                          ? colors.tonalPressedInk.muted
-                          : colors.muted,
-                    textAlign: 'center',
-                    fontSize: typography.supporting * scale,
-                    lineHeight: lineHeightFor(typography.supporting) * scale,
-                    ...textMetrics(typography.supporting, scale, '600'),
-                  }}
-                >
-                  {choice.label}
-                </Text>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentPicker
+        entries={choices}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        label={label}
+        selectedRef={selectedRef}
+      />
       {showDescription && (
         <Copy muted size={typography.supporting}>
           {choices.find((choice) => choice.value === value)?.description}

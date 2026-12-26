@@ -1,5 +1,4 @@
 import { keepClockTogether } from '../../domain/time-display';
-import { ContainedBrowseHeader } from '../../ui/contained-agenda';
 import { useChildRouteReturnFocus, useRouteFocus } from '../../ui/route-focus';
 import { useTranslation } from '../../localization/react';
 import { ownedMessage } from '../../localization';
@@ -35,7 +34,7 @@ import {
   Page,
   QueryState,
   SettingRow,
-  Sheet,
+  ConfirmationSheet,
   Status,
 } from '../../ui/components';
 import { engine, nativeAvailable } from '../../ui/native';
@@ -49,7 +48,7 @@ import { deviceZone } from '../../domain/time';
 export default function SeriesDetails() {
   'use no memo';
   const t = useTranslation();
-  const { shortTime, formatDate, shortDateTime } = useTimeFormatting();
+  const { repeatTiming } = useTimeFormatting();
   const params = useLocalSearchParams<OriginParams & { id: string; seriesId?: string }>();
   const { id, seriesId: requestedFamily } = params,
     origin = creationOrigin(params);
@@ -76,7 +75,7 @@ export default function SeriesDetails() {
     (item) => item.seriesId === familyId || item.current.id === id,
   );
   const series = family?.current ?? query.data;
-  const routineId = (series?.template as { routineId?: string } | undefined)?.routineId;
+  const routineId = series?.template.routineId;
   useEffect(() => {
     if (focused && routineId) router.replace({ pathname: '/routine-edit', params: { routineId } });
   }, [focused, routineId]);
@@ -117,6 +116,7 @@ export default function SeriesDetails() {
   const items = loadedRecords(occurrences.data?.pages);
   // Only the family projection excludes completed, skipped and exceptional slots.
   const upcoming = family?.upcoming ?? [];
+  const next = series && upcoming[0] && repeatTiming(upcoming[0], series.template);
   const changeState = async () => {
     if (!series || action.isGuarded() || (state !== 'Paused' && state !== 'Active')) return;
     await action.execute({
@@ -140,35 +140,16 @@ export default function SeriesDetails() {
   };
   return (
     <Page<Occurrence>
-      containedControls
-      contained
       title={t('m_9fcf6f51ee18')}
       onBack={back}
       scrollKey={'family:' + (seriesId ?? id)}
       scrollReady={!query.isLoading && !families.isLoading}
-      header={<ContainedBrowseHeader childTitle back title={t('m_9fcf6f51ee18')} onBack={back} />}
       footer={
         <>
           <RootNotice disabled={action.guarded} />
           <CommandRecovery action={action} />
-          <Sheet
-            purpose="form"
-            visible={!!removal}
-            title={t(
-              removal?.kind === 'EndSeries' ? 'series_end_question' : 'series_trash_question',
-            )}
-            onClose={() => setRemoval(null)}
-          >
-            <Copy heading>{removal?.title}</Copy>
-            <Copy>
-              {t(removal?.kind === 'EndSeries' ? 'series_end_help' : 'series_trash_help')}
-            </Copy>
-            <ActionPair primaryLast>
-              <Button
-                label={t('m_19766ed6ccb2')}
-                variant="outlined"
-                onPress={() => setRemoval(null)}
-              />
+          <ConfirmationSheet
+            confirm={
               <Button
                 label={t(removal?.kind === 'EndSeries' ? 'series_end' : 'm_9adcdf33dce1')}
                 variant={removal?.kind === 'TrashSeries' ? 'neutral' : 'primary'}
@@ -187,8 +168,18 @@ export default function SeriesDetails() {
                   });
                 }}
               />
-            </ActionPair>
-          </Sheet>
+            }
+            visible={!!removal}
+            title={t(
+              removal?.kind === 'EndSeries' ? 'series_end_question' : 'series_trash_question',
+            )}
+            onClose={() => setRemoval(null)}
+          >
+            <Copy heading>{removal?.title}</Copy>
+            <Copy>
+              {t(removal?.kind === 'EndSeries' ? 'series_end_help' : 'series_trash_help')}
+            </Copy>
+          </ConfirmationSheet>
         </>
       }
       virtualList={{
@@ -227,27 +218,13 @@ export default function SeriesDetails() {
                 <Copy muted size={typography.supporting}>
                   {repeatLabel(series.rule)}
                 </Copy>
-                {state === 'Active' && upcoming[0] && (
+                {state === 'Active' && next && (
                   <TimingCard>
                     <Copy muted>{t('repeat_next')}</Copy>
-                    <Copy>
-                      {formatDate(
-                        upcoming[0].mode === 'None'
-                          ? upcoming[0].eventStartMs
-                          : upcoming[0].alarmAtMs,
-                      )}
+                    <Copy>{next.date}</Copy>
+                    <Copy heading size={typography.title}>
+                      {keepClockTogether(next.clock)}
                     </Copy>
-                    {!(upcoming[0].mode === 'None' && series.template.allDay) && (
-                      <Copy heading size={typography.title}>
-                        {keepClockTogether(
-                          shortTime(
-                            upcoming[0].mode === 'None'
-                              ? upcoming[0].eventStartMs
-                              : upcoming[0].alarmAtMs,
-                          ),
-                        )}
-                      </Copy>
-                    )}
                   </TimingCard>
                 )}
                 {state !== 'Active' && (
@@ -267,12 +244,7 @@ export default function SeriesDetails() {
                       icon="schedule"
                       label={modeLabel(series.template.mode)}
                       description={keepClockTogether(
-                        shortDateTime(
-                          series.template.mode === 'None'
-                            ? series.template.eventStartMs
-                            : series.template.alarmAtMs,
-                          series.rule.zoneId ?? undefined,
-                        ),
+                        repeatTiming(series.template, series.template).label,
                       )}
                     />
                     {series.rule.zoneId ? (
@@ -379,12 +351,7 @@ export default function SeriesDetails() {
                         intent="action"
                         key={slot.segmentId + ':' + slot.nominalSlot}
                         icon="event"
-                        label={keepClockTogether(
-                          shortDateTime(
-                            mode === 'None' ? slot.eventStartMs : slot.alarmAtMs,
-                            slotZone ?? undefined,
-                          ),
-                        )}
+                        label={keepClockTogether(repeatTiming(slot, series.template).label)}
                         description={modeLabel(mode) + (paused ? ' · ' + t('m_e159b06187d3') : '')}
                       >
                         {slotZone && slotZone !== deviceZone() ? (

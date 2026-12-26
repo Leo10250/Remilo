@@ -1,5 +1,6 @@
 package com.remilo.alarm.system
 
+import com.remilo.alarm.core.AlarmSounds
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -28,10 +29,12 @@ class SoundPreviewControllerTest {
   private class Fixture {
     val queued = ArrayDeque<() -> Unit>()
     val players = mutableListOf<Player>()
+    val sources = mutableListOf<String>()
     val events = mutableListOf<Map<String, Any>>()
     val controller =
       SoundPreviewController(
-        { _, playing, ended ->
+        { sound, playing, ended ->
+          sources.add(sound)
           Player(playing, ended).also { players.add(it) }
         },
         { queued.add(it) },
@@ -45,6 +48,35 @@ class SoundPreviewControllerTest {
     fun start(id: String = "a", sound: String = "remilo") {
       controller.start(sound, id, true)
       flush()
+    }
+  }
+
+  @Test
+  fun shufflePreviewPlaysOnePackagedSampleAndRetainsRequestIdentity() {
+    val f = Fixture()
+    f.start(sound = "shuffle")
+    val sample = f.sources.single()
+    assertTrue(AlarmSounds.isPackaged(sample))
+    f.players.single().playing(sample)
+    f.flush()
+    f.start(sound = "shuffle")
+    assertEquals(1, f.sources.size)
+    assertEquals("shuffle", f.controller.snapshot()!!["sound"])
+    assertEquals(sample, f.controller.snapshot()!!["actualSound"])
+  }
+
+  @Test
+  fun packagedSoundsKeepTheirIdentityThroughPlayback() {
+    val sounds = listOf("remilo", "daybreak", "bamboo", "crystal", "beacon")
+    assertEquals(sounds.size, sounds.map { AlarmSounds.resource(it) }.distinct().size)
+    assertEquals("remilo", AlarmSounds.packagedName("system"))
+    assertFalse(AlarmSounds.supports("unknown"))
+    for (sound in sounds) {
+      val f = Fixture()
+      f.start(sound = sound)
+      f.players.single().playing(AlarmSounds.packagedName(sound))
+      f.flush()
+      assertEquals(sound, f.controller.snapshot()!!["actualSound"])
     }
   }
 

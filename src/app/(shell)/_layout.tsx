@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { TabActions } from 'expo-router/react-navigation';
+import { TabActions, useNavigationState } from 'expo-router/react-navigation';
 import { useRef, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -64,11 +64,14 @@ function Dock({ state, navigation }: BottomTabBarProps) {
   );
 }
 
-function DestinationSurface({ children }: { children: ReactNode }) {
+function DestinationSurface({ children, routeKey }: { children: ReactNode; routeKey: string }) {
+  // A transparent child route blurs its parent. Keep just the selected tab
+  // visible behind the scrim while isolating input and accessibility.
+  const selected = useNavigationState((state) => state.routes[state.index]?.key === routeKey);
   const focused = useIsFocused();
   return (
     <View
-      style={{ flex: 1, display: !focused && Platform.OS === 'web' ? 'none' : 'flex' }}
+      style={{ flex: 1, display: !selected && Platform.OS === 'web' ? 'none' : 'flex' }}
       pointerEvents={focused ? 'auto' : 'none'}
       aria-hidden={!focused}
       accessibilityElementsHidden={!focused}
@@ -86,7 +89,9 @@ export default function ShellLayout() {
         backBehavior="none"
         detachInactiveScreens
         screenOptions={{ animation: 'none', freezeOnBlur: false, headerShown: false, lazy: true }}
-        screenLayout={({ children }) => <DestinationSurface>{children}</DestinationSurface>}
+        screenLayout={({ children, route }) => (
+          <DestinationSurface routeKey={route.key}>{children}</DestinationSurface>
+        )}
         tabBar={(props) => <Dock {...props} />}
       />
     </TabChromeProvider>

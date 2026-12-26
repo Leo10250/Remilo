@@ -1,6 +1,6 @@
 import { t, ownedMessage, currentLanguage, type SupportedLanguage } from '../localization';
 import { displayClock, displayDateTime, type TimeDisplayOptions } from './time-display';
-import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import type { Occurrence, Series } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import type { Tone } from './actions';
 import { repeatLabel } from './repeat';
 import { civilAt, deviceZone } from './time';
@@ -65,6 +65,7 @@ export type ScheduleItem = Pick<
     Pick<
       Occurrence,
       | 'allDay'
+      | 'routine'
       | 'dueLinked'
       | 'alarmLinked'
       | 'mode'
@@ -84,6 +85,51 @@ export type ScheduleItem = Pick<
       | 'agendaAtMs'
     >
   >;
+// A session carries progress, while a repeat template carries the owning routine ID.
+type RoutineOwner = Pick<Series['template'], 'routineId'>;
+export function isDateOnly(item: Pick<ScheduleItem, 'mode' | 'allDay' | 'routine'> & RoutineOwner) {
+  return item.mode === 'None' && (!!item.allDay || !!item.routine || !!item.routineId);
+}
+
+export function fullDate(value: number, zone: string | undefined, options: TimeDisplayOptions) {
+  return new Intl.DateTimeFormat(options.localeTag, {
+    weekday: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: zone,
+  }).format(value);
+}
+
+type RepeatTiming = Pick<ScheduleItem, 'eventStartMs' | 'alarmAtMs' | 'zoneId' | 'mode' | 'allDay'>;
+
+/** A family may include slots from a different segment than the current template. */
+export function repeatTiming(
+  slot: RepeatTiming,
+  template: Pick<RepeatTiming, 'mode' | 'allDay' | 'zoneId'> & RoutineOwner,
+  options: TimeDisplayOptions,
+  full = false,
+) {
+  const mode = slot.mode ?? template.mode;
+  const zone = slot.zoneId ?? template.zoneId ?? undefined;
+  const at = mode === 'None' ? slot.eventStartMs : slot.alarmAtMs;
+  const date = fullDate(at, zone, options);
+  const dateOnly = isDateOnly({
+    mode,
+    allDay: slot.allDay ?? template.allDay,
+    routineId: template.routineId,
+  });
+  return {
+    date,
+    clock: dateOnly
+      ? t('m_34233e542b7b', undefined, options.resolvedLanguage)
+      : displayClock(at, zone, options),
+    label: dateOnly
+      ? date + t('m_b3d544d5d55c', undefined, options.resolvedLanguage)
+      : displayDateTime(at, zone, options, full),
+  };
+}
+
 export function usesApproximateNotification(item: ScheduleItem) {
   return (
     item.mode === 'Notification' &&
@@ -271,14 +317,14 @@ export function cardTimingPresentation(
   const terminal = !!(item.completed || item.deleted || item.skipped),
     mode = modeLabel(item.mode, options.resolvedLanguage);
   const observedZone = options.deviceZoneId ?? deviceZone();
-  const zone =
-    terminal || (item.mode === 'None' && item.allDay) ? item.zoneId || observedZone : observedZone;
+  const zone = terminal || isDateOnly(item) ? item.zoneId || observedZone : observedZone;
   const instant = terminal
     ? item.alarmAtMs
     : (item.agendaAtMs ?? item.nextAlertMs ?? item.alarmAtMs);
   const event = item.mode === 'None';
   const dateInstant = event ? item.eventStartMs : instant;
   const crossDay =
+    !isDateOnly(item) &&
     !item.allDay &&
     civilAt(item.eventStartMs, zone).slice(0, 10) !== civilAt(item.eventEndMs, zone).slice(0, 10);
   const omitDate =
@@ -293,21 +339,22 @@ export function cardTimingPresentation(
     : scheduleDateTime(instant, zone, now, options);
   const fullTime = spokenDateTime(instant, zone, options);
   if (event) {
-    if (item.details != null && !item.allDay)
+    if (item.details != null && !isDateOnly(item))
       return {
         timing: omitDate
           ? displayClock(item.eventStartMs, zone, options)
           : scheduleDateTime(item.eventStartMs, zone, now, options),
         spokenTiming: spokenDateTime(item.eventStartMs, zone, options),
       };
+    const eventItem = { ...item, allDay: isDateOnly(item), zoneId: zone };
     const timing =
       t('m_d80384069941', undefined, options.resolvedLanguage) +
-      eventRange({ ...item, zoneId: zone }, now, omitDate, options);
+      eventRange(eventItem, now, omitDate, options);
     return {
       timing,
       spokenTiming:
         t('m_d970f7c6264c', undefined, options.resolvedLanguage) +
-        spokenEventRange({ ...item, zoneId: zone }, options),
+        spokenEventRange(eventItem, options),
     };
   }
   const changed = instant !== item.alarmAtMs;

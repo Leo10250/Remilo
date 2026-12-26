@@ -18,8 +18,8 @@
   <string name="l10n_series_trash_scope">What should move to Trash?</string>
   <string name="l10n_series_trash_all">Move entire series to Trash</string>
   <string name="l10n_series_trash_question">Move the entire series to Trash?</string>
-  <string name="l10n_series_trash_help">This includes past and completed occurrences. Future alerts will stop. You can restore the entire series from Trash.</string>
-  <string name="l10n_series_following_help">This occurrence and all later ones move to Trash together, including completed ones. Their alerts will stop. Earlier occurrences stay.</string>
+  <string name="l10n_series_trash_help">This includes past and completed occurrences. Any future alerts will stop. You can restore the entire series from Trash.</string>
+  <string name="l10n_series_following_help">This occurrence and all later ones move to Trash together, including completed ones. Any scheduled alerts for them will stop. Earlier occurrences stay.</string>
   <string name="l10n_series_trash_locked">To change this series, first restore or permanently delete the later occurrences in Trash.</string>
   <string name="l10n_series_following_label">From %1$s onward</string>
   <string name="l10n_series_restored">Repeating reminders restored</string>
@@ -50,6 +50,12 @@
   <string name="l10n_p7_keep_routine_overwrite">Use my draft</string>
   <string name="l10n_p7_routine_overwrite_hint">Using your draft keeps your edits. Saving will replace the latest routine settings and weekly plan with your draft.</string>
   <string name="l10n_ui_history">History</string>
+  <string name="l10n_ui_history_scope">%1$s · %2$s</string>
+  <string name="l10n_ui_close_menu">Close menu</string>
+  <plurals name="l10n_ui_history_count">
+    <item quantity="one">%1$s item</item>
+    <item quantity="other">%1$s items</item>
+  </plurals>
   <string name="l10n_ui_history_select">Select</string>
   <string name="l10n_ui_history_select_record">Select this item</string>
   <string name="l10n_ui_search_date_range">Date range</string>
@@ -258,7 +264,10 @@
   <string name="l10n_routine_complete_step">Complete step</string>
   <string name="l10n_routine_previous_step">View previous step</string>
   <string name="l10n_routine_step_removed">Removed %1$s</string>
-  <string name="l10n_routine_checks_removed">Saving removes %1$s checked steps from today. Past days stay unchanged.</string>
+  <plurals name="l10n_routine_checks_removed">
+    <item quantity="one">Saving removes %1$s checked step from today. Past days stay unchanged.</item>
+    <item quantity="other">Saving removes %1$s checked steps from today. Past days stay unchanged.</item>
+  </plurals>
   <string name="l10n_routine_reload">Reload routine</string>
   <string name="l10n_routine_generic_preview_title">Morning routine</string>
   <string name="l10n_routine_generic_preview_next">Plan the day</string>
@@ -548,7 +557,7 @@
   <string name="l10n_m_bc45a4c01ee7">This reminder changed. Your draft is kept. Review the latest changes before editing or saving.</string>
   <string name="l10n_m_914801fd4cfa">Loading the latest changes…</string>
   <string name="l10n_m_77bcd00eca3e">This draft will create a separate reminder when you Save. Review its timing first.</string>
-  <string name="l10n_m_41f45aa7f7ff">What do you want to remember?</string>
+  <string name="l10n_m_41f45aa7f7ff">Reminder title</string>
   <string name="l10n_m_f5c72a8860c3">Could not check this time. Try again.</string>
   <string name="l10n_m_aa0d9f285325">Checking time…</string>
   <string name="l10n_m_6239b93e96e9">Notes (optional)</string>
@@ -601,6 +610,10 @@
   <string name="l10n_m_aaeb8e7dbd8f">Lock-screen alarms are limited</string>
   <string name="l10n_m_1655ed829a84">Exit search</string>
   <string name="l10n_m_be16218d3058">Search reminders</string>
+  <string name="l10n_browse_search_compact">Search</string>
+  <string name="l10n_browse_filter_count">Filters, %1$s active</string>
+  <string name="l10n_lists_search">Search lists</string>
+  <string name="l10n_lists_search_empty">No matching lists.</string>
   <string name="l10n_m_608e5f5e0f40">Search reminders and notes</string>
   <string name="l10n_m_48a1982ccf79">Clear query</string>
   <string name="l10n_m_a52ace420f21">All</string>
@@ -641,7 +654,7 @@
   <string name="l10n_m_ab81e9366bfe">Manage lists</string>
   <string name="l10n_m_308d5a0903f2">Lists</string>
   <string name="l10n_m_6395ef0c2432">No list is the default. Lists organize reminders without changing their alerts.</string>
-  <string name="l10n_m_3fb9aa9bdbb5">Create new list</string>
+  <string name="l10n_m_3fb9aa9bdbb5">New list</string>
   <string name="l10n_m_ff3b424445ad">Built-in views</string>
   <string name="l10n_m_92ee0233f013">Repeats</string>
   <string name="l10n_m_baa6cb3b3dc6">Manage recurring reminders</string>
@@ -1011,7 +1024,7 @@
   <string name="l10n_m_9365adde07dc">Uses the earlier time during the clock change.</string>
   <string name="l10n_m_76900f1bfd16">Back</string>
   <string name="l10n_m_48845bff334a">Dismiss</string>
-  <string name="l10n_m_79c84b48c2f0">Close </string>
+  <string name="l10n_close_named_sheet">Close %1$s</string>
   <string name="l10n_m_e8722f00fcd5">Dismiss message</string>
   <string name="l10n_m_2de5247a982a">Nothing here yet.</string>
   <string name="l10n_m_45e0434567cb">Could not load this view.</string>
@@ -1043,7 +1056,7 @@
   <string name="l10n_m_c1b15a371248">Delete permanently?</string>
   <string name="l10n_m_85941fb9c992">Delete </string>
   <string name="l10n_m_a0a562e6ea38"> reminders permanently?</string>
-  <string name="l10n_m_78136cc030b2">This removes the reminder content and activity. It cannot be undone or restored from Trash.</string>
+  <string name="l10n_m_78136cc030b2">This can’t be undone. Reminder content and activity will be permanently removed from Trash.</string>
   <string name="l10n_m_75f706a0f85d">The associated repeat series and its other occurrences are kept.</string>
   <string name="l10n_m_181e6c051fea">Could not resolve the end date. Choose another date or try again.</string>
   <string name="l10n_m_acb7fa5f7b05">Could not apply this repeat rule. Try again.</string>
@@ -1126,7 +1139,7 @@
   <string name="l10n_m_09af5350700d">Now:</string>
   <string name="l10n_m_402b3d52f2b5">Atmosphere</string>
   <string name="l10n_m_6819898282aa">Now: %1$s</string>
-  <string name="l10n_m_6a05d9e751b1">System alarm</string>
+  <string name="l10n_m_6a05d9e751b1">System default</string>
   <string name="l10n_m_18a398f277d0">An alarm is ringing. Try preview after it stops.</string>
   <string name="l10n_m_be80fceafe68">Sound playback is available in the Android app. This fixture does not play audio.</string>
   <string name="l10n_m_5de1e088be7c">Preview stopped when Remilo left the foreground.</string>
@@ -1144,14 +1157,13 @@
   <string name="l10n_m_c0f07d1b133a">Stopping preview…</string>
   <string name="l10n_m_cf1643777ec3">Starting sound preview…</string>
   <string name="l10n_m_94a0f98c0984">Playing the %1$s preview.</string>
-  <string name="l10n_m_c9d0e41b38a5">System alarm sound unavailable. Playing the Remilo preview.</string>
+  <string name="l10n_m_c9d0e41b38a5">This sound is unavailable. Playing Remilo instead.</string>
   <string name="l10n_m_0fb95a89117b">Alarm sound</string>
-  <string name="l10n_m_2dd2503b3307">Choose a sound, or use Play to listen before choosing.</string>
   <string name="l10n_m_366e0f21b8af">Stop </string>
   <string name="l10n_m_a1e923026def">Play </string>
   <string name="l10n_sound_preview_play">Play %1$s preview</string>
   <string name="l10n_sound_preview_stop">Stop %1$s preview</string>
-  <string name="l10n_m_522cc5477bfb">Preview ends after five seconds. A ringing alarm takes priority.</string>
+  <string name="l10n_m_522cc5477bfb">Tap Play for a five-second preview. Alarms take priority.</string>
   <string name="l10n_m_a222609354f5">UTC%1$s%2$s:%3$s</string>
   <string name="l10n_m_44f3ead26a0c">Search cities or regions</string>
   <string name="l10n_m_801381b59762">City, region, or time zone</string>
@@ -1159,6 +1171,8 @@
   <string name="l10n_m_f53a93bd763f">Show more cities</string>
   <string name="l10n_m_47bf6cee7617">Move this occurrence to Trash?</string>
   <string name="l10n_m_b9348a0ffde3">Move reminder to Trash?</string>
+  <string name="l10n_trash_restore_hint">You can restore it from Trash.</string>
+  <string name="l10n_trash_occurrence_hint">Only this occurrence moves to Trash. Other occurrences stay.</string>
   <string name="l10n_m_13a483f418fc">Its alert will be cancelled. You can restore it from Trash.</string>
   <string name="l10n_m_d24f58583752">Only this occurrence moves to Trash. Its alert will stop. Other occurrences stay.</string>
   <string name="l10n_m_4c8d1b0c497f">Keep reminder</string>
@@ -1238,7 +1252,20 @@
   <string name="l10n_m_deffca1ec2f3">Choose an alert mode.</string>
   <string name="l10n_m_e1919e36d015">Choose a valid time zone.</string>
   <string name="l10n_m_ec9edcd86558">Event end must follow event start.</string>
-  <string name="l10n_m_47cc7f686902">Choose Remilo tone or the system alarm tone.</string>
+  <string name="l10n_sound_shuffle">Shuffle</string>
+  <string name="l10n_sound_shuffle_hint">New alarms cycle through all Remilo sounds.</string>
+  <string name="l10n_sound_source">Sound source</string>
+  <string name="l10n_sound_system">System</string>
+  <string name="l10n_sound_system_numbered">%1$s (%2$s)</string>
+  <string name="l10n_sound_default_hint">Follows Android’s default alarm sound.</string>
+  <string name="l10n_sound_system_missing">Sound unavailable</string>
+  <string name="l10n_sound_system_fallback">This system sound is unavailable. Remilo will play instead.</string>
+  <string name="l10n_sound_system_error">Couldn’t load system alarm sounds.</string>
+  <string name="l10n_sound_system_empty">No other system alarm sounds are available.</string>
+  <string name="l10n_sound_daybreak">Daybreak</string>
+  <string name="l10n_sound_bamboo">Bamboo</string>
+  <string name="l10n_sound_crystal">Crystal</string>
+  <string name="l10n_sound_beacon">Beacon</string>
   <string name="l10n_m_11422c43101b">Choose an existing list or No list.</string>
   <string name="l10n_m_9415f283517f">This list was removed. Choose an existing list or No list.</string>
   <string name="l10n_m_61e98bc46782">This operation was already used. Refresh and try again.</string>
@@ -1589,6 +1616,9 @@
   <string name="l10n_routine_alarm_member_action">%1$s, %2$s</string>
   <string name="l10n_routine_alarm_start">Start routine</string>
   <string name="l10n_routine_alarm_dismiss">Dismiss alarm</string>
+  <string name="l10n_routine_notification_start">Start</string>
+  <string name="l10n_routine_notification_snooze">Snooze %1$sm</string>
+  <string name="l10n_routine_notification_dismiss">Dismiss</string>
   <string name="l10n_routine_snooze_day_end">Snooze would pass the end of today.</string>
   <string name="l10n_routine_mode_validation">Choose Alarm, Notification or No alert.</string>
   <string name="l10n_routine_vibration_validation">Choose a vibration setting.</string>
@@ -1605,7 +1635,10 @@
   <string name="l10n_routine_exercise_removed_named">%1$s removed</string>
   <string name="l10n_routine_undo_removed_named">Undo removal of %1$s</string>
   <string name="l10n_routine_first_exercise_hint">Choose a day to add your first exercise.</string>
-  <string name="l10n_routine_change_summary">%1$s days changed</string>
+  <plurals name="l10n_routine_change_summary">
+    <item quantity="one">%1$s day changed</item>
+    <item quantity="other">%1$s days changed</item>
+  </plurals>
   <string name="l10n_routine_change_details">Review changes</string>
   <string name="l10n_routine_time_validation">Choose a routine time.</string>
   <string name="l10n_routine_repeat_empty">Every week · Choose workout days</string>
@@ -1702,6 +1735,7 @@
   <string name="l10n_widget_example_side_target">3 × 25 s / side</string>
   <string name="l10n_widget_example_intervals_target">8 intervals</string>
   <string name="l10n_routine_title_error">Enter a title.</string>
+  <string name="l10n_routine_widget_exercise">Exercise %1$s of %2$s</string>
   <string name="l10n_routine_widget_step">Step %1$s of %2$s</string>
   <string name="l10n_routine_preview_drink">Drink water</string>
   <string name="l10n_routine_preview_ready">Get ready</string>
@@ -1788,7 +1822,6 @@
   <string name="l10n_p8_deleted_at">Moved to Trash %1$s</string>
   <string name="l10n_p8_completed_at">Completed %1$s</string>
   <string name="l10n_p8_skipped_at">Skipped %1$s</string>
-  <string name="l10n_p8_original">Original</string>
   <string name="l10n_p8_original_schedule">Originally scheduled for %1$s</string>
   <string name="l10n_p8_selected">%1$s selected</string>
   <string name="l10n_p8_loaded">%1$s of %2$s loaded</string>
@@ -1796,12 +1829,12 @@
     <item quantity="one">%1$s match</item>
     <item quantity="other">%1$s matches</item>
   </plurals>
-  <string name="l10n_p8_reopen_hint">Reopen a reminder to return it to Agenda.</string>
+  <string name="l10n_p8_reopen_hint">Returns this reminder to Agenda.</string>
   <string name="l10n_p8_selection_changed">Some records changed or are unavailable. Review and select them again.</string>
   <string name="l10n_p8_routine_reopen_unavailable">Close selection, then open the dated routine record to review or correct it.</string>
   <string name="l10n_p8_missing_list">This list is unavailable. Go back to Lists to choose another list.</string>
   <string name="l10n_p8_purge_count">Permanently delete %1$s items?</string>
-  <string name="l10n_p8_purge_selected">This permanently deletes the selected items and their activity. You can’t restore them from Trash.</string>
+  <string name="l10n_p8_purge_selected">This can’t be undone. The selected items and their activity will be permanently removed from Trash.</string>
   <string name="l10n_p8_purge_families">This permanently deletes the selected routine plans (%1$s) and all their recorded days (%2$s).</string>
   <string name="l10n_additional_details">Additional details</string>
   <string name="l10n_fact_start">Event start</string>

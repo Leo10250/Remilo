@@ -193,7 +193,7 @@ function ReminderEditor() {
     );
   if (editing && !source.data)
     return (
-      <RouteSheet title={t('m_1f1353b055df')} onClose={close}>
+      <RouteSheet editor title={t('m_1f1353b055df')} onClose={close}>
         <QueryState
           loading={source.isLoading}
           error={source.error}
@@ -243,7 +243,7 @@ function EditorForm({
 }) {
   'use no memo';
   const t = useTranslation();
-  const { formatTime, scheduleDateTime, formatDate } = useTimeFormatting();
+  const { formatTime, scheduleDateTime, formatDate, repeatTiming } = useTimeFormatting();
   const { focused } = useRouteFocus();
   const settings = useSettings(),
     command = useCommand(),
@@ -285,6 +285,7 @@ function EditorForm({
   const [updatingTiming, setUpdatingTiming] = useState(false);
   const timedSnapshot = useRef<TimedDraftSnapshot | null>(null);
   const titleInput = useRef<TextInput>(null);
+  const focusRejectedTitle = useRef(false);
   const factsTrigger = useRef<View>(null);
   const { information } = useLocalSearchParams<{ information?: string }>();
   const [factsOpen, setFactsOpen] = useState(information === '1');
@@ -332,15 +333,16 @@ function EditorForm({
     width - space.gutter * 2 < 320 * Math.max(fontScale, useFontScaleOverride());
   const busy = preparing || command.isPending || reviewLoading;
   const resolvingTime = updatingTiming || resolvingPicker;
+  const confirmPending = useAppearanceConfirmation(!saved && (busy || retrySave || resolvingTime));
   usePreventRemove(
     !saved && (dirty || retrySave || preparing || command.isPending || resolvingTime),
     ({ data }) => {
       if (retrySave || pendingSave.current || command.isPending) {
-        confirm(t('m_31442c166f10'), t('m_341b6b4fb929'));
+        confirmPending(t('m_31442c166f10'), t('m_341b6b4fb929'));
         return;
       }
       if (preparing || timingWork.current || pickerWork.current) {
-        confirm(t('m_d8eb10e04288'), t('m_27b05dc65c32'));
+        confirmPending(t('m_d8eb10e04288'), t('m_27b05dc65c32'));
         return;
       }
       confirm(t('m_85bcf41666a5'), t('m_2a6bb39d73ff'), [
@@ -488,7 +490,7 @@ function EditorForm({
     else setState((current) => ({ ...current, recurrence: next }));
   };
   const payload = editorSavePayload(state, editingId || editingSeries ? baseline : undefined);
-  const previewPayload = editorPreviewPayload(state);
+  const previewPayload = editorPreviewPayload(state, !!editingSeries);
   const preview = useQuery({
     queryKey: ['schedule-preview', previewPayload],
     queryFn: () => engine().previewSchedule(previewPayload),
@@ -662,6 +664,7 @@ function EditorForm({
           await loadReview();
           return;
         }
+        focusRejectedTitle.current = error.field === 'title';
       } else setRetrySave(pendingSave.current !== null);
       setMessage(errorText(error, t('m_fe32924b26f0')));
     } finally {
@@ -741,6 +744,12 @@ function EditorForm({
   const disabled =
     !nativeAvailable || busy || !!saved || !!review || scopeChanged || !draft.title.trim();
   const frozen = busy || retrySave || !!review || !!saved;
+  useEffect(() => {
+    // Wait for Save to release the input. A backgrounded editor must not reopen the keyboard.
+    if (!focusRejectedTitle.current || (focused && frozen)) return;
+    focusRejectedTitle.current = false;
+    if (focused && fieldError === 'title') titleInput.current?.focus();
+  }, [fieldError, focused, frozen]);
   const resolvedDraft = { ...draft, ...preview.data };
   const noAlert = draft.mode === 'None';
   const accessIssue = alertAccessIssue(draft.mode, caps.data);
@@ -756,7 +765,6 @@ function EditorForm({
   const advancedSummary = [
     recurrence && repeatLabel(recurrence),
     listName,
-    draft.allDay && t('m_5770b00a6ef5'),
     hasInformation(draft) && t('additional_details'),
     differentZone && t('ui_agenda_zone', { zone }),
     draft.mode === 'Alarm' &&
@@ -791,8 +799,8 @@ function EditorForm({
   );
   return (
     <RouteSheet
+      editor
       title={t(creation ? 'm_70f22f445886' : 'm_1f1353b055df')}
-      inset={creation ? 36 : 16}
       onClose={() => {
         if (!dirty && !retrySave && !busy && !resolvingTime) finishEditing();
         if (router.canGoBack()) router.back();
@@ -940,6 +948,7 @@ function EditorForm({
                 ? draft.alarmAtMs
                 : resolvedDraft.alarmAtMs
           }
+          allDay={{ value: !!draft.allDay, onChange: changeAllDay }}
           dateValue={draft.allDay ? resolvedDraft.eventStartMs : undefined}
           onDateChange={draft.allDay ? moveEvent : undefined}
           zoneId={zone}
@@ -947,10 +956,17 @@ function EditorForm({
           timeMode={draft.allDay ? (noAlert ? 'hidden' : 'allDayAlert') : 'time'}
           onError={dateError}
           onResolvingChange={trackPickerWork}
+          onAdjustment={(adjustment) => {
+            if (adjustment === 'none') return;
+            const warning = t(adjustment === 'gapForward' ? 'm_83223dda3625' : 'm_aaf590016b10');
+            setZoneWarning((current) =>
+              current.includes(warning) ? current : [current, warning].filter(Boolean).join(' '),
+            );
+          }}
           onChange={noAlert ? moveEvent : moveAlert}
           disabled={frozen}
         />
-        {invalid(['alarmAtMs']) && <ActionFeedback message={message} tone="danger" />}
+        {invalid(['alarmAtMs', 'allDay']) && <ActionFeedback message={message} tone="danger" />}
         {noAlert && invalid(['eventStartMs']) && <ActionFeedback message={message} tone="danger" />}
         <ComposerAlertModes
           value={draft.mode ?? 'Alarm'}
@@ -1027,7 +1043,6 @@ function EditorForm({
               'notes',
               'eventStartMs',
               'eventEndMs',
-              'allDay',
               'dueAtMs',
               'zoneId',
               'sound',
@@ -1036,14 +1051,6 @@ function EditorForm({
           }
         >
           <ConnectedGroup>
-            <Toggle
-              key="all-day"
-              icon="event"
-              label={t('m_5770b00a6ef5')}
-              value={!!draft.allDay}
-              disabled={frozen}
-              onChange={changeAllDay}
-            />
             {!editingId && (
               <View key="repeat">
                 <RepeatForm
@@ -1053,6 +1060,7 @@ function EditorForm({
                   startMs={draft.eventStartMs}
                   zoneId={zone}
                   previewDraft={draft}
+                  editingSeries={!!editingSeries}
                 />
                 {invalid(['recurrence']) && (
                   <RowSupport>
@@ -1100,7 +1108,7 @@ function EditorForm({
             />
           </ConnectedGroup>
           {invalidInterval && <ActionFeedback tone="danger" message={t('details_invalid')} />}
-          {invalid(['notes', 'eventEndMs', 'dueAtMs', 'allDay']) && (
+          {invalid(['notes', 'eventEndMs', 'dueAtMs']) && (
             <ActionFeedback message={message} tone="danger" />
           )}
           {draft.mode === 'Alarm' && (
@@ -1130,9 +1138,7 @@ function EditorForm({
               <Group title={t('m_2cc2a7090f66')}>
                 {preview.data.upcoming.map((slot) => (
                   <View key={slot.nominalSlot} style={{ padding: 12, gap: 3 }}>
-                    <Copy size={14}>
-                      {formatTime(noAlert ? slot.eventStartMs : slot.alarmAtMs, slot.zoneId)}
-                    </Copy>
+                    <Copy size={14}>{repeatTiming(slot, draft, true).label}</Copy>
                     <Copy muted size={13}>
                       {slot.adjusted ? t('m_05aa0106edd0') : ''}
                       {noAlert ? t('m_d1af410eb4d0') : modeLabel(draft.mode)}

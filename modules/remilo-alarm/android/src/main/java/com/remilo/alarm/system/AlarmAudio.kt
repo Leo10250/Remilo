@@ -13,8 +13,8 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.util.Log
-import com.remilo.alarm.R
 import com.remilo.alarm.core.AlarmPolicy
+import com.remilo.alarm.core.AlarmSounds
 
 /** Shutdown never waits for Room, JavaScript, or a wall-clock alarm. */
 internal class AlarmAudio(
@@ -100,19 +100,22 @@ internal class AlarmAudio(
         val media = MediaPlayer()
         player = media
         media.setAudioAttributes(attributes)
-        var systemSource = false
-        if (sound == "system")
+        var androidSource = false
+        if (sound == "system" || AlarmSounds.isPhone(sound))
           try {
-            media.setDataSource(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+            val uri =
+              if (sound == "system") RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+              else PhoneAlarmSounds.read(context.contentResolver)?.find { it.id == sound }?.uri
+            media.setDataSource(context, requireNotNull(uri))
             media.prepare()
-            systemSource = true
+            androidSource = true
           } catch (_: Exception) {
             media.reset()
             media.setAudioAttributes(attributes)
             Log.w("Remilo", "System tone unavailable; using packaged alarm tone")
           }
-        if (!systemSource)
-          context.resources.openRawResourceFd(R.raw.remilo_alarm).use { source ->
+        if (!androidSource)
+          context.resources.openRawResourceFd(AlarmSounds.resource(sound)).use { source ->
             media.setDataSource(source.fileDescriptor, source.startOffset, source.length)
             media.prepare()
           }
@@ -126,7 +129,7 @@ internal class AlarmAudio(
         val elapsed = SystemClock.elapsedRealtime()
         deadline = elapsed + durationMillis
         started(elapsed)
-        actualStarted(if (systemSource) "system" else "remilo")
+        actualStarted(if (androidSource) sound else AlarmSounds.packagedName(sound))
         handler.postDelayed({ finish("TimedOut") }, durationMillis)
       } catch (_: Exception) {
         finish("Failed")

@@ -35,7 +35,7 @@ export default function Appearance() {
   return (
     <SecondaryPage
       title={t('m_3907fa7f8072')}
-      actions={<PreferenceProgress saving={query.saving} />}
+      headerStatus={<PreferenceProgress saving={query.saving} />}
       onBack={() =>
         router.canGoBack()
           ? router.back()

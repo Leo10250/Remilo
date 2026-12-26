@@ -1,5 +1,6 @@
 package com.remilo.alarm.data
 
+import com.remilo.alarm.core.AlarmSounds
 import java.time.ZoneId
 import org.json.JSONArray
 import org.json.JSONObject
@@ -212,7 +213,7 @@ object BackupCodec {
     val mode = text(obj, "mode", 20)
     require(mode in setOf("Alarm", "Notification", "None")) { "Unsupported alert mode." }
     val sound = text(obj, "sound", 20)
-    require(sound in setOf("remilo", "system")) { "Unsupported sound." }
+    require(AlarmSounds.supports(sound)) { "Unsupported sound." }
     val zone = ZoneId.of(text(obj, "zoneId", 100)).id
     val start = time(obj, "eventStartMs")
     val end = time(obj, "eventEndMs")
@@ -571,7 +572,7 @@ object BackupCodec {
           list,
           days.toString(),
           if (version >= 6) text(o, "notes", 10_000) else "",
-          if (version >= 6) text(o, "sound", 20).also { require(it in setOf("remilo", "system")) }
+          if (version >= 6) text(o, "sound", 20).also { require(AlarmSounds.supports(it)) }
           else "remilo",
           if (version >= 6) boolean(o, "vibration") else false,
           revision,

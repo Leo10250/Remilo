@@ -172,14 +172,18 @@ class AlarmNotifications(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
           )
         builder.addAction(
-          Notification.Action.Builder(null, L10n.text(NativeMessages.routine_alarm_start()), start)
+          Notification.Action.Builder(
+              null,
+              L10n.text(NativeMessages.routine_notification_start()),
+              start,
+            )
             .build()
         )
         if (atMs + record.snoozeMinutes * 60_000L < record.expiresAtMs)
           builder.addAction(
             Notification.Action.Builder(
                 null,
-                L10n.text(NativeMessages.m_ba743825e921(record.snoozeMinutes)),
+                L10n.text(NativeMessages.routine_notification_snooze(record.snoozeMinutes)),
                 AlarmScheduler.capturedAction(context, "routinesnooze", record),
               )
               .build()
@@ -187,7 +191,7 @@ class AlarmNotifications(private val context: Context) {
         builder.addAction(
           Notification.Action.Builder(
               null,
-              L10n.text(NativeMessages.routine_alarm_dismiss()),
+              L10n.text(NativeMessages.routine_notification_dismiss()),
               AlarmScheduler.capturedAction(context, "routinedismiss", record),
             )
             .build()

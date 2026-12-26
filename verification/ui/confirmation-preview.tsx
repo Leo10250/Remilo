@@ -68,7 +68,7 @@ function Fixture({ kind, overSheet }: { kind: string; overSheet: boolean }) {
   );
   return (
     <>
-      <Page compact title={t('routine_edit_exercise')} back={false}>
+      <Page title={t('routine_edit_exercise')}>
         {!overSheet && form}
         {overSheet && <Button label={t('routine_edit_exercise')} onPress={() => setSheet(true)} />}
       </Page>

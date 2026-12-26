@@ -10,7 +10,15 @@ import {
   useRef,
   type PropsWithChildren,
 } from 'react';
-import { AppState, ScrollView, Text, Pressable, ActivityIndicator } from 'react-native';
+import {
+  AppState,
+  ScrollView,
+  Text,
+  Pressable,
+  ActivityIndicator,
+  useColorScheme,
+} from 'react-native';
+import { palettes } from './colors';
 import Alarm from '../../modules/remilo-alarm/src/RemiloAlarmModule';
 import {
   displayClock,
@@ -25,6 +33,7 @@ const TimeDisplay = createContext<TimeDisplayOptions>({});
 export function TimeDisplayProvider({ children }: PropsWithChildren) {
   'use no memo';
   useTranslation();
+  const boot = useColorScheme() === 'dark' ? palettes.dark : palettes.light;
   const [options, setOptions] = useState<TimeDisplayOptions>({});
   const [ready, setReady] = useState(!Alarm);
   const [failed, setFailed] = useState(false);
@@ -65,6 +74,7 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
   if (!ready)
     return (
       <ScrollView
+        style={{ backgroundColor: boot.background }}
         contentContainerStyle={{
           flexGrow: 1,
           alignItems: 'center',
@@ -77,6 +87,7 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
           <>
             <Text
               style={{
+                color: boot.ink,
                 fontFamily: design.contained.type.body.family,
                 fontSize: design.contained.type.body.size,
               }}
@@ -88,14 +99,14 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
             </Text>
             <Pressable
               accessibilityRole="button"
-              style={{
+              style={({ pressed }) => ({
                 minHeight: 48,
                 minWidth: 48,
                 padding: 12,
-                borderWidth: 1,
+                backgroundColor: pressed ? boot.primaryPressed : boot.accent,
                 borderRadius: design.shape.roundAction,
                 justifyContent: 'center',
-              }}
+              })}
               onPress={() => {
                 setFailed(false);
                 retry.current();
@@ -103,6 +114,7 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
             >
               <Text
                 style={{
+                  color: boot.accentInk,
                   fontFamily: design.contained.type.action.family,
                   fontSize: design.contained.type.action.size,
                 }}
@@ -112,7 +124,7 @@ export function TimeDisplayProvider({ children }: PropsWithChildren) {
             </Pressable>
           </>
         ) : (
-          <ActivityIndicator />
+          <ActivityIndicator color={boot.accent} />
         )}
       </ScrollView>
     );
@@ -134,14 +146,12 @@ export function useTimeFormatting() {
   return useMemo(
     () => ({
       shortTime: (value: number, zone?: string) => displayClock(value, zone, options),
-      formatDate: (value: number, zone?: string) =>
-        new Intl.DateTimeFormat(options.localeTag, {
-          weekday: 'short',
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          timeZone: zone,
-        }).format(value),
+      formatDate: (value: number, zone?: string) => presentation.fullDate(value, zone, options),
+      repeatTiming: (
+        slot: Parameters<typeof presentation.repeatTiming>[0],
+        template: Parameters<typeof presentation.repeatTiming>[1],
+        full = false,
+      ) => presentation.repeatTiming(slot, template, options, full),
       formatTime: (value: number | null | undefined, zone?: string) =>
         value == null ? t('m_29605b40c59d') : displayDateTime(value, zone, options, true),
       shortDateTime: (value: number, zone?: string) => displayDateTime(value, zone, options),

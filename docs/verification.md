@@ -127,6 +127,44 @@ Use `reviewPermissions=blocked` to review the Agenda warning and editor recovery
 On Settings, `reviewSaveCopy=cancel`, `failed` or `interrupted` exercise synthetic
 backup feedback. The default synthetic save succeeds. `reviewDenseBrowse=1` adds
 150 Agenda and 150 Completed reminders to the retained-shell fixture.
+Scroll past the first batch. Check that the tabs stay visible and the same row
+returns after switching ranges, opening and closing search, or visiting a peer.
+Switch ranges quickly. Check that the fill changes under a single stationary
+label, including on the first switch between Completed and Trash. Compare
+the date range in search, reminder and routine alert types, and the widget
+setup preview selector on Android. Check for stray text and duplicate marks.
+In a native Android build, press an initially unselected option, switch back,
+and check both ends of the highlight on every selection. Record the first
+Completed to Trash switch after launch and after opening History from a list.
+Step through the frames. Check that the header and dock stay fixed, icons appear
+with labels, and quick reads never flash a spinner or a blank list. Repeat on the
+first Today and Upcoming selections. Cancel a press by sliding
+away and verify the selection stays put. Back from scoped History returns to
+the list regardless of how many times the collection changed.
+Repeat with `reviewMotion=reduced` and at 200% text. Check that floating controls
+keep their edge and readable labels against light and dark content. Halfway
+through a card, look for the continuation under both the fixed tabs and the dock.
+Move the lettering past a corner. It should disappear by the midpoint,
+leaving the top of the tabs and bottom of the dock clear.
+Check the top clears at the start and the bottom clears at the end. Switching
+views must leave no old rows behind the controls. The fixture simulates the
+fade and cannot establish device rendering performance or TalkBack traversal.
+Check Search and Settings in the top group and Filters alone beside the tabs.
+Only individual lists add More at the end of the top group. Open that menu
+during search and check the list name. Check the caret, selection contrast
+and that a long query leaves Clear and Settings reachable. In Lists, search
+for a name, open the list, return and verify the query and focus. On return
+from a list’s History, check that More regains focus.
+In History, try Select next to the count and a long press on a card. Select all,
+verify that the count includes unloaded pages, then exclude one record. Check
+the scope, reversible move and permanent deletion confirmations. Cancel twice
+and check that focus returns to the footer and then the initiating control.
+Open Add from each root. On Android check title focus and Save during keyboard
+entry and dismissal, with motion enabled and reduced. Check that typing the
+first letter leaves the date and time fields in place. At 200% text on a
+short display, also check the first keyboard opening with a font-size notice.
+Type and backspace without tapping the field again. Scroll to Save, then
+hide the keyboard and verify that Save returns to the bottom of the editor.
 Use `reviewScene=plain` with `reviewBrightness=light`, `dark` or `system`.
 `reviewQuickAdd=1` simulates an incoming shortcut during startup. In a
 controlled preview, call the event detail's `quickAdd()` to simulate another

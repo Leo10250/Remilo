@@ -18,15 +18,16 @@ import {
 } from '../../ui/components';
 import { engine, nativeAvailable } from '../../ui/native';
 import { repeatLabel } from '../../ui/recurrence';
-import { ContainedBrowseHeader, ContainedSegments } from '../../ui/contained-agenda';
-import { RootMore, RootNotice, useDestinationNavigation } from '../../ui/navigation';
+import { BrowseTabs } from '../../ui/app-bar';
+import { SettingsButton } from '../../ui/browse-search';
+import { RootNotice, useDestinationNavigation } from '../../ui/navigation';
 import { originParams } from '../../domain/navigation';
 import { useRootState } from '../../ui/root-state';
 
 export default function Repeats() {
   'use no memo';
   const t = useTranslation();
-  const { shortDateTime } = useTimeFormatting();
+  const { repeatTiming } = useTimeFormatting();
   const [state, setState] = useRootState<RepeatFamily['state']>('repeats:state', 'Active');
   const back = useDestinationNavigation({ kind: 'repeats' });
   const { focused } = useRouteFocus();
@@ -38,26 +39,13 @@ export default function Repeats() {
   const items = query.data?.filter((family) => family.state === state) ?? [];
   return (
     <Page
-      containedControls
       title={t('m_92ee0233f013')}
       onBack={back}
       scrollKey={'repeats:' + state}
-      contained
       scrollReady={!query.isLoading}
-      header={
-        <ContainedBrowseHeader
-          childTitle
-          singleMenu
-          back
-          title={t('m_92ee0233f013')}
-          onBack={back}
-          actions={<RootMore origin={{ kind: 'repeats' }} />}
-        />
-      }
-      footer={<RootNotice />}
-    >
-      <SectionStack>
-        <ContainedSegments
+      actions={<SettingsButton origin={{ kind: 'repeats' }} />}
+      tabs={
+        <BrowseTabs
           entries={
             [
               { value: 'Active', label: ownedMessage('Active') },
@@ -69,7 +57,12 @@ export default function Repeats() {
           disabled={!nativeAvailable}
           onChange={setState}
         />
+      }
+      footer={<RootNotice />}
+    >
+      <SectionStack>
         <QueryState
+          emptyIcon="repeat"
           loading={query.isLoading && nativeAvailable}
           error={query.error}
           empty={!items.length}
@@ -93,12 +86,7 @@ export default function Repeats() {
                 series = family.current;
               const nextLabel = next
                 ? (state === 'Paused' ? t('m_f04891cf0248') : t('m_cd447acb4270')) +
-                  keepClockTogether(
-                    shortDateTime(
-                      next.mode === 'None' ? next.eventStartMs : next.alarmAtMs,
-                      next.zoneId ?? series.rule.zoneId ?? undefined,
-                    ),
-                  )
+                  keepClockTogether(repeatTiming(next, series.template).label)
                 : state === 'Ended'
                   ? t('m_c4aba4adaad7')
                   : '';

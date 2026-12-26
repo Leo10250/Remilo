@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import type {
   ContentCommand,
   SeriesRemovalCommand,
@@ -53,7 +53,6 @@ import {
   ConnectedGroup,
   DelayedProgress,
   Copy,
-  Icon,
   IconButton,
   QueryState,
   SettingRow,
@@ -62,13 +61,13 @@ import {
 } from '../../ui/components';
 
 import { CommandError, engine, nativeAvailable, useCommand, useSettings } from '../../ui/native';
-import { shape, space, typography } from '../../ui/tokens';
+import { space, typography } from '../../ui/tokens';
 import { AdditionalDetailsSheet, hasInformation } from '../../ui/additional-details';
 import { deviceZone, civilAt } from '../../domain/time';
 import { ContainedText } from '../../ui/contained-style';
 import { RouteSheet } from '../../ui/route-sheet';
 import { useChildRouteReturnFocus } from '../../ui/route-focus';
-import { useAppearanceHold, useFontScaleOverride, useTheme } from '../../ui/theme';
+import { useAppearanceHold, useTheme } from '../../ui/theme';
 import { useAppearanceConfirmation } from '../../ui/confirmation';
 import { PurgeConfirmation } from '../../ui/purge-confirmation';
 import { TrashConfirmation, trashCommand } from '../../ui/trash-confirmation';
@@ -145,9 +144,6 @@ export default function ReminderDetails() {
     settings = useSettings(),
     command = useCommand(),
     colors = useTheme();
-  const scale = useFontScaleOverride(),
-    { fontScale, width } = useWindowDimensions();
-  const confirm = useAppearanceConfirmation();
   const itemId = item?.id,
     segmentId = item?.segmentId;
   const series = useQuery({
@@ -188,6 +184,7 @@ export default function ReminderDetails() {
   const [uncertain, setUncertain] = useState(false);
   const [recoveryKind, setRecoveryKind] = useState<string>();
   useAppearanceHold(command.isPending || uncertain || postponeAction.guarded);
+  const confirm = useAppearanceConfirmation(command.isPending || uncertain);
   usePreventRemove(command.isPending || uncertain, () => {
     confirm(t('m_62b815b59b7a'), t('m_b920b015452f'));
   });
@@ -510,28 +507,10 @@ export default function ReminderDetails() {
               />
             </>
           )}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-            {(width >= 400 || Math.max(fontScale, scale) < 1.6) && (
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: shape.field,
-                  backgroundColor: colors.soft,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Icon name={item.segmentId ? 'repeat' : 'event'} color={colors.muted} size={24} />
-              </View>
-            )}
-            <View style={{ flex: 1, alignSelf: 'center' }}>
-              <ContainedText role="detail" style={{ color: colors.ink }}>
-                {item.title}
-              </ContainedText>
-            </View>
-          </View>
-          <View style={{ gap: space.sm }}>
+          <TimingCard>
+            <ContainedText role="detail" style={{ color: colors.ink }}>
+              {item.title}
+            </ContainedText>
             {item.deleted ? (
               <Status icon="delete" label={t('m_5693d1b43930')} />
             ) : item.completed ? (
@@ -569,30 +548,45 @@ export default function ReminderDetails() {
                 </Copy>
               </>
             )}
-          </View>
-          <TimingCard>
-            <ContainedText role="detail" style={{ color: colors.ink }}>
-              {item.allDay && item.mode === 'None'
-                ? formatDate(effective, item.zoneId)
-                : keepClockTogether(scheduleDateTime(effective, deviceZone()))}
-            </ContainedText>
-            {active && (
-              <Status
-                icon={stateIcon(item)}
-                label={
-                  explanation ||
-                  stateLabel(item) ||
-                  (item.deliveryState === 'Scheduled' && item.nextAlertMs != null && !overdueStatus
-                    ? t(
-                        item.mode === 'Notification'
-                          ? 'notification_registered'
-                          : 'reminder_registered',
-                      )
-                    : modeLabel(item.mode))
-                }
-                tone={stateTone(item)}
-              />
-            )}
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: space.sm,
+              }}
+            >
+              <ContainedText
+                role="label"
+                style={{
+                  color: active && !overdueStatus ? colors.accent : colors.ink,
+                  flexShrink: 1,
+                }}
+              >
+                {item.allDay && item.mode === 'None'
+                  ? formatDate(effective, item.zoneId)
+                  : keepClockTogether(scheduleDateTime(effective, deviceZone()))}
+              </ContainedText>
+              {active && (
+                <Status
+                  icon={stateIcon(item)}
+                  label={
+                    explanation ||
+                    stateLabel(item) ||
+                    (item.deliveryState === 'Scheduled' &&
+                    item.nextAlertMs != null &&
+                    !overdueStatus
+                      ? t(
+                          item.mode === 'Notification'
+                            ? 'notification_registered'
+                            : 'reminder_registered',
+                        )
+                      : modeLabel(item.mode))
+                  }
+                  tone={stateTone(item)}
+                />
+              )}
+            </View>
             {usesApproximateNotification(item) && (
               <Copy muted>{t('notification_timing_detail')}</Copy>
             )}

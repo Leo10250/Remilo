@@ -1,6 +1,7 @@
 package com.remilo.alarm.widget
 
 import android.content.Context
+import com.remilo.alarm.presentation.L10n
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -13,7 +14,7 @@ internal object WidgetPresentation {
   internal class Ticket(val id: Int, val token: String, val captured: WidgetSnapshot?) {
     var saving = false
     var confirmedRevision: Long? = null
-    var confirmation: String? = null
+    var confirmation: L10n.Message? = null
     val undo =
       token == captured?.undoToken ||
         (token == captured?.retryToken && captured?.retryIsUndo == true)
@@ -96,7 +97,7 @@ internal object WidgetPresentation {
   }
 
   @Synchronized
-  fun finish(ticket: Ticket, result: Map<String, Any?>?, confirmation: String): Boolean {
+  fun finish(ticket: Ticket, result: Map<String, Any?>?, confirmation: L10n.Message): Boolean {
     if (actions[ticket.id] !== ticket) return false
     val base = bases[ticket.id]
     val revision =

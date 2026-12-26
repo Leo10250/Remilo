@@ -19,6 +19,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import kotlin.math.roundToInt
 
 /** UI-only observer. It has no engine, persistence, text payload or inset ownership. */
 class FormGeometryModule : Module() {
@@ -65,6 +66,18 @@ class FormFooterView(context: Context, appContext: AppContext) : ExpoView(contex
   }
 }
 
+// A sheet's slide or drag moves the entire form. Android includes that translation
+// in window coordinates, but it is neither keyboard overlap nor a viewport resize.
+internal fun View.ancestorSlideY(): Int {
+  var offset = 0f
+  var ancestor = parent as? View
+  while (ancestor != null) {
+    offset += ancestor.translationY
+    ancestor = ancestor.parent as? View
+  }
+  return offset.roundToInt()
+}
+
 internal class FooterKeyboardAnimation(private val footer: View) :
   WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
   private val position = IntArray(2)
@@ -80,7 +93,8 @@ internal class FooterKeyboardAnimation(private val footer: View) :
       val windowHeight = windowManager.currentWindowMetrics.bounds.height()
       val inset = insets.getInsets(WindowInsets.Type.ime() or WindowInsets.Type.systemBars()).bottom
       footer.getLocationInWindow(position)
-      footer.translationY += windowHeight - inset - (position[1] + footer.height)
+      val bottom = position[1] - footer.ancestorSlideY() + footer.height
+      footer.translationY += windowHeight - inset - bottom
     }
     return insets
   }
@@ -132,6 +146,7 @@ class FormGeometryView(context: Context, appContext: AppContext) :
     val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
     val location = IntArray(2)
     getLocationOnScreen(location)
+    val slide = ancestorSlideY()
     val density = resources.displayMetrics.density
     // Window metrics are not reduced by adjustResize. Subtracting from root.height
     // would count the keyboard twice in an already-resized Activity or Dialog.
@@ -142,7 +157,7 @@ class FormGeometryView(context: Context, appContext: AppContext) :
         imeVisible,
         windowBottom,
         insets.getInsets(WindowInsetsCompat.Type.ime()).bottom,
-        location[1],
+        location[1] - slide,
         height,
       )
     val overlap = overlapPx / density
@@ -171,9 +186,9 @@ class FormGeometryView(context: Context, appContext: AppContext) :
       val point = IntArray(2)
       scroll.getLocationOnScreen(point)
       data["hasViewport"] = true
-      data["viewportTop"] = point[1] / density
+      scrollTopPx = point[1] - slide
+      data["viewportTop"] = scrollTopPx / density
       data["viewportHeight"] = scroll.height / density
-      scrollTopPx = point[1]
       scrollOffsetPx = scroll.scrollY
       scrollHeightPx = scroll.height
       data["viewportScrollY"] = scroll.scrollY / density
@@ -186,7 +201,7 @@ class FormGeometryView(context: Context, appContext: AppContext) :
       else if (input.selectionStart != previousStart) startIsActive = true
       val endpoint = if (startIsActive) input.selectionStart else input.selectionEnd
       val line = layout.getLineForOffset(endpoint.coerceIn(0, input.length()))
-      val origin = position[1] + input.compoundPaddingTop - input.scrollY
+      val origin = position[1] - slide + input.compoundPaddingTop - input.scrollY
       data["hasCaret"] = true
       data["caretTop"] = (origin + layout.getLineTop(line)) / density
       data["caretBottom"] = (origin + layout.getLineBottom(line)) / density

@@ -18,15 +18,18 @@ The text faces were instantiated and renamed with fontTools 4.55.3 using the
 selected reference's Latin Fontsource inputs, Outfit 5.3.1 and DM Sans 5.3.1.
 Both inputs expose the weight axis. The DM Sans input already fixes the
 optical size. The text faces use the system fallback for Han and other glyphs
-outside their Latin coverage. The installed font data takes about 133 KiB
+outside their Latin coverage. The installed font data takes about 140 KiB
 before ZIP compression. No startup task loads fonts over the network.
 
-The 18 Material Symbols include `wb_twilight`, `wb_sunny` and `moon_stars`.
+The 68 Material Symbols include the [control glyphs](../../src/ui/contained-style.tsx)
+and `wb_twilight`, `wb_sunny` and `moon_stars`.
 Remilo’s own sunset occupies private-use U+EE00. The
 [presentation configuration](../../assets/atmospheres/presentation.json) records
-the font hash, code points and corresponding 960-unit outlines exported with
-fontTools `SVGPathPen` (empty contours omitted). When updating the subset,
-refresh the font’s `OS/2` character bounds from the Unicode mapping before
+the font hash and the Agenda code points and 960-unit outlines exported with
+fontTools `SVGPathPen` (empty contours omitted). For new controls, use the
+code points from `expo-symbols/src/android/symbols.json` and copy the matching
+outlines and metrics from the installed 400 Regular face. Preserve the custom
+sunset and refresh the font’s `OS/2` character bounds from the Unicode mapping before
 recording its hash. Run `node scripts/presentation.mjs` to generate the Agenda
 mapping and the transparent Android ringing vectors for each palette.
 

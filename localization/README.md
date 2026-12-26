@@ -85,6 +85,7 @@ guide new copy and prevent terms from leaking into unrelated scopes.
 | Trash / Activity | 回收站 / 操作记录 | Keep these consistent across app, native controls and widgets |
 | Snooze / Postpone | 稍后提醒 / 推迟提醒 | Preserve the actual action and scope; neither completes work |
 | Sound preview / stop preview | 试听 / 停止试听 | Do not imply stopping or completing a ringing reminder |
+| Shuffle / System / System default in the sound picker | 随机播放 / 系统 / 系统默认 | [Shuffle](https://support.apple.com/zh-cn/guide/iphone/iphe22408524/27/ios/27) chooses one Remilo tone per alarm. 系统 groups the [Android alarm sounds](https://support.google.com/clock/answer/2840926?hl=zh-Hans). Preserve Android-provided tone names. |
 | Alert modes | 闹钟 / 通知 / 无提醒 | Preserve the selected mode and its delivery semantics |
 | Exact-alarm permission | 精确闹钟 | Explain on-time ringing in plain help text |
 | Plain atmosphere | 简约 | Manual appearance without scenery, independent of 明暗模式 |

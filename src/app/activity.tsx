@@ -83,6 +83,7 @@ export default function Activity() {
       }
     >
       <QueryState
+        emptyIcon="history"
         loading={query.isLoading && nativeAvailable && !query.data}
         error={!query.data ? query.error : undefined}
         empty={!query.data && (!query.isLoading || !nativeAvailable)}

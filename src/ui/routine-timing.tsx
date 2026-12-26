@@ -6,6 +6,7 @@ import { modeLabel } from '../domain/presentation';
 import { useTranslation } from '../localization/react';
 import {
   ActionFeedback,
+  ActionPair,
   Button,
   ConnectedGroup,
   Copy,
@@ -20,6 +21,7 @@ import { useAppearanceConfirmation } from './confirmation';
 import { useCapabilities, engine } from './native';
 import { DetailLine } from './schedule';
 import { SoundPicker } from './sound-picker';
+import { space, typography } from './tokens';
 import { useTimeFormatting } from './time-display';
 
 export type RoutineTiming = Pick<EditorDraft, 'alarmAtMs' | 'mode' | 'sound' | 'vibration'> & {
@@ -108,18 +110,25 @@ export function RoutineTimingField({
       </ConnectedGroup>
       <Sheet
         purpose="form"
+        fullHeight={sheet === 'Alert'}
         title={t(sheet === 'Date' ? 'routine_schedule' : 'm_44a57b22e03d')}
         visible={!!draft}
         onClose={close}
         returnFocusRef={trigger}
         footer={
-          <View style={{ padding: 16, gap: 8 }}>
-            <Button
-              label={t('routine_child_done')}
-              disabled={disabled || (sheet === 'Date' && !!error)}
-              onPress={apply}
-            />
-            <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={() => setDraft(null)} />
+          <View style={{ padding: space.gutter }}>
+            <ActionPair primaryLast>
+              <Button
+                label={t('m_19766ed6ccb2')}
+                variant="outlined"
+                onPress={() => setDraft(null)}
+              />
+              <Button
+                label={t('routine_child_done')}
+                disabled={disabled || (sheet === 'Date' && !!error)}
+                onPress={apply}
+              />
+            </ActionPair>
           </View>
         }
       >
@@ -175,15 +184,15 @@ export function RoutineTimingField({
         )}
         {draft && sheet === 'Alert' && (
           <>
-            <Copy muted size={14}>
-              {t(draft.mode === 'None' ? 'routine_no_alert_scope' : 'routine_alert_scope')}
-            </Copy>
             <ComposerAlertModes
-              showDescription
+              showDescription={draft.mode !== 'None'}
               value={draft.mode ?? 'Notification'}
               disabled={disabled}
               onChange={(mode) => setDraft({ ...draft, mode })}
             />
+            <Copy muted size={typography.supporting}>
+              {t(draft.mode === 'None' ? 'routine_no_alert_scope' : 'routine_alert_scope')}
+            </Copy>
             {draft.mode === 'Notification' && (
               <>
                 <Copy muted size={14}>

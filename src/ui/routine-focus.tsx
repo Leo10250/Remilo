@@ -126,7 +126,7 @@ export function ExerciseIllustrationFrame({
             maxHeight: 180,
             minHeight: 48,
             borderRadius: 16,
-            backgroundColor: colors.soft,
+            backgroundColor: colors.background,
             overflow: 'hidden',
           }}
         >
@@ -170,7 +170,7 @@ export function ExerciseIllustrationFrame({
           style={{
             width: '100%',
             height: Math.max(180, Math.min(480, height * 0.5)),
-            backgroundColor: colors.soft,
+            backgroundColor: colors.background,
             borderRadius: 16,
           }}
         />
@@ -217,7 +217,7 @@ function RoutineSequenceRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        backgroundColor: selected ? colors.soft : colors.surface,
+        backgroundColor: selected ? colors.selectedSurface : colors.surface,
       }}
     >
       <RowPressable
@@ -245,7 +245,7 @@ function RoutineSequenceRow({
           gap: 12,
           borderWidth: 2,
           borderColor: focused ? colors.accent : 'transparent',
-          backgroundColor: selected ? colors.soft : colors.surface,
+          backgroundColor: selected ? colors.selectedSurface : colors.surface,
         }}
       >
         <View
@@ -259,7 +259,7 @@ function RoutineSequenceRow({
             borderRadius: badge / 2,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: selected ? colors.accent : colors.soft,
+            backgroundColor: selected ? colors.accent : colors.track,
           }}
         >
           {step.completed ? (
@@ -316,12 +316,16 @@ function RoutineSequenceRow({
             gap: 4,
             borderWidth: 2,
             borderColor: editFocused || pressed ? colors.accent : 'transparent',
-            backgroundColor:
-              pressed && !guarded ? colors.tonalPressed : selected ? colors.surface : colors.soft,
-            opacity: guarded ? 0.45 : 1,
+            backgroundColor: guarded
+              ? colors.disabledSurface
+              : pressed
+                ? colors.tonalPressed
+                : selected
+                  ? colors.surface
+                  : colors.track,
           })}
         >
-          <Icon name="edit" size={20} color={colors.muted} />
+          <Icon name="edit" size={20} color={guarded ? colors.disabledInk : colors.muted} />
           <Copy size={14}>{t('m_464c4ffd019e')}</Copy>
         </Pressable>
       )}

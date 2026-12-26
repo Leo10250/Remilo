@@ -27,6 +27,7 @@ class DockContinuationModule : Module() {
       Prop("controlTop") { view: DockContinuationView, value: Float ->
         view.controlTop = value * view.resources.displayMetrics.density
       }
+      Prop("above") { view: DockContinuationView, value: Boolean -> view.above = value }
       Prop("viewportId") { view: DockContinuationView, value: String ->
         view.viewportId = value
       }
@@ -70,6 +71,12 @@ class DockContinuationView(context: Context, appContext: AppContext) :
     get() = continuation.controlTop
     set(value) {
       continuation.controlTop = value
+    }
+
+  var above: Boolean
+    get() = continuation.above
+    set(value) {
+      continuation.above = value
     }
 
   init {
@@ -127,6 +134,14 @@ internal class DockContinuation(private val host: View) : ViewTreeObserver.OnPre
       updateShader()
     }
 
+  var above = false
+    set(value) {
+      if (field == value) return
+      field = value
+      detach()
+      updateShader()
+    }
+
   var canvasColor = Color.TRANSPARENT
     set(value) {
       field = value
@@ -140,14 +155,21 @@ internal class DockContinuation(private val host: View) : ViewTreeObserver.OnPre
 
   fun updateShader() {
     val height = host.height
-    if (height <= controlTop) return
+    if (height <= controlTop) {
+      fade.shader = null
+      host.invalidate()
+      return
+    }
     val color = canvasColor and 0xffffff
+    // Keep the gap clear, then fade under the inner half of the controls.
+    // Clamp to solid canvas from the midpoint through the outer corners.
+    val middle = DockGeometry.midpoint(height, controlTop)
     fade.shader =
       LinearGradient(
         0f,
-        DockGeometry.midpoint(height, controlTop),
+        if (above) height - controlTop else controlTop,
         0f,
-        height.toFloat(),
+        if (above) height - middle else middle,
         intArrayOf(0, 41, 128, 214, 255).map { color or (it shl 24) }.toIntArray(),
         floatArrayOf(0f, 8f / 31, .5f, 23f / 31, 1f),
         Shader.TileMode.CLAMP,
@@ -202,7 +224,9 @@ internal class DockContinuation(private val host: View) : ViewTreeObserver.OnPre
       else null
     source = scroll
     val content = scroll?.getChildAt(0)
-    if (scroll != null && content != null) revealFocus(scroll, content) else lastTarget = null
+    // The dock already owns focus reveal. The upper edge is purely decorative.
+    if (!above && scroll != null && content != null) revealFocus(scroll, content)
+    else lastTarget = null
     val y = scroll?.scrollY ?: 0
     val h = content?.height ?: 0
     val viewport = scroll?.height ?: 0
@@ -224,7 +248,9 @@ internal class DockContinuation(private val host: View) : ViewTreeObserver.OnPre
   private fun aligned(scroll: ScrollView): Boolean {
     host.getLocationInWindow(origin)
     scroll.getLocationInWindow(offset)
-    return origin[0] == offset[0] && kotlin.math.abs(origin[1] - offset[1] - scroll.height) <= 1
+    val gap =
+      if (above) offset[1] - origin[1] - host.height else origin[1] - offset[1] - scroll.height
+    return origin[0] == offset[0] && kotlin.math.abs(gap) <= 1
   }
 
   fun draw(canvas: Canvas) {
@@ -232,7 +258,9 @@ internal class DockContinuation(private val host: View) : ViewTreeObserver.OnPre
     val height = host.height
     val scroll = source ?: return
     val content = scroll.getChildAt(0) ?: return
-    if (fade.shader == null || scroll.scrollY + scroll.height >= content.height) return
+    if (fade.shader == null) return
+    if (above && scroll.scrollY <= 0) return
+    if (!above && scroll.scrollY + scroll.height >= content.height) return
     val saved = canvas.save()
     canvas.clipRect(0, 0, width, height)
     canvas.translate(

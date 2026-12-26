@@ -95,7 +95,7 @@ export default function Settings() {
   return (
     <SecondaryPage
       title={t('m_74a883a037bc')}
-      actions={<PreferenceProgress saving={query.saving} />}
+      headerStatus={<PreferenceProgress saving={query.saving} />}
       scrollKey={`settings:${rootKey(origin)}`}
       scrollReady={!!settings || !query.isLoading}
       onBack={() =>

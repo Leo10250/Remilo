@@ -100,10 +100,16 @@ export function usePostponeController() {
     controller.snapshot,
   );
   const focused = useIsFocused();
-  const confirm = useAppearanceConfirmation();
   const t = useTranslation();
   const localRequestRef = useRef<PostponeRequest | null>(null);
-  const guarded = controller.isGuarded();
+  // The controller keeps its identity across requests. Subscribe to the guard itself
+  // so navigation stays locked from submission through an uncertain reply and retry.
+  const guarded = useSyncExternalStore(
+    controller.subscribe,
+    controller.isGuarded,
+    controller.isGuarded,
+  );
+  const confirm = useAppearanceConfirmation(guarded);
   useAppearanceHold(focused && guarded);
   usePreventRemove(focused && guarded, () => {
     void confirm(t('m_62b815b59b7a'), t('m_c4f0744f25b1'));

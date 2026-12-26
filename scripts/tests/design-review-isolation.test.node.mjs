@@ -58,6 +58,7 @@ const names = [
   'expo-sharing',
   'expo-document-picker',
   '@react-native-community/datetimepicker',
+  '../ui/scroll-continuation',
 ];
 for (const preview of [undefined, '0', 'true', '']) {
   test(`preview environment ${String(preview)} preserves normal web and native resolution`, () => {
@@ -96,6 +97,10 @@ test('only the explicit preview web bundle substitutes the fixture bridge, leavi
   assert.deepEqual(
     { ...resolve(context, names[6], 'web') },
     { type: 'sourceFile', filePath: path.join(root, 'verification/ui/preview-time-picker.ts') },
+  );
+  assert.deepEqual(
+    { ...resolve(context, names[7], 'web') },
+    { type: 'sourceFile', filePath: path.join(root, 'verification/ui/scroll-continuation.tsx') },
   );
   for (const platform of ['android', 'ios'])
     for (const name of names) {
@@ -163,9 +168,10 @@ test('Agenda decorates the title from the resolved scene independently of the di
   const jsx = (type, props) => ({ type, props });
   let scene, brightness, scale;
   const shared = {
-    react: { useMemo: (fn) => fn() },
+    react: { useMemo: (fn) => fn(), useState: (initial) => [initial, () => {}] },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': {
+      Platform: { OS: 'android' },
       View: 'View',
       Text: 'Text',
       useWindowDimensions: () => ({ fontScale: scale }),
@@ -180,20 +186,22 @@ test('Agenda decorates the title from the resolved scene independently of the di
     ...shared,
     './atmosphere.generated': generated,
   });
-  const { ContainedHeader } = compile('src/ui/contained-agenda.tsx', {
+  const { AppBar } = compile('src/ui/app-bar.tsx', {
     ...shared,
     './contained-style': style,
     './time-display': { useTimeDisplay: () => ({ localeTag: 'en-US', deviceZoneId: 'UTC' }) },
-    '../domain/presentation': {},
-    '../domain/time-display': {},
-    '../domain/agenda-fit': {},
-    '../domain/time': {},
-    './routine-progress': {},
-    './scroll-chrome': {},
+    './icons': {},
+    './tokens': compile('src/ui/tokens.ts', { './atmosphere.generated': generated }),
+    './colors': {},
+    'expo-linear-gradient': {},
+    './segment-picker': {},
+    './scroll-continuation': {},
+    './floating-surface': {},
+    'react-native-safe-area-context': {},
   });
   const header = () => {
-    const tree = ContainedHeader({ title: 'Agenda', date: new Date('2030-05-01T23:00:00Z') });
-    return tree.props.children[0].props.children[0].props.children;
+    const tree = AppBar({ title: 'Agenda', root: true, date: new Date('2030-05-01T23:00:00Z') });
+    return tree.props.children[1].props.children[0].props.children;
   };
   scene = 'plain';
   scale = 1;
@@ -219,6 +227,523 @@ test('Agenda decorates the title from the resolved scene independently of the di
       scale = 2;
       assert.equal(header()[1], false);
     }
+  }
+});
+
+test('browse controls stay outside the results with stable labels, targets and navigation', () => {
+  const generated = compile('src/ui/atmosphere.generated.ts');
+  const colors = compile('src/ui/colors.ts', { './atmosphere.generated': generated });
+  const navigation = compile('src/domain/navigation.ts');
+  const jsx = (type, props) => ({ type, props });
+  let scale = 1,
+    guarded = false,
+    searches = 0;
+  const destinations = [];
+  const dependencies = {
+    react: {
+      useMemo: (get) => get(),
+      useRef: (current) => ({ current }),
+      useState: (initial) => [initial, () => {}],
+      useCallback: (fn) => fn,
+      useLayoutEffect: () => {},
+    },
+    'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+    'react-native': {
+      Platform: { OS: 'android' },
+      StyleSheet: { hairlineWidth: 1 },
+      View: 'View',
+      Pressable: 'Pressable',
+      Text: 'Text',
+      Keyboard: { dismiss: () => {} },
+      useWindowDimensions: () => ({ width: 320, height: 640, fontScale: scale }),
+    },
+    'react-native-safe-area-context': {
+      useSafeAreaInsets: () => ({ top: 24, left: 4, right: 8, bottom: 16 }),
+    },
+    'expo-router': { router: { push: (target) => destinations.push(target) } },
+    '../domain/navigation': navigation,
+    './theme': {
+      useTheme: () => colors.atmosphereColors('sky', 'light'),
+      useFontScaleOverride: () => 1,
+      useAtmosphere: () => ({ scene: 'sky' }),
+    },
+    './atmosphere.generated': generated,
+    './colors': colors,
+    './root-state': {},
+    './route-focus': {
+      useRouteFocus: () => ({ isFocused: () => true }),
+      useChildRouteReturnFocus: () => () => {},
+    },
+    './confirmation-state': { rememberConfirmationFocus: () => {} },
+    './tokens': compile('src/ui/tokens.ts', { './atmosphere.generated': generated }),
+    './time-display': {},
+  };
+  dependencies['./contained-style'] = compile('src/ui/contained-style.tsx', dependencies);
+  const measured = [];
+  const report = dependencies['./contained-style'].onVisibleWidth((width) => measured.push(width));
+  for (const width of [390, 0, 0, 320]) report({ nativeEvent: { layout: { width } } });
+  assert.deepEqual(measured, [390, 320], 'Hiding a route does not force compact controls.');
+  dependencies['./icons'] = compile('src/ui/icons.tsx', dependencies);
+  const material = JSON.parse(read('node_modules/expo-symbols/src/android/symbols.json'));
+  for (const name of ['history', 'info', 'delete', 'checklist', 'repeat', 'edit']) {
+    const icon = dependencies['./icons'].Icon({ name, size: 22 });
+    const firstFrame = icon.type(icon.props);
+    assert.equal(firstFrame.type, 'Text');
+    assert.equal(firstFrame.props.children.codePointAt(0), material[name], name);
+    assert.equal(firstFrame.props.style.fontFamily, 'RemiloSymbols');
+    assert.equal(firstFrame.props.style.fontSize, 22);
+    assert.equal(firstFrame.props.allowFontScaling, false);
+    assert.equal(firstFrame.props['aria-hidden'], true);
+  }
+  dependencies['expo-linear-gradient'] = { LinearGradient: 'LinearGradient' };
+  dependencies['./floating-surface'] = compile('src/ui/floating-surface.tsx', dependencies);
+  dependencies['./segment-picker'] = compile('src/ui/segment-picker.tsx', dependencies);
+  dependencies['./scroll-continuation'] = { ScrollContinuation: 'ScrollContinuation' };
+  dependencies['./app-bar'] = compile('src/ui/app-bar.tsx', dependencies);
+  const { PageFrame, BrowseTabs, AppBar } = dependencies['./app-bar'];
+  const { BrowseActions, BrowseSearchBar } = compile('src/ui/browse-search.tsx', dependencies);
+  const controls = (node) => {
+    if (Array.isArray(node)) return Array.from(node).flatMap(controls);
+    if (!node?.props) return [];
+    if (typeof node.type === 'function') return controls(node.type(node.props));
+    return node.type === 'Pressable' ? [node.props] : controls(node.props.children);
+  };
+  const entries = ['All', 'Today', 'Upcoming'].map((label) => ({ value: label, label }));
+  for (scale of [1, 2]) {
+    for (const lang of ['en', 'zh-Hans']) {
+      localizationFixture().confirmLanguage(lang);
+      for (const query of ['', 'work']) {
+        const bar = BrowseSearchBar({
+          origin: { kind: 'agenda' },
+          query,
+          filter: jsx('Filter', {}),
+          inputRef: { current: null },
+        });
+        const [toolbar] = bar.props.children;
+        assert.equal(toolbar?.type === AppBar, scale === 2);
+        const commands = controls(bar).map((button) => button.accessibilityLabel);
+        assert.ok(commands.includes(lang === 'en' ? 'Exit search' : '退出搜索'));
+        assert.ok(commands.includes(lang === 'en' ? 'Settings' : '设置'));
+        assert.equal(commands.includes(lang === 'en' ? 'Clear query' : '清空搜索内容'), !!query);
+      }
+      for (const kind of ['agenda', 'completed', 'trash', 'lists', 'list']) {
+        const origin = kind === 'list' ? { kind, listId: 'work' } : { kind };
+        const scope = kind === 'list' ? 'Work / 夜间' : undefined;
+        let opened = 0;
+        const menu = scope && {
+          name: scope,
+          trigger: { current: null },
+          open: false,
+          onOpen: () => opened++,
+          onClose: () => {},
+        };
+        const actions = BrowseActions({
+          origin,
+          menu,
+          isGuarded: () => guarded,
+          onSearch: () => searches++,
+        });
+        const group = controls(actions);
+        const [search, settings, overflow] = group;
+        const lists = kind === 'lists';
+        assert.deepEqual(
+          group.map((button) => button.children.props.name),
+          scope ? ['search', 'settings', 'more_vert'] : ['search', 'settings'],
+        );
+        if (scope) {
+          assert.equal(
+            overflow.accessibilityLabel,
+            lang === 'en' ? 'More actions for ' + scope : '更多操作：' + scope,
+          );
+          assert.equal(overflow.accessibilityState.expanded, false);
+          overflow.onPress({});
+          assert.equal(opened, 1);
+        }
+        if (!lists) {
+          const row = BrowseTabs({
+            entries,
+            value: 'All',
+            disabled: false,
+            onChange: () => {},
+            filter: jsx(dependencies['./icons'].IconButton, { icon: 'tune' }),
+          });
+          const commands = controls(row).filter(
+            (control) => control.accessibilityRole === 'button',
+          );
+          assert.deepEqual(
+            commands.map((button) => button.children.props.name),
+            ['tune'],
+          );
+        }
+        const field = BrowseSearchBar({
+          origin,
+          query: 'tea',
+          filter: !lists && jsx(dependencies['./icons'].IconButton, { icon: 'tune' }),
+          inputRef: { current: null },
+          menu,
+        });
+        const fixedActions = controls(field)
+          .map((button) => button.children.props.name)
+          .filter((name) => name !== 'arrow_back' && name !== 'close');
+        assert.deepEqual(fixedActions, [
+          ...(!lists ? ['tune'] : []),
+          'settings',
+          ...(scope ? ['more_vert'] : []),
+        ]);
+        assert.equal(
+          search.accessibilityLabel,
+          lang === 'en'
+            ? lists
+              ? 'Search lists'
+              : 'Search reminders'
+            : lists
+              ? '搜索清单'
+              : '搜索提醒',
+        );
+        assert.equal(settings.accessibilityLabel, lang === 'en' ? 'Settings' : '设置');
+        for (const button of group) {
+          const box = Object.assign({}, ...button.style({ pressed: false }));
+          assert.ok(box.minWidth >= 48 && box.minHeight >= 48);
+          assert.equal(button.children.props.size, 24);
+        }
+        const before = searches;
+        search.onPress({});
+        assert.equal(searches, before + 1);
+        guarded = true;
+        search.onPress({});
+        assert.equal(searches, before + 1);
+        settings.onPress({});
+        assert.equal(destinations.length, 0);
+        guarded = false;
+        settings.onPress({});
+        const to = destinations.pop();
+        assert.equal(to.pathname, '/settings');
+        assert.deepEqual({ ...to.params }, { ...navigation.originParams(origin) });
+      }
+    }
+    let value = 'All';
+    const prepared = [];
+    const tabs = BrowseTabs({
+      entries,
+      value,
+      disabled: false,
+      onPrepare: (next) => prepared.push(next),
+      onChange: (next) => {
+        value = next;
+      },
+    });
+    const page = PageFrame({
+      header: 'header',
+      tabs,
+      continuationId: 'agenda-viewport',
+      children: jsx('Results', {}),
+    });
+    const [fixed, body] = page.props.children;
+    assert.equal(page.props.style.paddingTop, 24);
+    assert.equal(page.props.style.paddingLeft, 4);
+    assert.equal(page.props.style.paddingRight, 8);
+    assert.equal(page.props.style.paddingBottom, undefined);
+    const [edge] = fixed.props.children[1].props.children;
+    assert.equal(edge.type, 'ScrollContinuation');
+    assert.equal(edge.props.viewportId, 'agenda-viewport');
+    assert.equal(edge.props.above, true);
+    assert.equal(edge.props.style.height - edge.props.inset, 48);
+    assert.equal(controls(body).length, 0);
+    const options = controls(fixed);
+    const fill = (control) => control.children({ pressed: false }).props.style.backgroundColor;
+    const accent = colors.atmosphereColors('sky', 'light').accent;
+    // Before measurement and on wrapped rows, the selected tab still has a complete pill.
+    assert.deepEqual(options.map(fill), [accent, 'transparent', 'transparent']);
+    assert.deepEqual(
+      options.map((control) => control.accessibilityState.selected),
+      [true, false, false],
+    );
+    for (const option of options) {
+      assert.equal(option.accessibilityRole, 'tab');
+      assert.ok(option.style({ pressed: false }).minHeight >= 48);
+    }
+    assert.equal(options[0].onPressIn, undefined);
+    options[1].onPressIn();
+    assert.deepEqual(prepared, ['Today']);
+    assert.equal(value, 'All', 'A cancelled touch can warm results but never changes tabs.');
+    options[2].onPress();
+    assert.equal(value, 'Upcoming');
+    const changed = controls(BrowseTabs({ entries, value, disabled: false, onChange: () => {} }));
+    assert.deepEqual(changed.map(fill), ['transparent', 'transparent', accent]);
+    assert.deepEqual(
+      changed.map((control) => control.accessibilityState.selected),
+      [false, false, true],
+    );
+    assert.deepEqual(
+      changed.map((c) => c.style({ pressed: false })),
+      options.map((c) => c.style({ pressed: false })),
+    );
+
+    // A newly mounted History collection used to change its label positions
+    // after measuring, and the sliding overlay painted a second set of labels.
+    for (const available of [300, 180]) {
+      const { SegmentPicker } = compile('src/ui/segment-picker.tsx', {
+        ...dependencies,
+        react: {
+          ...dependencies.react,
+          useState: (v) => [v === 0 ? available : v, () => {}],
+        },
+        './contained-style': {
+          ...dependencies['./contained-style'],
+          useTextWidths: () => ({ widths: [20, 44, 72].map((w) => w * scale) }),
+        },
+      });
+      for (const tabs of [true, false]) {
+        const selectedRef = { current: null };
+        const choices = (value, disabled = false) =>
+          controls(
+            SegmentPicker({
+              ...(tabs ? { tabs } : { label: 'Date range', selectedRef }),
+              entries,
+              value,
+              disabled,
+              onPrepare: () => {},
+              onChange: () => {},
+            }),
+          );
+        const initial = choices('All');
+        for (const [index, choice] of entries.entries()) {
+          const current = choices(choice.value);
+          assert.equal(current.length, entries.length);
+          for (const [i, button] of current.entries()) {
+            const selected = index === i;
+            assert.equal(button.accessibilityRole, tabs ? 'tab' : 'radio');
+            assert.equal(button.accessibilityState[tabs ? 'selected' : 'checked'], selected);
+            assert.equal(button.ref, !tabs && selected ? selectedRef : undefined);
+            const box = button.style({ pressed: false });
+            // The measured and initial renders run in separate VM contexts.
+            assert.deepEqual(
+              { ...box },
+              { ...(tabs ? options : initial)[i].style({ pressed: false }) },
+            );
+            assert.ok(box.minWidth >= 48 && box.minHeight >= 48);
+            for (const pressed of [true, false]) {
+              const pill = button.children({ pressed });
+              assert.equal(
+                pill.props.collapsable,
+                false,
+                'Keep the radius on transparent Android cells',
+              );
+              assert.equal(
+                pill.props.style.borderRadius,
+                dependencies['./tokens'].shape.roundAction,
+              );
+              const text = pill.props.children;
+              assert.equal(text.type, dependencies['./contained-style'].ContainedText);
+              assert.equal(text.props.children, entries[i].label);
+              assert.equal(text.props.role, 'segment');
+              if (!pressed)
+                assert.equal(pill.props.style.backgroundColor, selected ? accent : 'transparent');
+            }
+          }
+          const blocked = choices(choice.value, true);
+          assert.ok(blocked.every((button) => button.disabled));
+          assert.ok(blocked.every((button) => !button.onPressIn));
+          assert.notEqual(fill(blocked[index]), fill(blocked[(index + 1) % entries.length]));
+        }
+      }
+    }
+  }
+  localizationFixture().confirmLanguage('en');
+});
+
+test('a reminder tab shares its read, yields at most one frame and discards superseded switches', async () => {
+  const query = require('@tanstack/react-query');
+  const client = new query.QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+  const frames = new Map();
+  const reads = [],
+    selected = [];
+  let cleanup,
+    stopPreparation,
+    id = 0;
+  const AppState = { currentState: 'active' };
+  const navigation = compile('src/domain/navigation.ts');
+  const { useReminderTabs, retainedReminderFilter } = compile(
+    'src/ui/reminder-tabs.ts',
+    {
+      '../domain/browse-filters': compile('src/domain/browse-filters.ts'),
+      '../domain/navigation': navigation,
+      'react-native': { AppState },
+      react: {
+        useRef: (current) => ({ current }),
+        useEffect: (mount) => {
+          stopPreparation = mount();
+        },
+        useLayoutEffect: (mount) => {
+          cleanup = mount();
+        },
+      },
+      '@tanstack/react-query': { ...query, useQueryClient: () => client },
+      './native': {
+        nativeAvailable: true,
+        engine: () => ({
+          queryReminders: (filter, cursor) =>
+            new Promise((resolve) => reads.push({ filter, cursor, resolve })),
+        }),
+      },
+    },
+    {
+      requestAnimationFrame: (fn) => {
+        frames.set(++id, fn);
+        return id;
+      },
+      cancelAnimationFrame: (key) => frames.delete(key),
+    },
+  );
+  const scoped = navigation.collectionKey('deleted', null);
+  navigation.writeRootSnapshot(scoped + ':search', 'walk');
+  navigation.writeRootSnapshot('agenda:view', 'upcoming');
+  assert.equal(retainedReminderFilter('agenda').view, 'upcoming');
+  assert.equal(retainedReminderFilter('deleted').search, '');
+  assert.deepEqual(
+    { ...retainedReminderFilter('deleted', null) },
+    { view: 'deleted', search: 'walk', listId: null },
+  );
+  assert.equal(retainedReminderFilter('completed', null).search, '');
+  const tabs = useReminderTabs({
+    value: 'agenda',
+    active: true,
+    filterFor: (view) => ({ view, listId: 'work' }),
+    select: (value) => selected.push(value),
+  });
+  const touch = tabs.onPrepare('today');
+  tabs.onChange('today');
+  assert.equal(reads.length, 1);
+  assert.deepEqual(reads[0].filter, { view: 'today', listId: 'work' });
+  assert.equal(reads[0].cursor, null);
+  assert.deepEqual(selected, []);
+  reads[0].resolve({ total: 0, nextCursor: null });
+  await touch;
+  await new Promise(setImmediate);
+  assert.deepEqual(selected, ['today']);
+  assert.equal(frames.size, 0);
+  tabs.onChange('upcoming');
+  tabs.onChange('today');
+  assert.equal(frames.size, 0, 'A cached choice immediately cancels a pending one.');
+  assert.deepEqual(selected, ['today', 'today']);
+  tabs.onChange('upcoming');
+  const next = frames.get(id);
+  frames.delete(id);
+  next();
+  assert.deepEqual(selected, ['today', 'today', 'upcoming'], 'Slow reads never block navigation.');
+  tabs.onChange('upcoming');
+  cleanup();
+  assert.equal(frames.size, 0);
+  assert.equal(reads.length, 2);
+  reads[1].resolve({ total: 0, nextCursor: null });
+  await new Promise(setImmediate);
+  assert.equal(selected.length, 3, 'A late response cannot change tabs after blur.');
+  client.clear();
+
+  const visible = {
+    value: 'agenda',
+    active: true,
+    prepareWhenReady: ['agenda', 'today', 'upcoming'],
+    filterFor: (view) => ({ view, listId: 'studio' }),
+    select: (value) => selected.push(value),
+  };
+  const draw = () => {
+    const frame = frames.get(id);
+    frames.delete(id);
+    frame();
+  };
+  useReminderTabs({ ...visible, active: false });
+  assert.equal(frames.size, 0, 'Hidden screens do not prepare pages.');
+  useReminderTabs(visible);
+  assert.equal(reads.length, 2, 'Visible content gets its frame before preparation.');
+  AppState.currentState = 'background';
+  draw();
+  assert.equal(reads.length, 2, 'Backgrounding before the frame prevents a read.');
+  stopPreparation();
+  AppState.currentState = 'active';
+  const prepared = useReminderTabs(visible);
+  draw();
+  assert.equal(reads.length, 3, 'Only one missing page starts at a time.');
+  assert.deepEqual(reads[2].filter, { view: 'today', listId: 'studio' });
+  assert.equal(reads[2].cursor, null);
+  const press = prepared.onPrepare('today');
+  assert.equal(reads.length, 3, 'Touch joins the same in-flight query.');
+  stopPreparation();
+  reads[2].resolve({ total: 0, nextCursor: null });
+  await press;
+  await new Promise(setImmediate);
+  assert.equal(reads.length, 3, 'Blur cancels the queued sibling.');
+  const revisited = useReminderTabs(visible);
+  draw();
+  assert.deepEqual(reads[3].filter, { view: 'upcoming', listId: 'studio' });
+  assert.equal(selected.length, 3, 'Loading a sibling does not move the selection.');
+  revisited.onChange('today');
+  assert.equal(frames.size, 0, 'A prepared tab needs no extra frame.');
+  assert.equal(selected.at(-1), 'today');
+  stopPreparation();
+  reads[3].resolve({ total: 0, nextCursor: null });
+  await new Promise(setImmediate);
+  client.clear();
+});
+
+test('fresh search resets only its result position and retained search keeps the query and row', () => {
+  const navigation = compile('src/domain/navigation.ts');
+  const { readRootSnapshot: read, writeRootSnapshot: write } = navigation;
+  const react = {
+    useState: (initial) => {
+      let value = typeof initial === 'function' ? initial() : initial;
+      return [value, (next) => (value = typeof next === 'function' ? next(value) : next)];
+    },
+    useRef: (current) => ({ current }),
+    useCallback: (fn) => fn,
+    useEffect: () => {},
+  };
+  const dependencies = { react, '../domain/navigation': navigation };
+  const { useBrowseSearch } = compile('src/ui/browse-search.tsx', {
+    ...dependencies,
+    'react/jsx-runtime': {},
+    'react-native': { Keyboard: { dismiss: () => {} } },
+    'expo-router': {},
+    './root-state': compile('src/ui/root-state.ts', dependencies),
+    './route-focus': { useRouteFocus: () => ({ focused: true, isFocused: () => true }) },
+    './theme': { useAppearanceHold: () => {} },
+    './app-bar': {},
+    './colors': {},
+    './floating-surface': {},
+    './icons': {},
+    './tokens': {},
+    './contained-style': {},
+  });
+  for (const [key, scope] of [
+    ['agenda', 'today'],
+    ['completed', 'work'],
+    ['lists', 'lists'],
+  ]) {
+    const SearchFixture = () => useBrowseSearch(key, scope);
+    const results = scope + ':results';
+    const anchor = { id: 'parcel', within: 8 };
+    write(scope + ':scroll', 500);
+    write(scope + ':anchor', anchor);
+    SearchFixture().showSearch();
+    const open = SearchFixture();
+    assert.equal(open.scrollKey, results);
+    open.setSearch('包裹');
+    write(results + ':scroll', 436);
+    write(results + ':anchor', anchor);
+    const restored = SearchFixture();
+    assert.equal(restored.searching, true);
+    assert.equal(restored.search, '包裹');
+    assert.equal(read(restored.scrollKey + ':scroll'), 436);
+    assert.equal(read(restored.scrollKey + ':anchor'), anchor);
+    restored.closeSearch();
+    const closed = SearchFixture();
+    assert.equal(closed.search, '');
+    assert.equal(closed.scrollKey, scope);
+    closed.showSearch();
+    assert.equal(read(results + ':scroll'), 0);
+    assert.equal(read(results + ':anchor'), null);
+    assert.equal(read(scope + ':scroll'), 500);
+    assert.equal(read(scope + ':anchor'), anchor);
   }
 });
 
@@ -792,7 +1317,7 @@ test('ordinary atmosphere and brightness settings resolve independently with saf
 
 test('contained text and essential controls keep contrast in every atmosphere and brightness', () => {
   const generated = compile('src/ui/atmosphere.generated.ts');
-  const { atmosphereColors, blendColors } = compile('src/ui/colors.ts', {
+  const { atmosphereColors } = compile('src/ui/colors.ts', {
     './atmosphere.generated': generated,
   });
   function luminance(hex) {
@@ -818,17 +1343,21 @@ test('contained text and essential controls keep contrast in every atmosphere an
         },
       );
       const colors = resolveColors();
-      assert.equal(
-        colors.sheetRow,
-        blendColors(
-          colors.surface,
-          colors.soft,
-          generated.presentation.contained.row.sheetTintFraction,
-        ),
-      );
+      const palette = atmosphereColors(scene, brightness);
+      assert.equal(colors.sheetRow, palette.surface);
+      assert.equal(colors.track, palette.track);
+      assert.equal(colors.selectedSurface, palette.selectedSurface);
+      assert.notEqual(colors.selectedSurface, colors.sheetRow);
+      assert.equal(colors.accent, palette.accent);
       const pressedLuminance = luminance(colors.tonalPressed);
-      // A small visual regression margin for the fill change, separate from text contrast.
-      for (const rest of ['surface', 'sheetRow', 'soft']) {
+      // Compare each state against its own resting fill.
+      for (const [rest, press] of [
+        ['surface', 'tonalPressed'],
+        ['sheetRow', 'tonalPressed'],
+        ['soft', 'trackPressed'],
+        ['selectedSurface', 'selectedPressed'],
+      ]) {
+        const pressedLuminance = luminance(colors[press]);
         const before = luminance(colors[rest]);
         const difference =
           brightness === 'dark'
@@ -845,7 +1374,7 @@ test('contained text and essential controls keep contrast in every atmosphere an
           for (const disabled of [false, true]) {
             const { color, backgroundColor } = segmentColors(colors, selected, pressed, disabled);
             if (pressed && !disabled)
-              assert.equal(backgroundColor, selected ? colors.segment : colors.tonalPressed);
+              assert.equal(backgroundColor, selected ? colors.primaryPressed : colors.trackPressed);
             const [low, high] = [luminance(color), luminance(backgroundColor)].sort(
               (a, b) => a - b,
             );
@@ -854,6 +1383,10 @@ test('contained text and essential controls keep contrast in every atmosphere an
               JSON.stringify({ scene, brightness, selected, pressed, disabled }),
             );
           }
+      const page = luminance(colors.background),
+        card = luminance(colors.surface),
+        track = luminance(colors.track);
+      assert.ok(brightness === 'light' ? card > page && page > track : page < card && card < track);
       for (const [ink, surface, minimum = 4.5] of [
         ['ink', 'background'],
         ['ink', 'surface'],
@@ -878,7 +1411,8 @@ test('contained text and essential controls keep contrast in every atmosphere an
         ['warning', 'surface'],
         ['disabledInk', 'disabledSurface'],
         ['checkOutline', 'surface', 3],
-        ...(brightness === 'light' ? [['surface', 'background', 1.2]] : []),
+        ['selectedInk', 'selectedSurface'],
+        ['pressedOutline', 'selectedPressed', 3],
         ['focus', 'surface', 3],
         ['focus', 'track', 3],
         ['focus', 'background', 3],
@@ -1077,19 +1611,19 @@ function sheetSurface(dependencies, animations = {}) {
   });
 }
 
-test('sheet exit keeps the drag position and background until completion and ignores stale completions', () => {
+function sheetMotionDriver(props = {}) {
   const values = [],
+    reactions = [],
     flights = [];
+  const calls = { closeRequests: 0, removals: 0 };
   let slot = 0,
-    closeRequests = 0,
-    removals = 0,
-    cleanup,
-    measure;
+    cleanup;
   const jsx = (type, props) => ({ type, props });
   const surface = sheetSurface(
     {
       react: {
         createContext: () => ({ Provider: 'Provider' }),
+        useContext: () => null,
         useRef: (current) => (values[slot++] ??= { current }),
         useReducer: (_, value) => [value, () => {}],
         useLayoutEffect: (fn) => {
@@ -1115,7 +1649,12 @@ test('sheet exit keeps the drag position and background until completion and ign
           },
         }),
       useAnimatedReaction: (read, react) => {
-        measure = () => react(read(), 0);
+        let previous = null;
+        reactions.push(() => {
+          const value = read();
+          react(value, previous);
+          previous = value;
+        });
       },
       useAnimatedStyle: (read) => read,
       withTiming: (target, config, complete) => {
@@ -1127,12 +1666,51 @@ test('sheet exit keeps the drag position and background until completion and ign
   const render = (closing) => {
     cleanup?.();
     slot = 0;
+    reactions.length = 0;
     return surface.SheetSurface({
-      onClose: () => closeRequests++,
-      onExited: closing ? () => removals++ : undefined,
+      onClose: () => calls.closeRequests++,
+      onExited: closing ? () => calls.removals++ : undefined,
       reduced: false,
+      ...props,
     }).props.children;
   };
+  return { render, flights, calls, measure: () => reactions.forEach((run) => run()) };
+}
+
+test('a moving editor keeps its travel distance through keyboard resize and adopts the new height at rest', () => {
+  let progress = 1;
+  const driver = sheetMotionDriver({
+    anchoredTop: true,
+    routeProgress: { get: () => progress, set: (value) => (progress = value) },
+  });
+  const [, sheet] = driver.render(false);
+  const position = () => sheet.props.style.at(-1)().transform[0].translateY;
+  const resize = (height) => {
+    sheet.props.onLayout({ nativeEvent: { layout: { height } } });
+    driver.measure();
+  };
+  resize(824);
+  assert.equal(driver.flights.length, 1);
+  progress = 0.5;
+  assert.equal(position(), 412);
+  resize(612);
+  resize(500);
+  assert.equal(position(), 412);
+  assert.equal(driver.flights.length, 1);
+  progress = 0;
+  driver.measure();
+  assert.equal(position(), 0);
+  const drag = sheet.props.children[0].props.gesture;
+  drag.start();
+  drag.update({ translationY: 100 });
+  assert.equal(position(), 100);
+  assert.equal(progress, 0.2);
+  driver.render(true);
+  assert.equal(position(), 500);
+});
+
+test('sheet exit keeps the drag position and background until completion and ignores stale completions', () => {
+  const { render, measure, flights, calls } = sheetMotionDriver();
   const [backdrop, sheet] = render(false);
   const position = () => sheet.props.style.at(-1)().transform[0].translateY;
   const opacity = () => backdrop.props.children.props.style.at(-1)().opacity;
@@ -1144,7 +1722,7 @@ test('sheet exit keeps the drag position and background until completion and ign
   drag.start();
   drag.update(event);
   drag.end(event, true);
-  assert.equal(closeRequests, 1);
+  assert.equal(calls.closeRequests, 1);
   assert.equal(position(), 120);
   assert.equal(opacity(), 0.75);
   render(true);
@@ -1153,14 +1731,14 @@ test('sheet exit keeps the drag position and background until completion and ign
   assert.ok(first.config.easing(0.01) > 0);
   assert.equal(position(), 480);
   assert.equal(opacity(), 0);
-  assert.equal(removals, 0);
+  assert.equal(calls.removals, 0);
   render(false);
   first.complete(true);
-  assert.equal(removals, 0);
+  assert.equal(calls.removals, 0);
   assert.equal(position(), 0);
   render(true);
   flights.at(-1).complete(true);
-  assert.equal(removals, 1);
+  assert.equal(calls.removals, 1);
 });
 
 test('sheets restore surface foregrounds and controls across all ten appearance pairs', () => {
@@ -1176,6 +1754,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           const tokens = compile('src/ui/tokens.ts', { './atmosphere.generated': generated });
           const jsx = (type, props, key) => ({ type, props, key });
           let controlFocused = true;
+          let windowHeight = 915;
           const dependencies = {
             ...Object.fromEntries(
               [...read('src/ui/components.tsx').matchAll(/require\('([^']+\.webp)'\)/g)].map(
@@ -1189,7 +1768,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
                 return context;
               },
               useContext: (context) => context.value,
-              useState: (value) => [value, () => {}],
+              useState: (value) => [value === false ? controlFocused : value, () => {}],
               useReducer: (_, value) => [value, () => {}],
               useLayoutEffect: () => {},
               useRef: (value) => ({ current: value }),
@@ -1213,10 +1792,9 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
               Modal: 'Modal',
               Platform: { OS: 'web' },
               StyleSheet: { create: (styles) => styles, absoluteFill: { position: 'absolute' } },
-              useWindowDimensions: () => ({ width: 412, height: 915, fontScale: 1 }),
+              useWindowDimensions: () => ({ width: 412, height: windowHeight, fontScale: 1 }),
             },
             '@react-native-community/datetimepicker': {},
-            'expo-symbols': { SymbolView: 'Glyph' },
             'expo-router': {},
             'expo-linear-gradient': { LinearGradient: 'Gradient' },
             './header-transition': compile('src/ui/header-transition.ts'),
@@ -1253,7 +1831,9 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
               useRevealInput: () => () => {},
             },
             './atmosphere.generated': generated,
-            './scroll-chrome': { ScrollChromeProvider: 'ScrollChrome' },
+            './segment-picker': {},
+            './scroll-continuation': { ScrollContinuation: 'ScrollContinuation' },
+            './floating-surface': { FloatingSurface: 'FloatingSurface' },
             './snackbar-timeout': {},
             './confirmation-state': compile('src/ui/confirmation-state.ts'),
             '../domain/launcher-draft': compile('src/domain/launcher-draft.ts'),
@@ -1261,12 +1841,18 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           };
           dependencies['./sheet-presence'] = compile('src/ui/sheet-presence.tsx', dependencies);
           const sheets = sheetSurface(dependencies);
+          dependencies['./icons'] = compile('src/ui/icons.tsx', dependencies);
+          dependencies['./app-bar'] = compile('src/ui/app-bar.tsx', dependencies);
           const components = compile('src/ui/components.tsx', {
             ...dependencies,
             './sheet-surface': sheets,
           });
-          // Model the header's foreground and scenic-control context; a Modal retains both.
-          contexts.find((context) => context.value === false).value = true;
+          const loading = components.QueryState({ loading: true });
+          assert.equal(loading.type, components.DelayedProgress);
+          assert.equal(loading.props.children.props.loading, true);
+          const failed = components.QueryState({ loading: false, error: new Error('local read') });
+          assert.equal(failed.props.children[0].props.tone, 'danger');
+          // Model a foreground override at the trigger. A modal inherits React context.
           contexts.find((context) => context.value === 'default').value = 'focused';
           let pressedLabel;
           const render = (node) => {
@@ -1294,6 +1880,8 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
               : node && typeof node === 'object'
                 ? [node, ...collect(node.props.children)]
                 : [];
+          const isGlyph = (node) =>
+            node.type === 'Text' && node.props.style?.fontFamily === 'RemiloSymbols';
           let closes = 0;
           const content = jsx(components.Sheet, {
             purpose: 'commands',
@@ -1335,10 +1923,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
                 ).props.style,
               ].flat(),
             );
-          const surface =
-            scene === 'sunrise'
-              ? { ...palette, ...generated.presentation.contained.sunrise[brightness] }
-              : { ...palette, focus: palette.accent };
+          const surface = palette;
           const titleStyle = styleOfText(nodes, 'More');
           assert.equal(titleStyle.color, surface.ink, scene + '/' + brightness);
           assert.equal(styleOfText(nodes, 'Settings').color, surface.ink);
@@ -1417,9 +2002,10 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           assert.ok(
             nodes.some(
               (node) =>
-                node.type === 'Glyph' &&
-                node.props.name.web === 'settings' &&
-                node.props.tintColor === surface.muted,
+                isGlyph(node) &&
+                node.props.children === '\ue8b8' && // settings
+                node.props.style.color === surface.muted &&
+                node.props.allowFontScaling === false,
             ),
           );
           const state = contexts.find((context) => context.value === 'focused');
@@ -1437,6 +2023,27 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
                 }),
               ),
             );
+          const decision = jsx(components.Button, { label: 'Delete', variant: 'danger' });
+          const cancel = () => {};
+          for (windowHeight of [240, 915]) {
+            const { props } = components.ConfirmationSheet({
+              title: 'Review',
+              visible: true,
+              onClose: cancel,
+              confirm: decision,
+              children: 'Warning',
+            });
+            assert.equal(props.children[0], 'Warning');
+            const pinned = windowHeight === 915;
+            assert.equal(!!props.footer, pinned);
+            assert.equal(!!props.children[1], !pinned);
+            const pair = pinned ? props.footer.props.children : props.children[1];
+            assert.equal(pair.type, components.ActionPair);
+            const [dismiss, confirm] = pair.props.children;
+            assert.equal(dismiss.props.onPress, cancel);
+            assert.equal(dismiss.props.label, language === 'en' ? 'Cancel' : '取消');
+            assert.equal(confirm, decision);
+          }
           const editor = renderSheet({ children: jsx(components.Field, { label: 'Title' }) });
           const [, editorBody, field] = editor.filter((node) => node.type === 'GestureDetector');
           assert.ok(collect(field).some((node) => node.type === 'TextInput'));
@@ -1496,7 +2103,8 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           );
           assert.equal(connectedRows.length, 4);
           connectedRows.forEach(({ props }, index) => {
-            assert.notEqual(props.style.backgroundColor, surface.surface);
+            assert.equal(props.style.backgroundColor, surface.surface);
+            assert.notEqual(props.style.backgroundColor, surface.background);
             assert.equal(
               props.style.borderTopLeftRadius,
               index === 0 ? tokens.shape.group : tokens.shape.connectedInner,
@@ -1514,10 +2122,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
             const control = controls.find((node) => node.props.accessibilityLabel === label);
             assert.equal(control.props.accessibilityState.disabled, label === 'Unavailable');
             assert.equal(styleOf(label).color, ink);
-            assert.equal(
-              collect(control).find((node) => node.type === 'Glyph').props.tintColor,
-              iconInk,
-            );
+            assert.equal(collect(control).find(isGlyph).props.style.color, iconInk);
             assert.equal(control.props.style({ pressed: false }).backgroundColor, 'transparent');
             if (control.props.disabled)
               assert.equal(control.props.style({ pressed: true }).backgroundColor, 'transparent');
@@ -1538,7 +2143,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           const tonal = buttons.find((button) => button.props.accessibilityLabel === 'neutral');
           assert.equal(buttonStyle(tonal, false).backgroundColor, palette.soft);
           assert.equal(buttonStyle(tonal, false).borderColor, 'transparent');
-          assert.equal(buttonStyle(tonal, true).backgroundColor, surface.tonalPressed);
+          assert.equal(buttonStyle(tonal, true).backgroundColor, surface.trackPressed);
           for (const button of buttons) {
             const rest = buttonStyle(button, false),
               pressed = buttonStyle(button, true);
@@ -1575,11 +2180,16 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
             [false, true, false],
           );
           assert.equal(radios[1].props.accessibilityLabel, 'This and following, Scope details');
-          assert.equal(radios[1].props.style({ pressed: false }).backgroundColor, surface.soft);
+          assert.equal(
+            radios[1].props.style({ pressed: false }).backgroundColor,
+            surface.selectedSurface,
+          );
           for (const radio of radios)
             assert.equal(
               radio.props.style({ pressed: true }).backgroundColor,
-              surface.tonalPressed,
+              radio.props.accessibilityState.checked
+                ? surface.selectedPressed
+                : surface.tonalPressed,
             );
           assert.equal(styleOfText(picker, 'Scope details').color, surface.muted);
 
@@ -1603,7 +2213,8 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           });
           assert.equal(rowStyles[0].minHeight, 60);
           assert.notEqual(rowStyles[0].backgroundColor, 'transparent');
-          assert.notEqual(rowStyles[0].backgroundColor, surface.surface);
+          assert.equal(rowStyles[0].backgroundColor, surface.surface);
+          assert.notEqual(rowStyles[0].backgroundColor, surface.background);
           for (const key of [
             'minHeight',
             'paddingVertical',
@@ -1684,7 +2295,10 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           const pageList = page.find(
             (node) => node.props.accessibilityLabel === [list, value].join(', '),
           );
-          assert.equal(pageList.props.style({ pressed: true }).backgroundColor, surface.soft);
+          assert.equal(
+            pageList.props.style({ pressed: true }).backgroundColor,
+            surface.tonalPressed,
+          );
           const expandable = renderSheet({
             purpose: 'form',
             children: jsx(components.Disclosure, { title: 'Options', expanded: false }),
@@ -1705,6 +2319,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           assert.equal(saves[1].props.accessibilityState.disabled, true);
           assert.deepEqual(buttonStyle(saves[0], false), buttonStyle(saves[1], false));
 
+          controlFocused = true;
           const sounds = renderSheet({
             purpose: 'picker',
             children: jsx(components.ConnectedGroup, {
@@ -1728,7 +2343,21 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           );
           assert.ok(collect(tile).includes(preview), 'Play belongs to the sound tile.');
           assert.ok(!collect(radio).includes(preview), 'Play is independent of selection.');
-          assert.ok(tile.props.children.includes(outline), 'The outline covers the entire tile.');
+          assert.ok(
+            tile.props.children.includes(outline),
+            'The focus edge covers the entire tile.',
+          );
+          assert.equal(tile.props.style.backgroundColor, surface.selectedSurface);
+          assert.equal(tile.props.style.overflow, 'hidden');
+          assert.equal(
+            radio.props.style({ pressed: false }).backgroundColor,
+            tile.props.style.backgroundColor,
+          );
+          assert.equal(
+            collect(radio).filter(isGlyph).length,
+            1,
+            'A separate selection mark remains visible.',
+          );
         }
   localizationFixture().confirmLanguage('en');
 });

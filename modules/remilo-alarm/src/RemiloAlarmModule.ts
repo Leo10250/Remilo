@@ -2,18 +2,19 @@ import { NativeModule, requireOptionalNativeModule } from 'expo';
 import {
   type TimeDisplayPreferences,
   type AppSettings,
+  type AlarmSound,
+  type PhoneAlarmSound,
   type Capabilities,
   type Command,
   type CommandResult,
   type ImportPreview,
   type Occurrence,
-  type ReminderDraft,
   type ReminderFilter,
   type HistoryTarget,
   type ReminderPage,
   type RemiloAlarmModuleEvents,
   type SchedulePreview,
-  type RecurrenceDraft,
+  type SchedulePreviewInput,
   type Series,
   type RepeatFamily,
   type TimeZoneOption,
@@ -55,9 +56,7 @@ declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
   getCapabilities(): Promise<Capabilities>;
   queryReminders(filter: ReminderFilter, cursor: string | null): Promise<ReminderPage>;
   getOccurrence(id: string): Promise<Occurrence | null>;
-  previewSchedule(
-    draft: ReminderDraft & { recurrence?: RecurrenceDraft },
-  ): Promise<SchedulePreview>;
+  previewSchedule(draft: SchedulePreviewInput): Promise<SchedulePreview>;
   querySeries(): Promise<Series[]>;
   queryRoutines(): Promise<import('./RemiloAlarm.types').RoutinePlan[]>;
   previewRoutine(
@@ -99,7 +98,8 @@ declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
   getLists(): Promise<ListRecord[]>;
   queryLists(): Promise<ListRecord[]>;
   getDiagnostics(): Promise<Record<string, unknown>>;
-  previewSound(sound: string, requestId: string): Promise<SoundPreviewSnapshot>;
+  getPhoneAlarmSounds(): Promise<PhoneAlarmSound[] | null>;
+  previewSound(sound: AlarmSound, requestId: string): Promise<SoundPreviewSnapshot>;
   stopSoundPreview(requestId: string): Promise<SoundPreviewSnapshot | null>;
   getSoundPreview(): Promise<SoundPreviewSnapshot | null>;
   exportBackup(): Promise<string>;

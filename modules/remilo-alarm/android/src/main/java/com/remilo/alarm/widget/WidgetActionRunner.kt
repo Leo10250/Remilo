@@ -1,5 +1,6 @@
 package com.remilo.alarm.widget
 
+import com.remilo.alarm.presentation.L10n
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -7,7 +8,7 @@ import kotlinx.coroutines.launch
 /** Display deadlines never occupy the mutation worker or delay the next eligible action. */
 internal suspend fun runWidgetAction(
   ticket: WidgetPresentation.Ticket,
-  confirmation: String,
+  confirmation: L10n.Message,
   execute: suspend () -> Map<String, Any?>?,
   refresh: suspend () -> Unit,
   render: suspend (Boolean) -> Unit,

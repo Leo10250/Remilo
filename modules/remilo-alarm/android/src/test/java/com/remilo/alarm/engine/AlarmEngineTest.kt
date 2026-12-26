@@ -1805,6 +1805,86 @@ class AlarmEngineTest {
   }
 
   @Test
+  fun silentAllDayCreationKeepsTodayAndTwoFutureSlotsAcrossRetryAndRecovery() {
+    val today = now - now % 86_400_000L
+    val command =
+      mapOf(
+        "kind" to "CreateSeries",
+        "operationId" to "silent-day",
+        "title" to "All day",
+        "mode" to "None",
+        "allDay" to true,
+        "zoneId" to "UTC",
+        "eventStartMs" to today,
+        "recurrence" to mapOf("frequency" to "daily", "count" to 3, "zoneMode" to "pinned"),
+      )
+    fun dates(result: Map<*, *>) =
+      (result["upcoming"] as List<*>).map { (it as Map<*, *>)["eventStartMs"] }
+    val expected = (0L..2L).map { today + it * 86_400_000L }
+    assertEquals(expected, dates(request { engine.preview(command) } as Map<*, *>))
+    assertEquals(
+      expected.drop(1),
+      dates(request { engine.preview(command + ("editingSeries" to true)) } as Map<*, *>),
+    )
+    val first = request { engine.apply(command) } as Map<*, *>
+    assertNotNull(first["segmentId"])
+    val created = protectedRows()
+    assertEquals(3, created.size)
+    assertTrue(created.all { it.state == "NoAlert" })
+    assertEquals(
+      expected,
+      created.map { readOccurrence(it.occurrenceId)["eventStartMs"] as Long }.sorted(),
+    )
+    assertEquals(first["segmentId"], (request { engine.apply(command) } as Map<*, *>)["segmentId"])
+    engine.close()
+    engine = AlarmEngine(context, os, { now }, { 10_000L })
+    recoverNow()
+    assertEquals(created.toSet(), protectedRows().toSet())
+    fun family() = (request { engine.queryRepeatFamilies() } as List<*>).single() as Map<*, *>
+    assertEquals(expected, dates(family()))
+    assertTrue((family()["upcoming"] as List<*>).all { (it as Map<*, *>)["allDay"] == true })
+    now = today + 86_400_000L
+    recoverNow()
+    assertEquals(expected.drop(1), dates(family()))
+    assertTrue(os.registered.isEmpty())
+  }
+
+  @Test
+  fun oneSilentDayIsAValidSeriesAndCompletingItDoesNotRecreateIt() {
+    val command =
+      mapOf(
+        "kind" to "CreateSeries",
+        "operationId" to "only-today",
+        "title" to "Counted",
+        "mode" to "None",
+        "allDay" to true,
+        "zoneId" to "UTC",
+        "eventStartMs" to now,
+        "recurrence" to mapOf("frequency" to "daily", "count" to 1, "zoneMode" to "pinned"),
+      )
+    request { engine.apply(command) }
+    val row = protectedRows().single()
+    request {
+      engine.apply(
+        mapOf(
+          "kind" to "Done",
+          "operationId" to "done-day",
+          "occurrenceId" to row.occurrenceId,
+          "expectedRevision" to 1,
+        )
+      )
+    }
+    recoverNow()
+    assertEquals(true, readOccurrence(row.occurrenceId)["completed"])
+    assertEquals(
+      "Ended",
+      ((request { engine.queryRepeatFamilies() } as List<*>).single() as Map<*, *>)["state"],
+    )
+    assertEquals(1, protectedRows().size)
+    assertTrue(os.registered.isEmpty())
+  }
+
+  @Test
   fun seriesRegistersTwoIndependentSlotsAndRetryDoesNotDuplicate() {
     val result = seriesCommand()
     assertEquals(result["segmentId"], seriesCommand()["segmentId"])

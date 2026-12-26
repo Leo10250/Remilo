@@ -1,8 +1,39 @@
-import { t, live } from '../localization';
-import type { Capabilities, ReminderDraft } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import { t, live, type SupportedLanguage } from '../localization';
+import type {
+  Capabilities,
+  PhoneAlarmSound,
+  ReminderDraft,
+} from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import type { Tone } from './actions';
 import type { PreferencePatch } from './preferences';
 import type { AtmosphereSelection } from './appearance';
+
+/** Android can give distinct tones the same title. Assign numbers by stable ID,
+ * independent of provider order and which row the picker moves to the top. */
+export function systemSoundChoices(tones: PhoneAlarmSound[], locale: SupportedLanguage) {
+  const groups = new Map<string, PhoneAlarmSound[]>();
+  for (const tone of tones) {
+    const group = groups.get(tone.title);
+    if (group) group.push(tone);
+    else groups.set(tone.title, [tone]);
+  }
+  const systemDefault = t('m_6a05d9e751b1', undefined, locale);
+  const used = new Set([systemDefault, ...groups.keys()]);
+  return Array.from(groups.values()).flatMap((group) => {
+    if (group.length === 1 && group[0].title !== systemDefault) return group;
+    let number = 0;
+    return group
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map(({ id, title: name }) => {
+        let title: string;
+        do {
+          title = t('sound_system_numbered', { name, number: ++number }, locale);
+        } while (used.has(title));
+        used.add(title);
+        return { id, title };
+      });
+  });
+}
 
 export const atmosphereNames: Record<AtmosphereSelection, string> = live(() => ({
   automatic: t('m_538108742b50'),

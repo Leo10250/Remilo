@@ -1,8 +1,19 @@
+export type PhoneAlarmSound = { id: `android:${string}`; title: string };
+export type AlarmSound =
+  | 'shuffle'
+  | 'remilo'
+  | 'daybreak'
+  | 'bamboo'
+  | 'crystal'
+  | 'beacon'
+  | 'system'
+  | PhoneAlarmSound['id'];
+
 export type SoundPreviewSnapshot = {
   requestId: string;
-  sound: 'remilo' | 'system';
+  sound: AlarmSound;
   state: 'Starting' | 'Playing' | 'Ended' | 'Interrupted' | 'Failed';
-  actualSound?: 'remilo' | 'system';
+  actualSound?: AlarmSound;
   reason?: string;
 };
 export type LanguagePreference = 'system' | 'en' | 'zh-Hans';
@@ -73,7 +84,7 @@ export type ReminderDraft = {
   zoneId?: string;
   dueLinked?: boolean;
   alarmLinked?: boolean;
-  sound?: 'remilo' | 'system';
+  sound?: AlarmSound;
   vibration?: boolean;
 };
 export type HistoryEntry = {
@@ -215,7 +226,7 @@ export type AppSettings = {
   tomorrowMorning: number;
   tomorrowAfternoon: number;
   tomorrowEvening: number;
-  sound: 'remilo' | 'system';
+  sound: AlarmSound;
   vibration: boolean;
   hideAlarmTitlesWhenLocked: boolean;
   theme: 'system' | 'light' | 'dark';
@@ -242,7 +253,7 @@ export type Series = {
   revision: number;
   state: 'Active' | 'Paused' | 'Archived';
   exhausted: boolean;
-  template: ResolvedReminderDraft;
+  template: ResolvedReminderDraft & { routineId?: string | null };
   rule: RecurrenceDraft & { anchor: string; zoneId: string | null; endExclusive: string | null };
   registered: number;
   pending: number;
@@ -259,6 +270,7 @@ export type RepeatFamily = {
     eventStartMs: number;
     alarmAtMs: number;
     zoneId?: string;
+    allDay?: boolean;
     mode?: 'Alarm' | 'Notification' | 'None';
     state?: 'Active' | 'Paused';
   }[];
@@ -353,14 +365,14 @@ export type RoutineDraft = {
   listId: string | null;
   days: RoutineDay[];
   notes?: string;
-  sound?: 'remilo' | 'system';
+  sound?: AlarmSound;
   vibration?: boolean;
   authoringMode?: RoutineAuthoringMode;
   presentationPreset?: RoutinePreset;
 };
 export type RoutinePlan = RoutineDraft & {
   notes: string;
-  sound: 'remilo' | 'system';
+  sound: AlarmSound;
   vibration: boolean;
   id: string;
   revision: number;
@@ -406,7 +418,7 @@ export type RoutineSession = RoutineProgress & {
   notes: string;
   mode: 'Alarm' | 'Notification' | 'None';
   minutes: number;
-  sound: 'remilo' | 'system';
+  sound: AlarmSound;
   vibration: boolean;
 };
 export type RoutineCommand =
@@ -481,6 +493,10 @@ export type CommandResult = {
     status: 'Scheduled' | 'Blocked' | 'Pending' | 'Superseded' | 'Missed';
     targetMs?: number;
   }[];
+};
+export type SchedulePreviewInput = ReminderDraft & {
+  recurrence?: RecurrenceDraft;
+  editingSeries?: boolean;
 };
 export type SchedulePreview = {
   eventStartMs: number;

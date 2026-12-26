@@ -333,7 +333,7 @@ export function ReminderRow({
         backgroundColor: busy
           ? foundation?.colors.disabledSurface
           : pressed
-            ? colors.soft
+            ? colors.tonalPressed
             : 'transparent',
       })}
     >
@@ -450,7 +450,7 @@ export function ReminderRow({
             transform: [{ translateX: shift }],
             flexDirection: 'row',
             alignItems: 'flex-start',
-            backgroundColor: bodyPressed ? colors.soft : colors.surface,
+            backgroundColor: bodyPressed ? colors.tonalPressed : colors.surface,
             minHeight: compact ? 72 : 80,
             paddingVertical: selection ? 0 : space.md,
             paddingHorizontal: selection ? 0 : compact ? space.xs : space.md,
@@ -515,7 +515,13 @@ export function ReminderRow({
                 ? {
                     paddingVertical: space.md,
                     paddingHorizontal: compact ? space.xs : space.md,
-                    backgroundColor: pressed || selection.selected ? colors.soft : colors.surface,
+                    backgroundColor: pressed
+                      ? selection.selected
+                        ? colors.selectedPressed
+                        : colors.tonalPressed
+                      : selection.selected
+                        ? colors.selectedSurface
+                        : colors.surface,
                     borderRadius: shape.field,
                     borderWidth: 2,
                     borderColor: actionFocused ? colors.accent : 'transparent',
@@ -618,10 +624,9 @@ export function ReminderRow({
               <IconButton
                 buttonRef={moreButtonRef}
                 icon="more_vert"
-                label={t('m_05d82d5eb6ee') + spokenTitle}
+                label={t('ui_more_actions', { name: spokenTitle })}
                 onPress={() => onMore(true)}
                 disabled={busy}
-                variant="standard"
               />
             </View>
           )}

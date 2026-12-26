@@ -8,6 +8,7 @@ import android.provider.Settings
 import com.remilo.alarm.data.BackupCodec
 import com.remilo.alarm.data.PortableFiles
 import com.remilo.alarm.engine.AlarmEngine
+import com.remilo.alarm.system.PhoneAlarmSounds
 import com.remilo.alarm.system.QuickAddRequests
 import com.remilo.alarm.system.TimeDisplayPreferences
 import expo.modules.kotlin.Promise
@@ -421,6 +422,10 @@ class RemiloAlarmModule : Module() {
       dispatch(promise) { it.getSeriesDraft(id, nominal) }
     }
     AsyncFunction("getDiagnostics") { promise: Promise -> dispatch(promise) { it.diagnostics() } }
+    AsyncFunction("getPhoneAlarmSounds") { promise: Promise ->
+      val resolver = requireNotNull(appContext.reactContext).applicationContext.contentResolver
+      fileIO.execute { promise.resolve(PhoneAlarmSounds.choices(resolver)) }
+    }
     AsyncFunction("previewSound") { sound: String, requestId: String, promise: Promise ->
       dispatch(promise) { it.previewSound(sound, requestId) }
     }

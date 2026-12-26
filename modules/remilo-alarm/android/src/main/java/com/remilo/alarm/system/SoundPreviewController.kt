@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
+import com.remilo.alarm.core.AlarmSounds
 
 /** All state transitions run on the engine executor; audio owns its cutoff. */
 internal class SoundPreviewController(
@@ -100,7 +101,7 @@ internal class SoundPreviewController(
   }
 
   fun start(sound: String, requestId: String, canPlay: Boolean): Map<String, Any> {
-    require(sound == "remilo" || sound == "system")
+    require(AlarmSounds.supports(sound))
     require(requestId.isNotBlank() && requestId.length <= 200)
     check(!closed)
     // A retried start owns the same request. It must not restart an ended preview.
@@ -126,7 +127,7 @@ internal class SoundPreviewController(
           try {
             val audio =
               audioFactory(
-                sound,
+                if (sound == AlarmSounds.SHUFFLE) AlarmSounds.Rotation().draw() else sound,
                 { actual ->
                   enqueue {
                     if (current === request && request.active()) {

@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -346,6 +347,125 @@ class WidgetConfigureActivity : ComponentActivity() {
               Text(text(NativeMessages.widget_refresh()))
             }
           }
+          // Keep the initial choice in reach on short or magnified displays.
+          // Switching sizes must not move the controls to a new section.
+          val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+          val showPreviewFirst =
+            configuration.screenHeightDp >= 760 && previewDensity.fontScale <= 1.3f
+          val previewSection: @Composable () -> Unit = {
+            SetupHeading(text(NativeMessages.m_324b134f57c7()))
+            val pill = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp)
+            FlowRow(
+              Modifier.fillMaxWidth().selectableGroup().background(Color(roles.container), pill),
+              itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+              listOf(
+                  NativeMessages.widget_preview_compact(),
+                  NativeMessages.widget_preview_expanded(),
+                )
+                .forEachIndexed { index, label ->
+                  val active = expandedPreview == (index == 1)
+                  Box(
+                    Modifier.weight(1f)
+                      .heightIn(min = AtmosphereTokens.target.dp)
+                      .clip(pill)
+                      .selectable(
+                        selected = active,
+                        enabled = !busy,
+                        role = Role.RadioButton,
+                        onClick = { expandedPreview = index == 1 },
+                      )
+                      .padding(4.dp)
+                      .background(if (active) Color(roles.primary) else Color.Transparent, pill)
+                      .padding(horizontal = 8.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
+                  ) {
+                    Text(
+                      text(label),
+                      color = Color(if (active) roles.onPrimary else roles.onSurfaceVariant),
+                      style = MaterialTheme.typography.labelLarge,
+                      textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                  }
+                }
+            }
+            Text(
+              text(NativeMessages.widget_example_label()),
+              style = MaterialTheme.typography.bodyMedium,
+              color = Color(roles.onSurfaceVariant),
+            )
+            Box(
+              Modifier.fillMaxWidth().height(previewHeight.dp).onSizeChanged {
+                previewWidth = with(previewDensity) { it.width.toDp() }
+              }
+            ) {
+              renderedPreview?.let { remote ->
+                AndroidView(
+                  modifier =
+                    Modifier.fillMaxSize().semantics {
+                      contentDescription =
+                        preview?.session?.get("title") as? String
+                          ?: text(NativeMessages.widget_today_reminders())
+                    },
+                  factory = {
+                    android.widget.FrameLayout(it).apply {
+                      isEnabled = false
+                      importantForAccessibility =
+                        android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    }
+                  },
+                  update = { host ->
+                    host.removeAllViews()
+                    host.addView(
+                      remote.apply(host.context, host),
+                      android.widget.FrameLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                      ),
+                    )
+                    fun inert(view: android.view.View) {
+                      view.isEnabled = false
+                      view.isClickable = false
+                      if (view is android.view.ViewGroup)
+                        for (i in 0 until view.childCount) inert(view.getChildAt(i))
+                    }
+                    inert(host)
+                  },
+                )
+              }
+              if (renderedPreview == null)
+                Surface(
+                  shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                  color = Color(roles.surface),
+                  modifier = Modifier.fillMaxSize(),
+                ) {
+                  Column(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                  ) {
+                    Text(
+                      text(
+                        if (previewFailed || error != null) NativeMessages.widget_preview_error()
+                        else NativeMessages.widget_preview_loading()
+                      ),
+                      style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (previewFailed)
+                      FilledTonalButton(
+                        onClick = { previewAttempt++ },
+                        modifier = Modifier.heightIn(min = AtmosphereTokens.target.dp),
+                      ) {
+                        Text(text(NativeMessages.widget_refresh()))
+                      }
+                  }
+                }
+            }
+            Text(
+              text(NativeMessages.widget_size_hint()),
+              style = MaterialTheme.typography.bodyMedium,
+            )
+          }
+          if (showPreviewFirst) previewSection()
           SetupHeading(text(NativeMessages.widget_choose()))
           Column(
             Modifier.selectableGroup(),
@@ -399,101 +519,7 @@ class WidgetConfigureActivity : ComponentActivity() {
               )
             }
           }
-          SetupHeading(text(NativeMessages.m_324b134f57c7()))
-          FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceSm.dp),
-            verticalArrangement = Arrangement.spacedBy(AtmosphereTokens.spaceConnected.dp),
-            modifier = Modifier.selectableGroup(),
-          ) {
-            FilterChip(
-              selected = !expandedPreview,
-              onClick = { expandedPreview = false },
-              enabled = !busy,
-              label = { Text(text(NativeMessages.widget_preview_compact())) },
-              shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
-              modifier = Modifier.heightIn(min = 48.dp),
-            )
-            FilterChip(
-              selected = expandedPreview,
-              onClick = { expandedPreview = true },
-              enabled = !busy,
-              label = { Text(text(NativeMessages.widget_preview_expanded())) },
-              shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
-              modifier = Modifier.heightIn(min = 48.dp),
-            )
-          }
-          Text(
-            text(NativeMessages.widget_example_label()),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(roles.onSurfaceVariant),
-          )
-          Box(
-            Modifier.fillMaxWidth().height(previewHeight.dp).onSizeChanged {
-              previewWidth = with(previewDensity) { it.width.toDp() }
-            }
-          ) {
-            renderedPreview?.let { remote ->
-              AndroidView(
-                modifier =
-                  Modifier.fillMaxSize().semantics {
-                    contentDescription =
-                      preview?.session?.get("title") as? String
-                        ?: text(NativeMessages.widget_today_reminders())
-                  },
-                factory = {
-                  android.widget.FrameLayout(it).apply {
-                    isEnabled = false
-                    importantForAccessibility =
-                      android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                  }
-                },
-                update = { host ->
-                  host.removeAllViews()
-                  host.addView(
-                    remote.apply(host.context, host),
-                    android.widget.FrameLayout.LayoutParams(
-                      android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                      android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    ),
-                  )
-                  fun inert(view: android.view.View) {
-                    view.isEnabled = false
-                    view.isClickable = false
-                    if (view is android.view.ViewGroup)
-                      for (i in 0 until view.childCount) inert(view.getChildAt(i))
-                  }
-                  inert(host)
-                },
-              )
-            }
-            if (renderedPreview == null)
-              Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                color = Color(roles.surface),
-                modifier = Modifier.fillMaxSize(),
-              ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                  Text(
-                    text(
-                      if (previewFailed || error != null) NativeMessages.widget_preview_error()
-                      else NativeMessages.widget_preview_loading()
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                  )
-                  if (previewFailed)
-                    FilledTonalButton(
-                      onClick = { previewAttempt++ },
-                      modifier = Modifier.heightIn(min = AtmosphereTokens.target.dp),
-                    ) {
-                      Text(text(NativeMessages.widget_refresh()))
-                    }
-                }
-              }
-          }
-          Text(
-            text(NativeMessages.widget_size_hint()),
-            style = MaterialTheme.typography.bodyMedium,
-          )
+          if (!showPreviewFirst) previewSection()
         }
       }
     }

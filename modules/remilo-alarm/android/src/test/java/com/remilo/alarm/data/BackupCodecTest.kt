@@ -15,6 +15,34 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class BackupCodecTest {
   @Test
+  fun soundChoicesRoundTripAndUnknownSoundsAreRejected() {
+    fun restore(sound: String): String {
+      val json =
+        BackupCodec.encode(listOf(record.copy(sound = sound)), emptyMap(), emptyList(), 500)
+      return BackupCodec.decode(json).records.single().sound
+    }
+    for (sound in
+      listOf(
+        "remilo",
+        "daybreak",
+        "bamboo",
+        "crystal",
+        "beacon",
+        "system",
+        "shuffle",
+        "android:Abc-_1234567",
+      )) {
+      assertEquals(sound, restore(sound))
+    }
+    for (sound in
+      listOf("unknown", "android:123", "android:../../secret", "content://media/1")) assertThrows(
+      IllegalArgumentException::class.java
+    ) {
+      restore(sound)
+    }
+  }
+
+  @Test
   fun explicitHalfHourAndClearedFactsSurviveWhileLegacyOriginRemainsUnknown() {
     val root = JSONObject(BackupCodec.encode(listOf(record), emptyMap(), emptyList(), 500))
     val row = root.getJSONArray("reminders").getJSONObject(0)

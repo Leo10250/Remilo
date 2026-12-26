@@ -3,6 +3,7 @@ package com.remilo.alarm.widget
 import android.content.Context
 import android.os.UserManager
 import com.remilo.alarm.core.AppearancePolicy
+import com.remilo.alarm.presentation.L10n
 import org.json.JSONObject
 
 data class WidgetConfiguration(
@@ -15,7 +16,7 @@ data class WidgetConfiguration(
 data class WidgetActionFeedback(
   val busy: Boolean = false,
   val saving: Boolean = false,
-  val confirmation: String? = null,
+  val confirmation: L10n.Message? = null,
 )
 
 data class WidgetSnapshot(

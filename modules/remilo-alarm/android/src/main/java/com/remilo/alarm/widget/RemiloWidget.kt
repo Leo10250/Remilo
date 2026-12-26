@@ -22,6 +22,7 @@ import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
 import com.remilo.alarm.presentation.AtmosphereTokens
 import com.remilo.alarm.presentation.L10n
+import com.remilo.alarm.presentation.NativeMessages
 import com.remilo.alarm.system.PresentationLanguage
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -174,7 +175,8 @@ class WidgetExerciseAction : ActionCallback {
     val ticket = WidgetPresentation.begin(id, token) ?: return
     runWidgetAction(
       ticket,
-      if (ticket.undo) "Undid completion of ${ticket.name}" else "Completed ${ticket.name}",
+      if (ticket.undo) NativeMessages.widget_undid_named(ticket.name)
+      else NativeMessages.routine_completed_named(ticket.name),
       execute = {
         runCatching {
           widgetRequest(context) { it.widgetAction(id, token, WidgetWork.supported(context, id)) }

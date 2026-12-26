@@ -32,6 +32,17 @@ internal object WidgetSizing {
     )
   }
 
+  /** Compare one line at the host's actual SP scale, including non-linear scaling. */
+  fun fitsSummary(context: Context, text: String, sp: Int, widthDp: Float): Boolean {
+    val metrics = context.resources.displayMetrics
+    val paint =
+      TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp.toFloat(), metrics)
+        textLocales = context.resources.configuration.locales
+      }
+    return ceil(paint.measureText(text)) <= widthDp * metrics.density
+  }
+
   fun reminderHeight(context: Context, scale: Float, expanded: Boolean): Int =
     maxOf(
       if (expanded) 68 else 56,

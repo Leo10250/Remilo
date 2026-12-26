@@ -52,6 +52,31 @@ export function sameBulkTarget(captured: HistoryTarget, current: HistoryTarget |
   );
 }
 
+/** A captured ID may be absent only until its page has been seen. A new row
+ * with the same total never substitutes for a missing member of the capture. */
+export function reviewHistorySelection(
+  selection: ReadonlyMap<string, HistoryTarget>,
+  loaded: ReadonlyMap<string, HistoryTarget>,
+  unseen: ReadonlySet<string>,
+  hasNextPage: boolean,
+  total: number | undefined,
+) {
+  const changedTarget = (item: HistoryTarget) => {
+    const row = loaded.get(item.id);
+    return row ? !sameBulkTarget(item, row) : !hasNextPage || !unseen.has(item.id);
+  };
+  const checked = (item: HistoryTarget) => {
+    const target = selection.get(item.id);
+    return !!target && sameBulkTarget(target, item);
+  };
+  let count = 0;
+  for (const item of selection.values()) if (!changedTarget(item)) count++;
+  const selectionChanged = count !== selection.size;
+  const allSelected =
+    count > 0 && count === total && !selectionChanged && [...loaded.values()].every(checked);
+  return { checked, count, changedTarget, selectionChanged, allSelected };
+}
+
 /** Freeze a selection, including matching targets beyond the visible page. */
 export function captureBulk(
   kind: BulkKind,

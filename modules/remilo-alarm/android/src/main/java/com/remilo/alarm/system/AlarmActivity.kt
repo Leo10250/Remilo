@@ -807,31 +807,7 @@ class AlarmActivity : ComponentActivity() {
           current?.atmosphere ?: loadingAppearance.value.atmosphere,
           if (dark) "dark" else "light",
         )
-      val scheme =
-        if (dark)
-          darkColorScheme(
-            primary = Color(roles.primary),
-            onPrimary = Color(roles.onPrimary),
-            background = Color(roles.canvas),
-            surface = Color(roles.surface),
-            onSurface = Color(roles.onSurface),
-            onSurfaceVariant = Color(roles.onSurfaceVariant),
-            surfaceVariant = Color(roles.container),
-            outline = Color(roles.outline),
-            error = Color(roles.error),
-          )
-        else
-          lightColorScheme(
-            primary = Color(roles.primary),
-            onPrimary = Color(roles.onPrimary),
-            background = Color(roles.canvas),
-            surface = Color(roles.surface),
-            onSurface = Color(roles.onSurface),
-            onSurfaceVariant = Color(roles.onSurfaceVariant),
-            surfaceVariant = Color(roles.container),
-            outline = Color(roles.outline),
-            error = Color(roles.error),
-          )
+      val scheme = alarmColorScheme(roles, dark)
       val sceneVisible = remember { mutableStateOf(false) }
       val lightStatusBar =
         if (sceneVisible.value) Color(roles.headerInk).luminance() < .5f else !dark

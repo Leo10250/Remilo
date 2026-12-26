@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import type { TimeConversion } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+  type ReactNode,
+} from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -21,6 +30,7 @@ import {
   Sheet,
   Status,
 } from './components';
+import { useRevealInput } from './form-viewport';
 import { engine } from './native';
 import { useContainedColors } from './contained-style';
 import { useFontScaleOverride } from './theme';
@@ -31,6 +41,36 @@ import { deviceZone } from '../domain/time';
 import { ZoneSummary } from './schedule';
 import { DateTimeFields } from './date-time-fields';
 import { presentation } from './atmosphere.generated';
+
+// Use the chooser's viewport, which already excludes the pinned footer.
+// Let the restored grid lay out and the platform focus scroll settle before
+// measuring. A large single-column grid can put Custom below the fold.
+function CustomReturnFocus({ open, trigger }: { open: boolean; trigger: RefObject<View | null> }) {
+  const wasOpen = useRef(open);
+  const reveal = useRevealInput();
+  useEffect(() => {
+    const returned = wasOpen.current && !open;
+    wasOpen.current = open;
+    if (!returned) return;
+    let active = true;
+    let frame = requestAnimationFrame(() => {
+      const target = trigger.current;
+      if (!target) return;
+      target.focus();
+      if (Platform.OS === 'android') AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
+      frame = requestAnimationFrame(() => {
+        target.measureInWindow((_x, top, _width, height) => {
+          if (active && target === trigger.current && height > 0) reveal(top, top + height);
+        });
+      });
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [open, reveal, trigger]);
+  return null;
+}
 
 const noSubscribe = () => () => {};
 const emptySnapshot = () => emptyPostponeDraft;
@@ -86,8 +126,8 @@ export function PostponeChooser({
     [focused, setFocused] = useState<PostponeChoice | null>(null);
   const [pickerError, setPickerError] = useLocalizedState<string | null>(null);
   const [converting, setConverting] = useState(false);
-  const customTrigger = useRef<View>(null),
-    wasCustom = useRef(false);
+  const [customAdjustment, setCustomAdjustment] = useState<TimeConversion['adjustment']>('none');
+  const customTrigger = useRef<View>(null);
   const draft = useMemo(
     () =>
       draftOwner ??
@@ -99,19 +139,6 @@ export function PostponeChooser({
     draft?.snapshot ?? emptySnapshot,
     draft?.snapshot ?? emptySnapshot,
   );
-  useEffect(() => {
-    const returned = wasCustom.current && !state.customOpen;
-    wasCustom.current = state.customOpen;
-    if (!returned || !visible) return;
-    const timer = setTimeout(() => {
-      const target = customTrigger.current;
-      if (target) {
-        target.focus();
-        if (Platform.OS === 'android') AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [state.customOpen, visible]);
   const frozen = busy || uncertain || acknowledged;
   useEffect(() => {
     draft?.setFrozen(frozen);
@@ -150,6 +177,10 @@ export function PostponeChooser({
       : null
     : state.target;
   const previewMs = state.customOpen ? state.customInstantMs : state.target?.instantMs;
+  // A gap has already been normalized in the resolved preview. Keep the picker's
+  // explanation and announce the adjustment once, alongside the preview.
+  const adjustment =
+    state.customOpen && customAdjustment !== 'none' ? customAdjustment : selected?.adjustment;
   const future = previewMs != null && previewMs > now;
   const fitKey = `${width}:${layoutScale}:${t('postpone_24_hours')}`;
   const oneColumn =
@@ -194,7 +225,9 @@ export function PostponeChooser({
       draft?.backToChoices();
     }
   };
+  const customPage = state.customOpen && !acknowledged;
   const compact = height < 430 * layoutScale || layoutScale >= 1.6;
+  const submittingLabel = compact ? t('postpone_submitting') : progressLabel;
   const summary = (
     <>
       {capture && previewMs != null && (
@@ -217,9 +250,9 @@ export function PostponeChooser({
           )}
         </View>
       )}
-      {selected?.adjustment !== 'none' && selected && (
+      {adjustment && adjustment !== 'none' && (
         <Copy muted size={typography.supporting}>
-          {selected.adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc')}
+          {adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc')}
         </Copy>
       )}
       {previewMs != null && !future && !frozen && (
@@ -231,11 +264,12 @@ export function PostponeChooser({
   return (
     <Sheet
       purpose="form"
-      scrollResetToken={Number(state.customOpen)}
+      scrollResetToken={state.customOpen ? 1 : undefined}
       visible={visible}
       title={state.customOpen ? t('postpone_custom_date_time') : t('m_a5200499d443')}
       onClose={onClose}
-      onBack={state.customOpen && !acknowledged ? back : onClose}
+      childPage={customPage}
+      onBack={customPage ? back : onClose}
       footer={
         <BottomActionBar integrated>
           <View style={{ width: '100%', gap: 8 }}>
@@ -249,7 +283,7 @@ export function PostponeChooser({
               <Button
                 label={
                   busy
-                    ? progressLabel
+                    ? submittingLabel
                     : uncertain
                       ? retryLabel
                       : groupCount != null
@@ -282,6 +316,7 @@ export function PostponeChooser({
         </BottomActionBar>
       }
     >
+      <CustomReturnFocus open={state.customOpen} trigger={customTrigger} />
       {capture && (
         <>
           {compact && summary}
@@ -303,6 +338,7 @@ export function PostponeChooser({
                   zoneId={capture.zoneId}
                   onError={setPickerError}
                   onResolvingChange={setConverting}
+                  onAdjustment={setCustomAdjustment}
                   disabled={frozen || !eligible || converting || state.resolving}
                   onChange={(value) => {
                     setPickerError(null);
@@ -355,8 +391,10 @@ export function PostponeChooser({
                     onPress={() => {
                       if (frozen) return;
                       onSelectionChange();
-                      if (choice === 'custom') void draft?.openCustom(Date.now());
-                      else void draft?.select(choice, Date.now());
+                      if (choice === 'custom') {
+                        setCustomAdjustment('none');
+                        void draft?.openCustom(Date.now());
+                      } else void draft?.select(choice, Date.now());
                     }}
                     style={({ pressed }) => ({
                       width: tileWidth,
@@ -367,14 +405,21 @@ export function PostponeChooser({
                       paddingRight: selected || focused === choice ? 39 : 40,
                       gap: 4,
                       justifyContent: 'center',
-                      borderColor: selected || focused === choice ? colors.accent : colors.border,
-                      backgroundColor:
-                        pressed && !frozen && eligible
-                          ? colors.tonalPressed
+                      borderColor:
+                        focused === choice
+                          ? selected
+                            ? colors.accentInk
+                            : colors.accent
                           : selected
-                            ? colors.soft
-                            : colors.background,
-                      opacity: frozen || !eligible ? 0.55 : 1,
+                            ? colors.accent
+                            : colors.border,
+                      backgroundColor: selected
+                        ? pressed && !frozen && eligible
+                          ? colors.primaryPressed
+                          : colors.accent
+                        : pressed && !frozen && eligible
+                          ? colors.tonalPressed
+                          : colors.surface,
                     })}
                   >
                     {({ pressed }) => (
@@ -385,7 +430,11 @@ export function PostponeChooser({
                               setColumnRequiredFor(fitKey);
                           }}
                           style={{
-                            color: colors.ink,
+                            color: selected
+                              ? colors.accentInk
+                              : !eligible || frozen
+                                ? colors.muted
+                                : colors.ink,
                             fontSize: typography.body * scale,
                             lineHeight: lineHeightFor(typography.body) * scale,
                             ...textMetrics(typography.body, scale, selected ? '500' : '400'),
@@ -399,8 +448,9 @@ export function PostponeChooser({
                               setColumnRequiredFor(fitKey);
                           }}
                           style={{
-                            color:
-                              pressed && !frozen && eligible
+                            color: selected
+                              ? colors.accentInk
+                              : pressed && !frozen && eligible
                                 ? colors.tonalPressedInk.muted
                                 : colors.muted,
                             fontSize: typography.supporting * scale,
@@ -412,7 +462,7 @@ export function PostponeChooser({
                         </Text>
                         {selected && (
                           <View style={{ position: 'absolute', right: 12, top: 8 }}>
-                            <Icon name="check" color={colors.accent} size={20} />
+                            <Icon name="check" color={colors.accentInk} size={20} />
                           </View>
                         )}
                         {choice === 'custom' && (

@@ -20,6 +20,55 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class FormViewportFocusTest {
   @Test
+  fun simultaneousSheetAndKeyboardMotionKeepsSaveAttachedToItsForm() {
+    Robolectric.buildActivity(Activity::class.java).setup().use { controller ->
+      val activity = controller.get()
+      val sheet = FrameLayout(activity)
+      val form = FrameLayout(activity)
+      val footer = View(activity)
+      form.addView(footer)
+      sheet.addView(form)
+      activity.setContentView(sheet)
+      val height = activity.windowManager.currentWindowMetrics.bounds.height()
+      val animation = FooterKeyboardAnimation(footer)
+      val ime = WindowInsetsAnimation(WindowInsets.Type.ime(), null, 250L)
+      val position = IntArray(2)
+      sheet.layout(0, 20, 300, height)
+      sheet.getLocationInWindow(position)
+      form.layout(0, 70, 300, height - position[1])
+      fun frame(slide: Int, keyboard: Int, reserved: Int) {
+        sheet.translationY = slide.toFloat()
+        footer.layout(0, form.height - reserved - 60, 300, form.height - reserved)
+        val insets =
+          WindowInsets.Builder()
+            .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, keyboard))
+            .build()
+        animation.onProgress(insets, mutableListOf(ime))
+        footer.getLocationInWindow(position)
+        assertEquals(height - keyboard + slide, position[1] + footer.height)
+        form.getLocationInWindow(position)
+        assertEquals(
+          keyboard,
+          FormGeometryPolicy.residualImeOverlap(
+            true,
+            height,
+            keyboard,
+            position[1] - form.ancestorSlideY(),
+            form.height,
+          ),
+        )
+      }
+      frame(310, 40, 24)
+      frame(165, 110, 200)
+      frame(40, 182, 200)
+      frame(0, 200, 200)
+      frame(110, 148, 24)
+      animation.onEnd(ime)
+      assertEquals(0f, footer.translationY, 0f)
+    }
+  }
+
+  @Test
   fun footerTracksKeyboardFramesAcrossTheViewportResizeAndResetsAtTheEnd() {
     Robolectric.buildActivity(Activity::class.java).setup().use { controller ->
       val activity = controller.get()

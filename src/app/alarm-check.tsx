@@ -243,12 +243,10 @@ export default function AlarmCheck() {
           </>
         )}
         <ConnectedGroup title={t('m_94ff0d164e2e')}>
-          <View key="test" style={{ gap: space.sm }}>
-            <RowSupport>
-              <Copy muted size={14}>
-                {t('m_cf04d66fee50')}
-              </Copy>
-            </RowSupport>
+          <View key="test" style={{ gap: space.md, padding: space.gutter }}>
+            <Copy muted size={14}>
+              {t('m_cf04d66fee50')}
+            </Copy>
             <Button
               variant="secondary"
               icon="alarm"
@@ -258,7 +256,7 @@ export default function AlarmCheck() {
               onPress={scheduleTest}
             />
             {(pending === 'test' || feedback.test || uncertainTest) && (
-              <RowSupport>
+              <View style={{ gap: space.sm }}>
                 {(pending === 'test' || feedback.test) && (
                   <ActionFeedback
                     loading={pending === 'test'}
@@ -274,7 +272,7 @@ export default function AlarmCheck() {
                     onPress={scheduleTest}
                   />
                 )}
-              </RowSupport>
+              </View>
             )}
           </View>
           {test?.occurrence && !uncertainTest && (

@@ -334,7 +334,7 @@ internal class RoutineCoordinator(
     }
     val notes = checkedText(command["notes"], 10_000)
     val sound = command["sound"] as? String ?: "remilo"
-    require(sound in setOf("remilo", "system")) { "Choose Remilo tone or the system alarm tone." }
+    require(AlarmSounds.supports(sound)) { "Choose a valid sound." }
     require(command["vibration"] == null || command["vibration"] is Boolean) {
       "Choose a vibration setting."
     }

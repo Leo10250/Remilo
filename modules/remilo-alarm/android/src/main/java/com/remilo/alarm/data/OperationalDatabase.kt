@@ -27,7 +27,12 @@ data class AlertRecord(
   @ColumnInfo(defaultValue = "0") val dayEnded: Boolean = false,
   @ColumnInfo(defaultValue = "0") val prompted: Boolean = false,
   @ColumnInfo(defaultValue = "0") val dayStarted: Boolean = false,
+  @ColumnInfo(defaultValue = "NULL") val shuffledSound: String? = null,
 )
+
+/** Bounded list of bundled sound IDs played in this cycle. No reminder identities. */
+@Entity(tableName = "sound_shuffle")
+data class SoundShuffleRecord(@PrimaryKey val id: String = "app", val played: String)
 
 @Entity(tableName = "series_plans")
 data class SeriesPlan(
@@ -53,6 +58,7 @@ data class SessionRecord(
   @ColumnInfo(defaultValue = "0") val vibration: Boolean = false,
   @ColumnInfo(defaultValue = "NULL") val resolvedAtmosphere: String? = null,
   @ColumnInfo(defaultValue = "NULL") val resolvedBrightness: String? = null,
+  @ColumnInfo(defaultValue = "0") val shuffleDraw: Boolean = false,
 )
 
 /** Allowlist: global enum preferences only. No arbitrary settings/content blobs. */
@@ -201,6 +207,10 @@ interface OperationalDao {
 
   @Insert(onConflict = OnConflictStrategy.REPLACE) fun session(record: SessionRecord)
 
+  @Query("SELECT played FROM sound_shuffle WHERE id = 'app'") fun playedSounds(): String?
+
+  @Insert(onConflict = OnConflictStrategy.REPLACE) fun shuffle(record: SoundShuffleRecord)
+
   @Query("SELECT * FROM appearance_preferences WHERE id = 'app'")
   fun appearance(): AppearanceRecord?
 
@@ -249,6 +259,7 @@ interface OperationalDao {
     [
       AlertRecord::class,
       SessionRecord::class,
+      SoundShuffleRecord::class,
       ActionRecord::class,
       SeriesPlan::class,
       AppearanceRecord::class,
@@ -267,7 +278,7 @@ abstract class OperationalDatabase : RoomDatabase() {
   abstract fun records(): OperationalDao
 
   companion object {
-    const val VERSION = 10
+    const val VERSION = 11
 
     fun open(context: Context): OperationalDatabase =
       Room.databaseBuilder(
@@ -306,6 +317,16 @@ abstract class OperationalDatabase : RoomDatabase() {
             }
             else -> throw IllegalStateException("Unknown operational version 8 schema.")
           }
+        }
+      }
+    val MIGRATION_10_11 =
+      object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL("ALTER TABLE alerts ADD COLUMN shuffledSound TEXT DEFAULT NULL")
+          db.execSQL("ALTER TABLE sessions ADD COLUMN shuffleDraw INTEGER NOT NULL DEFAULT 0")
+          db.execSQL(
+            "CREATE TABLE sound_shuffle (id TEXT NOT NULL PRIMARY KEY, played TEXT NOT NULL)"
+          )
         }
       }
     val MIGRATION_9_10 =
@@ -426,6 +447,7 @@ abstract class OperationalDatabase : RoomDatabase() {
         MIGRATION_7_10,
         MIGRATION_8_10,
         MIGRATION_9_10,
+        MIGRATION_10_11,
       )
   }
 }

@@ -24,13 +24,13 @@
     },
     "history_move_matches": {
       "en": "Move all matches to Trash",
-      "zh-Hans": "将所有符合条件的项目移至回收站",
+      "zh-Hans": "将全部匹配项移至回收站",
       "args": {},
       "context": "History actions across all matching pages, including unloaded results."
     },
     "history_purge_matches": {
       "en": "Permanently delete all matches",
-      "zh-Hans": "永久删除所有符合条件的项目",
+      "zh-Hans": "永久删除全部匹配项",
       "args": {},
       "context": "History actions across all matching pages, including unloaded results."
     },
@@ -96,14 +96,14 @@
       "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
     },
     "series_trash_help": {
-      "en": "This includes past and completed occurrences. Future alerts will stop. You can restore the entire series from Trash.",
-      "zh-Hans": "整组提醒（包括过去和已完成的提醒）都会移至回收站，后续提醒将取消。你可以从回收站恢复整组提醒。",
+      "en": "This includes past and completed occurrences. Any future alerts will stop. You can restore the entire series from Trash.",
+      "zh-Hans": "整组提醒（包括过去和已完成的提醒）都会移至回收站。如有后续闹钟或通知，也会一并取消。你可以从回收站恢复整组提醒。",
       "args": {},
       "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
     },
     "series_following_help": {
-      "en": "This occurrence and all later ones move to Trash together, including completed ones. Their alerts will stop. Earlier occurrences stay.",
-      "zh-Hans": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。这些提醒的闹钟和通知将取消，之前的提醒会保留。",
+      "en": "This occurrence and all later ones move to Trash together, including completed ones. Any scheduled alerts for them will stop. Earlier occurrences stay.",
+      "zh-Hans": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。如有已安排的闹钟或通知，也会一并取消。之前的提醒会保留。",
       "args": {},
       "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
     },
@@ -300,11 +300,39 @@
       "args": {},
       "context": "The shell destination containing the distinct Completed and Trash collections."
     },
+    "ui_history_scope": {
+      "en": "{collection} · {list}",
+      "zh-Hans": "{collection} · {list}",
+      "args": {
+        "collection": "string",
+        "list": "string"
+      },
+      "context": "The active Completed or Trash collection limited to a list. Used for the search and selection summaries and confirmation of bulk actions. Preserve the authored list name or localized No list label."
+    },
+    "ui_close_menu": {
+      "en": "Close menu",
+      "zh-Hans": "关闭菜单",
+      "args": {},
+      "context": "Accessible label for dismissing the collection actions menu. Closing it leaves the current list open."
+    },
+    "ui_history_count": {
+      "en": {
+        "one": "{count} item",
+        "other": "{count} items"
+      },
+      "zh-Hans": {
+        "other": "共 {count} 项"
+      },
+      "args": {
+        "count": "number"
+      },
+      "context": "Total records in the current Completed or Trash view. A group of reminders or a routine can appear as one item."
+    },
     "ui_history_select": {
       "en": "Select",
       "zh-Hans": "选择",
       "args": {},
-      "context": "History screen More menu action. Starts multiple selection with zero items checked."
+      "context": "Visible action above Completed or Trash results. Starts multiple selection with zero items checked."
     },
     "ui_history_select_record": {
       "en": "Select this item",
@@ -539,13 +567,13 @@
       "en": "Search results",
       "zh-Hans": "搜索结果",
       "args": {},
-      "context": "Section heading for reminders that match a search."
+      "context": "Section heading for reminders or list names that match a search."
     },
     "ui_search_empty": {
       "en": "No matching reminders.",
-      "zh-Hans": "没有找到匹配的提醒。",
+      "zh-Hans": "没有匹配的提醒。",
       "args": {},
-      "context": "Empty search results under the Search results heading."
+      "context": "No reminder titles or notes match the search in the active browse scope."
     },
     "ui_repeat_unfinished_count": {
       "en": {
@@ -625,7 +653,7 @@
       "args": {
         "name": "string"
       },
-      "context": "Accessible split destination overflow label; name is authored text."
+      "context": "Accessible label for More on an item or list. Preserve authored names."
     },
     "ui_list_overdue_count": {
       "en": "{count} overdue",
@@ -1387,8 +1415,13 @@
       "context": "Generic routines"
     },
     "routine_checks_removed": {
-      "en": "Saving removes {count} checked steps from today. Past days stay unchanged.",
-      "zh-Hans": "保存后，今天 {count} 个已完成步骤的勾选将被移除，历史记录不变。",
+      "en": {
+        "one": "Saving removes {count} checked step from today. Past days stay unchanged.",
+        "other": "Saving removes {count} checked steps from today. Past days stay unchanged."
+      },
+      "zh-Hans": {
+        "other": "保存后，今天 {count} 个已完成步骤的勾选将被移除，历史记录不变。"
+      },
       "args": {
         "count": "number"
       },
@@ -2379,7 +2412,7 @@
     },
     "m_b3d544d5d55c": {
       "en": " · All day",
-      "zh-Hans": "· 全天",
+      "zh-Hans": " · 全天",
       "args": {},
       "context": "src\\app\\edit.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\recurrence.tsx"
     },
@@ -3160,10 +3193,10 @@
       "context": "src\\app\\edit.tsx"
     },
     "m_41f45aa7f7ff": {
-      "en": "What do you want to remember?",
-      "zh-Hans": "有什么需要提醒的事？",
+      "en": "Reminder title",
+      "zh-Hans": "提醒标题",
       "args": {},
-      "context": "src\\app\\edit.tsx"
+      "context": "Empty reminder composer title placeholder. Keep short so typing the first character does not collapse a wrapped prompt."
     },
     "m_f5c72a8860c3": {
       "en": "Could not check this time. Try again.",
@@ -3477,6 +3510,32 @@
       "args": {},
       "context": "src\\screens\\agenda.tsx"
     },
+    "browse_search_compact": {
+      "en": "Search",
+      "zh-Hans": "搜索",
+      "args": {},
+      "context": "Short placeholder for a narrow browse search field or heading above the full-width field at large text sizes. The accessible label still names the content being searched."
+    },
+    "browse_filter_count": {
+      "en": "Filters, {count} active",
+      "zh-Hans": "筛选，已启用 {count} 项",
+      "args": {
+        "count": "number"
+      },
+      "context": "Spoken label for the Filters button with one or more applied filters. During Agenda search the active date restriction is included."
+    },
+    "lists_search": {
+      "en": "Search lists",
+      "zh-Hans": "搜索清单",
+      "args": {},
+      "context": "Lists tab search button and field. Matches list names, including the localized No list entry."
+    },
+    "lists_search_empty": {
+      "en": "No matching lists.",
+      "zh-Hans": "没有匹配的清单。",
+      "args": {},
+      "context": "No list names match the current search. Existing reminders and lists are unchanged."
+    },
     "m_608e5f5e0f40": {
       "en": "Search reminders and notes",
       "zh-Hans": "搜索提醒和备注",
@@ -3718,8 +3777,8 @@
       "context": "src\\screens\\lists.tsx"
     },
     "m_3fb9aa9bdbb5": {
-      "en": "Create new list",
-      "zh-Hans": "创建新清单",
+      "en": "New list",
+      "zh-Hans": "新建清单",
       "args": {},
       "context": "src\\screens\\lists.tsx, src\\ui\\navigation.tsx"
     },
@@ -6009,11 +6068,13 @@
       "args": {},
       "context": "src\\ui\\components.tsx"
     },
-    "m_79c84b48c2f0": {
-      "en": "Close ",
-      "zh-Hans": "关闭",
-      "args": {},
-      "context": "src\\ui\\components.tsx"
+    "close_named_sheet": {
+      "en": "Close {title}",
+      "zh-Hans": "关闭{title}",
+      "args": {
+        "title": "string"
+      },
+      "context": "Accessible dismiss button for a named sheet, including the alarm postpone sheet"
     },
     "m_e8722f00fcd5": {
       "en": "Dismiss message",
@@ -6202,8 +6263,8 @@
       "context": "src\\ui\\purge-confirmation.tsx"
     },
     "m_78136cc030b2": {
-      "en": "This removes the reminder content and activity. It cannot be undone or restored from Trash.",
-      "zh-Hans": "将移除提醒内容和操作记录，无法撤销，也无法从回收站恢复。",
+      "en": "This can’t be undone. Reminder content and activity will be permanently removed from Trash.",
+      "zh-Hans": "此操作无法撤销。提醒内容和操作记录将被永久删除，无法从回收站恢复。",
       "args": {},
       "context": "src\\ui\\purge-confirmation.tsx"
     },
@@ -6710,8 +6771,8 @@
       "context": "Subtitle for the automatic atmosphere. The argument is the current localized landscape name."
     },
     "m_6a05d9e751b1": {
-      "en": "System alarm",
-      "zh-Hans": "系统闹钟",
+      "en": "System default",
+      "zh-Hans": "系统默认",
       "args": {},
       "context": "src\\ui\\sound-picker.tsx"
     },
@@ -6817,23 +6878,17 @@
       "args": {
         "sound": "string"
       },
-      "context": "Alarm sound picker during playback. The sound name is Remilo or the localized System alarm label."
+      "context": "Alarm preview. Use the actual sampled name for Shuffle, preserve Android tone titles and localize bundled sound names."
     },
     "m_c9d0e41b38a5": {
-      "en": "System alarm sound unavailable. Playing the Remilo preview.",
-      "zh-Hans": "系统闹钟声音不可用，正在试听 Remilo 提示音。",
+      "en": "This sound is unavailable. Playing Remilo instead.",
+      "zh-Hans": "该声音不可用，正在试听 Remilo 提示音。",
       "args": {},
-      "context": "The system alarm preview fell back to Remilo. Playback does not change the selected sound."
+      "context": "Preview of the Android default or a specific system tone fell back to Remilo. The selection stays unchanged."
     },
     "m_0fb95a89117b": {
       "en": "Alarm sound",
       "zh-Hans": "闹钟声音",
-      "args": {},
-      "context": "src\\ui\\sound-picker.tsx"
-    },
-    "m_2dd2503b3307": {
-      "en": "Choose a sound, or use Play to listen before choosing.",
-      "zh-Hans": "选择声音，或点击“试听”先听一听。",
       "args": {},
       "context": "src\\ui\\sound-picker.tsx"
     },
@@ -6866,8 +6921,8 @@
       "context": "Accessible name for the button that ends only the named sound preview. It does not stop real alarms."
     },
     "m_522cc5477bfb": {
-      "en": "Preview ends after five seconds. A ringing alarm takes priority.",
-      "zh-Hans": "试听在五秒后结束。响铃中的闹钟优先。",
+      "en": "Tap Play for a five-second preview. Alarms take priority.",
+      "zh-Hans": "点按播放按钮可试听五秒。闹钟响铃时会停止试听。",
       "args": {},
       "context": "src\\ui\\sound-picker.tsx"
     },
@@ -6916,6 +6971,18 @@
       "zh-Hans": "将提醒移至回收站？",
       "args": {},
       "context": "src\\ui\\trash-confirmation.tsx"
+    },
+    "trash_restore_hint": {
+      "en": "You can restore it from Trash.",
+      "zh-Hans": "可从回收站恢复。",
+      "args": {},
+      "context": "Describes a reversible move to Trash in the Completed record menu and in the confirmation for a reminder without a pending alert."
+    },
+    "trash_occurrence_hint": {
+      "en": "Only this occurrence moves to Trash. Other occurrences stay.",
+      "zh-Hans": "仅将本次移至回收站，其他各次提醒会保留。",
+      "args": {},
+      "context": "Move one occurrence without a pending alert to Trash"
     },
     "m_13a483f418fc": {
       "en": "Its alert will be cancelled. You can restore it from Trash.",
@@ -7393,11 +7460,92 @@
       "args": {},
       "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\engine\\AlarmEngine.kt"
     },
-    "m_47cc7f686902": {
-      "en": "Choose Remilo tone or the system alarm tone.",
-      "zh-Hans": "请选择 Remilo 声音或系统闹钟声音。",
+    "sound_shuffle": {
+      "en": "Shuffle",
+      "zh-Hans": "随机播放",
       "args": {},
-      "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\engine\\AlarmEngine.kt"
+      "context": "Alarm sound choice. New alarms cycle through Remilo’s bundled tones only. Snoozing retains the tone."
+    },
+    "sound_shuffle_hint": {
+      "en": "New alarms cycle through all Remilo sounds.",
+      "zh-Hans": "每个新闹钟换铃声，每轮不重复。",
+      "args": {},
+      "context": "Shuffle subtitle. Each new alarm plays one bundled tone. System tones are excluded."
+    },
+    "sound_source": {
+      "en": "Sound source",
+      "zh-Hans": "声音来源",
+      "args": {},
+      "context": "Accessible name of the switch between Remilo and system alarm sounds. Browsing does not select a tone."
+    },
+    "sound_system": {
+      "en": "System",
+      "zh-Hans": "系统",
+      "args": {},
+      "context": "Sound picker tab for the system default and individual built-in Android alarm sounds."
+    },
+    "sound_system_numbered": {
+      "en": "{name} ({number})",
+      "zh-Hans": "{name}（{number}）",
+      "args": {
+        "name": "string",
+        "number": "number"
+      },
+      "context": "Two or more different Android alarm tones have the same title. Append a stable distinguishing number without translating the system title. Used in the picker, summaries and preview actions."
+    },
+    "sound_default_hint": {
+      "en": "Follows Android’s default alarm sound.",
+      "zh-Hans": "跟随默认闹钟铃声。",
+      "args": {},
+      "context": "System alarm selection stays linked to Android’s current default, unlike the individual sounds below."
+    },
+    "sound_system_missing": {
+      "en": "Sound unavailable",
+      "zh-Hans": "声音不可用",
+      "args": {},
+      "context": "Name shown in place of a previously chosen built-in Android tone that is missing from the system."
+    },
+    "sound_system_fallback": {
+      "en": "This system sound is unavailable. Remilo will play instead.",
+      "zh-Hans": "所选系统铃声不可用，响铃时将改用 Remilo 提示音。",
+      "args": {},
+      "context": "A saved system tone is missing, for example after a restore. The original selection is kept."
+    },
+    "sound_system_error": {
+      "en": "Couldn’t load system alarm sounds.",
+      "zh-Hans": "无法加载系统闹钟铃声。",
+      "args": {},
+      "context": "The Android provider could not be read. The system default remains available as a choice."
+    },
+    "sound_system_empty": {
+      "en": "No other system alarm sounds are available.",
+      "zh-Hans": "没有其他可用的系统闹钟铃声。",
+      "args": {},
+      "context": "Android returned no individual built-in alarm sounds. The system default is still available."
+    },
+    "sound_daybreak": {
+      "en": "Daybreak",
+      "zh-Hans": "晨曦",
+      "args": {},
+      "context": "Name of a bundled alarm sound in the sound picker and preview status."
+    },
+    "sound_bamboo": {
+      "en": "Bamboo",
+      "zh-Hans": "竹音",
+      "args": {},
+      "context": "Name of a bundled alarm sound in the sound picker and preview status."
+    },
+    "sound_crystal": {
+      "en": "Crystal",
+      "zh-Hans": "水晶",
+      "args": {},
+      "context": "Name of a bundled alarm sound in the sound picker and preview status."
+    },
+    "sound_beacon": {
+      "en": "Beacon",
+      "zh-Hans": "信标",
+      "args": {},
+      "context": "Name of a bundled alarm sound in the sound picker and preview status."
     },
     "m_11422c43101b": {
       "en": "Choose an existing list or No list.",
@@ -7937,7 +8085,7 @@
       "args": {
         "arg0": "string | number"
       },
-      "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmControlsScreen.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt"
+      "context": "Full-size routine alarm controls, including spoken action labels with snooze minutes."
     },
     "m_8888262bf95e": {
       "en": "Snooze all {arg0} shown reminders for {arg1} minutes",
@@ -9558,6 +9706,26 @@
       "args": {},
       "context": "Routine editor, Focus and native routine alarm actions"
     },
+    "routine_notification_start": {
+      "en": "Start",
+      "zh-Hans": "开始",
+      "args": {},
+      "context": "First of three Android notification actions for a single ringing routine. Dismiss its alarm and open today's routine without completing a step. Keep short for the system action row."
+    },
+    "routine_notification_snooze": {
+      "en": "Snooze {minutes}m",
+      "zh-Hans": "{minutes} 分钟后提醒",
+      "args": {
+        "minutes": "number"
+      },
+      "context": "Middle Android notification action for a ringing routine. Ring again after the captured number of minutes. Preserve the duration and unit in the compact action row."
+    },
+    "routine_notification_dismiss": {
+      "en": "Dismiss",
+      "zh-Hans": "关闭闹钟",
+      "args": {},
+      "context": "Last Android notification action for a ringing routine. End only this alarm without checking a step or skipping the day."
+    },
     "routine_snooze_day_end": {
       "en": "Snooze would pass the end of today.",
       "zh-Hans": "稍后提醒的时间不能晚于今天结束。",
@@ -9668,8 +9836,13 @@
       "context": "Shared reminder and weekly routine editor"
     },
     "routine_change_summary": {
-      "en": "{count} days changed",
-      "zh-Hans": "已更改 {count} 天",
+      "en": {
+        "one": "{count} day changed",
+        "other": "{count} days changed"
+      },
+      "zh-Hans": {
+        "other": "已更改 {count} 天"
+      },
       "args": {
         "count": "number"
       },
@@ -10254,6 +10427,15 @@
       "en": "Enter a title.",
       "zh-Hans": "请输入标题。"
     },
+    "routine_widget_exercise": {
+      "en": "Exercise {current} of {total}",
+      "zh-Hans": "第 {current} 个动作，共 {total} 个",
+      "args": {
+        "current": "number",
+        "total": "number"
+      },
+      "context": "Widget accessibility, position in an exercise routine"
+    },
     "routine_widget_step": {
       "en": "Step {current} of {total}",
       "zh-Hans": "第 {current} 个步骤，共 {total} 个",
@@ -10807,12 +10989,6 @@
       },
       "context": "Timestamp of the recorded Skip action."
     },
-    "p8_original": {
-      "en": "Original",
-      "zh-Hans": "原定",
-      "args": {},
-      "context": "Caption under the original scheduled time in History."
-    },
     "p8_original_schedule": {
       "en": "Originally scheduled for {time}",
       "zh-Hans": "原定于 {time}",
@@ -10831,7 +11007,7 @@
     },
     "p8_loaded": {
       "en": "{loaded} of {total} loaded",
-      "zh-Hans": "已加载 {loaded} 项，共 {total} 项",
+      "zh-Hans": "已加载 {loaded}/{total} 项",
       "args": {
         "loaded": "number",
         "total": "number"
@@ -10852,10 +11028,10 @@
       "context": "Confirmed match count in History search."
     },
     "p8_reopen_hint": {
-      "en": "Reopen a reminder to return it to Agenda.",
-      "zh-Hans": "将提醒标记为未完成后，它会回到日程。",
+      "en": "Returns this reminder to Agenda.",
+      "zh-Hans": "提醒会回到日程。",
       "args": {},
-      "context": "Hint at the top of Completed History."
+      "context": "Supporting text under Reopen in a completed or skipped reminder’s menu."
     },
     "p8_selection_changed": {
       "en": "Some records changed or are unavailable. Review and select them again.",
@@ -10884,10 +11060,10 @@
       "context": "Title for a mixed selection including reminders, routine days and routine plans."
     },
     "p8_purge_selected": {
-      "en": "This permanently deletes the selected items and their activity. You can’t restore them from Trash.",
-      "zh-Hans": "所选项目及其操作记录将被永久删除，之后无法从回收站恢复。",
+      "en": "This can’t be undone. The selected items and their activity will be permanently removed from Trash.",
+      "zh-Hans": "此操作无法撤销。所选项目及其操作记录将被永久删除，无法从回收站恢复。",
       "args": {},
-      "context": "Confirmation body when selection includes whole routine families."
+      "context": "Confirmation for multiple items or a whole routine or repeat series. The permanent deletion warning comes first so it stays visible at large type sizes."
     },
     "p8_purge_families": {
       "en": "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days}).",

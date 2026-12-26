@@ -18,8 +18,8 @@ export const catalogs = {
     "series_trash_scope": "What should move to Trash?",
     "series_trash_all": "Move entire series to Trash",
     "series_trash_question": "Move the entire series to Trash?",
-    "series_trash_help": "This includes past and completed occurrences. Future alerts will stop. You can restore the entire series from Trash.",
-    "series_following_help": "This occurrence and all later ones move to Trash together, including completed ones. Their alerts will stop. Earlier occurrences stay.",
+    "series_trash_help": "This includes past and completed occurrences. Any future alerts will stop. You can restore the entire series from Trash.",
+    "series_following_help": "This occurrence and all later ones move to Trash together, including completed ones. Any scheduled alerts for them will stop. Earlier occurrences stay.",
     "series_trash_locked": "To change this series, first restore or permanently delete the later occurrences in Trash.",
     "series_following_label": "From {date} onward",
     "series_restored": "Repeating reminders restored",
@@ -50,6 +50,12 @@ export const catalogs = {
     "p7_keep_routine_overwrite": "Use my draft",
     "p7_routine_overwrite_hint": "Using your draft keeps your edits. Saving will replace the latest routine settings and weekly plan with your draft.",
     "ui_history": "History",
+    "ui_history_scope": "{collection} · {list}",
+    "ui_close_menu": "Close menu",
+    "ui_history_count": {
+      "one": "{count} item",
+      "other": "{count} items"
+    },
     "ui_history_select": "Select",
     "ui_history_select_record": "Select this item",
     "ui_search_date_range": "Date range",
@@ -258,7 +264,10 @@ export const catalogs = {
     "routine_complete_step": "Complete step",
     "routine_previous_step": "View previous step",
     "routine_step_removed": "Removed {name}",
-    "routine_checks_removed": "Saving removes {count} checked steps from today. Past days stay unchanged.",
+    "routine_checks_removed": {
+      "one": "Saving removes {count} checked step from today. Past days stay unchanged.",
+      "other": "Saving removes {count} checked steps from today. Past days stay unchanged."
+    },
     "routine_reload": "Reload routine",
     "routine_generic_preview_title": "Morning routine",
     "routine_generic_preview_next": "Plan the day",
@@ -548,7 +557,7 @@ export const catalogs = {
     "m_bc45a4c01ee7": "This reminder changed. Your draft is kept. Review the latest changes before editing or saving.",
     "m_914801fd4cfa": "Loading the latest changes…",
     "m_77bcd00eca3e": "This draft will create a separate reminder when you Save. Review its timing first.",
-    "m_41f45aa7f7ff": "What do you want to remember?",
+    "m_41f45aa7f7ff": "Reminder title",
     "m_f5c72a8860c3": "Could not check this time. Try again.",
     "m_aa0d9f285325": "Checking time…",
     "m_6239b93e96e9": "Notes (optional)",
@@ -601,6 +610,10 @@ export const catalogs = {
     "m_aaeb8e7dbd8f": "Lock-screen alarms are limited",
     "m_1655ed829a84": "Exit search",
     "m_be16218d3058": "Search reminders",
+    "browse_search_compact": "Search",
+    "browse_filter_count": "Filters, {count} active",
+    "lists_search": "Search lists",
+    "lists_search_empty": "No matching lists.",
     "m_608e5f5e0f40": "Search reminders and notes",
     "m_48a1982ccf79": "Clear query",
     "m_a52ace420f21": "All",
@@ -641,7 +654,7 @@ export const catalogs = {
     "m_ab81e9366bfe": "Manage lists",
     "m_308d5a0903f2": "Lists",
     "m_6395ef0c2432": "No list is the default. Lists organize reminders without changing their alerts.",
-    "m_3fb9aa9bdbb5": "Create new list",
+    "m_3fb9aa9bdbb5": "New list",
     "m_ff3b424445ad": "Built-in views",
     "m_92ee0233f013": "Repeats",
     "m_baa6cb3b3dc6": "Manage recurring reminders",
@@ -1011,7 +1024,7 @@ export const catalogs = {
     "m_9365adde07dc": "Uses the earlier time during the clock change.",
     "m_76900f1bfd16": "Back",
     "m_48845bff334a": "Dismiss",
-    "m_79c84b48c2f0": "Close ",
+    "close_named_sheet": "Close {title}",
     "m_e8722f00fcd5": "Dismiss message",
     "m_2de5247a982a": "Nothing here yet.",
     "m_45e0434567cb": "Could not load this view.",
@@ -1043,7 +1056,7 @@ export const catalogs = {
     "m_c1b15a371248": "Delete permanently?",
     "m_85941fb9c992": "Delete ",
     "m_a0a562e6ea38": " reminders permanently?",
-    "m_78136cc030b2": "This removes the reminder content and activity. It cannot be undone or restored from Trash.",
+    "m_78136cc030b2": "This can’t be undone. Reminder content and activity will be permanently removed from Trash.",
     "m_75f706a0f85d": "The associated repeat series and its other occurrences are kept.",
     "m_181e6c051fea": "Could not resolve the end date. Choose another date or try again.",
     "m_acb7fa5f7b05": "Could not apply this repeat rule. Try again.",
@@ -1126,7 +1139,7 @@ export const catalogs = {
     "m_09af5350700d": "Now:",
     "m_402b3d52f2b5": "Atmosphere",
     "m_6819898282aa": "Now: {arg0}",
-    "m_6a05d9e751b1": "System alarm",
+    "m_6a05d9e751b1": "System default",
     "m_18a398f277d0": "An alarm is ringing. Try preview after it stops.",
     "m_be80fceafe68": "Sound playback is available in the Android app. This fixture does not play audio.",
     "m_5de1e088be7c": "Preview stopped when Remilo left the foreground.",
@@ -1144,14 +1157,13 @@ export const catalogs = {
     "m_c0f07d1b133a": "Stopping preview…",
     "m_cf1643777ec3": "Starting sound preview…",
     "m_94a0f98c0984": "Playing the {sound} preview.",
-    "m_c9d0e41b38a5": "System alarm sound unavailable. Playing the Remilo preview.",
+    "m_c9d0e41b38a5": "This sound is unavailable. Playing Remilo instead.",
     "m_0fb95a89117b": "Alarm sound",
-    "m_2dd2503b3307": "Choose a sound, or use Play to listen before choosing.",
     "m_366e0f21b8af": "Stop ",
     "m_a1e923026def": "Play ",
     "sound_preview_play": "Play {sound} preview",
     "sound_preview_stop": "Stop {sound} preview",
-    "m_522cc5477bfb": "Preview ends after five seconds. A ringing alarm takes priority.",
+    "m_522cc5477bfb": "Tap Play for a five-second preview. Alarms take priority.",
     "m_a222609354f5": "UTC{arg0}{arg1}:{arg2}",
     "m_44f3ead26a0c": "Search cities or regions",
     "m_801381b59762": "City, region, or time zone",
@@ -1159,6 +1171,8 @@ export const catalogs = {
     "m_f53a93bd763f": "Show more cities",
     "m_47bf6cee7617": "Move this occurrence to Trash?",
     "m_b9348a0ffde3": "Move reminder to Trash?",
+    "trash_restore_hint": "You can restore it from Trash.",
+    "trash_occurrence_hint": "Only this occurrence moves to Trash. Other occurrences stay.",
     "m_13a483f418fc": "Its alert will be cancelled. You can restore it from Trash.",
     "m_d24f58583752": "Only this occurrence moves to Trash. Its alert will stop. Other occurrences stay.",
     "m_4c8d1b0c497f": "Keep reminder",
@@ -1238,7 +1252,20 @@ export const catalogs = {
     "m_deffca1ec2f3": "Choose an alert mode.",
     "m_e1919e36d015": "Choose a valid time zone.",
     "m_ec9edcd86558": "Event end must follow event start.",
-    "m_47cc7f686902": "Choose Remilo tone or the system alarm tone.",
+    "sound_shuffle": "Shuffle",
+    "sound_shuffle_hint": "New alarms cycle through all Remilo sounds.",
+    "sound_source": "Sound source",
+    "sound_system": "System",
+    "sound_system_numbered": "{name} ({number})",
+    "sound_default_hint": "Follows Android’s default alarm sound.",
+    "sound_system_missing": "Sound unavailable",
+    "sound_system_fallback": "This system sound is unavailable. Remilo will play instead.",
+    "sound_system_error": "Couldn’t load system alarm sounds.",
+    "sound_system_empty": "No other system alarm sounds are available.",
+    "sound_daybreak": "Daybreak",
+    "sound_bamboo": "Bamboo",
+    "sound_crystal": "Crystal",
+    "sound_beacon": "Beacon",
     "m_11422c43101b": "Choose an existing list or No list.",
     "m_9415f283517f": "This list was removed. Choose an existing list or No list.",
     "m_61e98bc46782": "This operation was already used. Refresh and try again.",
@@ -1589,6 +1616,9 @@ export const catalogs = {
     "routine_alarm_member_action": "{action}, {title}",
     "routine_alarm_start": "Start routine",
     "routine_alarm_dismiss": "Dismiss alarm",
+    "routine_notification_start": "Start",
+    "routine_notification_snooze": "Snooze {minutes}m",
+    "routine_notification_dismiss": "Dismiss",
     "routine_snooze_day_end": "Snooze would pass the end of today.",
     "routine_mode_validation": "Choose Alarm, Notification or No alert.",
     "routine_vibration_validation": "Choose a vibration setting.",
@@ -1605,7 +1635,10 @@ export const catalogs = {
     "routine_exercise_removed_named": "{name} removed",
     "routine_undo_removed_named": "Undo removal of {name}",
     "routine_first_exercise_hint": "Choose a day to add your first exercise.",
-    "routine_change_summary": "{count} days changed",
+    "routine_change_summary": {
+      "one": "{count} day changed",
+      "other": "{count} days changed"
+    },
     "routine_change_details": "Review changes",
     "routine_time_validation": "Choose a routine time.",
     "routine_repeat_empty": "Every week · Choose workout days",
@@ -1702,6 +1735,7 @@ export const catalogs = {
     "widget_example_side_target": "3 × 25 s / side",
     "widget_example_intervals_target": "8 intervals",
     "routine_title_error": "Enter a title.",
+    "routine_widget_exercise": "Exercise {current} of {total}",
     "routine_widget_step": "Step {current} of {total}",
     "routine_preview_drink": "Drink water",
     "routine_preview_ready": "Get ready",
@@ -1788,7 +1822,6 @@ export const catalogs = {
     "p8_deleted_at": "Moved to Trash {time}",
     "p8_completed_at": "Completed {time}",
     "p8_skipped_at": "Skipped {time}",
-    "p8_original": "Original",
     "p8_original_schedule": "Originally scheduled for {time}",
     "p8_selected": "{count} selected",
     "p8_loaded": "{loaded} of {total} loaded",
@@ -1796,12 +1829,12 @@ export const catalogs = {
       "one": "{count} match",
       "other": "{count} matches"
     },
-    "p8_reopen_hint": "Reopen a reminder to return it to Agenda.",
+    "p8_reopen_hint": "Returns this reminder to Agenda.",
     "p8_selection_changed": "Some records changed or are unavailable. Review and select them again.",
     "p8_routine_reopen_unavailable": "Close selection, then open the dated routine record to review or correct it.",
     "p8_missing_list": "This list is unavailable. Go back to Lists to choose another list.",
     "p8_purge_count": "Permanently delete {count} items?",
-    "p8_purge_selected": "This permanently deletes the selected items and their activity. You can’t restore them from Trash.",
+    "p8_purge_selected": "This can’t be undone. The selected items and their activity will be permanently removed from Trash.",
     "p8_purge_families": "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days}).",
     "additional_details": "Additional details",
     "fact_start": "Event start",
@@ -1919,8 +1952,8 @@ export const catalogs = {
     "history_progress": "共 {total} 项，已处理 {done} 项…",
     "history_empty": "清空回收站",
     "history_move_all": "全部移至回收站",
-    "history_move_matches": "将所有符合条件的项目移至回收站",
-    "history_purge_matches": "永久删除所有符合条件的项目",
+    "history_move_matches": "将全部匹配项移至回收站",
+    "history_purge_matches": "永久删除全部匹配项",
     "history_move_count": {
       "other": "将这 {count} 项移至回收站？"
     },
@@ -1932,8 +1965,8 @@ export const catalogs = {
     "series_trash_scope": "要将哪些提醒移至回收站？",
     "series_trash_all": "将整组重复提醒移至回收站",
     "series_trash_question": "将整组重复提醒移至回收站？",
-    "series_trash_help": "整组提醒（包括过去和已完成的提醒）都会移至回收站，后续提醒将取消。你可以从回收站恢复整组提醒。",
-    "series_following_help": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。这些提醒的闹钟和通知将取消，之前的提醒会保留。",
+    "series_trash_help": "整组提醒（包括过去和已完成的提醒）都会移至回收站。如有后续闹钟或通知，也会一并取消。你可以从回收站恢复整组提醒。",
+    "series_following_help": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。如有已安排的闹钟或通知，也会一并取消。之前的提醒会保留。",
     "series_trash_locked": "如需更改这组提醒，请先在回收站中恢复或永久删除后续提醒。",
     "series_following_label": "自 {date} 起",
     "series_restored": "已恢复重复提醒",
@@ -1964,6 +1997,11 @@ export const catalogs = {
     "p7_keep_routine_overwrite": "使用我的草稿",
     "p7_routine_overwrite_hint": "你可以保留当前草稿。保存时，草稿将覆盖最新的计划设置和每周安排。",
     "ui_history": "历史",
+    "ui_history_scope": "{collection} · {list}",
+    "ui_close_menu": "关闭菜单",
+    "ui_history_count": {
+      "other": "共 {count} 项"
+    },
     "ui_history_select": "选择",
     "ui_history_select_record": "选择此项",
     "ui_search_date_range": "日期范围",
@@ -2003,7 +2041,7 @@ export const catalogs = {
     "ui_repeats_summary": "管理重复提醒",
     "ui_routines_summary": "查看日常计划的步骤进度",
     "ui_search_results": "搜索结果",
-    "ui_search_empty": "没有找到匹配的提醒。",
+    "ui_search_empty": "没有匹配的提醒。",
     "ui_repeat_unfinished_count": {
       "other": "{count} 项提醒未完成"
     },
@@ -2164,7 +2202,9 @@ export const catalogs = {
     "routine_complete_step": "完成步骤",
     "routine_previous_step": "查看上一步",
     "routine_step_removed": "已移除{name}",
-    "routine_checks_removed": "保存后，今天 {count} 个已完成步骤的勾选将被移除，历史记录不变。",
+    "routine_checks_removed": {
+      "other": "保存后，今天 {count} 个已完成步骤的勾选将被移除，历史记录不变。"
+    },
     "routine_reload": "重新加载日常计划",
     "routine_generic_preview_title": "晨间计划",
     "routine_generic_preview_next": "规划今天",
@@ -2324,7 +2364,7 @@ export const catalogs = {
     "m_7d31b8331399": "通知",
     "m_d1af410eb4d0": "无提醒",
     "m_eacd31d849f9": "无清单",
-    "m_b3d544d5d55c": "· 全天",
+    "m_b3d544d5d55c": " · 全天",
     "m_0efd92a33590": "已检查",
     "m_7e8cd2056da7": "标题",
     "m_14303aa0c4a0": "结束日期",
@@ -2454,7 +2494,7 @@ export const catalogs = {
     "m_bc45a4c01ee7": "此提醒已更改。草稿已保留；编辑或保存前请检查最新更改。",
     "m_914801fd4cfa": "正在加载最新更改…",
     "m_77bcd00eca3e": "保存此草稿会创建独立提醒，请先检查时间。",
-    "m_41f45aa7f7ff": "有什么需要提醒的事？",
+    "m_41f45aa7f7ff": "提醒标题",
     "m_f5c72a8860c3": "无法检查此时间。请重试。",
     "m_aa0d9f285325": "正在检查时间…",
     "m_6239b93e96e9": "备注（可选）",
@@ -2507,6 +2547,10 @@ export const catalogs = {
     "m_aaeb8e7dbd8f": "锁屏闹钟受限",
     "m_1655ed829a84": "退出搜索",
     "m_be16218d3058": "搜索提醒",
+    "browse_search_compact": "搜索",
+    "browse_filter_count": "筛选，已启用 {count} 项",
+    "lists_search": "搜索清单",
+    "lists_search_empty": "没有匹配的清单。",
     "m_608e5f5e0f40": "搜索提醒和备注",
     "m_48a1982ccf79": "清空搜索内容",
     "m_a52ace420f21": "全部",
@@ -2547,7 +2591,7 @@ export const catalogs = {
     "m_ab81e9366bfe": "管理清单",
     "m_308d5a0903f2": "清单",
     "m_6395ef0c2432": "默认为“无清单”。清单用于整理提醒，不会更改其提醒方式和时间。",
-    "m_3fb9aa9bdbb5": "创建新清单",
+    "m_3fb9aa9bdbb5": "新建清单",
     "m_ff3b424445ad": "内置视图",
     "m_92ee0233f013": "重复提醒",
     "m_baa6cb3b3dc6": "管理重复提醒",
@@ -2917,7 +2961,7 @@ export const catalogs = {
     "m_9365adde07dc": "时钟回拨时，使用重复时刻中较早的一次。",
     "m_76900f1bfd16": "返回",
     "m_48845bff334a": "关闭",
-    "m_79c84b48c2f0": "关闭",
+    "close_named_sheet": "关闭{title}",
     "m_e8722f00fcd5": "关闭消息",
     "m_2de5247a982a": "暂无内容。",
     "m_45e0434567cb": "无法加载内容。",
@@ -2949,7 +2993,7 @@ export const catalogs = {
     "m_c1b15a371248": "永久删除？",
     "m_85941fb9c992": "删除",
     "m_a0a562e6ea38": "项提醒且无法恢复？",
-    "m_78136cc030b2": "将移除提醒内容和操作记录，无法撤销，也无法从回收站恢复。",
+    "m_78136cc030b2": "此操作无法撤销。提醒内容和操作记录将被永久删除，无法从回收站恢复。",
     "m_75f706a0f85d": "这些重复提醒所属的系列及其中其他各次提醒会保留。",
     "m_181e6c051fea": "无法解析结束日期。请选择其他日期或重试。",
     "m_acb7fa5f7b05": "无法应用此重复规则。请重试。",
@@ -3032,7 +3076,7 @@ export const catalogs = {
     "m_09af5350700d": "当前：",
     "m_402b3d52f2b5": "氛围",
     "m_6819898282aa": "当前：{arg0}",
-    "m_6a05d9e751b1": "系统闹钟",
+    "m_6a05d9e751b1": "系统默认",
     "m_18a398f277d0": "闹钟正在响铃，请在停止后试听。",
     "m_be80fceafe68": "声音播放仅在 Android 应用中可用，此预览不会播放音频。",
     "m_5de1e088be7c": "Remilo 离开前台，试听已停止。",
@@ -3050,14 +3094,13 @@ export const catalogs = {
     "m_c0f07d1b133a": "正在停止试听…",
     "m_cf1643777ec3": "正在启动声音试听…",
     "m_94a0f98c0984": "正在试听“{sound}”。",
-    "m_c9d0e41b38a5": "系统闹钟声音不可用，正在试听 Remilo 提示音。",
+    "m_c9d0e41b38a5": "该声音不可用，正在试听 Remilo 提示音。",
     "m_0fb95a89117b": "闹钟声音",
-    "m_2dd2503b3307": "选择声音，或点击“试听”先听一听。",
     "m_366e0f21b8af": "停止试听",
     "m_a1e923026def": "试听",
     "sound_preview_play": "试听{sound}",
     "sound_preview_stop": "停止试听{sound}",
-    "m_522cc5477bfb": "试听在五秒后结束。响铃中的闹钟优先。",
+    "m_522cc5477bfb": "点按播放按钮可试听五秒。闹钟响铃时会停止试听。",
     "m_a222609354f5": "UTC{arg0}{arg1}:{arg2}",
     "m_44f3ead26a0c": "搜索城市或地区",
     "m_801381b59762": "城市、地区或时区",
@@ -3065,6 +3108,8 @@ export const catalogs = {
     "m_f53a93bd763f": "显示更多城市",
     "m_47bf6cee7617": "将本次移至回收站？",
     "m_b9348a0ffde3": "将提醒移至回收站？",
+    "trash_restore_hint": "可从回收站恢复。",
+    "trash_occurrence_hint": "仅将本次移至回收站，其他各次提醒会保留。",
     "m_13a483f418fc": "将取消其提醒，可从回收站恢复。",
     "m_d24f58583752": "仅将本次移至回收站并取消本次提醒。其他各次提醒会保留。",
     "m_4c8d1b0c497f": "保留提醒",
@@ -3143,7 +3188,20 @@ export const catalogs = {
     "m_deffca1ec2f3": "请选择提醒方式。",
     "m_e1919e36d015": "请选择有效时区。",
     "m_ec9edcd86558": "日程结束时间必须晚于开始时间。",
-    "m_47cc7f686902": "请选择 Remilo 声音或系统闹钟声音。",
+    "sound_shuffle": "随机播放",
+    "sound_shuffle_hint": "每个新闹钟换铃声，每轮不重复。",
+    "sound_source": "声音来源",
+    "sound_system": "系统",
+    "sound_system_numbered": "{name}（{number}）",
+    "sound_default_hint": "跟随默认闹钟铃声。",
+    "sound_system_missing": "声音不可用",
+    "sound_system_fallback": "所选系统铃声不可用，响铃时将改用 Remilo 提示音。",
+    "sound_system_error": "无法加载系统闹钟铃声。",
+    "sound_system_empty": "没有其他可用的系统闹钟铃声。",
+    "sound_daybreak": "晨曦",
+    "sound_bamboo": "竹音",
+    "sound_crystal": "水晶",
+    "sound_beacon": "信标",
     "m_11422c43101b": "请选择现有清单或“无清单”。",
     "m_9415f283517f": "此清单已移除，请选择现有清单或“无清单”。",
     "m_61e98bc46782": "此操作标识已使用，请刷新后重试。",
@@ -3488,6 +3546,9 @@ export const catalogs = {
     "routine_alarm_member_action": "{action}，{title}",
     "routine_alarm_start": "开始计划",
     "routine_alarm_dismiss": "关闭闹钟",
+    "routine_notification_start": "开始",
+    "routine_notification_snooze": "{minutes} 分钟后提醒",
+    "routine_notification_dismiss": "关闭闹钟",
     "routine_snooze_day_end": "稍后提醒的时间不能晚于今天结束。",
     "routine_mode_validation": "请选择闹钟、通知或“无提醒”。",
     "routine_vibration_validation": "请选择振动设置。",
@@ -3504,7 +3565,9 @@ export const catalogs = {
     "routine_exercise_removed_named": "已移除{name}",
     "routine_undo_removed_named": "撤销移除{name}",
     "routine_first_exercise_hint": "选择一天，添加第一个动作。",
-    "routine_change_summary": "已更改 {count} 天",
+    "routine_change_summary": {
+      "other": "已更改 {count} 天"
+    },
     "routine_change_details": "查看更改",
     "routine_time_validation": "请选择计划提醒时间。",
     "routine_repeat_empty": "每周 · 选择安排日",
@@ -3600,6 +3663,7 @@ export const catalogs = {
     "widget_example_side_target": "每侧 3 组 × 25 秒",
     "widget_example_intervals_target": "8 组间歇",
     "routine_title_error": "请输入标题。",
+    "routine_widget_exercise": "第 {current} 个动作，共 {total} 个",
     "routine_widget_step": "第 {current} 个步骤，共 {total} 个",
     "routine_preview_drink": "喝水",
     "routine_preview_ready": "准备出门",
@@ -3685,19 +3749,18 @@ export const catalogs = {
     "p8_deleted_at": "于 {time} 移入回收站",
     "p8_completed_at": "于 {time} 完成",
     "p8_skipped_at": "于 {time} 跳过",
-    "p8_original": "原定",
     "p8_original_schedule": "原定于 {time}",
     "p8_selected": "已选择 {count} 项",
-    "p8_loaded": "已加载 {loaded} 项，共 {total} 项",
+    "p8_loaded": "已加载 {loaded}/{total} 项",
     "p8_matches": {
       "other": "{count} 条匹配结果"
     },
-    "p8_reopen_hint": "将提醒标记为未完成后，它会回到日程。",
+    "p8_reopen_hint": "提醒会回到日程。",
     "p8_selection_changed": "部分记录已更改或无法查看。请核对后重新选择。",
     "p8_routine_reopen_unavailable": "请先退出选择，再打开对应日期的日常计划记录进行查看或更正。",
     "p8_missing_list": "此清单已无法查看。请返回清单页面，选择其他清单。",
     "p8_purge_count": "要永久删除这 {count} 项吗？",
-    "p8_purge_selected": "所选项目及其操作记录将被永久删除，之后无法从回收站恢复。",
+    "p8_purge_selected": "此操作无法撤销。所选项目及其操作记录将被永久删除，无法从回收站恢复。",
     "p8_purge_families": "这会永久删除 {families} 个日常计划及其中全部 {days} 天的记录。",
     "additional_details": "更多信息",
     "fact_start": "日程开始",
@@ -3857,6 +3920,9 @@ export interface MessageArguments {
   p7_keep_routine_overwrite: Record<string, never>;
   p7_routine_overwrite_hint: Record<string, never>;
   ui_history: Record<string, never>;
+  ui_history_scope: { collection: string; list: string };
+  ui_close_menu: Record<string, never>;
+  ui_history_count: { count: number };
   ui_history_select: Record<string, never>;
   ui_history_select_record: Record<string, never>;
   ui_search_date_range: Record<string, never>;
@@ -4384,6 +4450,10 @@ export interface MessageArguments {
   m_aaeb8e7dbd8f: Record<string, never>;
   m_1655ed829a84: Record<string, never>;
   m_be16218d3058: Record<string, never>;
+  browse_search_compact: Record<string, never>;
+  browse_filter_count: { count: number };
+  lists_search: Record<string, never>;
+  lists_search_empty: Record<string, never>;
   m_608e5f5e0f40: Record<string, never>;
   m_48a1982ccf79: Record<string, never>;
   m_a52ace420f21: Record<string, never>;
@@ -4794,7 +4864,7 @@ export interface MessageArguments {
   m_9365adde07dc: Record<string, never>;
   m_76900f1bfd16: Record<string, never>;
   m_48845bff334a: Record<string, never>;
-  m_79c84b48c2f0: Record<string, never>;
+  close_named_sheet: { title: string };
   m_e8722f00fcd5: Record<string, never>;
   m_2de5247a982a: Record<string, never>;
   m_45e0434567cb: Record<string, never>;
@@ -4929,7 +4999,6 @@ export interface MessageArguments {
   m_94a0f98c0984: { sound: string };
   m_c9d0e41b38a5: Record<string, never>;
   m_0fb95a89117b: Record<string, never>;
-  m_2dd2503b3307: Record<string, never>;
   m_366e0f21b8af: Record<string, never>;
   m_a1e923026def: Record<string, never>;
   sound_preview_play: { sound: string };
@@ -4942,6 +5011,8 @@ export interface MessageArguments {
   m_f53a93bd763f: Record<string, never>;
   m_47bf6cee7617: Record<string, never>;
   m_b9348a0ffde3: Record<string, never>;
+  trash_restore_hint: Record<string, never>;
+  trash_occurrence_hint: Record<string, never>;
   m_13a483f418fc: Record<string, never>;
   m_d24f58583752: Record<string, never>;
   m_4c8d1b0c497f: Record<string, never>;
@@ -5018,7 +5089,20 @@ export interface MessageArguments {
   m_deffca1ec2f3: Record<string, never>;
   m_e1919e36d015: Record<string, never>;
   m_ec9edcd86558: Record<string, never>;
-  m_47cc7f686902: Record<string, never>;
+  sound_shuffle: Record<string, never>;
+  sound_shuffle_hint: Record<string, never>;
+  sound_source: Record<string, never>;
+  sound_system: Record<string, never>;
+  sound_system_numbered: { name: string; number: number };
+  sound_default_hint: Record<string, never>;
+  sound_system_missing: Record<string, never>;
+  sound_system_fallback: Record<string, never>;
+  sound_system_error: Record<string, never>;
+  sound_system_empty: Record<string, never>;
+  sound_daybreak: Record<string, never>;
+  sound_bamboo: Record<string, never>;
+  sound_crystal: Record<string, never>;
+  sound_beacon: Record<string, never>;
   m_11422c43101b: Record<string, never>;
   m_9415f283517f: Record<string, never>;
   m_61e98bc46782: Record<string, never>;
@@ -5351,6 +5435,9 @@ export interface MessageArguments {
   routine_alarm_member_action: { action: string; title: string };
   routine_alarm_start: Record<string, never>;
   routine_alarm_dismiss: Record<string, never>;
+  routine_notification_start: Record<string, never>;
+  routine_notification_snooze: { minutes: number };
+  routine_notification_dismiss: Record<string, never>;
   routine_snooze_day_end: Record<string, never>;
   routine_mode_validation: Record<string, never>;
   routine_vibration_validation: Record<string, never>;
@@ -5461,6 +5548,7 @@ export interface MessageArguments {
   widget_example_side_target: Record<string, never>;
   widget_example_intervals_target: Record<string, never>;
   routine_title_error: Record<string, never>;
+  routine_widget_exercise: { current: number; total: number };
   routine_widget_step: { current: number; total: number };
   routine_preview_drink: Record<string, never>;
   routine_preview_ready: Record<string, never>;
@@ -5544,7 +5632,6 @@ export interface MessageArguments {
   p8_deleted_at: { time: string };
   p8_completed_at: { time: string };
   p8_skipped_at: { time: string };
-  p8_original: Record<string, never>;
   p8_original_schedule: { time: string };
   p8_selected: { count: number };
   p8_loaded: { loaded: number; total: number };

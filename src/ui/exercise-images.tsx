@@ -46,7 +46,7 @@ export function CustomExerciseImage({
       style={{
         width: '100%',
         height: large ? 400 : 180,
-        backgroundColor: colors.soft,
+        backgroundColor: colors.background,
         borderRadius: 16,
       }}
     />
@@ -183,7 +183,12 @@ export function ExerciseImageChooser({
             source={illustration.source}
             resizeMode="contain"
             accessibilityLabel={t(illustration.descriptionKey)}
-            style={{ width: '100%', height: 160, borderRadius: 16, backgroundColor: colors.soft }}
+            style={{
+              width: '100%',
+              height: 160,
+              borderRadius: 16,
+              backgroundColor: colors.background,
+            }}
           />
         )
       )}
@@ -232,7 +237,12 @@ export function ExerciseImageChooser({
             source={{ uri: candidate.uri }}
             resizeMode="contain"
             accessibilityLabel={t('routine_photo_for', { name: exercise.name })}
-            style={{ width: '100%', height: 320, backgroundColor: colors.soft, borderRadius: 16 }}
+            style={{
+              width: '100%',
+              height: 320,
+              backgroundColor: colors.background,
+              borderRadius: 16,
+            }}
           />
         )}
         <Button

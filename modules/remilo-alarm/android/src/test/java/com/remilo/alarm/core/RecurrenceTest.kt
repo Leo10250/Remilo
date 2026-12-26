@@ -139,6 +139,45 @@ class RecurrenceTest {
   }
 
   @Test
+  fun currentSilentDayUsesTheNextLocalMidnightEvenOnShortAndLongDays() {
+    for (date in listOf("2027-03-14", "2027-11-07")) {
+      val zone = ZoneId.of("America/Los_Angeles")
+      val start = LocalDate.parse(date).atStartOfDay()
+      val rule =
+        RecurrenceRule(
+          start,
+          "daily",
+          count = 2,
+          allDay = true,
+          zoneId = zone.id,
+          alarmOffsetMs = 9 * 3_600_000L,
+        )
+      val end = start.plusDays(1).atZone(zone).toInstant().toEpochMilli()
+      fun available(at: Long, mode: String) =
+        Recurrence.future(rule, at, ZoneOffset.UTC, mode, includeCurrentAllDay = true)
+          .map { it.index }
+          .toList()
+      assertEquals(listOf(1, 2), available(end - 1, "None"))
+      assertEquals(listOf(2), available(end, "None"))
+      assertEquals(listOf(2), available(end - 1, "Notification"))
+      assertEquals(listOf(2), available(end - 1, "Alarm"))
+      assertEquals(2, Recurrence.future(rule, end - 1, zone, "None").first().index)
+      assertEquals(
+        2,
+        Recurrence.future(
+            rule.copy(allDay = false),
+            end - 1,
+            zone,
+            "None",
+            includeCurrentAllDay = true,
+          )
+          .first()
+          .index,
+      )
+    }
+  }
+
+  @Test
   fun noAlertUpcomingUsesEventStartWithoutChangingAuthoredAlertOrCount() {
     val anchor = LocalDateTime.parse("2027-01-01T09:00")
     val after = Instant.parse("2027-01-01T10:00:00Z").toEpochMilli()

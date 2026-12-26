@@ -99,7 +99,11 @@ class AlarmControlsScreenTest {
     )
     host.get().setContent {
       CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
-        MaterialTheme(typography = remiloTypography()) {
+        val roles = AtmosphereTokens.containedColors(snapshot.atmosphere, snapshot.theme)
+        MaterialTheme(
+          colorScheme = alarmColorScheme(roles, snapshot.theme == "dark"),
+          typography = remiloTypography(),
+        ) {
           Box(Modifier.size(if (small) 320.dp else 390.dp, if (small) 568.dp else 844.dp)) {
             AlarmControlsScreen(
               snapshot,
@@ -107,7 +111,7 @@ class AlarmControlsScreenTest {
               if (failed) "Could not confirm this action. Retry the same action." else null,
               { action, record -> actions.add(action to record) },
               { retries++ },
-              AtmosphereTokens.containedColors(snapshot.atmosphere, snapshot.theme),
+              roles,
               progress =
                 if (busy) L10n.text(NativeMessages.m_0ecd3e28afdc(snapshot.members.first().second))
                 else null,
@@ -121,6 +125,42 @@ class AlarmControlsScreenTest {
     }
     host.windowFocusChanged(true)
     compose.waitForIdle()
+  }
+
+  @Test
+  fun renderedAlarmActionsUseTheCapturedPalette() {
+    show()
+    for (language in listOf("en", "zh-Hans")) {
+      compose.runOnIdle { PresentationLanguage.update(host.get(), language) }
+      for (sceneId in listOf("plain", "sunrise", "sky", "evening", "night")) for (mode in
+        listOf("light", "dark")) {
+        val roles = AtmosphereTokens.colors(sceneId, mode)
+        val pair = initial.copy(theme = mode, atmosphere = sceneId)
+        val second = first.copy(occurrenceId = "two", targetMs = target + 60000)
+        val routine = first.copy(profile = RoutinePolicy.PROFILE, expiresAtMs = target + 3600000)
+        val group = pair.copy(members = pair.members + (second to "Bring lunch"))
+        val cases =
+          mapOf(
+            "single" to pair,
+            "group" to group,
+            "routine" to pair.copy(members = listOf(routine to "Morning stretches")),
+            "private" to group.copy(hideAlarmTitlesWhenLocked = true).forWindow(host.get(), true),
+          )
+        for ((name, data) in cases) {
+          compose.runOnIdle { snapshot = data }
+          compose.waitForIdle()
+          if (sceneId != "plain" && (name == "single" || name == "routine"))
+            compose.waitUntil(5000) { scene }
+          if (name == "private") {
+            compose.onNodeWithText("Water the plants").assertDoesNotExist()
+            compose.onNodeWithText("Bring lunch").assertDoesNotExist()
+          }
+          compose.runOnIdle {
+            captureControls(host.get(), "$language-$sceneId-$mode-$name", roles.primary.toInt())
+          }
+        }
+      }
+    }
   }
 
   private fun button(text: String) = compose.onNode(hasText(text) and hasClickAction())
@@ -366,5 +406,27 @@ class AlarmControlsScreenTest {
         actions,
       )
     }
+  }
+}
+
+// As with WidgetRenderTest, keep only synthetic renders in the ignored module build.
+internal fun captureControls(host: ComponentActivity, name: String, action: Int) {
+  val content = host.findViewById<android.view.View>(android.R.id.content)
+  val bitmap =
+    android.graphics.Bitmap.createBitmap(
+      content.width,
+      content.height,
+      android.graphics.Bitmap.Config.ARGB_8888,
+    )
+  try {
+    content.draw(android.graphics.Canvas(bitmap))
+    val file = java.io.File("build/alarm-captures/$name.png")
+    file.parentFile?.mkdirs()
+    file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    val pixels = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    assertTrue("Expected a filled action in $name", pixels.count { it == action } > 1000)
+  } finally {
+    bitmap.recycle()
   }
 }

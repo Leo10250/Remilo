@@ -56,6 +56,7 @@ export function RepeatForm({
   startMs,
   zoneId,
   previewDraft,
+  editingSeries = false,
   disabled = false,
 }: {
   value?: RecurrenceDraft;
@@ -63,12 +64,13 @@ export function RepeatForm({
   startMs: number;
   zoneId?: string;
   previewDraft: ReminderDraft;
+  editingSeries?: boolean;
   disabled?: boolean;
 }) {
   'use no memo';
   const t = useTranslation();
   const trigger = useRef<View>(null);
-  const { formatTime, formatDate, eventRange } = useTimeFormatting();
+  const { repeatTiming, eventRange } = useTimeFormatting();
   const colors = useTheme(),
     [open, setOpen] = useState(false),
     [custom, setCustom] = useState(false);
@@ -101,10 +103,13 @@ export function RepeatForm({
   const validation = repeatErrors(draftRule, civilAt(startMs, zone).slice(0, 10)),
     valid = !Object.keys(validation).length;
   const previewZone = rule.zoneMode === 'pinned' ? customZone : deviceZone();
-  const previewSource = editorPreviewPayload({
-    draft: editorDraft(previewDraft),
-    recurrence: draftRule,
-  });
+  const previewSource = editorPreviewPayload(
+    {
+      draft: editorDraft(previewDraft),
+      recurrence: draftRule,
+    },
+    editingSeries,
+  );
   const preview = useQuery({
     queryKey: ['custom-repeat-preview', previewSource, previewZone],
     enabled: nativeAvailable && open && custom && valid,
@@ -115,7 +120,7 @@ export function RepeatForm({
           ? { draft: source }
           : await changeDraftZone(source, previewZone, (input) => engine().convertTime(input));
       return engine().previewSchedule(
-        editorPreviewPayload({ draft: converted.draft, recurrence: draftRule }),
+        editorPreviewPayload({ draft: converted.draft, recurrence: draftRule }, editingSeries),
       );
     },
   });
@@ -375,7 +380,7 @@ export function RepeatForm({
                               ? colors.accent
                               : pressed
                                 ? colors.tonalPressed
-                                : colors.soft,
+                                : colors.track,
                           })}
                         >
                           {selected && <Icon name="check" size={14} color={colors.accentInk} />}
@@ -535,14 +540,7 @@ export function RepeatForm({
                     <>
                       {preview.data.upcoming.map((slot) => (
                         <View key={slot.nominalSlot} style={{ padding: 12, gap: 4 }}>
-                          <Copy>
-                            {noAlert && previewDraft.allDay
-                              ? formatDate(slot.eventStartMs, slot.zoneId) + t('m_b3d544d5d55c')
-                              : formatTime(
-                                  noAlert ? slot.eventStartMs : slot.alarmAtMs,
-                                  slot.zoneId,
-                                )}
-                          </Copy>
+                          <Copy>{repeatTiming(slot, previewDraft, true).label}</Copy>
                           {slot.adjusted && (
                             <Copy muted size={14}>
                               {t('m_64cf134a367d')}
