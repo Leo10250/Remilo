@@ -18,8 +18,9 @@ import {
 } from '../../ui/components';
 import { engine, nativeAvailable } from '../../ui/native';
 import { repeatLabel } from '../../ui/recurrence';
-import { ContainedBrowseHeader, ContainedSegments } from '../../ui/contained-agenda';
-import { RootMore, RootNotice, useDestinationNavigation } from '../../ui/navigation';
+import { BrowseTabs } from '../../ui/app-bar';
+import { SettingsButton } from '../../ui/browse-search';
+import { RootNotice, useDestinationNavigation } from '../../ui/navigation';
 import { originParams } from '../../domain/navigation';
 import { useRootState } from '../../ui/root-state';
 
@@ -38,26 +39,13 @@ export default function Repeats() {
   const items = query.data?.filter((family) => family.state === state) ?? [];
   return (
     <Page
-      containedControls
       title={t('m_92ee0233f013')}
       onBack={back}
       scrollKey={'repeats:' + state}
-      contained
       scrollReady={!query.isLoading}
-      header={
-        <ContainedBrowseHeader
-          childTitle
-          singleMenu
-          back
-          title={t('m_92ee0233f013')}
-          onBack={back}
-          actions={<RootMore origin={{ kind: 'repeats' }} />}
-        />
-      }
-      footer={<RootNotice />}
-    >
-      <SectionStack>
-        <ContainedSegments
+      actions={<SettingsButton origin={{ kind: 'repeats' }} />}
+      tabs={
+        <BrowseTabs
           entries={
             [
               { value: 'Active', label: ownedMessage('Active') },
@@ -69,7 +57,12 @@ export default function Repeats() {
           disabled={!nativeAvailable}
           onChange={setState}
         />
+      }
+      footer={<RootNotice />}
+    >
+      <SectionStack>
         <QueryState
+          emptyIcon="repeat"
           loading={query.isLoading && nativeAvailable}
           error={query.error}
           empty={!items.length}

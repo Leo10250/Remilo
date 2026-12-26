@@ -457,7 +457,7 @@ export const presentation = {
       },
       "segment": {
         "size": 15,
-        "family": "RemiloText"
+        "family": "RemiloTitle"
       },
       "heading": {
         "size": 18,
@@ -544,10 +544,17 @@ export const presentation = {
     "layout": {
       "gutter": 16,
       "control": 48,
-      "cardRadius": 20,
-      "cardHeight": 78,
+      "contentWidth": 720,
+      "rootBarHeight": 92,
+      "secondaryBarHeight": 76,
+      "tabInset": 4,
+      "tabGap": 10,
+      "queryMinWidth": 80,
+      "queryHintWidth": 132,
+      "cardRadius": 22,
+      "cardHeight": 82,
       "cardInset": 14,
-      "cardGap": 10,
+      "cardGap": 11,
       "clockMin": 69,
       "clockInset": 6,
       "titleMin": 144,
@@ -564,26 +571,37 @@ export const presentation = {
       "sheetGripWidth": 36,
       "sheetGripHeight": 4
     },
-    "dock": {
-      "radius": 32,
-      "outlineWidth": 1,
+    "floating": {
+      "edge": 1,
+      "offset": 4,
+      "blur": 14,
+      "overContentAlpha": 0.985,
       "light": {
-        "outlineInkFraction": 0.06,
-        "elevation": 2
+        "headerTint": 0.7,
+        "surfaceLift": 0,
+        "surfaceAlpha": 0.88,
+        "rimAlpha": 0.92,
+        "shadowAlpha": 0.08,
+        "lift": 2
       },
       "dark": {
-        "outlineWhiteFraction": 0.12,
-        "elevation": 1
+        "headerTint": 0.4,
+        "surfaceLift": 0.045,
+        "surfaceAlpha": 0.94,
+        "rimAlpha": 0.19,
+        "shadowAlpha": 0.28,
+        "lift": 1
       }
     },
     "icon": {
-      "header": 22,
+      "header": 24,
       "dock": 20,
       "action": 28,
       "completion": 24
     },
     "motion": {
       "focusReturnMs": 350,
+      "tabTravelMs": 230,
       "completionMs": 260
     },
     "scrim": "#251c2966",

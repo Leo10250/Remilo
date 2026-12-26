@@ -4,7 +4,7 @@ import { useTimeFormatting } from '../ui/time-display';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, View, type TextInput } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { canBulkAct, sameBulkTarget, type BulkKind } from '../domain/bulk-actions';
 import {
   spokenReminderTitle,
@@ -22,8 +22,14 @@ import {
   rootRoute,
   type DestinationOrigin,
 } from '../domain/navigation';
-import { ContainedBrowseHeader, ContainedSegments } from '../ui/contained-agenda';
-import { contained } from '../ui/contained-style';
+import { AppBar, BrowseTabs } from '../ui/app-bar';
+import {
+  BrowseSearchBar,
+  BrowseActions,
+  SearchSummary,
+  useBrowseSearch,
+} from '../ui/browse-search';
+import { contained, ReminderSeparator } from '../ui/contained-style';
 import { BulkRecovery, useBulkActions } from '../ui/bulk-actions';
 import {
   ActionFeedback,
@@ -32,7 +38,6 @@ import {
   Button,
   ConnectedGroup,
   Copy,
-  IconButton,
   Page,
   QueryState,
   SettingRow,
@@ -48,13 +53,7 @@ import {
   type BrowseFilterField,
   type BrowseFilters,
 } from '../domain/browse-filters';
-import {
-  BrowseSearchBar,
-  BrowseFilterButton,
-  BrowseControls,
-  BrowseFilterChips,
-  BrowseFilterSheet,
-} from '../ui/browse-filters';
+import { BrowseFilterButton, BrowseFilterChips, BrowseFilterSheet } from '../ui/browse-filters';
 import {
   CommandRecovery,
   RootNotice,
@@ -77,11 +76,7 @@ import { useRootState } from '../ui/root-state';
 import { useAppearanceHold } from '../ui/theme';
 import { useTabControls } from '../ui/tab-chrome';
 import { routineDayKeys } from '../ui/routine-editor';
-import { space, typography } from '../ui/tokens';
-
-function RecordSeparator() {
-  return <View style={{ height: space.md }} />;
-}
+import { space } from '../ui/tokens';
 
 type RecordActions = {
   open: (item: Occurrence) => void;
@@ -148,26 +143,22 @@ export function RecordsContent({
     }, [docked, view]),
   );
   const key = collectionKey(view, fixedListId);
-  const [imeVisible, setImeVisible] = useState(false);
-  useEffect(() => {
-    if (!focused) return;
-    const show = Keyboard.addListener('keyboardDidShow', () => setImeVisible(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setImeVisible(false));
-    return () => {
-      show.remove();
-      hide.remove();
-      setImeVisible(false);
-    };
-  }, [focused]);
-  const [search, setSearch] = useRootState(key + ':search', ''),
-    [searching, setSearching] = useRootState(key + ':searching', false);
   const [appliedFilters, setAppliedFilters] = useRootState(
     key + ':filters',
     resetBrowseFilters(view, fixedListId),
   );
-  const browseKey = browseScrollKey(key, view, appliedFilters);
-  const resultsKey = browseKey + ':results';
-  const browsingScrollKey = searching || search.trim() ? resultsKey : browseKey;
+  const {
+    search,
+    searching,
+    setSearch,
+    showSearch,
+    closeSearch,
+    blurSearch,
+    searchInput,
+    searchTrigger,
+    searchKeyboard,
+    scrollKey: browsingScrollKey,
+  } = useBrowseSearch(key, browseScrollKey(key, view, appliedFilters));
   const [selecting, setSelecting] = useState(false),
     [selection, setSelection] = useState<ReadonlyMap<string, HistoryTarget>>(new Map());
   const selectionScrollKey = browsingScrollKey + ':selection';
@@ -179,26 +170,20 @@ export function RecordsContent({
     [trashHelpOpen, setTrashHelpOpen] = useState(false),
     [menuOpen, setMenuOpen] = useState(false);
   const filterOpen = filterDraft !== null,
-    searchInput = useRef<TextInput>(null),
     filterTrigger = useRef<View>(null),
-    searchTrigger = useRef<View>(null),
     menuTrigger = useRef<View>(null),
     selectionClose = useRef<View>(null),
     selectionOrigin = useRef<string | null>(null),
     itemTrigger = useRef<View>(null),
-    purgeButton = useRef<View>(null),
-    searchFocusRequested = useRef(false);
+    purgeButton = useRef<View>(null);
   const [rowFocus] = useState(() => new RowFocus(menuTrigger));
   const active = useRef(false);
   const detailsReturn = useChildRouteReturnFocus(itemTrigger);
-  const settingsReturn = useChildRouteReturnFocus(menuTrigger);
   useFocusEffect(
     useCallback(() => {
       active.current = true;
       return () => {
         active.current = false;
-        searchFocusRequested.current = false;
-        searchInput.current?.blur();
       };
     }, []),
   );
@@ -252,17 +237,9 @@ export function RecordsContent({
     docked ? (view === 'deleted' ? 'trash' : 'completed') : undefined,
     guarded,
     () => isGuarded() || selectingRef.current,
-    selecting || (searching && imeVisible),
+    selecting || searchKeyboard,
   );
-  useAppearanceHold(focused && (searching || guarded));
-  useEffect(() => {
-    if (!searching || !searchFocusRequested.current || guarded || selecting) return;
-    const frame = requestAnimationFrame(() => {
-      if (active.current) searchInput.current?.focus();
-      searchFocusRequested.current = false;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [searching, guarded, selecting]);
+  useAppearanceHold(focused && guarded);
   useEffect(() => {
     if (!selecting || selectionOrigin.current !== null) return;
     const timer = setTimeout(
@@ -284,13 +261,6 @@ export function RecordsContent({
       const target = (originId ? rowFocus.body.get(originId) : null) ?? menuTrigger.current;
       if (target) restoreControlFocus(target);
     });
-  };
-  const closeSearch = () => {
-    searchFocusRequested.current = false;
-    searchInput.current?.blur();
-    Keyboard.dismiss();
-    setSearch('');
-    setSearching(false);
   };
   const back = useDestinationNavigation(
     destination,
@@ -355,6 +325,8 @@ export function RecordsContent({
     listId === null
       ? t('m_eacd31d849f9')
       : (lists.data?.find((list) => list.id === listId)?.name ?? t('m_e7f6d340d947'));
+  const collectionName =
+    listId === undefined ? title : t('ui_history_scope', { collection: title, list: scopeName });
   const chips = browseFilterChips(view, appliedFilters, lists.data, fixedListId);
   const filter = browseReminderFilter(view, appliedFilters, { view, search, fixedListId });
   const query = useInfiniteQuery({
@@ -476,9 +448,7 @@ export function RecordsContent({
   const resetFilters = () => commitFilters(resetBrowseFilters(view, fixedListId));
   const openFilters = () => {
     if (isGuarded() || selectingRef.current) return;
-    searchFocusRequested.current = false;
-    searchInput.current?.blur();
-    Keyboard.dismiss();
+    blurSearch();
     setFilterDraft({ ...appliedFilters });
   };
   const canStartSelection =
@@ -504,9 +474,7 @@ export function RecordsContent({
       selectionScrollKey + ':scroll',
       readRootSnapshot(browsingScrollKey + ':scroll', 0),
     );
-    searchFocusRequested.current = false;
-    searchInput.current?.blur();
-    Keyboard.dismiss();
+    blurSearch();
     setMenuOpen(false);
     setFilterDraft(null);
     setSelected(null);
@@ -608,88 +576,103 @@ export function RecordsContent({
             : appliedFilters.includeSkipped
               ? t('m_e6d3bf1ca046')
               : t('m_30a5147eb7de');
-  const moreButton = (
-    <IconButton
-      icon="more_vert"
-      buttonRef={menuTrigger}
-      label={t('m_d47d7cb0e4f8')}
+  const closeMenu = () => setMenuOpen(false);
+  const menu = {
+    trigger: menuTrigger,
+    name: collectionName,
+    open: menuOpen,
+    onOpen: () => {
+      if (isGuarded() || selectingRef.current || !active.current) return;
+      blurSearch();
+      setMenuOpen(true);
+    },
+    onClose: closeMenu,
+  };
+  const browseTools = {
+    origin: destination,
+    collection: scoped ? view : undefined,
+    disabled: guarded,
+    isGuarded,
+    menu,
+  };
+  const filterButton = (
+    <BrowseFilterButton
+      buttonRef={filterTrigger}
+      count={chips.length}
       disabled={guarded}
-      expanded={menuOpen}
-      onPress={() => {
-        if (isGuarded() || selectingRef.current || !active.current) return;
-        searchFocusRequested.current = false;
-        searchInput.current?.blur();
-        Keyboard.dismiss();
-        setMenuOpen(true);
-      }}
+      expanded={filterOpen}
+      onPress={openFilters}
     />
   );
   return (
     <Page<Occurrence>
-      containedControls
-      title={docked ? t('ui_history') : title}
-      contained
-      back={scoped || selecting}
-      onBack={guardedBack}
+      title={t('ui_history')}
+      onBack={scoped ? guardedBack : undefined}
       scrollKey={selecting ? selectionScrollKey : browsingScrollKey}
       scrollReady={!query.isLoading}
       scrollResetToken={scrollResetToken}
-      docked={docked && !selecting && !(searching && imeVisible)}
+      docked={docked && !selecting && !searchKeyboard}
       viewportTestID={
         docked ? dockViewportId(view === 'deleted' ? 'trash' : 'completed') : undefined
       }
+      actions={
+        <BrowseActions
+          {...browseTools}
+          searchTrigger={searchTrigger}
+          onSearch={() => {
+            if (isGuarded() || selectingRef.current || !active.current) return;
+            showSearch();
+          }}
+        />
+      }
       header={
+        selecting ? (
+          <AppBar
+            close
+            title={t('p8_selected', { count: selection.size })}
+            backButtonRef={selectionClose}
+            disabled={guarded}
+            onBack={exitSelection}
+          />
+        ) : undefined
+      }
+      searchBar={
         searching && !selecting ? (
           <BrowseSearchBar
-            trailingAction={moreButton}
+            {...browseTools}
             query={search}
             inputRef={searchInput}
             onChangeQuery={changeSearch}
             onExitSearch={() => {
               if (!isGuarded() && active.current) closeSearch();
             }}
-            measureToolbar
-            disabled={guarded}
-            filter={
-              <BrowseFilterButton
-                contained
-                buttonRef={filterTrigger}
-                count={chips.length}
-                disabled={guarded}
-                expanded={filterOpen}
-                onPress={openFilters}
-              />
-            }
+            filter={filterButton}
           />
-        ) : (
-          <ContainedBrowseHeader
-            childTitle={scoped}
-            back={scoped && !selecting}
-            title={selecting ? t('p8_selected', { count: selection.size }) : t('ui_history')}
-            close={selecting}
-            backButtonRef={selectionClose}
-            compactIconActions
-            disabled={guarded}
-            onBack={selecting ? exitSelection : guardedBack}
-            actions={
-              !selecting ? (
-                <>
-                  <IconButton
-                    icon="search"
-                    buttonRef={searchTrigger}
-                    label={t('m_be16218d3058')}
-                    disabled={guarded}
-                    onPress={() => {
-                      if (isGuarded() || selectingRef.current || !active.current) return;
-                      if (!search.trim()) writeRootSnapshot(resultsKey + ':scroll', 0);
-                      searchFocusRequested.current = true;
-                      setSearching(true);
-                    }}
-                  />
-                  {moreButton}
-                </>
-              ) : undefined
+        ) : undefined
+      }
+      tabs={
+        !searching &&
+        !selecting && (
+          <BrowseTabs
+            filter={filterButton}
+            entries={
+              [
+                { value: 'completed', label: t('m_22a970d2e5b1') },
+                { value: 'deleted', label: t('m_c560122ac470') },
+              ] as const
             }
+            value={view}
+            disabled={guarded}
+            onChange={(next) => {
+              if (next === view || isGuarded() || selectingRef.current) return;
+              Keyboard.dismiss();
+              if (scoped)
+                router.replace({
+                  pathname: '/records',
+                  params: { ...originParams(origin), view: next },
+                });
+              else router.navigate(rootRoute({ kind: next === 'deleted' ? 'trash' : 'completed' }));
+            }}
           />
         )
       }
@@ -731,59 +714,17 @@ export function RecordsContent({
       virtualList={{
         data: missingList ? [] : items,
         keyExtractor: (item) => item.id,
-        ItemSeparatorComponent: RecordSeparator,
+        ItemSeparatorComponent: ReminderSeparator,
         initialNumToRender: 8,
         maxToRenderPerBatch: 8,
         windowSize: 5,
         removeClippedSubviews: false,
         ListHeaderComponent: (
           <View style={{ gap: space.gutter, paddingBottom: space.gutter }}>
-            {!selecting && !searching && (
-              <BrowseControls
-                searching={false}
-                query={search}
-                inputRef={searchInput}
-                disabled={guarded}
-                onChangeQuery={changeSearch}
-                onExitSearch={guardedBack}
-                filter={
-                  <BrowseFilterButton
-                    contained
-                    buttonRef={filterTrigger}
-                    count={chips.length}
-                    disabled={guarded}
-                    expanded={filterOpen}
-                    onPress={openFilters}
-                  />
-                }
-              >
-                <ContainedSegments
-                  inline
-                  entries={
-                    [
-                      { value: 'completed', label: t('m_22a970d2e5b1') },
-                      { value: 'deleted', label: t('m_c560122ac470') },
-                    ] as const
-                  }
-                  value={view}
-                  disabled={guarded}
-                  onChange={(next) => {
-                    if (next === view || isGuarded() || selectingRef.current) return;
-                    Keyboard.dismiss();
-                    if (scoped)
-                      router.replace({
-                        pathname: '/records',
-                        params: { ...originParams(origin), view: next },
-                      });
-                    else
-                      router.navigate(
-                        rootRoute({ kind: next === 'deleted' ? 'trash' : 'completed' }),
-                      );
-                  }}
-                />
-              </BrowseControls>
+            {!selecting && searching && (
+              <SearchSummary scope={collectionName} count={confirmedTotal} />
             )}
-            {(selecting || listId !== undefined) && (
+            {(selecting || (!searching && listId !== undefined)) && (
               <Copy muted>
                 {[
                   selecting && title,
@@ -839,17 +780,9 @@ export function RecordsContent({
                   <Copy muted>{t('p8_routine_reopen_unavailable')}</Copy>
                 )}
               </>
-            ) : (
+            ) : !searching ? (
               <Copy muted>{view === 'deleted' ? trashHint : t('p8_reopen_hint')}</Copy>
-            )}
-            {!selecting && searching && (
-              <Copy heading size={typography.heading}>
-                {title} ·{' '}
-                {confirmedTotal === undefined
-                  ? t('ui_search_results')
-                  : t('p8_matches', { count: confirmedTotal })}
-              </Copy>
-            )}
+            ) : null}
             {query.isRefetchError && !!items.length && !query.isFetchNextPageError ? (
               <View style={{ gap: 8 }}>
                 <ActionFeedback message={t('m_3d982a3fc277')} tone="danger" />
@@ -871,6 +804,7 @@ export function RecordsContent({
             error={query.error}
             empty={missingList || !items.length}
             emptyMessage={emptyMessage}
+            emptyIcon={searching ? 'search' : view === 'deleted' ? 'delete' : 'history'}
             onRetry={() => {
               if (!isGuarded()) void query.refetch();
             }}
@@ -912,9 +846,10 @@ export function RecordsContent({
     >
       <Sheet
         purpose="commands"
-        title={t('m_d47d7cb0e4f8')}
+        title={collectionName}
+        closeLabel={t('ui_close_menu')}
         visible={menuOpen}
-        onClose={() => setMenuOpen(false)}
+        onClose={closeMenu}
         returnFocusRef={menuTrigger}
         returnFocusWhen={() => !selectingRef.current && !trashHelpOpen}
       >
@@ -957,24 +892,9 @@ export function RecordsContent({
               }}
             />
           )}
-          <SettingRow
-            intent="navigation"
-            label={t('m_74a883a037bc')}
-            icon="settings"
-            onPress={() => {
-              if (isGuarded()) return;
-              settingsReturn();
-              setMenuOpen(false);
-              router.push({
-                pathname: '/settings',
-                params: { ...originParams(destination), ...(scoped && { originCollection: view }) },
-              });
-            }}
-          />
         </ConnectedGroup>
       </Sheet>
       <BrowseFilterSheet
-        contained
         returnFocusRef={filterTrigger}
         title={t('m_167cef2f2f60') + title.toLowerCase()}
         kind={view}

@@ -50,6 +50,8 @@ export const catalogs = {
     "p7_keep_routine_overwrite": "Use my draft",
     "p7_routine_overwrite_hint": "Using your draft keeps your edits. Saving will replace the latest routine settings and weekly plan with your draft.",
     "ui_history": "History",
+    "ui_history_scope": "{collection} · {list}",
+    "ui_close_menu": "Close menu",
     "ui_history_select": "Select",
     "ui_history_select_record": "Select this item",
     "ui_search_date_range": "Date range",
@@ -604,6 +606,10 @@ export const catalogs = {
     "m_aaeb8e7dbd8f": "Lock-screen alarms are limited",
     "m_1655ed829a84": "Exit search",
     "m_be16218d3058": "Search reminders",
+    "browse_search_compact": "Search",
+    "browse_filter_count": "Filters, {count} active",
+    "lists_search": "Search lists",
+    "lists_search_empty": "No matching lists.",
     "m_608e5f5e0f40": "Search reminders and notes",
     "m_48a1982ccf79": "Clear query",
     "m_a52ace420f21": "All",
@@ -1931,8 +1937,8 @@ export const catalogs = {
     "history_progress": "共 {total} 项，已处理 {done} 项…",
     "history_empty": "清空回收站",
     "history_move_all": "全部移至回收站",
-    "history_move_matches": "将所有符合条件的项目移至回收站",
-    "history_purge_matches": "永久删除所有符合条件的项目",
+    "history_move_matches": "将全部匹配项移至回收站",
+    "history_purge_matches": "永久删除全部匹配项",
     "history_move_count": {
       "other": "将这 {count} 项移至回收站？"
     },
@@ -1976,6 +1982,8 @@ export const catalogs = {
     "p7_keep_routine_overwrite": "使用我的草稿",
     "p7_routine_overwrite_hint": "你可以保留当前草稿。保存时，草稿将覆盖最新的计划设置和每周安排。",
     "ui_history": "历史",
+    "ui_history_scope": "{collection} · {list}",
+    "ui_close_menu": "关闭菜单",
     "ui_history_select": "选择",
     "ui_history_select_record": "选择此项",
     "ui_search_date_range": "日期范围",
@@ -2015,7 +2023,7 @@ export const catalogs = {
     "ui_repeats_summary": "管理重复提醒",
     "ui_routines_summary": "查看日常计划的步骤进度",
     "ui_search_results": "搜索结果",
-    "ui_search_empty": "没有找到匹配的提醒。",
+    "ui_search_empty": "没有匹配的提醒。",
     "ui_repeat_unfinished_count": {
       "other": "{count} 项提醒未完成"
     },
@@ -2521,6 +2529,10 @@ export const catalogs = {
     "m_aaeb8e7dbd8f": "锁屏闹钟受限",
     "m_1655ed829a84": "退出搜索",
     "m_be16218d3058": "搜索提醒",
+    "browse_search_compact": "搜索",
+    "browse_filter_count": "筛选，已启用 {count} 项",
+    "lists_search": "搜索清单",
+    "lists_search_empty": "没有匹配的清单。",
     "m_608e5f5e0f40": "搜索提醒和备注",
     "m_48a1982ccf79": "清空搜索内容",
     "m_a52ace420f21": "全部",
@@ -3879,6 +3891,8 @@ export interface MessageArguments {
   p7_keep_routine_overwrite: Record<string, never>;
   p7_routine_overwrite_hint: Record<string, never>;
   ui_history: Record<string, never>;
+  ui_history_scope: { collection: string; list: string };
+  ui_close_menu: Record<string, never>;
   ui_history_select: Record<string, never>;
   ui_history_select_record: Record<string, never>;
   ui_search_date_range: Record<string, never>;
@@ -4406,6 +4420,10 @@ export interface MessageArguments {
   m_aaeb8e7dbd8f: Record<string, never>;
   m_1655ed829a84: Record<string, never>;
   m_be16218d3058: Record<string, never>;
+  browse_search_compact: Record<string, never>;
+  browse_filter_count: { count: number };
+  lists_search: Record<string, never>;
+  lists_search_empty: Record<string, never>;
   m_608e5f5e0f40: Record<string, never>;
   m_48a1982ccf79: Record<string, never>;
   m_a52ace420f21: Record<string, never>;

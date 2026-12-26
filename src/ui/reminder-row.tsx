@@ -624,7 +624,7 @@ export function ReminderRow({
               <IconButton
                 buttonRef={moreButtonRef}
                 icon="more_vert"
-                label={t('m_05d82d5eb6ee') + spokenTitle}
+                label={t('ui_more_actions', { name: spokenTitle })}
                 onPress={() => onMore(true)}
                 disabled={busy}
               />

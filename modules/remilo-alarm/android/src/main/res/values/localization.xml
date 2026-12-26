@@ -50,6 +50,8 @@
   <string name="l10n_p7_keep_routine_overwrite">Use my draft</string>
   <string name="l10n_p7_routine_overwrite_hint">Using your draft keeps your edits. Saving will replace the latest routine settings and weekly plan with your draft.</string>
   <string name="l10n_ui_history">History</string>
+  <string name="l10n_ui_history_scope">%1$s · %2$s</string>
+  <string name="l10n_ui_close_menu">Close menu</string>
   <string name="l10n_ui_history_select">Select</string>
   <string name="l10n_ui_history_select_record">Select this item</string>
   <string name="l10n_ui_search_date_range">Date range</string>
@@ -604,6 +606,10 @@
   <string name="l10n_m_aaeb8e7dbd8f">Lock-screen alarms are limited</string>
   <string name="l10n_m_1655ed829a84">Exit search</string>
   <string name="l10n_m_be16218d3058">Search reminders</string>
+  <string name="l10n_browse_search_compact">Search</string>
+  <string name="l10n_browse_filter_count">Filters, %1$s active</string>
+  <string name="l10n_lists_search">Search lists</string>
+  <string name="l10n_lists_search_empty">No matching lists.</string>
   <string name="l10n_m_608e5f5e0f40">Search reminders and notes</string>
   <string name="l10n_m_48a1982ccf79">Clear query</string>
   <string name="l10n_m_a52ace420f21">All</string>

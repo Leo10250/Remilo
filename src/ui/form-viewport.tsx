@@ -29,7 +29,6 @@ import { readRootSnapshot, writeRootSnapshot } from '../domain/navigation';
 import { revealRange } from '../domain/form-geometry';
 import { useReducedMotion } from './motion';
 import { useRouteFocus } from './route-focus';
-import { ScrollReadingPlane, useChromeScroll, useScrollChrome } from './scroll-chrome';
 import { SheetBodyContext } from './sheet-surface';
 type Geometry = {
   imeVisible: boolean;
@@ -122,7 +121,6 @@ export function FormViewport<Item>({
   virtualList,
   docked,
   viewportTestID,
-  canvasColor,
 }: PropsWithChildren<{
   footer?: ReactNode;
   scrollKey?: string;
@@ -133,7 +131,6 @@ export function FormViewport<Item>({
   virtualList?: ViewportListProps<Item>;
   docked?: boolean;
   viewportTestID?: string;
-  canvasColor?: string;
 }>) {
   'use no memo';
   useLocale();
@@ -149,12 +146,9 @@ export function FormViewport<Item>({
   const [contentOffset] = useState(() => ({ x: 0, y: initialOffset }));
   const restored = useRef(false),
     reduced = useReducedMotion();
-  const chrome = useScrollChrome();
-  const restoreChrome = chrome?.restoreOffset;
   const sheet = useContext(SheetBodyContext);
   const sheetScroll = sheet?.scroll;
   const sheetOffset = sheet?.scrollY;
-  const [viewportHeight, setViewportHeight] = useState(0);
   const latestGeometry = useRef<Geometry | null>(null);
   const measure = useCallback(
     (after?: () => void) =>
@@ -162,7 +156,6 @@ export function FormViewport<Item>({
         ?.getNativeScrollRef()
         ?.measureInWindow((_x: number, y: number, _width: number, height: number) => {
           viewport.current = { top: y, height };
-          setViewportHeight((previous) => (Math.abs(previous - height) < 0.5 ? previous : height));
           after?.();
         }),
     [],
@@ -186,7 +179,7 @@ export function FormViewport<Item>({
       !viewport.current.height
     )
       return;
-    if (content.current < viewport.current.height + (chrome?.decoration ?? 0) - 1) return;
+    if (content.current < viewport.current.height - 1) return;
     const y = Math.min(
       targetOffset.current,
       Math.max(0, content.current - viewport.current.height),
@@ -195,9 +188,8 @@ export function FormViewport<Item>({
     offset.current = y;
     // Applying the same initial contentOffset again may produce no native scroll event.
     sheetOffset?.set(y);
-    restoreChrome?.(y);
     scroll.current?.scrollTo({ y, animated: false });
-  }, [scrollKey, scrollReady, restoreChrome, chrome?.decoration, sheetOffset]);
+  }, [scrollKey, scrollReady, sheetOffset]);
   const revealCaret = useCallback(() => {
     const data = latestGeometry.current;
     if (!active.current || !data?.hasCaret || !data.hasViewport) return;
@@ -219,60 +211,47 @@ export function FormViewport<Item>({
       active.current = true;
       restored.current = false;
       targetOffset.current = scrollKey ? readRootSnapshot(scrollKey + ':scroll', 0) : 0;
-      restoreChrome?.(targetOffset.current);
       measure(restore);
       return () => {
         active.current = false;
       };
-    }, [scrollKey, measure, restore, restoreChrome]),
+    }, [scrollKey, measure, restore]),
   );
   const previousReset = useRef({ key: scrollKey, token: scrollResetToken });
   useEffect(() => {
     const previous = previousReset.current;
     previousReset.current = { key: scrollKey, token: scrollResetToken };
     if (previous.token === scrollResetToken || scrollResetToken == null || !active.current) return;
-    const fallback = Math.max(0, Math.min(offset.current, chrome?.decoration ?? 0));
     const y =
-      previous.key !== scrollKey && scrollKey
-        ? readRootSnapshot(scrollKey + ':scroll', fallback)
-        : fallback;
+      previous.key !== scrollKey && scrollKey ? readRootSnapshot(scrollKey + ':scroll', 0) : 0;
     targetOffset.current = y;
     offset.current = y;
     restored.current = false;
     if (scrollKey) writeRootSnapshot(scrollKey + ':scroll', y);
-    restoreChrome?.(y);
     scroll.current?.scrollTo({ y, animated: false });
     measure(restore);
-  }, [scrollResetToken, scrollKey, chrome?.decoration, restoreChrome, measure, restore]);
+  }, [scrollResetToken, scrollKey, measure, restore]);
   const rememberScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!event.nativeEvent.layoutMeasurement.height) return;
       offset.current = event.nativeEvent.contentOffset.y;
       if (active.current && scrollKey && scrollReady && restored.current)
         writeRootSnapshot(scrollKey + ':scroll', offset.current);
     },
     [scrollKey, scrollReady],
   );
-  const onScroll = useChromeScroll(chrome, rememberScroll);
   const scrollProps: ScrollViewProps = {
     testID: viewportTestID,
     style: fill ? { flex: 1 } : { flexShrink: 1 },
     contentOffset,
     keyboardShouldPersistTaps: 'handled',
-    contentContainerStyle: [
-      contentStyle,
-      chrome?.decoration
-        ? {
-            paddingTop: 16 + chrome.decoration,
-            minHeight: viewportHeight + chrome.decoration,
-          }
-        : undefined,
-    ],
+    contentContainerStyle: contentStyle,
     onLayout: () => measure(restore),
     onContentSizeChange: (_, height) => {
       content.current = height;
       measure(restore);
     },
-    onScroll,
+    onScroll: rememberScroll,
     scrollEventThrottle: 16,
   };
   const attachScroll = useCallback(
@@ -301,7 +280,6 @@ export function FormViewport<Item>({
         <View
           style={fill ? { flex: 1, overflow: 'hidden' } : { flexShrink: 1, overflow: 'hidden' }}
         >
-          <ScrollReadingPlane canvasColor={canvasColor} />
           {virtualList ? (
             <Animated.FlatList<Item>
               {...virtualList}

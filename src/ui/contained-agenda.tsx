@@ -1,4 +1,4 @@
-import { useMemo, useState, type PropsWithChildren, type ReactNode, type Ref } from 'react';
+import { useMemo, useState, type Ref } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
@@ -32,310 +32,14 @@ import {
   ContainedIcon,
   ContainedText,
   TextWidthProbe,
-  segmentColors,
   useContainedColors,
   useTextWidths,
   type TextWidthSample,
 } from './contained-style';
-import { useAtmosphere, useFontScaleOverride } from './theme';
+import { useFontScaleOverride } from './theme';
 import { useTimeDisplay } from './time-display';
 import { RoutineProgress } from './routine-progress';
-import { useScrollChrome } from './scroll-chrome';
-
-export function ContainedBrowseHeader({
-  title,
-  back,
-  close,
-  childTitle = false,
-  singleMenu = false,
-  compactIconActions = false,
-  backButtonRef,
-  onBack,
-  disabled,
-  actions,
-}: {
-  title: string;
-  back?: boolean;
-  close?: boolean;
-  childTitle?: boolean;
-  singleMenu?: boolean;
-  compactIconActions?: boolean;
-  backButtonRef?: Ref<View>;
-  onBack?: () => void;
-  disabled?: boolean;
-  actions?: ReactNode;
-}) {
-  const t = useTranslation();
-  const colors = useContainedColors();
-  const chrome = useScrollChrome();
-  const { fontScale } = useWindowDimensions();
-  const scale = Math.max(fontScale, useFontScaleOverride());
-
-  const inlineActions = singleMenu || compactIconActions;
-  const stacked = !!actions && scale >= 1.6 && !inlineActions;
-  return (
-    <View
-      onLayout={(event) => chrome?.measureToolbar(event.nativeEvent.layout.height)}
-      style={{
-        backgroundColor: colors.surface,
-        paddingHorizontal: layout.gutter,
-        paddingVertical: 8,
-        flexDirection: stacked ? 'column' : 'row',
-        flexWrap: stacked ? 'nowrap' : 'wrap',
-        alignItems: stacked ? 'stretch' : 'center',
-        gap: 8,
-      }}
-    >
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: childTitle && scale >= 1.6 ? 'wrap' : 'nowrap',
-          flexGrow: stacked ? 0 : 1,
-          flexShrink: stacked ? 0 : 1,
-          flexBasis: stacked
-            ? undefined
-            : inlineActions
-              ? 0
-              : Math.ceil((close ? 100 : 118) * scale),
-          width: stacked ? '100%' : undefined,
-          minWidth: 0,
-          alignItems: 'center',
-          gap: 8,
-        }}
-      >
-        {(back || close) && (
-          <ContainedButton
-            ref={backButtonRef}
-            accessibilityLabel={t(close ? 'p7_close_sheet' : 'm_76900f1bfd16')}
-            disabled={disabled}
-            onPress={onBack}
-          >
-            <ContainedIcon
-              name={close ? 'close' : 'arrow_back'}
-              size={contained.icon.header}
-              color={colors.ink}
-            />
-          </ContainedButton>
-        )}
-        <ContainedText
-          role={
-            childTitle
-              ? 'sheet'
-              : back || close || (compactIconActions && scale >= 1.6)
-                ? 'title'
-                : 'display'
-          }
-          accessibilityRole="header"
-          style={{ color: colors.ink, flexShrink: 1, maxWidth: '100%' }}
-        >
-          {title}
-        </ContainedText>
-      </View>
-      {actions && (
-        <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' }}
-        >
-          {actions}
-        </View>
-      )}
-    </View>
-  );
-}
-
-export function ContainedHeader({
-  title,
-  date,
-  searching,
-  searchLabel,
-  settingsLabel,
-  onSearch,
-  onSettings,
-  disabled,
-}: {
-  title: string;
-  date: Date;
-  searching: boolean;
-  searchLabel: string;
-  settingsLabel: string;
-  onSearch: () => void;
-  onSettings: () => void;
-  disabled: boolean;
-}) {
-  const colors = useContainedColors();
-  const { scene } = useAtmosphere();
-  const { localeTag, deviceZoneId } = useTimeDisplay();
-  const { fontScale } = useWindowDimensions();
-  const scale = Math.max(fontScale, useFontScaleOverride());
-  const dateParts = new Intl.DateTimeFormat(localeTag, {
-    timeZone: deviceZoneId,
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  }).formatToParts(date);
-  // A month and day travel together, and the weekday may wrap at its separator.
-  const weekdayIndex = dateParts.findIndex(({ type }) => type === 'weekday');
-  const weekdayFirst = weekdayIndex === 0;
-  const weekday = dateParts[weekdayIndex].value;
-  const calendar = dateParts
-    .slice(weekdayFirst ? 1 : 0, weekdayFirst ? undefined : weekdayIndex)
-    .map(({ value }) => value)
-    .join('')
-    .replace(/^,\s*|,\s*$|^\s+|\s+$/g, '');
-  const dateLabel = weekdayFirst
-    ? weekday + ', ' + calendar.replaceAll(' ', '\u00a0')
-    : calendar + '\u200b' + [...weekday].join('\u2060');
-  return (
-    <View
-      style={{
-        paddingHorizontal: layout.gutter,
-        paddingVertical: 8,
-        backgroundColor: colors.surface,
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 8,
-      }}
-    >
-      <View style={{ flexBasis: Math.ceil(130 * scale), flexGrow: 1, flexShrink: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <ContainedText
-            accessibilityRole="header"
-            role="display"
-            style={{ color: colors.ink, flexShrink: 1, letterSpacing: weekdayFirst ? -1.25 : 0 }}
-          >
-            {title}
-          </ContainedText>
-          {scene !== 'plain' && scale <= contained.agendaSymbolMaxScale && (
-            <View
-              aria-hidden
-              pointerEvents="none"
-              style={{
-                width: contained.icon.header,
-                alignItems: 'center',
-                // The two horizon glyphs carry more ink below the center line.
-                top: scene === 'sky' || scene === 'night' ? 1 : 0,
-              }}
-            >
-              <ContainedIcon name={scene} size={contained.icon.header} color={colors.accent} />
-            </View>
-          )}
-        </View>
-        {!searching && (
-          <ContainedText role="date" style={{ color: colors.muted }}>
-            {dateLabel}
-          </ContainedText>
-        )}
-      </View>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        {!searching && (
-          <ContainedButton accessibilityLabel={searchLabel} disabled={disabled} onPress={onSearch}>
-            <ContainedIcon name="search" color={colors.ink} size={contained.icon.header} />
-          </ContainedButton>
-        )}
-        <ContainedButton
-          accessibilityLabel={settingsLabel}
-          disabled={disabled}
-          onPress={onSettings}
-        >
-          <ContainedIcon name="settings" color={colors.ink} size={contained.icon.header} />
-        </ContainedButton>
-      </View>
-    </View>
-  );
-}
-
-export function ContainedSegments<T extends string>({
-  entries,
-  value,
-  onChange,
-  disabled,
-  inline = false,
-}: {
-  entries: readonly { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-  disabled: boolean;
-  inline?: boolean;
-}) {
-  const colors = useContainedColors();
-  const [focused, setFocused] = useState<T | null>(null);
-  return (
-    <View
-      accessibilityRole="tablist"
-      style={{
-        ...(inline ? { flexBasis: 156, flexGrow: 1, flexShrink: 1 } : {}),
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        backgroundColor: colors.track,
-        borderRadius: 28,
-        paddingHorizontal: 4,
-      }}
-    >
-      {entries.map((entry) => {
-        const selected = entry.value === value;
-        return (
-          <Pressable
-            key={entry.value}
-            accessibilityRole="tab"
-            aria-selected={selected}
-            accessibilityState={{ selected, disabled }}
-            disabled={disabled}
-            onPress={() => onChange(entry.value)}
-            onFocus={() => setFocused(entry.value)}
-            onBlur={() => setFocused(null)}
-            style={{
-              minHeight: layout.control,
-              minWidth: layout.control,
-              maxWidth: '100%',
-              flexGrow: 1,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {({ pressed }) => {
-              const { backgroundColor, color } = segmentColors(colors, selected, pressed, disabled);
-              return (
-                <View
-                  style={{
-                    alignSelf: 'stretch',
-                    minHeight: 40,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 24,
-                    paddingHorizontal: 6,
-                    paddingVertical: 3,
-                    borderWidth: 2,
-                    borderColor:
-                      focused === entry.value || (pressed && selected && !disabled)
-                        ? color
-                        : 'transparent',
-                    backgroundColor,
-                  }}
-                >
-                  <ContainedText
-                    role="segment"
-                    style={{
-                      color,
-                      ...(selected
-                        ? {
-                            fontFamily: contained.type.title.family,
-                            textDecorationLine: 'underline',
-                          }
-                        : {}),
-                      textAlign: 'center',
-                    }}
-                  >
-                    {entry.label}
-                  </ContainedText>
-                </View>
-              );
-            }}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
+import { space } from './tokens';
 
 export function ContainedHeading({
   title,
@@ -364,10 +68,10 @@ export function ContainedHeading({
       onPress={onPress}
       style={({ pressed }) => ({
         backgroundColor: pressed ? colors.track : colors.background,
-        minHeight: 52,
+        minHeight: layout.control + space.xs,
         borderWidth: 2,
         borderColor: focused ? colors.focus : 'transparent',
-        paddingHorizontal: 3,
+        paddingHorizontal: 0,
         paddingVertical: 4,
         flexDirection: 'row',
         alignItems: 'center',
@@ -390,6 +94,7 @@ export function ContainedHeading({
             backgroundColor: colors.count,
             borderRadius: 12,
             paddingHorizontal: 6,
+            paddingVertical: 2,
           }}
         >
           {count}
@@ -519,7 +224,7 @@ export function useContainedSchedule(
     () => ({ column, aligned, clockInset, titleGap, zone }),
     [column, aligned, clockInset, titleGap, zone],
   );
-  return { samples, key, measure: report, fit };
+  return { samples, key, measure: report, fit, measured: !!widths };
 }
 
 export function ScheduleProbe({ environment }: { environment: ScheduleEnvironment }) {
@@ -698,7 +403,7 @@ export function ContainedReminder({
             style={{
               width: layout.railWidth,
               marginVertical: layout.railInset - layout.cardInset,
-              backgroundColor: bodyPressed ? colors.surface : colors.rail,
+              backgroundColor: next ? emphasis : bodyPressed ? colors.surface : colors.rail,
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -708,7 +413,11 @@ export function ContainedReminder({
                 width: layout.nextHalo,
                 height: layout.nextHalo,
                 borderRadius: 99,
-                backgroundColor: next || bodyPressed ? colors.selectedSurface : colors.surface,
+                backgroundColor: next
+                  ? colors.selectedSurface
+                  : bodyPressed
+                    ? colors.tonalPressed
+                    : colors.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -728,7 +437,7 @@ export function ContainedReminder({
           style={{
             ...(fit.aligned ? { flex: 1, marginStart: fit.titleGap } : { maxWidth: '100%' }),
             justifyContent: 'center',
-            gap: 2,
+            gap: space.xs,
           }}
         >
           <ContainedText role="title" style={{ color: colors.ink }}>
@@ -798,7 +507,7 @@ export function ContainedReminder({
       ) : (
         <ContainedButton
           style={bodyPressed ? { backgroundColor: 'transparent' } : undefined}
-          accessibilityLabel={translate('m_05d82d5eb6ee') + spokenTitle}
+          accessibilityLabel={translate('ui_more_actions', { name: spokenTitle })}
           disabled={disabled}
           ref={moreButtonRef}
           onPress={() => onMore(true)}
@@ -816,22 +525,6 @@ export function ContainedReminder({
           ]}
         />
       )}
-    </View>
-  );
-}
-
-export function ContainedRegion({
-  children,
-  onWidth,
-  legacy = false,
-}: PropsWithChildren<{ onWidth: (width: number) => void; legacy?: boolean }>) {
-  const colors = useContainedColors();
-  return (
-    <View
-      style={{ flex: 1, backgroundColor: legacy ? undefined : colors.background }}
-      onLayout={({ nativeEvent }) => onWidth(Math.floor(nativeEvent.layout.width))}
-    >
-      {children}
     </View>
   );
 }

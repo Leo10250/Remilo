@@ -1,25 +1,24 @@
 import type { TimeConversion } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
   contained,
-  ContainedButton,
   ContainedIcon,
   ContainedText,
   containedTextStyle,
   TextWidthProbe,
   useContainedColors,
 } from './contained-style';
-import { textMetrics, lineHeightFor, typography, space, shape } from './tokens';
-import type { Colors } from './colors';
+import { connectedCorners, textMetrics, lineHeightFor, typography, space, shape } from './tokens';
+import { blendColors, type Colors } from './colors';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { t, ownedMessage, currentLanguage, type LocalizedMessage } from '../localization';
 import { useTimeFormatting, useTimeDisplay } from './time-display';
 import { keepClockTogether } from '../domain/time-display';
 
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { SymbolView, unstable_getMaterialSymbolSourceAsync } from 'expo-symbols';
-import { router } from 'expo-router';
+import { Icon, IconButton, type IconName } from './icons';
+import { AppBar, PageFrame, readingColumn } from './app-bar';
+import { FloatingSurface } from './floating-surface';
 import { restoreControlFocus, useModalReturnFocus, useRouteFocus } from './route-focus';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   Children,
   createContext,
@@ -27,6 +26,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -50,7 +50,6 @@ import {
   type TextInput,
   View,
   useWindowDimensions,
-  type ImageSourcePropType,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
@@ -73,12 +72,12 @@ import type { Tone } from '../domain/actions';
 import { useReducedMotion } from './motion';
 import { FormViewport, useRevealInput, type ViewportListProps } from './form-viewport';
 import { presentation } from './atmosphere.generated';
-import { ScrollChromeProvider, usePageChrome, useScrollChrome } from './scroll-chrome';
-import { headerScrimGeometry, headerTransition } from './header-transition';
 import { scheduleSnackbarDismiss } from './snackbar-timeout';
 import { confirmations, rememberConfirmationFocus } from './confirmation-state';
 import { launcherDraft } from '../domain/launcher-draft';
 import { disclosureAutoOpen } from './disclosure-state';
+
+export { Icon, IconButton, type IconName } from './icons';
 
 type ConnectedCorners = Pick<
   ViewStyle,
@@ -202,224 +201,6 @@ function RowFocus({ corners }: { corners: ConnectedCorners }) {
   );
 }
 
-export type IconName =
-  | 'arrow_back'
-  | 'settings'
-  | 'search'
-  | 'filter_list'
-  | 'add'
-  | 'repeat'
-  | 'more_vert'
-  | 'close'
-  | 'check'
-  | 'check_circle'
-  | 'radio_button_unchecked'
-  | 'remove_circle_outline'
-  | 'expand_more'
-  | 'expand_less'
-  | 'chevron_right'
-  | 'alarm'
-  | 'notifications'
-  | 'lock'
-  | 'volume_up'
-  | 'vibration'
-  | 'snooze'
-  | 'schedule'
-  | 'palette'
-  | 'download'
-  | 'upload'
-  | 'delete'
-  | 'info'
-  | 'warning'
-  | 'error'
-  | 'edit'
-  | 'content_copy'
-  | 'pause'
-  | 'play_arrow'
-  | 'event'
-  | 'folder'
-  | 'notes'
-  | 'undo'
-  | 'restart_alt'
-  | 'refresh'
-  | 'history'
-  | 'stop'
-  | 'menu'
-  | 'language'
-  | 'checklist'
-  | 'format_list_numbered'
-  | 'restore'
-  | 'delete_forever'
-  | 'task_alt'
-  | 'cancel'
-  | 'alarm_off'
-  | 'hourglass_empty'
-  | 'block'
-  | 'notification_important'
-  | 'medication'
-  | 'eco'
-  | 'fitness_center'
-  | 'restaurant'
-  | 'celebration'
-  | 'book'
-  | 'bedtime'
-  | 'home'
-  | 'link_off'
-  | 'open_in_new'
-  | 'image';
-export function Icon({
-  name,
-  color,
-  size = 24,
-}: {
-  name: IconName;
-  color?: string;
-  size?: number;
-}) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme();
-  return (
-    <View
-      aria-hidden
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, flexShrink: 0 }}
-    >
-      {Platform.OS === 'android' ? (
-        <AndroidSymbol name={name} color={color ?? colors.muted} size={size} />
-      ) : (
-        <SymbolView
-          name={{ android: name, web: name }}
-          size={size}
-          tintColor={color ?? colors.muted}
-          style={{ width: size, height: size }}
-          accessible={false}
-        />
-      )}
-    </View>
-  );
-}
-const symbolImages = new Map<string, Promise<ImageSourcePropType | null>>();
-const ScenicChrome = createContext(false);
-function AndroidSymbol({ name, color, size }: { name: IconName; color: string; size: number }) {
-  'use no memo';
-  useLocale();
-  // SDK 57 SymbolView uses a scaling Text inside a fixed frame. Render the same
-  // bundled Material glyph as an image so 200% text does not clip navigation icons.
-  const key = name + ':' + color + ':' + size;
-  const [loaded, setLoaded] = useState<{ key: string; source: ImageSourcePropType | null }>();
-  useEffect(() => {
-    let live = true;
-    let image = symbolImages.get(key);
-    if (!image) {
-      image = unstable_getMaterialSymbolSourceAsync(name, size, color);
-      symbolImages.set(key, image);
-    }
-    void image
-      .then((source) => {
-        if (live) setLoaded({ key, source });
-      })
-      .catch(() => {
-        symbolImages.delete(key);
-        if (live) setLoaded({ key, source: null });
-      });
-    return () => {
-      live = false;
-    };
-  }, [key, name, color, size]);
-  if (loaded?.key !== key) return null;
-  return loaded.source ? (
-    <Image accessible={false} source={loaded.source} style={{ width: size, height: size }} />
-  ) : (
-    <SymbolView
-      name={{ android: name }}
-      tintColor={color}
-      size={size}
-      style={{ width: size, height: size }}
-    />
-  );
-}
-export function IconButton({
-  icon,
-  label,
-  onPress,
-  disabled = false,
-  destructive = false,
-  emphasized = false,
-  expanded,
-  buttonRef,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  emphasized?: boolean;
-  destructive?: boolean;
-  expanded?: boolean;
-  buttonRef?: Ref<View>;
-}) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme();
-  const foundation = useFoundationStyle(),
-    state = usePresentationState(),
-    scenic = useContext(ScenicChrome),
-    [focused, setFocused] = useState(false);
-  const c = foundation?.colors;
-  return (
-    <Pressable
-      ref={buttonRef}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      aria-expanded={expanded}
-      disabled={disabled}
-      accessibilityState={{ disabled, ...(expanded !== undefined ? { expanded } : {}) }}
-      onFocus={(event) => {
-        rememberConfirmationFocus(event.currentTarget);
-        setFocused(true);
-      }}
-      onBlur={() => setFocused(false)}
-      onPress={(event) => {
-        rememberConfirmationFocus(event.currentTarget);
-        onPress();
-      }}
-      style={({ pressed }) => ({
-        minWidth: 48,
-        minHeight: 48,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 24,
-        backgroundColor:
-          !disabled && (pressed || state === 'pressed')
-            ? scenic
-              ? colors.ink + '20'
-              : colors.tonalPressed
-            : 'transparent',
-        borderWidth: 2,
-        borderColor:
-          focused || state === 'focused'
-            ? scenic
-              ? colors.ink
-              : (c?.focus ?? colors.accent)
-            : 'transparent',
-      })}
-    >
-      <Icon
-        name={icon}
-        color={
-          !scenic && disabled
-            ? (c?.disabledInk ?? colors.muted)
-            : destructive
-              ? colors.danger
-              : emphasized
-                ? colors.accent
-                : colors.ink
-        }
-      />
-    </Pressable>
-  );
-}
 export function Copy({
   children,
   muted = false,
@@ -451,11 +232,26 @@ export function Copy({
     </ContainedText>
   );
 }
-export function Heading({ children }: PropsWithChildren) {
-  return (
+export function Heading({ children, action }: PropsWithChildren<{ action?: ReactNode }>) {
+  const heading = (
     <Copy heading size={typography.heading}>
       {children}
     </Copy>
+  );
+  if (!action) return heading;
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: space.sm,
+      }}
+    >
+      {heading}
+      <View style={{ maxWidth: '100%' }}>{action}</View>
+    </View>
   );
 }
 const actionIconSize = 20;
@@ -691,7 +487,7 @@ export function Field({
         composer && {
           backgroundColor: colors.surface,
           marginHorizontal: -space.gutter,
-          marginTop: -space.md,
+          marginTop: -space.gutter,
           paddingHorizontal: space.gutter,
           paddingVertical: space.md,
         },
@@ -708,6 +504,7 @@ export function Field({
         placeholderTextColor={colors.muted}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
+        underlineColorAndroid="transparent"
         {...props}
         placeholder={composer && Math.max(scale, fontScale) >= 1.6 ? label : props.placeholder}
         onContentSizeChange={
@@ -726,13 +523,15 @@ export function Field({
         style={[
           styles.input,
           {
+            outlineStyle: 'solid',
+            outlineWidth: 0,
             color: colors.ink,
             borderRadius: foundation?.tokens.shape.field ?? shape.field,
             backgroundColor: colors.surface,
             borderColor: error
               ? colors.danger
-              : focused && foundation
-                ? foundation.colors.focus
+              : focused
+                ? (foundation?.colors.focus ?? colors.accent)
                 : (foundation?.colors.outline ?? colors.muted),
             minHeight: compactMultiline
               ? 48
@@ -872,6 +671,7 @@ type SettingRowContent = PropsWithChildren<{
   disabled?: boolean;
   destructive?: boolean;
   statusLabel?: string;
+  hideIconWhenNarrow?: boolean;
   compact?: boolean;
   prominent?: boolean;
   accessibilityLabel?: string;
@@ -891,6 +691,7 @@ export function SettingRow({
   minHeight = 56,
   disabled = false,
   statusLabel,
+  hideIconWhenNarrow = false,
   compact = false,
   prominent = false,
   accessibilityLabel,
@@ -929,7 +730,7 @@ export function SettingRow({
         paddingHorizontal: sheetRow ? row.sheetInset : compact ? space.md : space.gutter,
       }}
     >
-      {icon && (
+      {icon && !(hideIconWhenNarrow && narrow) && (
         <RowIcon
           icon={icon}
           compact={compact}
@@ -1013,21 +814,19 @@ export function SplitDestinationRow({
   overflowButtonRef?: Ref<View>;
 }) {
   const colors = useTheme();
-  const { width, fontScale } = useWindowDimensions();
-  const largeText = Math.max(fontScale, useFontScaleOverride()) >= 1.6;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <SettingRow
-          {...row}
-          intent="navigation"
-          icon={largeText && width < 400 ? undefined : row.icon}
-        />
+        <SettingRow {...row} intent="navigation" hideIconWhenNarrow />
       </View>
       <View
         aria-hidden
         pointerEvents="none"
-        style={{ width: StyleSheet.hairlineWidth, height: 24, backgroundColor: colors.border }}
+        style={{
+          width: StyleSheet.hairlineWidth,
+          height: 24,
+          backgroundColor: blendColors(colors.surface, colors.ink, 0.22),
+        }}
       />
       <View>
         <IconButton
@@ -1236,12 +1035,14 @@ export function InformationRow({
 /** Direct, stable-keyed children are units; fragments remain one composite unit. */
 export function ConnectedGroup({
   title,
+  headingAction,
   children,
   footer,
   radioGroup = false,
   accessibilityLabel,
 }: PropsWithChildren<{
   title?: string;
+  headingAction?: ReactNode;
   footer?: ReactNode;
   radioGroup?: boolean;
   accessibilityLabel?: string;
@@ -1255,20 +1056,14 @@ export function ConnectedGroup({
   const backgroundColor = sheet ? colors.sheetRow : colors.surface;
   return (
     <View style={{ gap: space.sm }}>
-      {title && <Heading>{title}</Heading>}
+      {title && <Heading action={headingAction}>{title}</Heading>}
       <View
         accessibilityRole={radioGroup ? 'radiogroup' : undefined}
         accessibilityLabel={accessibilityLabel}
         style={{ gap: sheet ? contained.row.commandGap : space.connected }}
       >
         {items.map((item, index) => {
-          const corners: ConnectedCorners = {
-            borderTopLeftRadius: index === 0 ? shape.group : shape.connectedInner,
-            borderTopRightRadius: index === 0 ? shape.group : shape.connectedInner,
-            borderBottomLeftRadius: index === items.length - 1 ? shape.group : shape.connectedInner,
-            borderBottomRightRadius:
-              index === items.length - 1 ? shape.group : shape.connectedInner,
-          };
+          const corners = connectedCorners(index, items.length);
           return (
             <ConnectedRowContext.Provider
               key={isValidElement(item) ? item.key : index}
@@ -1292,63 +1087,6 @@ export function RowSupport({ children }: PropsWithChildren) {
     <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.md, gap: space.sm }}>
       {children}
     </View>
-  );
-}
-export function SectionHeader({
-  title,
-  count,
-  expanded,
-  onPress,
-  overdue = false,
-}: {
-  title: string;
-  count: number;
-  expanded: boolean;
-  onPress: () => void;
-  overdue?: boolean;
-}) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
-  return (
-    <RowPressable
-      accessibilityRole="button"
-      accessibilityLabel={title + ', ' + count}
-      accessibilityState={{ expanded }}
-      onPress={onPress}
-      style={{
-        paddingHorizontal: 16,
-        minHeight: 48,
-        paddingVertical: 8,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        backgroundColor: colors.background,
-      }}
-    >
-      <Text
-        accessibilityRole="header"
-        style={{
-          color: overdue ? colors.warning : colors.ink,
-          fontSize: typography.heading * scale,
-          flex: 1,
-          ...textMetrics(typography.heading, scale, '600'),
-        }}
-      >
-        {title}
-      </Text>
-      <Text
-        style={{
-          color: colors.muted,
-          fontSize: typography.supporting * scale,
-          ...textMetrics(typography.supporting, scale),
-        }}
-      >
-        {count}
-      </Text>
-      <Icon name={expanded ? 'expand_less' : 'expand_more'} size={18} />
-    </RowPressable>
   );
 }
 export function Toggle({
@@ -1642,88 +1380,6 @@ export function DateField({
     </>
   );
 }
-export function AppBar({
-  title,
-  back = true,
-  onBack,
-  actions,
-  leading,
-  scenic = false,
-  home = false,
-}: {
-  title: string;
-  back?: boolean;
-  onBack?: () => void;
-  actions?: ReactNode;
-  leading?: ReactNode;
-  scenic?: boolean;
-  home?: boolean;
-}) {
-  'use no memo';
-  const t = useTranslation();
-  const colors = useTheme(),
-    scale = useFontScaleOverride();
-  const { fontScale } = useWindowDimensions();
-  const large = Math.max(scale, fontScale) >= 1.6;
-  const separateActions = !!actions && large;
-  return (
-    <View
-      style={{
-        paddingHorizontal: back ? 4 : 16,
-        backgroundColor: scenic ? 'transparent' : colors.surface,
-      }}
-    >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          minHeight: 56,
-          flexWrap: back && large ? 'wrap' : 'nowrap',
-        }}
-      >
-        <View>
-          {leading ??
-            (back && (
-              <IconButton
-                icon="arrow_back"
-                label={t('m_76900f1bfd16')}
-                onPress={
-                  onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))
-                }
-              />
-            ))}
-        </View>
-        <View
-          style={
-            back && large
-              ? { flexGrow: 1, maxWidth: '100%', paddingHorizontal: 4 }
-              : { flex: 1, minWidth: 0 }
-          }
-        >
-          <Text
-            accessibilityRole="header"
-            style={{
-              color: colors.ink,
-              ...containedTextStyle(
-                home ? 'display' : 'sheet',
-                scale,
-                currentLanguage() === 'zh-Hans',
-              ),
-            }}
-          >
-            {title}
-          </Text>
-        </View>
-        {!separateActions && <View style={{ flexDirection: 'row' }}>{actions}</View>}
-      </View>
-      {separateActions && (
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', minHeight: 48 }}>
-          {actions}
-        </View>
-      )}
-    </View>
-  );
-}
 const scenes = {
   'sunrise-light': require('../../assets/atmospheres/sunrise-light-v1.webp'),
   'sunrise-dark': require('../../assets/atmospheres/sunrise-dark-v1.webp'),
@@ -1768,159 +1424,21 @@ export function SceneArt({ home = false }: { home?: boolean }) {
     </View>
   );
 }
-export function AtmosphericHeader({
-  title,
-  home = false,
-  subtitle,
-  actions,
-  leading,
-  back = true,
-  onBack,
-}: {
-  title: string;
-  home?: boolean;
-  subtitle?: string;
-  actions?: ReactNode;
-  leading?: ReactNode;
-  back?: boolean;
-  onBack?: () => void;
-}) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme(),
-    { height, width, fontScale } = useWindowDimensions(),
-    reviewScale = useFontScaleOverride(),
-    [localToolbar, setToolbar] = useState<number>(presentation.geometry.toolbar);
-  const [subtitleBounds, setSubtitleBounds] = useState<{
-    label: string;
-    scale: number;
-    fontScale: number;
-    width: number;
-    height: number;
-  }>();
-  const { scene } = useAtmosphere();
-  const chromeState = useScrollChrome(),
-    toolbar = chromeState?.toolbar ?? localToolbar;
-  const opening =
-    chromeState?.opening ??
-    (scene === 'plain' || height < 480 || Math.max(fontScale, reviewScale) >= 1.6
-      ? toolbar
-      : Math.max(presentation.geometry.home, toolbar));
-  const decoration = opening - toolbar,
-    decorative = decoration > 0;
-  const subtitleHeight = !subtitle
-    ? 0
-    : subtitleBounds?.label === subtitle &&
-        subtitleBounds.scale === reviewScale &&
-        subtitleBounds.fontScale === fontScale &&
-        subtitleBounds.width === width
-      ? subtitleBounds.height
-      : null;
-  const scrim = headerScrimGeometry(opening, toolbar, subtitleHeight);
-  const opacity = chromeState?.surfaceOpacity ?? (decorative ? headerTransition.minimumOpacity : 1);
-  const chrome = (
-    <ScenicChrome.Provider value={decorative}>
-      <View
-        onLayout={(event) => {
-          const h = event.nativeEvent.layout.height;
-          if (chromeState) chromeState.measureToolbar(h);
-          else setToolbar(h);
-        }}
-        style={{ minHeight: 56, backgroundColor: decorative ? 'transparent' : colors.surface }}
-      >
-        <AppBar
-          scenic={decorative}
-          home={home}
-          title={title}
-          back={back}
-          actions={actions}
-          leading={leading}
-          onBack={onBack}
-        />
-      </View>
-    </ScenicChrome.Provider>
-  );
-  return (
-    <View pointerEvents="box-none" style={{ height: opening, overflow: 'hidden' }}>
-      {decorative && (
-        <View
-          pointerEvents="none"
-          aria-hidden
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: opening }}
-        >
-          <SceneArt home />
-        </View>
-      )}
-      {decorative && (
-        <Animated.View
-          pointerEvents="none"
-          aria-hidden
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: scrim.height, opacity }}
-        >
-          <LinearGradient
-            colors={[colors.background, colors.background, colors.background + '00']}
-            locations={[0, scrim.plateauEnd, 1]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
-      )}
-      {chrome}
-      {subtitle && decorative && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: toolbar,
-            left: 0,
-            right: 0,
-            height: decoration,
-            overflow: 'hidden',
-          }}
-        >
-          <View
-            style={{ marginHorizontal: 16, paddingBottom: 8 }}
-            onLayout={(event) => {
-              const measured = event.nativeEvent.layout.height;
-              setSubtitleBounds((previous) =>
-                previous?.label === subtitle &&
-                previous.scale === reviewScale &&
-                previous.fontScale === fontScale &&
-                previous.width === width &&
-                Math.abs(previous.height - measured) < 0.5
-                  ? previous
-                  : { label: subtitle, scale: reviewScale, fontScale, width, height: measured },
-              );
-            }}
-          >
-            <Copy>{subtitle}</Copy>
-          </View>
-        </View>
-      )}
-    </View>
-  );
-}
+
 export function Page<Item>({
   title,
   subtitle,
   children,
-  back = true,
   actions,
+  headerStatus,
   onBack,
   footer,
-  leading,
   scrollKey,
   scrollReady = true,
   scrollResetToken,
   header,
-  compact = false,
-  contained: containedPage = false,
-  containedControls = false,
+  searchBar,
+  tabs,
   sectionSpacing = false,
   virtualList,
   docked,
@@ -1928,97 +1446,98 @@ export function Page<Item>({
 }: PropsWithChildren<{
   title: string;
   subtitle?: string;
-  back?: boolean;
   actions?: ReactNode;
+  headerStatus?: ReactNode;
   onBack?: () => void;
   footer?: ReactNode;
-  leading?: ReactNode;
   scrollKey?: string;
   scrollReady?: boolean;
   scrollResetToken?: number;
   header?: ReactNode;
-  compact?: boolean;
-  contained?: boolean;
-  containedControls?: boolean;
+  searchBar?: ReactNode;
+  tabs?: ReactNode;
   sectionSpacing?: boolean;
   virtualList?: ViewportListProps<Item>;
   docked?: boolean;
   viewportTestID?: string;
 }>) {
-  'use no memo';
-  useLocale();
-  const colors = useTheme(),
-    containedColors = useContainedColors(),
-    chrome = usePageChrome(scrollKey, compact || containedPage);
+  const pageId = useId();
+  const floating = !!(tabs || searchBar);
+  const viewportId = viewportTestID ?? (floating ? pageId : undefined);
   return (
-    <SafeAreaView
-      edges={['top', 'left', 'right']}
-      style={{
-        flex: 1,
-        backgroundColor: containedPage ? containedColors.background : colors.background,
-      }}
-    >
-      <ControlSurface.Provider value={containedControls ? 'page' : null}>
-        <ScrollChromeProvider value={chrome}>
-          <View style={{ flex: 1 }}>
-            <View
-              pointerEvents="box-none"
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: chrome.opening }}
-            >
-              {header ?? (
-                <AtmosphericHeader
-                  title={title}
-                  back={back}
-                  actions={actions}
-                  onBack={onBack}
-                  leading={leading}
-                />
-              )}
-            </View>
-            <View pointerEvents="box-none" style={{ flex: 1, paddingTop: chrome.toolbar }}>
-              <FormViewport
-                footer={footer}
-                scrollKey={scrollKey}
-                scrollReady={scrollReady}
-                scrollResetToken={scrollResetToken}
-                contentStyle={sectionSpacing ? [styles.page, { gap: space.lg }] : styles.page}
-                virtualList={virtualList}
-                docked={docked}
-                viewportTestID={viewportTestID}
-                canvasColor={containedPage ? containedColors.background : undefined}
-              >
-                {subtitle && (
-                  <Copy muted size={14}>
-                    {subtitle}
-                  </Copy>
-                )}
-                {!virtualList && children}
-              </FormViewport>
-            </View>
-            {virtualList && children}
-          </View>
-        </ScrollChromeProvider>
-      </ControlSurface.Provider>
-    </SafeAreaView>
+    <ControlSurface.Provider value="page">
+      <PageFrame
+        continuationId={floating ? viewportId : undefined}
+        header={
+          searchBar ??
+          header ?? (
+            <AppBar
+              title={title}
+              root={!onBack}
+              onBack={onBack}
+              actions={actions}
+              status={headerStatus}
+            />
+          )
+        }
+        tabs={searchBar ? undefined : tabs}
+      >
+        <FormViewport
+          footer={footer}
+          scrollKey={scrollKey}
+          scrollReady={scrollReady}
+          scrollResetToken={scrollResetToken}
+          contentStyle={sectionSpacing ? [styles.page, { gap: space.lg }] : styles.page}
+          virtualList={virtualList}
+          docked={docked}
+          viewportTestID={viewportId}
+        >
+          {subtitle && (
+            <Copy muted size={typography.supporting}>
+              {subtitle}
+            </Copy>
+          )}
+          {!virtualList && children}
+        </FormViewport>
+        {virtualList && children}
+      </PageFrame>
+    </ControlSurface.Provider>
   );
 }
 /** Measure the localized title independently of the reserved control strip.
  * Extra-long headings share the body's scroll region, leaving Close fixed. */
-export function useSheetHeader(
-  title: string,
-  controls: ReactNode,
-  ink: string,
-  heading?: Ref<Text>,
+export function useSheetHeader({
+  title,
+  actions,
+  ink,
+  heading,
   canScroll = true,
-  leading?: ReactNode,
-) {
+  onBack,
+  onClose,
+  closeLabel,
+}: {
+  title: string;
+  actions?: ReactNode;
+  ink: string;
+  heading?: Ref<Text>;
+  canScroll?: boolean;
+  onBack?: () => void;
+  onClose: () => void;
+  closeLabel: string;
+}) {
+  const t = useTranslation();
+  const leading = onBack && (
+    <FloatingSurface>
+      <IconButton icon="arrow_back" label={t('m_76900f1bfd16')} onPress={onBack} />
+    </FloatingSurface>
+  );
   const { width, height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
   const [available, setAvailable] = useState<number>();
   const [strip, setStrip] = useState<number>();
   const [intrinsic, setIntrinsic] = useState(0);
   const inner =
-    (available ?? width) - space.gutter - space.sm - (leading ? contained.layout.control : 0);
+    (available ?? width) - space.gutter * 2 - (leading ? contained.layout.control + space.md : 0);
   const stacked = intrinsic + (strip ?? contained.layout.control) + space.sm > inner;
   const [tall, setTall] = useState<string>();
   const key = JSON.stringify([title, inner, scale, height]);
@@ -2048,10 +1567,8 @@ export function useSheetHeader(
       <View
         onLayout={({ nativeEvent }) => setAvailable(nativeEvent.layout.width)}
         style={{
-          paddingLeft: leading ? space.xs : space.gutter,
-          paddingRight: space.sm,
-          paddingVertical: space.xs,
-          overflow: 'hidden',
+          paddingHorizontal: space.gutter,
+          paddingVertical: space.sm,
         }}
       >
         <TextWidthProbe
@@ -2062,6 +1579,7 @@ export function useSheetHeader(
           style={{
             flexDirection: stacked && !leading ? 'column-reverse' : 'row',
             alignItems: stacked && !leading ? 'stretch' : 'center',
+            rowGap: space.xs,
           }}
         >
           {leading}
@@ -2069,6 +1587,7 @@ export function useSheetHeader(
             <View
               style={{
                 flex: stacked && !leading ? undefined : 1,
+                marginLeft: leading ? space.md : 0,
                 minWidth: 0,
                 paddingRight: space.sm,
               }}
@@ -2085,10 +1604,19 @@ export function useSheetHeader(
               flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'flex-end',
-              gap: space.xs,
+              gap: space.sm,
             }}
           >
-            {controls}
+            {actions && (
+              <FloatingSurface style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {actions}
+              </FloatingSurface>
+            )}
+            {!leading && (
+              <FloatingSurface>
+                <IconButton icon="close" label={closeLabel} onPress={onClose} />
+              </FloatingSurface>
+            )}
           </View>
         </View>
       </View>
@@ -2099,6 +1627,7 @@ export function useSheetHeader(
 
 type SheetProps<Item> = PropsWithChildren<{
   title: string;
+  closeLabel?: string;
   visible: boolean;
   onClose: () => void;
   onBack?: () => void;
@@ -2129,6 +1658,7 @@ export function Sheet<Item>(props: SheetProps<Item>) {
 
 function SheetWindow<Item>({
   title,
+  closeLabel,
   onClose,
   onBack,
   childPage = false,
@@ -2145,7 +1675,7 @@ function SheetWindow<Item>({
   const t = useTranslation();
   const foundation = useFoundationStyle(),
     scale = useFontScaleOverride();
-  // Modals retain React context, including scenic header foreground overrides.
+  // Always read the underlying palette when a sheet opens from a pressed row.
   const colors = useContainedColors(foundation?.colors);
   const heading = useRef<Text>(null);
   // An in-place child can share its parent’s window and dismissal gesture.
@@ -2156,44 +1686,18 @@ function SheetWindow<Item>({
   useAppearanceHold(true);
   const { height, fontScale } = useWindowDimensions();
   const expanded = !fullHeight && (height < 580 || Math.max(fontScale, scale) >= 1.6);
-  const { header, scrollingTitle } = useSheetHeader(
+  const { header, scrollingTitle } = useSheetHeader({
     title,
-    <>
-      {actions}
-      {!nested && (
-        <ContainedButton accessibilityLabel={t('close_named_sheet', { title })} onPress={onClose}>
-          <ContainedIcon name="close" size={contained.icon.header} color={colors.ink} />
-        </ContainedButton>
-      )}
-    </>,
-    colors.ink,
+    actions,
+    ink: colors.ink,
     heading,
-    !virtualList,
-    nested ? (
-      <IconButton icon="arrow_back" label={t('m_76900f1bfd16')} onPress={onBack ?? onClose} />
-    ) : undefined,
-  );
+    canScroll: !virtualList,
+    onBack: nested ? (onBack ?? onClose) : undefined,
+    onClose,
+    closeLabel: closeLabel ?? t('close_named_sheet', { title }),
+  });
   const fixedHeader = fullHeight ? (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingLeft: 18,
-        paddingRight: 4,
-      }}
-    >
-      <IconButton icon="arrow_back" label={t('m_76900f1bfd16')} onPress={onBack ?? onClose} />
-      <ContainedText
-        ref={heading}
-        role="sheet"
-        accessible
-        accessibilityRole="header"
-        style={{ flex: 1, color: colors.ink }}
-      >
-        {title}
-      </ContainedText>
-      {actions}
-    </View>
+    <AppBar title={title} onBack={onBack ?? onClose} actions={actions} heading={heading} />
   ) : (
     header
   );
@@ -2207,73 +1711,69 @@ function SheetWindow<Item>({
   return (
     <PresentationProvider colors={colors}>
       <ControlSurface.Provider value={purpose}>
-        <ScenicChrome.Provider value={false}>
-          <ConnectedRowContext.Provider value={null}>
-            <ScrollChromeProvider value={null}>
-              <Modal
-                visible
-                transparent
-                animationType="none"
-                onRequestClose={() => {
-                  if (!onExited && isFocused() && !confirmations.getSnapshot())
-                    (onBack ?? onClose)();
-                }}
-                onShow={() => {
-                  if (Platform.OS === 'android' && heading.current && isFocused())
-                    AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
-                }}
+        <ConnectedRowContext.Provider value={null}>
+          <Modal
+            visible
+            transparent
+            animationType="none"
+            onRequestClose={() => {
+              if (!onExited && isFocused() && !confirmations.getSnapshot()) (onBack ?? onClose)();
+            }}
+            onShow={() => {
+              if (Platform.OS === 'android' && heading.current && isFocused())
+                AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
+            }}
+          >
+            <GestureHandlerRootView>
+              <SafeAreaView
+                edges={expanded ? ['top'] : []}
+                accessibilityElementsHidden={covered}
+                importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+                pointerEvents={covered ? 'none' : 'auto'}
+                style={{ flex: 1, justifyContent: 'flex-end' }}
               >
-                <GestureHandlerRootView>
-                  <SafeAreaView
-                    edges={expanded ? ['top'] : []}
-                    accessibilityElementsHidden={covered}
-                    importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
-                    pointerEvents={covered ? 'none' : 'auto'}
-                    style={{ flex: 1, justifyContent: 'flex-end' }}
+                <SheetSurface
+                  header={fixedHeader}
+                  gripColor={fullHeight ? undefined : colors.dot}
+                  backdropLabel={t('m_48845bff334a')}
+                  onClose={onClose}
+                  onExited={onExited}
+                  covered={covered}
+                  reduced={reduced}
+                  edges={fullHeight ? ['top', 'left', 'right'] : ['left', 'right']}
+                  style={{
+                    ...readingColumn,
+                    maxHeight: fullHeight || expanded ? '100%' : '88%',
+                    flex: fullHeight ? 1 : undefined,
+                    flexShrink: 1,
+                    backgroundColor: colors.surface,
+                  }}
+                >
+                  <FormViewport
+                    fill={fullHeight}
+                    footer={footer}
+                    scrollResetToken={scrollResetToken}
+                    contentStyle={
+                      !fullHeight && purpose !== 'form'
+                        ? {
+                            backgroundColor: colors.background,
+                            paddingHorizontal: space.gutter,
+                            paddingTop: space.gutter,
+                            paddingBottom: space.md,
+                            gap: space.sm,
+                          }
+                        : { padding: 16, gap: 12, backgroundColor: colors.background }
+                    }
+                    virtualList={virtualList}
                   >
-                    <SheetSurface
-                      header={fixedHeader}
-                      gripColor={fullHeight ? undefined : colors.dot}
-                      backdropLabel={t('m_48845bff334a')}
-                      onClose={onClose}
-                      onExited={onExited}
-                      covered={covered}
-                      reduced={reduced}
-                      edges={fullHeight ? ['top', 'left', 'right'] : ['left', 'right']}
-                      style={{
-                        maxHeight: fullHeight || expanded ? '100%' : '88%',
-                        flex: fullHeight ? 1 : undefined,
-                        flexShrink: 1,
-                        backgroundColor: colors.surface,
-                      }}
-                    >
-                      <FormViewport
-                        fill={fullHeight}
-                        footer={footer}
-                        scrollResetToken={scrollResetToken}
-                        contentStyle={
-                          !fullHeight && purpose !== 'form'
-                            ? {
-                                backgroundColor: colors.background,
-                                paddingHorizontal: space.gutter,
-                                paddingTop: space.gutter,
-                                paddingBottom: space.md,
-                                gap: space.sm,
-                              }
-                            : { padding: 16, gap: 12, backgroundColor: colors.background }
-                        }
-                        virtualList={virtualList}
-                      >
-                        {!fullHeight && scrollingTitle}
-                        {children}
-                      </FormViewport>
-                    </SheetSurface>
-                  </SafeAreaView>
-                </GestureHandlerRootView>
-              </Modal>
-            </ScrollChromeProvider>
-          </ConnectedRowContext.Provider>
-        </ScenicChrome.Provider>
+                    {!fullHeight && scrollingTitle}
+                    {children}
+                  </FormViewport>
+                </SheetSurface>
+              </SafeAreaView>
+            </GestureHandlerRootView>
+          </Modal>
+        </ConnectedRowContext.Provider>
       </ControlSurface.Provider>
     </PresentationProvider>
   );
@@ -2945,16 +2445,19 @@ export function QueryState({
   error,
   empty = false,
   emptyMessage = t('m_2de5247a982a'),
+  emptyIcon,
   onRetry,
 }: {
   loading: boolean;
   error?: unknown;
   empty?: boolean;
   emptyMessage?: string;
+  emptyIcon?: IconName;
   onRetry?: () => void;
 }) {
   'use no memo';
   const t = useTranslation();
+  const colors = useTheme();
   if (loading) return <ActionFeedback loading message={t('m_ba3bbbe10d8b')} />;
   if (error)
     return (
@@ -2963,11 +2466,36 @@ export function QueryState({
         {onRetry && <Button label={t('m_942087cc2d41')} variant="secondary" onPress={onRetry} />}
       </View>
     );
-  return empty ? (
-    <View style={{ padding: 16 }}>
-      <Copy muted>{emptyMessage}</Copy>
+  if (!empty) return null;
+  if (!emptyIcon)
+    return (
+      <View accessibilityLiveRegion="polite">
+        <Copy muted>{emptyMessage}</Copy>
+      </View>
+    );
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{ paddingVertical: space.lg, gap: space.md, alignItems: 'center' }}
+    >
+      <View
+        aria-hidden
+        style={{
+          backgroundColor: colors.track,
+          padding: space.gutter,
+          borderRadius: shape.roundAction,
+        }}
+      >
+        <Icon name={emptyIcon} color={colors.accent} size={contained.icon.header} />
+      </View>
+      <ContainedText
+        role="body"
+        style={{ color: colors.muted, textAlign: 'center', maxWidth: '100%' }}
+      >
+        {emptyMessage}
+      </ContainedText>
     </View>
-  ) : null;
+  );
 }
 export function BottomActionBar({
   children,
@@ -3033,7 +2561,6 @@ export const styles = StyleSheet.create({
   page: {
     padding: space.gutter,
     gap: space.gutter,
-    maxWidth: 720,
     width: '100%',
     alignSelf: 'center',
     paddingBottom: space.xl,

@@ -4,30 +4,25 @@ import {
   ContainedButton,
   ContainedIcon,
   ContainedText,
+  onVisibleWidth,
   TextWidthProbe,
   useContainedColors,
   useTextWidths,
 } from './contained-style';
+import { readingColumn } from './app-bar';
+import type { CollectionMenu } from './browse-search';
 import { rootLabelWidths } from '../domain/navigation-fit';
 import { launcherDraft } from '../domain/launcher-draft';
-import { blendColors } from './colors';
+import { FloatingSurface, floatingShadow } from './floating-surface';
+import { ScrollContinuation } from './scroll-continuation';
 import { queryRefresh } from '../domain/query-refresh';
 import { errorText, t, live, describeMessage, renderMessage } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  BackHandler,
-  Keyboard,
-  Platform,
-  Pressable,
-  View,
-  useWindowDimensions,
-  type ViewProps,
-} from 'react-native';
-import { requireNativeView } from 'expo';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BackHandler, Keyboard, Pressable, View, useWindowDimensions } from 'react-native';
 import {
   destinationRoute,
   dockViewportId,
@@ -52,7 +47,6 @@ import {
   DelayedProgress,
   Field,
   Icon,
-  IconButton,
   QueryState,
   SettingRow,
   Sheet,
@@ -74,7 +68,7 @@ import {
 } from '../domain/actions';
 import { useAppearanceHold, useFontScaleOverride } from './theme';
 import { rememberConfirmationFocus } from './confirmation-state';
-import { useModalReturnFocus } from './route-focus';
+import { useChildRouteReturnFocus, useModalReturnFocus } from './route-focus';
 import { useReducedMotion } from './motion';
 import { SheetPresence } from './sheet-presence';
 import { useAppearanceConfirmation } from './confirmation';
@@ -149,14 +143,6 @@ const rootEntries = live(
 
 const dockTop = 4;
 const dockBottom = 8;
-// Enabled at P7 closure; matched warm-input optimization and verification remain pending.
-const enableDockContinuation = true;
-const DockContinuation =
-  enableDockContinuation && Platform.OS === 'android'
-    ? requireNativeView<
-        ViewProps & { canvasColor: string; controlTop: number; viewportId: string }
-      >('RemiloDockContinuation')
-    : null;
 
 export function RootNavigation({
   destination,
@@ -189,11 +175,6 @@ export function RootNavigation({
   const key = JSON.stringify([fontScale, scale, labels]);
   const { widths, report } = useTextWidths(key, labels.length);
   const { control, dockHeight, dockGap, dockPadding, gutter } = containedLayout;
-  const dock = contained.dock;
-  const elevation = (colors.dark ? dock.dark : dock.light).elevation;
-  const outline = colors.dark
-    ? blendColors(colors.surface, '#ffffff', dock.dark.outlineWhiteFraction)
-    : blendColors(colors.surface, colors.ink, dock.light.outlineInkFraction);
   const labelWidths = rootLabelWidths(available, widths);
   const compact = open || !labelWidths;
   const trigger = useRef<View>(null);
@@ -234,8 +215,9 @@ export function RootNavigation({
   useFocusEffect(useCallback(() => () => setOpen(false), []));
   return (
     <View
-      onLayout={(event) => setAvailable(event.nativeEvent.layout.width)}
+      onLayout={onVisibleWidth(setAvailable)}
       style={{
+        ...readingColumn,
         paddingHorizontal: gutter,
         paddingTop: dockTop,
         paddingBottom: dockBottom,
@@ -244,13 +226,11 @@ export function RootNavigation({
         gap: dockGap,
       }}
     >
-      {DockContinuation && focused && atRoot && creation && !disabled && !open && (
-        <DockContinuation
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          aria-hidden
+      {focused && atRoot && creation && !disabled && !open && (
+        <ScrollContinuation
+          above={false}
           canvasColor={colors.background}
-          controlTop={dockTop}
+          inset={dockTop}
           viewportId={dockViewportId(destination)}
           style={{ position: 'absolute', top: 0, bottom: dockBottom, left: 0, right: 0 }}
         />
@@ -260,18 +240,9 @@ export function RootNavigation({
         samples={labels.map((text) => ({ text, role: 'dock' }))}
         onMeasure={report}
       />
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: colors.surface,
-          minHeight: dockHeight,
-          borderRadius: dock.radius,
-          borderWidth: dock.outlineWidth,
-          borderColor: outline,
-          padding: dockPadding - dock.outlineWidth,
-          justifyContent: 'center',
-          elevation,
-        }}
+      <FloatingSurface
+        overContent
+        style={{ flex: 1, minHeight: dockHeight, padding: dockPadding, justifyContent: 'center' }}
       >
         {compact ? (
           <ContainedButton
@@ -365,7 +336,7 @@ export function RootNavigation({
             })}
           </View>
         )}
-      </View>
+      </FloatingSurface>
       {creation ? (
         <ContainedButton
           primary
@@ -376,7 +347,11 @@ export function RootNavigation({
           onPress={() => {
             if (!blocked()) creation.onPress();
           }}
-          style={{ width: dockHeight, height: dockHeight, elevation }}
+          style={{
+            width: dockHeight,
+            height: dockHeight,
+            ...floatingShadow(colors, !disabled),
+          }}
         >
           <ContainedIcon
             name="add"
@@ -664,112 +639,77 @@ export function RootNotice({
   );
 }
 
-export function RootMore({
+export function ListMenu({
   origin,
+  menu: { name, open, trigger, onClose: close },
   disabled = false,
-  extra,
   listActions,
 }: {
-  origin: DestinationOrigin;
+  origin: Extract<DestinationOrigin, { kind: 'list' }>;
+  menu: CollectionMenu;
   disabled?: boolean;
-  extra?: ReactNode;
   listActions?: { renaming: boolean; rename: () => void; remove: () => void };
 }) {
   'use no memo';
   const t = useTranslation();
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<View>(null);
+  const restoreMenu = useChildRouteReturnFocus(trigger);
   useModalReturnFocus(
     open || !!listActions?.renaming,
     trigger,
     () => !disabled,
     useReducedMotion(),
   );
-  const close = () => {
-    Keyboard.dismiss();
-    setOpen(false);
-  };
   const record = (view: 'completed' | 'deleted') => {
     close();
+    restoreMenu();
     router.push({ pathname: '/records', params: { view, ...originParams(origin) } });
   };
   return (
-    <>
-      <IconButton
-        buttonRef={trigger}
-        icon="more_vert"
-        label={t('m_74250745fec3')}
-        disabled={disabled}
-        onPress={() => {
-          Keyboard.dismiss();
-          setOpen(true);
-        }}
-      />
-      <Sheet purpose="commands" title={t('m_d47d7cb0e4f8')} visible={open} onClose={close}>
-        <ConnectedGroup>
-          {origin.kind === 'list' && (
-            <SettingRow
-              intent="navigation"
-              label={t('m_d028225196e8')}
-              icon="check_circle"
-              onPress={() => record('completed')}
-            />
-          )}
-          {origin.kind === 'list' && (
-            <SettingRow
-              intent="navigation"
-              label={t('m_3001960cedfb')}
-              icon="delete"
-              onPress={() => record('deleted')}
-            />
-          )}
-          {extra}
-          {listActions && (
-            <SettingRow
-              intent="navigation"
-              label={t('m_e01205cfdbd9')}
-              icon="edit"
-              onPress={() => {
-                close();
-                listActions.rename();
-              }}
-            />
-          )}
-          {listActions && (
-            <SettingRow
-              intent="action"
-              label={t('m_669f24b0f91d')}
-              icon="delete"
-              onPress={() => {
-                close();
-                rememberConfirmationFocus(trigger.current);
-                listActions.remove();
-              }}
-            />
-          )}
-          {origin.kind === 'lists' && (
-            <SettingRow
-              intent="navigation"
-              label={t('m_ab81e9366bfe')}
-              icon="edit"
-              onPress={() => {
-                close();
-                router.push({ pathname: '/lists/manage', params: originParams(origin) });
-              }}
-            />
-          )}
+    <Sheet
+      purpose="commands"
+      title={name}
+      closeLabel={t('ui_close_menu')}
+      visible={open}
+      onClose={close}
+    >
+      <ConnectedGroup>
+        <SettingRow
+          intent="navigation"
+          label={t('m_d028225196e8')}
+          icon="check_circle"
+          onPress={() => record('completed')}
+        />
+        <SettingRow
+          intent="navigation"
+          label={t('m_3001960cedfb')}
+          icon="delete"
+          onPress={() => record('deleted')}
+        />
+        {listActions && (
           <SettingRow
             intent="navigation"
-            label={t('m_74a883a037bc')}
-            icon="settings"
+            label={t('m_e01205cfdbd9')}
+            icon="edit"
             onPress={() => {
               close();
-              router.push({ pathname: '/settings', params: originParams(origin) });
+              listActions.rename();
             }}
           />
-        </ConnectedGroup>
-      </Sheet>
-    </>
+        )}
+        {listActions && (
+          <SettingRow
+            intent="action"
+            label={t('m_669f24b0f91d')}
+            icon="delete"
+            onPress={() => {
+              close();
+              rememberConfirmationFocus(trigger.current);
+              listActions.remove();
+            }}
+          />
+        )}
+      </ConnectedGroup>
+    </Sheet>
   );
 }
 
@@ -782,7 +722,7 @@ export function ListNameSheet({
 }: {
   visible: boolean;
   list?: ListRecord;
-  onSaved: (id: string) => void;
+  onSaved: (id: string, name: string) => void;
   onClose: () => void;
   onGuardChange?: (guarded: boolean) => void;
 }) {
@@ -791,23 +731,23 @@ export function ListNameSheet({
   const navigation = useNavigation();
   const [name, setName] = useState(list?.name ?? '');
   const [attempted, setAttempted] = useState(false);
-  const pendingSave = useRef<string | null>(null);
+  const pendingSave = useRef<ListRecord | null>(null);
   const saveCallback = useRef(onSaved);
   useLayoutEffect(() => {
     saveCallback.current = onSaved;
   }, [onSaved]);
   useFocusEffect(
     useCallback(() => {
-      const id = pendingSave.current;
-      if (id === null) return;
+      const saved = pendingSave.current;
+      if (!saved) return;
       pendingSave.current = null;
-      saveCallback.current(id);
+      saveCallback.current(saved.id, saved.name);
     }, []),
   );
   const action = useCapturedCommand((_job, result) => {
     if (!result.list) return;
-    if (navigation.isFocused()) saveCallback.current(result.list.id);
-    else pendingSave.current = result.list.id;
+    if (navigation.isFocused()) saveCallback.current(result.list.id, result.list.name);
+    else pendingSave.current = result.list;
   });
   useEffect(() => {
     onGuardChange?.(action.guarded);

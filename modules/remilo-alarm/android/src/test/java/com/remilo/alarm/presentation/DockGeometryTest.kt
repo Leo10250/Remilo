@@ -5,7 +5,7 @@ import org.junit.Test
 
 class DockGeometryTest {
   @Test
-  fun fadeStartsAtTheMeasuredControlMidpointExcludingTheGap() {
+  fun fadeEndsAtTheMeasuredControlMidpointExcludingTheGap() {
     assertEquals(35f, DockGeometry.midpoint(66, 4f), 0f)
     assertEquals(70f, DockGeometry.midpoint(132, 8f), 0f)
     assertEquals(48f, DockGeometry.midpoint(91, 5f), 0f)

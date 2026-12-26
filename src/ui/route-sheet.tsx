@@ -15,9 +15,10 @@ import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { Platform, View, useWindowDimensions, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../localization/react';
-import { Icon, ControlSurface, useSheetHeader } from './components';
+import { ControlSurface, useSheetHeader } from './components';
+import { readingColumn } from './app-bar';
 import { FormViewport } from './form-viewport';
-import { contained, ContainedButton, useContainedColors } from './contained-style';
+import { useContainedColors } from './contained-style';
 import { useReducedMotion } from './motion';
 import { SheetSurface } from './sheet-surface';
 import { confirmations } from './confirmation-state';
@@ -141,26 +142,14 @@ export function RouteSheet({
   const safeArea = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
-  const close = (
-    <ContainedButton accessibilityLabel={t('p7_close_sheet')} onPress={onClose} tonal>
-      <Icon name="close" size={contained.icon.header} color={colors.ink} />
-    </ContainedButton>
-  );
-  const { header, scrollingTitle } = useSheetHeader(
+  const { header, scrollingTitle } = useSheetHeader({
     title,
-    <>
-      {actions}
-      {!motion?.nested && close}
-    </>,
-    colors.ink,
-    undefined,
-    true,
-    motion?.nested ? (
-      <ContainedButton accessibilityLabel={t('m_76900f1bfd16')} onPress={onClose}>
-        <Icon name="arrow_back" size={contained.icon.header} color={colors.ink} />
-      </ContainedButton>
-    ) : undefined,
-  );
+    actions,
+    ink: colors.ink,
+    onBack: motion?.nested ? onClose : undefined,
+    onClose,
+    closeLabel: t('p7_close_sheet'),
+  });
   const sheet = (
     <ControlSurface.Provider value="form">
       <View
@@ -181,6 +170,7 @@ export function RouteSheet({
           onClose={onClose}
           reduced={reduced}
           style={{
+            ...readingColumn,
             marginTop: height < 580 || scale >= 1.6 ? space.xs : inset,
             flexShrink: 1,
             overflow: 'hidden',

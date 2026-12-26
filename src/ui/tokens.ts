@@ -4,6 +4,18 @@ export const typography = presentation.typography;
 export const space = presentation.spacing;
 export const shape = presentation.shape;
 
+/** Keep the row background and every press target on the same group outline. */
+export function connectedCorners(index: number, count: number) {
+  const top = index === 0 ? shape.group : shape.connectedInner;
+  const bottom = index === count - 1 ? shape.group : shape.connectedInner;
+  return {
+    borderTopLeftRadius: top,
+    borderTopRightRadius: top,
+    borderBottomLeftRadius: bottom,
+    borderBottomRightRadius: bottom,
+  };
+}
+
 export function lineHeightFor(size: number, englishMultiplier = 1.4): number {
   if (currentLanguage() !== 'zh-Hans') return size * englishMultiplier;
   const roles = presentation.localeTypography['zh-Hans'];

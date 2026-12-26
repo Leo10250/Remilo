@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { space } from './tokens';
 import type { Ref } from 'react';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { historyAction, seriesTrashScope } from '../domain/presentation';
@@ -10,6 +11,7 @@ import {
   ContainedClock,
   ContainedIcon,
   ContainedText,
+  contained,
   containedLayout,
   useContainedColors,
 } from './contained-style';
@@ -72,7 +74,6 @@ export function HistoryRecord({
     item.seriesFamily ? null : item.routineFamily ? t('routine_in_trash') : day,
     item.listName,
     status,
-    recorded && keepClockTogether(recorded),
     progress,
   ]
     .filter(Boolean)
@@ -132,7 +133,9 @@ export function HistoryRecord({
           justifyContent: 'flex-start',
           flexDirection: 'row',
           ...(disabled && { backgroundColor: 'transparent' }),
-          padding: containedLayout.cardInset,
+          paddingVertical: containedLayout.cardInset,
+          paddingLeft: space.md,
+          paddingRight: space.xs,
           gap: 8,
         }}
       >
@@ -168,20 +171,31 @@ export function HistoryRecord({
                 }}
               >
                 {!item.routineFamily && !item.seriesFamily && !item.routine && (
-                  <View style={{ minWidth: 64, maxWidth: '100%' }}>
+                  <View
+                    style={{
+                      minWidth: containedLayout.clockMin,
+                      maxWidth: '100%',
+                      alignItems: 'center',
+                    }}
+                  >
                     <ContainedClock clock={original} style={{ color: colors.ink }} />
                     <ContainedText role="scheduleLabel" style={{ color: muted }}>
                       {t('p8_original')}
                     </ContainedText>
                   </View>
                 )}
-                <View style={{ flexGrow: 1, flexBasis: 124, minWidth: 0 }}>
+                <View style={{ flexGrow: 1, flexBasis: 124, minWidth: 0, gap: space.xs }}>
                   <ContainedText role="title" style={{ color: colors.ink }}>
                     {item.title}
                   </ContainedText>
                   <ContainedText role="support" style={{ color: muted }}>
                     {parts}
                   </ContainedText>
+                  {!!recorded && (
+                    <ContainedText role="support" style={{ color: muted }}>
+                      {keepClockTogether(recorded)}
+                    </ContainedText>
+                  )}
                 </View>
               </View>
             </>
@@ -195,7 +209,7 @@ export function HistoryRecord({
           disabled={disabled}
           onPress={onMore}
         >
-          <ContainedIcon name="more_vert" size={20} color={colors.ink} />
+          <ContainedIcon name="more_vert" size={contained.icon.header} color={colors.ink} />
         </ContainedButton>
       )}
     </View>

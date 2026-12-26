@@ -146,11 +146,24 @@ preferences disable those choices with an unlock explanation; do not guess them.
 Agenda, Lists and History are the three labeled destinations. History opens
 Completed first, remembers its last visited Completed or Trash collection, and
 honors explicit links to either collection. They keep independent browse state.
-Lists shows named lists and No list with their overdue counts. Its management
-entries open Repeats, Routines and the routine composer. Details, editors, Settings,
-Activity and list-scoped pages return to their invoking origin. Each destination
-retains its own query, filters and scroll. Back closes IME/transient controls first,
-then selection or draft guards, then navigates; non-Agenda root Back returns to Agenda.
+In ordinary browsing, Agenda, Lists, History and individual lists put Search
+and Settings together in that order. History and individual lists add More
+at the right end of that group. All, Today and Upcoming stay above the
+scrolling Agenda and individual list results. History and Repeats also keep
+their collection tabs in view. Date groups scroll with their reminders.
+
+Lists shows named lists and No list with their overdue counts. Create new list
+sits by the heading. Search matches list names and the localized No list label,
+ignoring case and surrounding query spaces. Manage opens list management, Repeats,
+Routines or the routine composer. In an individual list, More opens its Completed
+or Trash records and offers Rename and Remove for a named list.
+
+Details, editors, Settings, Activity and list-scoped pages return to their
+invoking origin. Each destination retains its own query, filters and scroll.
+A fresh search starts at the top. Returning to an active search restores its
+query and position. Back closes the keyboard and transient
+controls first, then handles selection or draft guards before navigating.
+Back from another root returns to Agenda.
 
 Agenda combines one-off and recurring occurrences. Next/intended delivery anchors
 date membership; No alert uses When. Groups are Overdue, Earlier, Today, Tomorrow
@@ -272,8 +285,9 @@ schedule separately from a recorded action. Trash also shows the prior state.
 A missing action record leaves the action time blank. Reopen clears completion
 and skip without replaying elapsed alerts. Restore retains those states. Single-item
 Reopen/Restore lives in row menus; terminal Details retains its primary action.
-History has Search and More in its browsing header. Search keeps the screen's More
-menu, including Settings. More → Select starts selection with zero items checked.
+History and individual lists keep Settings and More directly available during
+search. The menu identifies the list or the active History collection.
+In History, More → Select starts selection with zero items checked.
 Touch and hold a card or invoke its Select this item accessibility action to start
 with that card checked. The card's own More opens its individual actions.
 Select all captures every current match, including unloaded pages. Later matches

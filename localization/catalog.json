@@ -24,13 +24,13 @@
     },
     "history_move_matches": {
       "en": "Move all matches to Trash",
-      "zh-Hans": "将所有符合条件的项目移至回收站",
+      "zh-Hans": "将全部匹配项移至回收站",
       "args": {},
       "context": "History actions across all matching pages, including unloaded results."
     },
     "history_purge_matches": {
       "en": "Permanently delete all matches",
-      "zh-Hans": "永久删除所有符合条件的项目",
+      "zh-Hans": "永久删除全部匹配项",
       "args": {},
       "context": "History actions across all matching pages, including unloaded results."
     },
@@ -300,6 +300,21 @@
       "args": {},
       "context": "The shell destination containing the distinct Completed and Trash collections."
     },
+    "ui_history_scope": {
+      "en": "{collection} · {list}",
+      "zh-Hans": "{collection} · {list}",
+      "args": {
+        "collection": "string",
+        "list": "string"
+      },
+      "context": "The active Completed or Trash collection limited to a list. Used for the History actions menu, its spoken label and the search summary. Preserve the authored list name or localized No list label."
+    },
+    "ui_close_menu": {
+      "en": "Close menu",
+      "zh-Hans": "关闭菜单",
+      "args": {},
+      "context": "Accessible label for dismissing the collection actions menu. Closing it leaves the current list or History view open."
+    },
     "ui_history_select": {
       "en": "Select",
       "zh-Hans": "选择",
@@ -539,13 +554,13 @@
       "en": "Search results",
       "zh-Hans": "搜索结果",
       "args": {},
-      "context": "Section heading for reminders that match a search."
+      "context": "Section heading for reminders or list names that match a search."
     },
     "ui_search_empty": {
       "en": "No matching reminders.",
-      "zh-Hans": "没有找到匹配的提醒。",
+      "zh-Hans": "没有匹配的提醒。",
       "args": {},
-      "context": "Empty search results under the Search results heading."
+      "context": "No reminder titles or notes match the search in the active browse scope."
     },
     "ui_repeat_unfinished_count": {
       "en": {
@@ -625,7 +640,7 @@
       "args": {
         "name": "string"
       },
-      "context": "Accessible split destination overflow label; name is authored text."
+      "context": "Accessible label for More on an item, list or History collection. Preserve authored names. History uses the active collection and includes the list name when scoped to a list."
     },
     "ui_list_overdue_count": {
       "en": "{count} overdue",
@@ -3481,6 +3496,32 @@
       "zh-Hans": "搜索提醒",
       "args": {},
       "context": "src\\screens\\agenda.tsx"
+    },
+    "browse_search_compact": {
+      "en": "Search",
+      "zh-Hans": "搜索",
+      "args": {},
+      "context": "Short placeholder for a narrow browse search field or heading above the full-width field at large text sizes. The accessible label still names the content being searched."
+    },
+    "browse_filter_count": {
+      "en": "Filters, {count} active",
+      "zh-Hans": "筛选，已启用 {count} 项",
+      "args": {
+        "count": "number"
+      },
+      "context": "Spoken label for the Filters button with one or more applied filters. During Agenda search the active date restriction is included."
+    },
+    "lists_search": {
+      "en": "Search lists",
+      "zh-Hans": "搜索清单",
+      "args": {},
+      "context": "Lists tab search button and field. Matches list names, including the localized No list entry."
+    },
+    "lists_search_empty": {
+      "en": "No matching lists.",
+      "zh-Hans": "没有匹配的清单。",
+      "args": {},
+      "context": "No list names match the current search. Existing reminders and lists are unchanged."
     },
     "m_608e5f5e0f40": {
       "en": "Search reminders and notes",

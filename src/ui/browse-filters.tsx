@@ -1,7 +1,7 @@
 import { useLocale, useTranslation } from '../localization/react';
 
-import { useState, type ReactNode, type RefObject } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { useState, type RefObject } from 'react';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import type { ListRecord } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
   resetBrowseDraft,
@@ -23,207 +23,8 @@ import {
   Sheet,
 } from './components';
 import { useFontScaleOverride, useTheme } from './theme';
-import { textMetrics, shape, space, typography } from './tokens';
-import {
-  contained as containedPresentation,
-  ContainedButton,
-  ContainedIcon,
-  containedLayout,
-  ContainedText,
-  useContainedColors,
-} from './contained-style';
-import { ContainedSegments } from './contained-agenda';
-import { useScrollChrome } from './scroll-chrome';
-
-/** Fixed active-search toolbar; the count and scope scroll with results on short windows. */
-export function BrowseSearchBar({
-  query,
-  inputRef,
-  onChangeQuery,
-  onExitSearch,
-  disabled,
-  filter,
-  measureToolbar = false,
-  trailingAction,
-}: {
-  query: string;
-  inputRef: RefObject<TextInput | null>;
-  onChangeQuery: (value: string) => void;
-  onExitSearch: () => void;
-  disabled: boolean;
-  filter: ReactNode;
-  measureToolbar?: boolean;
-  trailingAction: ReactNode;
-}) {
-  const t = useTranslation();
-  const colors = useContainedColors();
-  const scale = useFontScaleOverride();
-  const chrome = useScrollChrome();
-  return (
-    <View
-      onLayout={
-        measureToolbar
-          ? (event) => chrome?.measureToolbar(event.nativeEvent.layout.height + 8)
-          : undefined
-      }
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginHorizontal: 12,
-        marginVertical: 4,
-        borderRadius: 24,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
-      }}
-    >
-      <ContainedButton
-        accessibilityLabel={t('m_1655ed829a84')}
-        disabled={disabled}
-        onPress={onExitSearch}
-      >
-        <ContainedIcon
-          name="arrow_back"
-          color={colors.ink}
-          size={containedPresentation.icon.header}
-        />
-      </ContainedButton>
-      <TextInput
-        ref={inputRef}
-        accessibilityLabel={t('m_608e5f5e0f40')}
-        value={query}
-        onChangeText={onChangeQuery}
-        placeholder={t('m_2796b78f7c5e')}
-        placeholderTextColor={colors.muted}
-        editable={!disabled}
-        returnKeyType="search"
-        style={{
-          flex: 1,
-          minWidth: 0,
-          minHeight: 48,
-          paddingHorizontal: 4,
-          backgroundColor: 'transparent',
-          color: colors.ink,
-          fontSize: typography.body * scale,
-          ...textMetrics(typography.body, scale),
-        }}
-      />
-      {query ? (
-        <ContainedButton
-          accessibilityLabel={t('m_48a1982ccf79')}
-          accessibilityState={{ disabled }}
-          disabled={disabled}
-          onPress={() => {
-            onChangeQuery('');
-            inputRef.current?.focus();
-          }}
-        >
-          <ContainedIcon name="close" color={colors.ink} size={containedPresentation.icon.header} />
-        </ContainedButton>
-      ) : (
-        <View style={{ width: containedLayout.control }} />
-      )}
-      {filter}
-      {trailingAction}
-    </View>
-  );
-}
-
-/** Shared browsing controls. Each destination still owns the query and focus lifecycle. */
-export function BrowseControls({
-  searching,
-  query,
-  inputRef,
-  onChangeQuery,
-  onExitSearch,
-  disabled = false,
-  filter,
-  children,
-}: {
-  searching: boolean;
-  query: string;
-  inputRef: RefObject<TextInput | null>;
-  onChangeQuery: (query: string) => void;
-  onExitSearch: () => void;
-  disabled?: boolean;
-  filter?: ReactNode;
-  children?: ReactNode;
-}) {
-  const t = useTranslation();
-  const colors = useTheme();
-  const scale = useFontScaleOverride();
-  return (
-    <View style={{ gap: space.sm }}>
-      {searching && (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            borderRadius: shape.field,
-            backgroundColor: colors.surface,
-          }}
-        >
-          <IconButton
-            icon="arrow_back"
-            label={t('m_1655ed829a84')}
-            disabled={disabled}
-            onPress={onExitSearch}
-          />
-          <TextInput
-            ref={inputRef}
-            accessibilityLabel={t('m_608e5f5e0f40')}
-            value={query}
-            onChangeText={onChangeQuery}
-            placeholder={t('m_2796b78f7c5e')}
-            editable={!disabled}
-            placeholderTextColor={colors.muted}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: 48,
-              padding: space.sm,
-              color: colors.ink,
-              fontSize: typography.body * scale,
-              ...textMetrics(typography.body, scale),
-            }}
-          />
-          {!!query && (
-            <IconButton
-              icon="close"
-              label={t('m_48a1982ccf79')}
-              disabled={disabled}
-              onPress={() => onChangeQuery('')}
-            />
-          )}
-        </View>
-      )}
-      {(children || filter) && (
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            gap: space.sm,
-          }}
-        >
-          {children}
-          {filter}
-        </View>
-      )}
-      {!searching && !!query && (
-        <View style={{ alignItems: 'flex-start' }}>
-          <RemovableChip
-            label={t('ui_search_chip', { query })}
-            accessibilityLabel={t('ui_remove_search', { query })}
-            disabled={disabled}
-            onRemove={() => onChangeQuery('')}
-          />
-        </View>
-      )}
-    </View>
-  );
-}
+import { textMetrics, shape, space } from './tokens';
+import { SegmentPicker } from './segment-picker';
 
 export function BrowseFilterButton({
   count,
@@ -231,79 +32,60 @@ export function BrowseFilterButton({
   disabled = false,
   expanded = false,
   buttonRef,
-  contained = false,
 }: {
   count: number;
   onPress: () => void;
   disabled?: boolean;
   expanded?: boolean;
   buttonRef?: RefObject<View | null>;
-  contained?: boolean;
 }) {
-  'use no memo';
   const t = useTranslation();
-  const colors = useTheme(),
-    scale = useFontScaleOverride(),
-    [focused, setFocused] = useState(false);
-  const label = t('m_546ebb8eb993') + (count ? ', ' + count + t('m_2a222bd79b1a') : '');
-  const surface = useContainedColors();
-  if (contained) {
-    return (
-      <ContainedButton
-        ref={buttonRef}
-        accessibilityLabel={label}
-        accessibilityState={{ expanded, disabled }}
+  const colors = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const scale = useFontScaleOverride();
+  const compact = Math.max(fontScale, scale) >= 1.4;
+  const label = count ? t('browse_filter_count', { count }) : t('m_546ebb8eb993');
+  return (
+    <View>
+      <IconButton
+        icon="tune"
+        label={label}
+        emphasized={count > 0}
+        expanded={expanded}
+        buttonRef={buttonRef}
         disabled={disabled}
         onPress={onPress}
-        style={{ paddingHorizontal: 8, flexDirection: 'row', gap: 4 }}
-      >
-        <ContainedIcon name="tune" size={containedPresentation.icon.header} color={surface.ink} />
-        {!!count && (
-          <ContainedText role="support" style={{ color: surface.selectedInk }}>
-            {count}
-          </ContainedText>
-        )}
-      </ContainedButton>
-    );
-  }
-  return (
-    <Pressable
-      ref={buttonRef}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      aria-expanded={expanded}
-      accessibilityState={{ disabled, expanded }}
-      disabled={disabled}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: 48,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        flexDirection: 'row',
-        gap: 6,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 24,
-        borderWidth: 2,
-        borderColor: focused ? colors.accent : 'transparent',
-        backgroundColor: pressed && !disabled ? colors.tonalPressed : 'transparent',
-      })}
-    >
-      <Icon name="filter_list" size={18} />
-      <Text
-        style={{
-          color: colors.ink,
-          fontSize: 14 * scale,
-          lineHeight: 14 * scale * 1.4,
-          flexShrink: 1,
-          ...textMetrics(14, scale),
-        }}
-      >
-        {t('m_546ebb8eb993') + (count ? ' · ' + count : '')}
-      </Text>
-    </Pressable>
+      />
+      {count > 0 && (
+        <View
+          pointerEvents="none"
+          aria-hidden
+          style={{
+            position: 'absolute',
+            top: compact ? space.xs : 0,
+            right: compact ? space.xs : 0,
+            minWidth: compact ? 9 : 18,
+            minHeight: compact ? 9 : 18,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: shape.roundAction,
+            backgroundColor: disabled ? colors.disabledSurface : colors.accent,
+          }}
+        >
+          {!compact && (
+            <Text
+              style={{
+                fontSize: 12 * scale,
+                ...textMetrics(12, scale, '600'),
+                color: disabled ? colors.disabledInk : colors.accentInk,
+              }}
+            >
+              {count}
+            </Text>
+          )}
+        </View>
+      )}
+    </View>
   );
 }
 function RemovableChip({
@@ -434,7 +216,6 @@ export function BrowseFilterSheet({
   fixedListId,
   fixedListName,
   returnFocusRef,
-  contained = false,
   dateRange,
 }: {
   title: string;
@@ -451,7 +232,6 @@ export function BrowseFilterSheet({
   fixedListId?: string | null;
   fixedListName?: string;
   returnFocusRef?: RefObject<View | null>;
-  contained?: boolean;
   dateRange?: {
     entries: readonly { value: 'agenda' | 'today' | 'upcoming'; label: string }[];
     value: 'agenda' | 'today' | 'upcoming';
@@ -483,7 +263,7 @@ export function BrowseFilterSheet({
         <>
           {dateRange && (
             <ConnectedGroup title={t('ui_search_date_range')}>
-              <ContainedSegments {...dateRange} disabled={disabled} />
+              <SegmentPicker {...dateRange} label={t('ui_search_date_range')} disabled={disabled} />
             </ConnectedGroup>
           )}
           {kind === 'agenda' && (

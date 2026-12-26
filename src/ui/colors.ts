@@ -45,6 +45,29 @@ export type Colors = {
   warning: string;
   success: string;
 };
+export function floatingColors(colors: Colors) {
+  const { floating } = presentation.contained;
+  const tone = colors.dark ? floating.dark : floating.light;
+  const surface = blendColors(colors.surface, '#ffffff', tone.surfaceLift);
+  return {
+    top: blendColors(colors.background, colors.track, tone.headerTint),
+    surface: withAlpha(surface, tone.surfaceAlpha),
+    overContent: withAlpha(surface, floating.overContentAlpha),
+    edge: withAlpha('#ffffff', tone.rimAlpha / 2),
+    highlight: withAlpha('#ffffff', tone.rimAlpha),
+    lowerEdge: withAlpha(colors.ink, colors.dark ? 0.06 : 0.045),
+  };
+}
+
+export function withAlpha(hex: string, value: number) {
+  return (
+    hex +
+    Math.round(255 * value)
+      .toString(16)
+      .padStart(2, '0')
+  );
+}
+
 export function atmosphereColors(scene: Atmosphere, brightness: Brightness) {
   const pair =
       scene === 'plain'

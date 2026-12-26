@@ -1,36 +1,44 @@
 import {
   canUseContainedRow,
-  ContainedHeader,
-  ContainedBrowseHeader,
   ContainedHeading,
-  ContainedRegion,
   ContainedReminder,
-  ContainedSegments,
   ScheduleProbe,
   useContainedSchedule,
   type ContainedScheduleFit,
 } from '../ui/contained-agenda';
-import { containedLayout, useContainedColors } from '../ui/contained-style';
-import { space } from '../ui/tokens';
+import { containedLayout, ContainedButton, ReminderSeparator } from '../ui/contained-style';
+import { space, shape } from '../ui/tokens';
 import { errorText } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 
 import { agendaEmptyMessage } from '../domain/empty-agenda';
 import { hashKey, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated,
-  Keyboard,
-  LayoutAnimation,
-  Pressable,
-  SectionList,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type TextInput,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Keyboard, LayoutAnimation, SectionList, View } from 'react-native';
+import {
+  AgendaDate,
+  AppBar,
+  BrowseTabs,
+  PageFrame,
+  useCompactBar,
+  useListTitle,
+} from '../ui/app-bar';
+import {
+  BrowseActions,
+  BrowseSearchBar,
+  SearchSummary,
+  useBrowseSearch,
+} from '../ui/browse-search';
 import type {
   Capabilities,
   ListRecord,
@@ -57,9 +65,8 @@ import {
   Button,
   ConnectedGroup,
   Copy,
-  IconButton,
+  Icon,
   QueryState,
-  SectionHeader,
   SettingRow,
   Sheet,
   Snackbar,
@@ -75,13 +82,7 @@ import {
   type BrowseFilterField,
   type BrowseFilters,
 } from '../domain/browse-filters';
-import {
-  BrowseSearchBar,
-  BrowseControls,
-  BrowseFilterButton,
-  BrowseFilterChips,
-  BrowseFilterSheet,
-} from '../ui/browse-filters';
+import { BrowseFilterButton, BrowseFilterChips, BrowseFilterSheet } from '../ui/browse-filters';
 import { resolveRingingMembers, sameRingingScope } from '../domain/ringing-session';
 import { dismissNotice, useNotice } from '../ui/feedback';
 import { useReducedMotion } from '../ui/motion';
@@ -93,11 +94,9 @@ import {
   creationOrigin,
   dockViewportId,
   originParams,
-  readRootSnapshot,
   retainedOriginParams,
   rootKey,
   secondaryOriginRoute,
-  writeRootSnapshot,
   type DestinationOrigin,
   type OriginParams,
 } from '../domain/navigation';
@@ -105,7 +104,7 @@ import {
   activateNotice,
   CommandRecovery,
   ListNameSheet,
-  RootMore,
+  ListMenu,
   useCapturedCommand,
   useDestinationNavigation,
   useOwnedTrashNotice,
@@ -121,11 +120,9 @@ import { WindowGeometryRegion } from '../ui/form-viewport';
 import {
   AgendaCell,
   AgendaViewport,
-  agendaAnchor,
-  type AgendaAnchor,
-  type AgendaFrame,
+  useAgendaViewport,
+  type AgendaSection,
 } from '../ui/agenda-viewport';
-import { ScrollChromeProvider, useChromeScroll, usePageChrome } from '../ui/scroll-chrome';
 
 type Toast = {
   message: string;
@@ -133,17 +130,12 @@ type Toast = {
   persistent?: boolean;
   undo?: { id: string; revision: number; operationId: string };
 };
-type AgendaSection = { key: string; count: number; expanded: boolean };
 type AgendaRowActions = {
   open: (item: Occurrence, trigger: View | null) => void;
   reviewCompletion: (item: Occurrence) => void;
   more: (item: Occurrence, overflow?: boolean) => void;
   remember: (id: string, entry: RowEntry, node: View | null) => void;
 };
-
-function ContainedSeparator() {
-  return <View style={{ height: containedLayout.cardGap }} />;
-}
 
 const AgendaRow = memo(function AgendaRow({
   spokenTitle,
@@ -209,34 +201,22 @@ const AgendaHeading = memo(function AgendaHeading({
   section,
   nowMs,
   onToggle,
-  contained,
   forcedOpen,
 }: {
   section: AgendaSection;
   nowMs: number;
   onToggle: (group: string) => void;
-  contained: boolean;
   forcedOpen: boolean;
 }) {
   useLocale();
   const title = groupTitle(section.key, new Date(nowMs), useTimeDisplay().deviceZoneId);
-  if (contained || forcedOpen)
-    return (
-      <ContainedHeading
-        title={title}
-        count={section.count}
-        expanded={section.expanded}
-        overdue={section.key === 'overdue'}
-        onPress={forcedOpen ? undefined : () => onToggle(section.key)}
-      />
-    );
   return (
-    <SectionHeader
+    <ContainedHeading
       title={title}
       count={section.count}
       expanded={section.expanded}
       overdue={section.key === 'overdue'}
-      onPress={() => onToggle(section.key)}
+      onPress={forcedOpen ? undefined : () => onToggle(section.key)}
     />
   );
 });
@@ -262,40 +242,42 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
         : creationOrigin(params);
   const key = rootKey(destination),
     scoped = destination.kind === 'list';
+  const pageId = useId();
+  const viewportId = scoped ? pageId : dockViewportId('agenda');
   const focused = useIsFocused();
   const client = useQueryClient(),
     capabilities = useCapabilities(focused);
   const confirm = useAppearanceConfirmation();
   const notice = useNotice(focused),
     reducedMotion = useReducedMotion();
-  const [searching, setSearching] = useRootState(key + ':searching', false),
-    [search, setSearch] = useRootState(key + ':search', '');
-  const [imeVisible, setImeVisible] = useState(false);
-  const searchKeyboard = searching && imeVisible;
+  const compact = useCompactBar();
   const [view, setView] = useRootState<'agenda' | 'today' | 'upcoming'>(key + ':view', 'agenda');
   const fixedListId = destination.kind === 'list' ? destination.listId : undefined;
   const [appliedFilters, setAppliedFilters] = useRootState(
     key + ':filters',
     resetBrowseFilters('agenda', fixedListId),
   );
-  const resultScope = searching || !!search.trim();
-  const scrollKey = useMemo(
-    () => browseScrollKey(key, view, appliedFilters) + (resultScope ? ':results' : ''),
-    [key, view, appliedFilters, resultScope],
-  );
-  const containedColors = useContainedColors();
+  const {
+    search,
+    searching,
+    setSearch,
+    showSearch,
+    closeSearch: exitSearch,
+    blurSearch,
+    searchInput,
+    searchTrigger,
+    setImeVisible,
+    searchKeyboard,
+    resultScope,
+    scrollKey,
+  } = useBrowseSearch(key, browseScrollKey(key, view, appliedFilters));
   const [regionWidth, setRegionWidth] = useState(0);
-  const chrome = usePageChrome(scrollKey, true);
-  const restoreChrome = chrome.restoreOffset;
-  const [listHeight, setListHeight] = useState(0);
   const listId = scoped ? fixedListId : appliedFilters.listId;
   const [filterDraft, setFilterDraft] = useState<BrowseFilters | null>(null),
     [collapsed, setCollapsed] = useRootState<string[]>(key + ':collapsed', []);
   const [rangeDraft, setRangeDraft] = useState(view);
   const filterOpen = filterDraft !== null;
-  const searchInput = useRef<TextInput>(null),
-    filterTrigger = useRef<View>(null),
-    searchFocusRequested = useRef(false);
+  const filterTrigger = useRef<View>(null);
   const [selected, setSelected] = useState<Occurrence | null>(null),
     [localToast, setToast] = useLocalizedState<Toast | null>(null);
   const [routineMenu, setRoutineMenu] = useState<RoutineActionTarget | null>(null);
@@ -304,62 +286,19 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const [trashItem, setTrashItem] = useState<Occurrence | null>(null);
   const [completionItem, setCompletionItem] = useState<Occurrence | null>(null);
   const timeDisplay = useTimeDisplay();
+  const listMenuTrigger = useRef<View>(null);
+  const [listMenuOpen, setListMenuOpen] = useState(false);
   const [editingList, setEditingList] = useState<ListRecord | null>(null),
     [listGuarded, setListGuarded] = useState(false),
     [initialNow] = useState(Date.now);
-  const [savedScroll] = useState(() => readRootSnapshot(scrollKey + ':scroll', 0));
-  const [contentOffset] = useState(() => ({ x: 0, y: savedScroll }));
   const active = useRef(false);
-  const list = useRef<SectionList<Occurrence, AgendaSection>>(null),
-    scrollY = useRef(savedScroll),
-    priorScroll = useRef(savedScroll),
-    restoreScroll = useRef(true),
-    pendingAnchor = useRef<AgendaAnchor | null>(null),
-    cellFrames = useRef(new Map<string, AgendaFrame>());
-  const scrollToOffset = useCallback(
-    (y: number) => {
-      restoreChrome(y);
-      list.current?.getScrollResponder()?.scrollTo({ y, animated: false });
-    },
-    [restoreChrome],
-  );
-  const recordCell = useCallback(
-    (id: string, frame: AgendaFrame | null) => {
-      if (!frame) {
-        cellFrames.current.delete(id);
-        return;
-      }
-      cellFrames.current.set(id, frame);
-      const target = pendingAnchor.current;
-      if (target?.id === id && active.current) {
-        pendingAnchor.current = null;
-        scrollToOffset(frame.y + Math.min(target.within, Math.max(0, frame.height - 1)));
-      }
-    },
-    [scrollToOffset],
-  );
   useFocusEffect(
     useCallback(() => {
       active.current = true;
-      const shown = Keyboard.addListener('keyboardDidShow', () => setImeVisible(true));
-      const hidden = Keyboard.addListener('keyboardDidHide', () => setImeVisible(false));
       return () => {
-        shown.remove();
-        hidden.remove();
-        setImeVisible(false);
         active.current = false;
-        pendingAnchor.current = null;
-        searchFocusRequested.current = false;
-        searchInput.current?.blur();
       };
-    }, [setImeVisible]),
-  );
-  useFocusEffect(
-    useCallback(() => {
-      priorScroll.current = readRootSnapshot(scrollKey + ':scroll', 0);
-      restoreScroll.current = true;
-      restoreChrome(priorScroll.current);
-    }, [scrollKey, restoreChrome]),
+    }, []),
   );
   const animate = useCallback(() => {
     if (!reducedMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -426,23 +365,11 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       setRefreshing(false);
     }
   };
-  useAppearanceHold(focused && (searching || guarded));
-  useEffect(() => {
-    if (!searching || !searchFocusRequested.current || guarded) return;
-    const frame = requestAnimationFrame(() => {
-      if (active.current) searchInput.current?.focus();
-      searchFocusRequested.current = false;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [searching, guarded]);
+  useAppearanceHold(focused && guarded);
   const closeSearch = useCallback(() => {
-    setSearch('');
     animate();
-    searchFocusRequested.current = false;
-    searchInput.current?.blur();
-    Keyboard.dismiss();
-    setSearching(false);
-  }, [animate, setSearching, setSearch]);
+    exitSearch();
+  }, [animate, exitSearch]);
   const beforeBack = useCallback(() => {
     if (completionItem) {
       setCompletionItem(null);
@@ -460,6 +387,10 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       setSelected(null);
       return true;
     }
+    if (listMenuOpen) {
+      setListMenuOpen(false);
+      return true;
+    }
     if (editingList) {
       setEditingList(null);
       return true;
@@ -474,6 +405,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     trashItem,
     filterOpen,
     selected,
+    listMenuOpen,
     editingList,
     searching,
     closeSearch,
@@ -481,6 +413,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     setTrashItem,
     setFilterDraft,
     setSelected,
+    setListMenuOpen,
     setEditingList,
   ]);
   const back = useDestinationNavigation(
@@ -504,7 +437,8 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     ? listId === null
       ? t('m_eacd31d849f9')
       : listName || (missingList ? t('m_99d8ddda9f1d') : t('m_6f202f54a7b2'))
-    : 'Remilo';
+    : t('m_0fdf485f5bfd');
+  const { barTitle, probe, bodyTitle } = useListTitle(title, scoped, regionWidth);
   const chips = browseFilterChips('agenda', appliedFilters, lists.data, fixedListId);
   const filter = browseReminderFilter('agenda', appliedFilters, { view, search, fixedListId });
   const browseKey = ['reminders', filter] as const;
@@ -596,6 +530,12 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     observedAt ?? initialNow,
     regionWidth - containedLayout.gutter * 2,
   );
+  const viewport = useAgendaViewport(
+    scrollKey,
+    sections,
+    !!pages && regionWidth > 0 && schedule.measured,
+    focused,
+  );
   const dateSegments = [
     { value: 'agenda', label: t('m_a52ace420f21') },
     { value: 'today', label: t('m_2b065c7c9ce4') },
@@ -603,54 +543,18 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   ] as const;
   const changeView = (tab: (typeof dateSegments)[number]['value']) => {
     if (tab === view || isGuarded()) return;
-    prepareBrowseScope(tab, appliedFilters);
     setView(tab);
   };
   const openSearch = () => {
-    if (isGuarded()) return;
-    pendingAnchor.current = null;
-    priorScroll.current = scrollY.current;
-    searchFocusRequested.current = true;
     animate();
-    restoreScroll.current = true;
-    setSearching(true);
-    if (!resultScope) scrollToOffset(0);
+    showSearch();
   };
   const changeSearch = (value: string) => {
-    if (isGuarded()) return;
     if (value !== search) {
-      pendingAnchor.current = null;
-      const resultKey = browseScrollKey(key, view, appliedFilters) + ':results';
-      writeRootSnapshot(resultKey + ':scroll', 0);
-      writeRootSnapshot(resultKey + ':anchor', null);
+      viewport.resetSearch();
       setSearch(value);
-      if (searching || value.trim()) scrollToOffset(0);
     }
   };
-  useEffect(() => {
-    if (!focused || !restoreScroll.current || !pages) return;
-    const frame = requestAnimationFrame(() => {
-      restoreScroll.current = false;
-      const anchor = readRootSnapshot<AgendaAnchor | null>(scrollKey + ':anchor', null);
-      const sectionIndex = anchor
-        ? sections.findIndex((section) => section.data.some((item) => item.id === anchor.id))
-        : -1;
-      if (!anchor || sectionIndex < 0) {
-        scrollToOffset(priorScroll.current);
-        return;
-      }
-      const measured = cellFrames.current.get(anchor.id);
-      if (measured) {
-        scrollToOffset(measured.y + Math.min(anchor.within, Math.max(0, measured.height - 1)));
-      } else {
-        pendingAnchor.current = anchor;
-        const index = sections[sectionIndex].data.findIndex((item) => item.id === anchor.id);
-        // SectionList's flattened index includes the section header at itemIndex 0.
-        list.current?.scrollToLocation({ sectionIndex, itemIndex: index + 1, animated: false });
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [focused, scrollKey, pages, scrollToOffset, searching, sections]);
   const toggleGroup = useCallback(
     (group: string) => {
       animate();
@@ -784,19 +688,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       },
     ]);
   };
-  const prepareBrowseScope = (nextView: typeof view, next: BrowseFilters) => {
-    const nextKey = browseScrollKey(key, nextView, next) + (resultScope ? ':results' : '');
-    const fallback = Math.min(
-      Math.max(0, searching ? priorScroll.current : scrollY.current),
-      chrome.decoration,
-    );
-    const offset = readRootSnapshot(nextKey + ':scroll', fallback);
-    priorScroll.current = offset;
-    restoreScroll.current = true;
-    pendingAnchor.current = null;
-    writeRootSnapshot(nextKey + ':scroll', offset);
-    scrollToOffset(offset);
-  };
   const commitFilters = (draft: BrowseFilters, nextView = view) => {
     const next = commitBrowseFilters('agenda', appliedFilters, draft, {
       fixedListId,
@@ -804,7 +695,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     });
     if (!next) return false;
     if (next !== appliedFilters || nextView !== view) {
-      prepareBrowseScope(nextView, next);
       setAppliedFilters(next);
       setView(nextView);
     }
@@ -815,9 +705,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const resetFilters = () => commitFilters(resetBrowseFilters('agenda', fixedListId));
   const openFilters = () => {
     if (isGuarded()) return;
-    searchFocusRequested.current = false;
-    searchInput.current?.blur();
-    Keyboard.dismiss();
+    blurSearch();
     setRangeDraft(view);
     setFilterDraft({ ...appliedFilters });
   };
@@ -886,22 +774,6 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const activeToast = !focused
     ? null
     : (toast ?? (notice ? { message: notice.message, persistent: notice.persistent } : null));
-  const rememberScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scrollY.current = event.nativeEvent.contentOffset.y;
-      if (active.current && !restoreScroll.current && !pendingAnchor.current) {
-        writeRootSnapshot(scrollKey + ':scroll', scrollY.current);
-        writeRootSnapshot(
-          scrollKey + ':anchor',
-          scrollY.current > chrome.decoration
-            ? agendaAnchor(scrollY.current, cellFrames.current)
-            : null,
-        );
-      }
-    },
-    [chrome.decoration, scrollKey],
-  );
-  const onScroll = useChromeScroll(chrome, rememberScroll);
   const ringingScope = scoped ? null : caps?.activeSessionActions;
   const ringing = useQuery({
     queryKey: ['agenda-ringing-members', ringingScope?.sessionId, ringingScope?.members],
@@ -941,643 +813,572 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       ? totals?.total
       : undefined;
 
+  const listMenu = scoped
+    ? {
+        name: title,
+        trigger: listMenuTrigger,
+        open: listMenuOpen,
+        onOpen: () => {
+          if (isGuarded() || !active.current) return;
+          blurSearch();
+          setListMenuOpen(true);
+        },
+        onClose: () => setListMenuOpen(false),
+      }
+    : undefined;
+  const browseTools = { origin: destination, disabled: guarded, isGuarded, menu: listMenu };
   const filterButton = (
     <BrowseFilterButton
       buttonRef={filterTrigger}
-      contained
       count={chips.length + (searching && view !== 'agenda' ? 1 : 0)}
       disabled={guarded}
       expanded={filterOpen}
       onPress={openFilters}
     />
   );
+  const date = scoped ? undefined : new Date(caps?.observedAtMs ?? initialNow);
   return (
-    <SafeAreaView
-      edges={['top', 'left', 'right']}
-      style={{ flex: 1, backgroundColor: containedColors.background }}
+    <PageFrame
+      continuationId={viewportId}
+      onWidth={setRegionWidth}
+      header={
+        searching ? (
+          <BrowseSearchBar
+            {...browseTools}
+            query={search}
+            inputRef={searchInput}
+            onChangeQuery={changeSearch}
+            onExitSearch={closeSearch}
+            filter={filterButton}
+          />
+        ) : (
+          <AppBar
+            root={!scoped}
+            title={barTitle}
+            date={date}
+            onBack={scoped ? back : undefined}
+            actions={
+              <BrowseActions {...browseTools} onSearch={openSearch} searchTrigger={searchTrigger} />
+            }
+          />
+        )
+      }
+      tabs={
+        !searching && (
+          <BrowseTabs
+            entries={dateSegments}
+            value={view}
+            disabled={guarded}
+            onChange={changeView}
+            filter={filterButton}
+          />
+        )
+      }
     >
-      <ScrollChromeProvider value={chrome}>
-        <ContainedRegion onWidth={setRegionWidth}>
-          {searching && (
-            <BrowseSearchBar
-              trailingAction={
-                <IconButton
-                  icon="settings"
-                  label={t('m_74a883a037bc')}
-                  disabled={guarded}
-                  onPress={() => {
-                    if (!isGuarded()) {
-                      Keyboard.dismiss();
-                      router.push({ pathname: '/settings', params: originParams(destination) });
-                    }
-                  }}
-                />
-              }
-              query={search}
-              inputRef={searchInput}
-              onChangeQuery={changeSearch}
-              onExitSearch={() => {
-                if (!isGuarded()) closeSearch();
-              }}
-              disabled={guarded}
-              filter={filterButton}
-            />
-          )}
-          {!scoped && !searching && (
-            <ContainedHeader
-              title={t('m_0fdf485f5bfd')}
-              date={new Date(caps?.observedAtMs ?? initialNow)}
-              searching={searching}
-              searchLabel={t('m_be16218d3058')}
-              settingsLabel={t('m_74a883a037bc')}
-              disabled={guarded}
-              onSearch={openSearch}
-              onSettings={() => {
-                if (!isGuarded())
-                  router.push({ pathname: '/settings', params: originParams(destination) });
-              }}
-            />
-          )}
-          {scoped && !searching && (
-            <View
-              pointerEvents="box-none"
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: chrome.opening }}
-            >
-              <ContainedBrowseHeader
-                childTitle={scoped}
-                title={title}
-                back={scoped}
-                onBack={back}
-                actions={
-                  <>
-                    {!searching && (
-                      <IconButton
-                        icon="search"
-                        label={t('m_be16218d3058')}
-                        disabled={guarded}
-                        onPress={openSearch}
-                      />
-                    )}
-                    <RootMore
-                      origin={destination}
-                      disabled={guarded}
-                      listActions={
-                        scoped && currentList
-                          ? {
-                              renaming: !!editingList,
-                              rename: () => setEditingList(currentList),
-                              remove: removeList,
-                            }
-                          : undefined
-                      }
-                    />
-                  </>
-                }
-              />
-            </View>
-          )}
-          <View
-            pointerEvents="box-none"
-            style={{ flex: 1, paddingTop: scoped && !searching ? chrome.toolbar : 0 }}
-          >
-            <WindowGeometryRegion
-              docked={!scoped && !searchKeyboard}
-              onGeometry={({ imeVisible: visible }) => {
-                if (active.current) setImeVisible(visible);
-              }}
-            >
-              <AgendaViewport record={recordCell}>
-                <ScheduleProbe environment={schedule} />
-                <Animated.SectionList<Occurrence, AgendaSection>
-                  ref={list}
-                  testID={scoped ? undefined : dockViewportId('agenda')}
-                  removeClippedSubviews={scoped ? undefined : false}
-                  sections={sections}
-                  keyExtractor={agendaItemKey}
-                  ItemSeparatorComponent={ContainedSeparator}
-                  CellRendererComponent={AgendaCell}
-                  initialNumToRender={8}
-                  maxToRenderPerBatch={8}
-                  windowSize={5}
-                  stickySectionHeadersEnabled={false}
-                  contentContainerStyle={{
-                    paddingHorizontal: containedLayout.gutter,
-                    paddingBottom: containedLayout.cardGap,
-                    minHeight: listHeight + chrome.decoration,
-                  }}
-                  keyboardShouldPersistTaps="handled"
-                  contentOffset={contentOffset}
-                  onScroll={onScroll}
-                  onScrollBeginDrag={() => {
-                    pendingAnchor.current = null;
-                  }}
-                  onScrollToIndexFailed={({ averageItemLength, index }) => {
-                    if (pendingAnchor.current)
-                      scrollToOffset(Math.max(priorScroll.current, averageItemLength * index));
-                  }}
-                  scrollEventThrottle={16}
-                  onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
-                  ListHeaderComponent={
-                    <>
-                      <View style={{ height: chrome.decoration }} />
-                      {searching ? (
-                        <View
-                          style={{
-                            paddingVertical: 4,
-                            columnGap: 12,
-                            rowGap: 2,
-                            flexDirection: 'row',
-                            flexWrap: 'wrap',
-                            alignItems: 'baseline',
-                            justifyContent: 'space-between',
-                          }}
-                        >
-                          <Copy muted size={14}>
-                            {t('ui_search_scope', {
-                              scope:
-                                listId === undefined
-                                  ? t('m_53eb3f7aeec6')
-                                  : listName ||
-                                    t(lists.isSuccess ? 'm_e7f6d340d947' : 'm_6f202f54a7b2'),
-                              range: dateSegments.find((entry) => entry.value === view)!.label,
-                            })}
-                          </Copy>
-                          {confirmedTotal !== undefined && (
-                            <View accessibilityLiveRegion="polite">
-                              <Copy muted size={14}>
-                                {t('ui_search_count', { count: confirmedTotal })}
-                              </Copy>
-                            </View>
-                          )}
-                        </View>
-                      ) : (
-                        <View
-                          style={{
-                            paddingVertical: space.sm,
-                            backgroundColor: containedColors.surface,
-                            marginHorizontal: -containedLayout.gutter,
-                            paddingHorizontal: containedLayout.gutter,
-                          }}
-                        >
-                          <BrowseControls
-                            searching={false}
-                            query={search}
-                            inputRef={searchInput}
-                            disabled={guarded}
-                            onChangeQuery={changeSearch}
-                            onExitSearch={() => {
-                              if (!isGuarded()) closeSearch();
-                            }}
-                            filter={filterButton}
-                          >
-                            <ContainedSegments
-                              inline
-                              entries={dateSegments}
-                              value={view}
-                              disabled={guarded}
-                              onChange={changeView}
-                            />
-                          </BrowseControls>
-                        </View>
-                      )}
-                      {!!chips.length && (
-                        <View style={{ paddingBottom: space.sm }}>
-                          <BrowseFilterChips
-                            chips={chips}
-                            disabled={guarded}
-                            onRemove={removeFilter}
-                            onReset={resetFilters}
-                          />
-                        </View>
-                      )}
-                      {missingList && (
-                        <View style={{ padding: 16, gap: 8 }}>
-                          <Copy>{t('m_1e930ff715ad')}</Copy>
-                          <Button
-                            label={t('m_8055353d4b41')}
-                            disabled={guarded}
-                            onPress={() =>
-                              router.replace({
-                                pathname: '/lists/[id]',
-                                params: {
-                                  id: 'none',
-                                  noList: 'true',
-                                  ...originParams(origin),
-                                  ...retainedOriginParams(params),
-                                },
-                              })
-                            }
-                          />
-                        </View>
-                      )}
-                      {!!warning && (
-                        <Pressable
-                          ref={alarmCheckTrigger}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('agenda_alarm_check', { status: warning })}
-                          disabled={guarded}
-                          onPress={() => {
-                            if (isGuarded()) return;
-                            restoreAlarmCheckTrigger();
-                            router.push({
-                              pathname: '/alarm-check',
-                              params: originParams(destination),
-                            });
-                          }}
-                          style={{ paddingHorizontal: 16, paddingVertical: 8, minHeight: 48 }}
-                        >
-                          <Status
-                            label={warning}
-                            tone={
-                              !caps?.exactAlarms || !caps?.notifications || !caps?.channelEnabled
-                                ? 'danger'
-                                : 'warning'
-                            }
-                          />
-                        </Pressable>
-                      )}
-                      {!!ringingScope?.members.length && (
-                        <View style={{ marginTop: space.md, marginBottom: space.lg }}>
-                          <ConnectedGroup title={t('ui_ringing_now')}>
-                            {ringingItems?.map((item) => (
-                              <SettingRow
-                                key={item.id}
-                                intent="navigation"
-                                label={item.title}
-                                description={item.listName || undefined}
-                                icon="alarm"
-                                disabled={guarded}
-                                onPress={() => {
-                                  if (!isGuarded()) open(item);
-                                }}
-                              />
-                            ))}
-                            {(ringingUnavailable || !ringingItems) && (
-                              <View
-                                key="ringing-feedback"
-                                style={{ padding: space.gutter, gap: space.sm }}
-                              >
-                                <ActionFeedback
-                                  message={t(
-                                    ringingUnavailable
-                                      ? 'ui_ringing_unavailable'
-                                      : 'ui_ringing_loading',
-                                  )}
-                                  loading={!ringingUnavailable}
-                                  tone={ringingUnavailable ? 'warning' : 'muted'}
-                                />
-                                {ringingUnavailable && (
-                                  <Button
-                                    label={t('m_942087cc2d41')}
-                                    disabled={guarded || refreshing}
-                                    variant="secondary"
-                                    onPress={() => void refreshAgenda()}
-                                  />
-                                )}
-                              </View>
-                            )}
-                            {!!ringingItems?.length && (
-                              <View key="ringing-actions" style={{ padding: space.gutter }}>
-                                <ActionPair>
-                                  <Button
-                                    icon="check"
-                                    label={t('mark_all_done_count', {
-                                      count: ringingItems.length,
-                                    })}
-                                    disabled={ringingDisabled}
-                                    onPress={() => {
-                                      const captured = captureRinging();
-                                      if (!captured) return;
-                                      void action.execute({
-                                        command: {
-                                          kind: 'DoneAll',
-                                          ...captured,
-                                          operationId: engine().createOperationId(),
-                                        },
-                                        success: t('ui_ringing_completed_count', {
-                                          count: captured.members.length,
-                                        }),
-                                      });
-                                    }}
-                                  />
-                                  <Button
-                                    icon="schedule"
-                                    label={t('postpone_all_action', {
-                                      count: ringingItems.length,
-                                    })}
-                                    variant="secondary"
-                                    disabled={ringingDisabled}
-                                    buttonRef={ringingPostpone}
-                                    onPress={() => {
-                                      const captured = captureRinging();
-                                      if (!captured) return;
-                                      rowFocus.captureControl(ringingPostpone);
-                                      openPostpone({
-                                        kind: 'Group',
-                                        ...captured,
-                                      });
-                                    }}
-                                  />
-                                </ActionPair>
-                              </View>
-                            )}
-                          </ConnectedGroup>
-                        </View>
-                      )}
-                      {!!reminders.error && !!loaded && (
-                        <View>
-                          <ActionFeedback message={t('m_3d982a3fc277')} tone="danger" />
-                          <Button
-                            label={t('m_942087cc2d41')}
-                            variant="secondary"
-                            onPress={() => void reminders.refetch()}
-                          />
-                        </View>
-                      )}
-                    </>
-                  }
-                  refreshing={refreshing}
-                  onRefresh={() => void refreshAgenda()}
-                  onEndReached={() => {
-                    if (
-                      active.current &&
-                      reminders.hasNextPage &&
-                      !reminders.isFetching &&
-                      !reminders.isFetchNextPageError
-                    )
-                      void reminders.fetchNextPage({ cancelRefetch: false });
-                  }}
-                  renderSectionHeader={({ section }) => (
-                    <AgendaHeading
-                      section={section}
-                      nowMs={observedAt ?? initialNow}
-                      onToggle={toggleGroup}
-                      contained
-                      forcedOpen={resultScope}
-                    />
-                  )}
-                  renderItem={({ item, section }) => (
-                    <AgendaRow
-                      spokenTitle={spokenReminderTitle(item, titlePositions, t)}
-                      item={item}
-                      groupKey={section.key}
-                      nowMs={(item.overdue ? caps?.observedAtMs : observedAt) ?? initialNow}
-                      next={!!item.isNext && activeNext != null && item.nextAlertMs === activeNext}
-                      actions={currentRowActions}
-                      busy={guarded}
-                      fit={schedule.fit}
-                    />
-                  )}
-                  ListEmptyComponent={
-                    !missingList ? (
-                      <View style={{ padding: 16 }}>
-                        <QueryState
-                          loading={reminders.isLoading && nativeAvailable}
-                          error={reminders.error}
-                          empty={!!emptyMessage}
-                          emptyMessage={emptyMessage && t(emptyMessage)}
-                          onRetry={() => void reminders.refetch()}
-                        />
-                      </View>
-                    ) : null
-                  }
-                  ListFooterComponent={
-                    reminders.isFetchingNextPage ? (
-                      <ActionFeedback loading message={t('m_964e5f88d036')} />
-                    ) : reminders.isFetchNextPageError ? (
-                      <Button
-                        label={t('m_6c13d1198cd5')}
-                        variant="secondary"
-                        onPress={() => void reminders.fetchNextPage({ cancelRefetch: false })}
-                      />
-                    ) : null
-                  }
-                />
-              </AgendaViewport>
-              {scoped && !searchKeyboard && (listId === null || !!currentList) && (
-                <View
-                  style={{
-                    paddingHorizontal: containedLayout.gutter,
-                    paddingBottom: 8,
-                    alignItems: 'flex-end',
-                  }}
-                >
-                  <Button
-                    label={t('m_cd566803bf39')}
-                    icon="add"
-                    buttonRef={creationTrigger}
-                    disabled={!nativeAvailable || (listId !== null && !currentList) || guarded}
-                    onPress={create}
+      {probe}
+      <WindowGeometryRegion
+        docked={!scoped && !searchKeyboard}
+        onGeometry={({ imeVisible: visible }) => {
+          if (active.current) setImeVisible(visible);
+        }}
+      >
+        <AgendaViewport record={viewport.record}>
+          <ScheduleProbe environment={schedule} />
+          <SectionList<Occurrence, AgendaSection>
+            key={scrollKey}
+            {...viewport.listProps}
+            testID={viewportId}
+            removeClippedSubviews={false}
+            sections={sections}
+            keyExtractor={agendaItemKey}
+            ItemSeparatorComponent={ReminderSeparator}
+            CellRendererComponent={AgendaCell}
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={5}
+            stickySectionHeadersEnabled={false}
+            contentContainerStyle={{
+              paddingHorizontal: containedLayout.gutter,
+              paddingBottom: space.gutter,
+              minHeight: viewport.height,
+            }}
+            keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={
+              <>
+                {!searching && bodyTitle}
+                {!searching && compact && date && (
+                  <View style={{ paddingTop: space.sm }}>
+                    <AgendaDate date={date} />
+                  </View>
+                )}
+                {searching && (
+                  <SearchSummary
+                    scope={t('ui_search_scope', {
+                      scope:
+                        listId === undefined
+                          ? t('m_53eb3f7aeec6')
+                          : listName || t(lists.isSuccess ? 'm_e7f6d340d947' : 'm_6f202f54a7b2'),
+                      range: dateSegments.find((entry) => entry.value === view)!.label,
+                    })}
+                    count={confirmedTotal}
                   />
-                </View>
-              )}
-              {(action.guarded || action.feedback?.tone === 'danger') && (
-                <CommandRecovery action={action} />
-              )}
-              {activeToast && !action.guarded && (
-                <Snackbar
-                  key={toast ? (toast.undo?.operationId ?? 'local') : notice?.id}
-                  message={activeToast.message}
-                  completion={
-                    toast?.completedTitle != null
-                      ? { title: toast.completedTitle, reducedMotion }
-                      : undefined
-                  }
-                  persistent={activeToast.persistent}
-                  action={
-                    toast?.undo ? t('m_a8283ade3185') : !toast ? notice?.action?.label : undefined
-                  }
-                  onAction={() => {
-                    if (toast?.undo) void undo(toast.undo);
-                    else if (notice?.action)
-                      void activateNotice(notice).finally(() => {
-                        queryRefresh(client).request();
-                      });
-                  }}
-                  onClose={() => {
-                    if (toast) setToast(null);
-                    else if (notice) dismissNotice(notice.id);
-                  }}
-                />
-              )}
-              <BrowseFilterSheet
-                contained
-                returnFocusRef={filterTrigger}
-                title={t('m_76d11d556a30')}
-                kind="agenda"
-                draft={filterDraft}
-                dateRange={
-                  searching
-                    ? {
-                        entries: dateSegments,
-                        value: rangeDraft,
-                        onChange: (next) => {
-                          if (!isGuarded()) setRangeDraft(next);
-                        },
-                      }
-                    : undefined
-                }
-                disabled={guarded}
-                lists={lists.data ?? []}
-                listsLoading={lists.isLoading && nativeAvailable}
-                listsError={lists.error}
-                onRetryLists={() => void lists.refetch()}
-                fixedListId={fixedListId}
-                fixedListName={listName}
-                onDraftChange={(next) => {
-                  if (!isGuarded()) setFilterDraft(next);
-                }}
-                onCancel={() => setFilterDraft(null)}
-                onApply={() => {
-                  if (filterDraft && commitFilters(filterDraft, searching ? rangeDraft : view))
-                    setFilterDraft(null);
-                }}
-              />
-              <Sheet
-                purpose="commands"
-                title={selected?.title ?? t('m_3ddd2c824c07')}
-                visible={!!selected}
-                onClose={() => setSelected(null)}
-              >
-                <ConnectedGroup>
-                  <SettingRow
-                    intent="navigation"
-                    label={t('m_1f1353b055df')}
-                    icon="edit"
-                    onPress={() => {
-                      if (isGuarded()) return;
-                      if (selected)
-                        router.push({
-                          ...editDestination(selected),
+                )}
+                {!!chips.length && (
+                  <View style={{ paddingTop: space.sm }}>
+                    <BrowseFilterChips
+                      chips={chips}
+                      disabled={guarded}
+                      onRemove={removeFilter}
+                      onReset={resetFilters}
+                    />
+                  </View>
+                )}
+                {missingList && (
+                  <View style={{ padding: 16, gap: 8 }}>
+                    <Copy>{t('m_1e930ff715ad')}</Copy>
+                    <Button
+                      label={t('m_8055353d4b41')}
+                      disabled={guarded}
+                      onPress={() =>
+                        router.replace({
+                          pathname: '/lists/[id]',
                           params: {
-                            ...editDestination(selected).params,
-                            ...originParams(destination),
+                            id: 'none',
+                            noList: 'true',
+                            ...originParams(origin),
+                            ...retainedOriginParams(params),
                           },
-                        });
-                      setSelected(null);
-                    }}
-                    disabled={guarded}
-                  />
-                  {!!selected && canPostponeReminder(selected) && (
-                    <SettingRow
-                      intent="picker"
-                      label={t('postpone_action')}
-                      icon="schedule"
-                      onPress={() => {
-                        if (selected)
-                          openPostpone({
-                            kind: 'Single',
-                            occurrenceId: selected.id,
-                            expectedGeneration: selected.generation,
-                          });
-                      }}
-                      disabled={guarded}
+                        })
+                      }
                     />
-                  )}
-                  <SettingRow
-                    intent="action"
-                    label={t('m_62aa4b87cc52')}
-                    icon="check"
-                    onPress={() => {
-                      if (selected) complete(selected);
-                      setSelected(null);
-                    }}
-                    disabled={guarded}
-                  />
-                  <SettingRow
-                    intent="action"
-                    label={t('m_9adcdf33dce1')}
-                    icon="delete"
-                    onPress={() => {
-                      if (selected) trash(selected);
-                      setSelected(null);
-                    }}
-                    disabled={guarded}
-                  />
-                </ConnectedGroup>
-              </Sheet>
-              <PostponeHost
-                action={postpone}
-                destination={scoped ? 'details' : 'home'}
-                returnFocusRef={rowFocus}
-              />
-              <RoutineActions
-                returnFocusRef={rowFocus}
-                target={routineMenu}
-                onClose={() => setRoutineMenu(null)}
-              />
-              <TrashConfirmation
-                item={trashItem}
-                onCancel={() => setTrashItem(null)}
-                onConfirm={(scope) => {
-                  if (!trashItem || guarded) return;
-                  const captured = trashItem;
-                  setTrashItem(null);
-                  deleteItem(captured, scope);
-                }}
-              />
-              <Sheet
-                purpose="form"
-                title={t('agenda_confirm_done')}
-                visible={!!completionItem}
-                onClose={() => setCompletionItem(null)}
-              >
-                {completionItem && (
-                  <>
-                    <View style={{ gap: space.xs }}>
-                      <Copy heading>{completionItem.title}</Copy>
-                      <Copy muted>
-                        {
-                          reminderBrowsingPresentation(
-                            completionItem,
-                            observedAt ?? initialNow,
-                            undefined,
-                            timeDisplay,
-                          ).timing
-                        }
-                      </Copy>
-                      {!!completionItem.listName && <Copy muted>{completionItem.listName}</Copy>}
-                    </View>
-                    <Copy>{completionHint(completionItem)}</Copy>
-                    <ActionPair primaryLast>
-                      <Button
-                        label={t('m_19766ed6ccb2')}
-                        variant="outlined"
-                        onPress={() => setCompletionItem(null)}
-                      />
-                      <Button
-                        label={t('m_62aa4b87cc52')}
-                        icon="check"
+                  </View>
+                )}
+                {!!warning && (
+                  <View style={{ marginTop: space.sm }}>
+                    <ConnectedGroup>
+                      <ContainedButton
+                        ref={alarmCheckTrigger}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('agenda_alarm_check', { status: warning })}
                         disabled={guarded}
                         onPress={() => {
                           if (isGuarded()) return;
-                          setCompletionItem(null);
-                          complete(completionItem);
+                          restoreAlarmCheckTrigger();
+                          router.push({
+                            pathname: '/alarm-check',
+                            params: originParams(destination),
+                          });
                         }}
-                      />
-                    </ActionPair>
-                  </>
+                        style={{
+                          paddingHorizontal: space.md,
+                          paddingVertical: space.sm,
+                          borderRadius: shape.group,
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          gap: space.sm,
+                        }}
+                      >
+                        <Status
+                          label={warning}
+                          tone={
+                            !caps?.exactAlarms || !caps?.notifications || !caps?.channelEnabled
+                              ? 'danger'
+                              : 'warning'
+                          }
+                        />
+                        <Icon name="chevron_right" size={20} />
+                      </ContainedButton>
+                    </ConnectedGroup>
+                  </View>
                 )}
-              </Sheet>
-              <SheetPresence>
-                {editingList && (
-                  <ListNameSheet
-                    key={editingList.id}
-                    visible
-                    list={editingList}
-                    onGuardChange={setListGuarded}
-                    onClose={() => setEditingList(null)}
-                    onSaved={() => {
-                      setEditingList(null);
-                      setToast({ message: t('m_94586ca1f8c1') });
-                    }}
-                  />
+                {!!ringingScope?.members.length && (
+                  <View style={{ marginTop: space.md, marginBottom: space.lg }}>
+                    <ConnectedGroup title={t('ui_ringing_now')}>
+                      {ringingItems?.map((item) => (
+                        <SettingRow
+                          key={item.id}
+                          intent="navigation"
+                          label={item.title}
+                          description={item.listName || undefined}
+                          icon="alarm"
+                          disabled={guarded}
+                          onPress={() => {
+                            if (!isGuarded()) open(item);
+                          }}
+                        />
+                      ))}
+                      {(ringingUnavailable || !ringingItems) && (
+                        <View
+                          key="ringing-feedback"
+                          style={{ padding: space.gutter, gap: space.sm }}
+                        >
+                          <ActionFeedback
+                            message={t(
+                              ringingUnavailable ? 'ui_ringing_unavailable' : 'ui_ringing_loading',
+                            )}
+                            loading={!ringingUnavailable}
+                            tone={ringingUnavailable ? 'warning' : 'muted'}
+                          />
+                          {ringingUnavailable && (
+                            <Button
+                              label={t('m_942087cc2d41')}
+                              disabled={guarded || refreshing}
+                              variant="secondary"
+                              onPress={() => void refreshAgenda()}
+                            />
+                          )}
+                        </View>
+                      )}
+                      {!!ringingItems?.length && (
+                        <View key="ringing-actions" style={{ padding: space.gutter }}>
+                          <ActionPair>
+                            <Button
+                              icon="check"
+                              label={t('mark_all_done_count', {
+                                count: ringingItems.length,
+                              })}
+                              disabled={ringingDisabled}
+                              onPress={() => {
+                                const captured = captureRinging();
+                                if (!captured) return;
+                                void action.execute({
+                                  command: {
+                                    kind: 'DoneAll',
+                                    ...captured,
+                                    operationId: engine().createOperationId(),
+                                  },
+                                  success: t('ui_ringing_completed_count', {
+                                    count: captured.members.length,
+                                  }),
+                                });
+                              }}
+                            />
+                            <Button
+                              icon="schedule"
+                              label={t('postpone_all_action', {
+                                count: ringingItems.length,
+                              })}
+                              variant="secondary"
+                              disabled={ringingDisabled}
+                              buttonRef={ringingPostpone}
+                              onPress={() => {
+                                const captured = captureRinging();
+                                if (!captured) return;
+                                rowFocus.captureControl(ringingPostpone);
+                                openPostpone({
+                                  kind: 'Group',
+                                  ...captured,
+                                });
+                              }}
+                            />
+                          </ActionPair>
+                        </View>
+                      )}
+                    </ConnectedGroup>
+                  </View>
                 )}
-              </SheetPresence>
-            </WindowGeometryRegion>
+                {!!reminders.error && !!loaded && (
+                  <View>
+                    <ActionFeedback message={t('m_3d982a3fc277')} tone="danger" />
+                    <Button
+                      label={t('m_942087cc2d41')}
+                      variant="secondary"
+                      onPress={() => void reminders.refetch()}
+                    />
+                  </View>
+                )}
+              </>
+            }
+            refreshing={refreshing}
+            onRefresh={() => void refreshAgenda()}
+            onEndReached={() => {
+              if (
+                active.current &&
+                reminders.hasNextPage &&
+                !reminders.isFetching &&
+                !reminders.isFetchNextPageError
+              )
+                void reminders.fetchNextPage({ cancelRefetch: false });
+            }}
+            renderSectionHeader={({ section }) => (
+              <AgendaHeading
+                section={section}
+                nowMs={observedAt ?? initialNow}
+                onToggle={toggleGroup}
+                forcedOpen={resultScope}
+              />
+            )}
+            renderItem={({ item, section }) => (
+              <AgendaRow
+                spokenTitle={spokenReminderTitle(item, titlePositions, t)}
+                item={item}
+                groupKey={section.key}
+                nowMs={(item.overdue ? caps?.observedAtMs : observedAt) ?? initialNow}
+                next={!!item.isNext && activeNext != null && item.nextAlertMs === activeNext}
+                actions={currentRowActions}
+                busy={guarded}
+                fit={schedule.fit}
+              />
+            )}
+            ListEmptyComponent={
+              !missingList ? (
+                <QueryState
+                  loading={reminders.isLoading && nativeAvailable}
+                  error={reminders.error}
+                  empty={!!emptyMessage}
+                  emptyIcon={searching ? 'search' : 'event'}
+                  emptyMessage={emptyMessage && t(emptyMessage)}
+                  onRetry={() => void reminders.refetch()}
+                />
+              ) : null
+            }
+            ListFooterComponent={
+              reminders.isFetchingNextPage ? (
+                <ActionFeedback loading message={t('m_964e5f88d036')} />
+              ) : reminders.isFetchNextPageError ? (
+                <Button
+                  label={t('m_6c13d1198cd5')}
+                  variant="secondary"
+                  onPress={() => void reminders.fetchNextPage({ cancelRefetch: false })}
+                />
+              ) : null
+            }
+          />
+        </AgendaViewport>
+        {scoped && !searchKeyboard && (listId === null || !!currentList) && (
+          <View
+            style={{
+              paddingHorizontal: containedLayout.gutter,
+              paddingBottom: 8,
+              alignItems: 'flex-end',
+            }}
+          >
+            <Button
+              label={t('m_cd566803bf39')}
+              icon="add"
+              buttonRef={creationTrigger}
+              disabled={!nativeAvailable || (listId !== null && !currentList) || guarded}
+              onPress={create}
+            />
           </View>
-        </ContainedRegion>
-      </ScrollChromeProvider>
-    </SafeAreaView>
+        )}
+        {(action.guarded || action.feedback?.tone === 'danger') && (
+          <CommandRecovery action={action} />
+        )}
+        {activeToast && !action.guarded && (
+          <Snackbar
+            key={toast ? (toast.undo?.operationId ?? 'local') : notice?.id}
+            message={activeToast.message}
+            completion={
+              toast?.completedTitle != null
+                ? { title: toast.completedTitle, reducedMotion }
+                : undefined
+            }
+            persistent={activeToast.persistent}
+            action={toast?.undo ? t('m_a8283ade3185') : !toast ? notice?.action?.label : undefined}
+            onAction={() => {
+              if (toast?.undo) void undo(toast.undo);
+              else if (notice?.action)
+                void activateNotice(notice).finally(() => {
+                  queryRefresh(client).request();
+                });
+            }}
+            onClose={() => {
+              if (toast) setToast(null);
+              else if (notice) dismissNotice(notice.id);
+            }}
+          />
+        )}
+        <BrowseFilterSheet
+          returnFocusRef={filterTrigger}
+          title={t('m_76d11d556a30')}
+          kind="agenda"
+          draft={filterDraft}
+          dateRange={
+            searching
+              ? {
+                  entries: dateSegments,
+                  value: rangeDraft,
+                  onChange: (next) => {
+                    if (!isGuarded()) setRangeDraft(next);
+                  },
+                }
+              : undefined
+          }
+          disabled={guarded}
+          lists={lists.data ?? []}
+          listsLoading={lists.isLoading && nativeAvailable}
+          listsError={lists.error}
+          onRetryLists={() => void lists.refetch()}
+          fixedListId={fixedListId}
+          fixedListName={listName}
+          onDraftChange={(next) => {
+            if (!isGuarded()) setFilterDraft(next);
+          }}
+          onCancel={() => setFilterDraft(null)}
+          onApply={() => {
+            if (filterDraft && commitFilters(filterDraft, searching ? rangeDraft : view))
+              setFilterDraft(null);
+          }}
+        />
+        <Sheet
+          purpose="commands"
+          title={selected?.title ?? t('m_3ddd2c824c07')}
+          visible={!!selected}
+          onClose={() => setSelected(null)}
+        >
+          <ConnectedGroup>
+            <SettingRow
+              intent="navigation"
+              label={t('m_1f1353b055df')}
+              icon="edit"
+              onPress={() => {
+                if (isGuarded()) return;
+                if (selected)
+                  router.push({
+                    ...editDestination(selected),
+                    params: {
+                      ...editDestination(selected).params,
+                      ...originParams(destination),
+                    },
+                  });
+                setSelected(null);
+              }}
+              disabled={guarded}
+            />
+            {!!selected && canPostponeReminder(selected) && (
+              <SettingRow
+                intent="picker"
+                label={t('postpone_action')}
+                icon="schedule"
+                onPress={() => {
+                  if (selected)
+                    openPostpone({
+                      kind: 'Single',
+                      occurrenceId: selected.id,
+                      expectedGeneration: selected.generation,
+                    });
+                }}
+                disabled={guarded}
+              />
+            )}
+            <SettingRow
+              intent="action"
+              label={t('m_62aa4b87cc52')}
+              icon="check"
+              onPress={() => {
+                if (selected) complete(selected);
+                setSelected(null);
+              }}
+              disabled={guarded}
+            />
+            <SettingRow
+              intent="action"
+              label={t('m_9adcdf33dce1')}
+              icon="delete"
+              onPress={() => {
+                if (selected) trash(selected);
+                setSelected(null);
+              }}
+              disabled={guarded}
+            />
+          </ConnectedGroup>
+        </Sheet>
+        <PostponeHost
+          action={postpone}
+          destination={scoped ? 'details' : 'home'}
+          returnFocusRef={rowFocus}
+        />
+        <RoutineActions
+          returnFocusRef={rowFocus}
+          target={routineMenu}
+          onClose={() => setRoutineMenu(null)}
+        />
+        <TrashConfirmation
+          item={trashItem}
+          onCancel={() => setTrashItem(null)}
+          onConfirm={(scope) => {
+            if (!trashItem || guarded) return;
+            const captured = trashItem;
+            setTrashItem(null);
+            deleteItem(captured, scope);
+          }}
+        />
+        <Sheet
+          purpose="form"
+          title={t('agenda_confirm_done')}
+          visible={!!completionItem}
+          onClose={() => setCompletionItem(null)}
+        >
+          {completionItem && (
+            <>
+              <View style={{ gap: space.xs }}>
+                <Copy heading>{completionItem.title}</Copy>
+                <Copy muted>
+                  {
+                    reminderBrowsingPresentation(
+                      completionItem,
+                      observedAt ?? initialNow,
+                      undefined,
+                      timeDisplay,
+                    ).timing
+                  }
+                </Copy>
+                {!!completionItem.listName && <Copy muted>{completionItem.listName}</Copy>}
+              </View>
+              <Copy>{completionHint(completionItem)}</Copy>
+              <ActionPair primaryLast>
+                <Button
+                  label={t('m_19766ed6ccb2')}
+                  variant="outlined"
+                  onPress={() => setCompletionItem(null)}
+                />
+                <Button
+                  label={t('m_62aa4b87cc52')}
+                  icon="check"
+                  disabled={guarded}
+                  onPress={() => {
+                    if (isGuarded()) return;
+                    setCompletionItem(null);
+                    complete(completionItem);
+                  }}
+                />
+              </ActionPair>
+            </>
+          )}
+        </Sheet>
+        {scoped && listMenu && (
+          <ListMenu
+            origin={destination}
+            menu={listMenu}
+            disabled={guarded}
+            listActions={
+              currentList
+                ? {
+                    renaming: !!editingList,
+                    rename: () => setEditingList(currentList),
+                    remove: removeList,
+                  }
+                : undefined
+            }
+          />
+        )}
+        <SheetPresence>
+          {editingList && (
+            <ListNameSheet
+              key={editingList.id}
+              visible
+              list={editingList}
+              onGuardChange={setListGuarded}
+              onClose={() => setEditingList(null)}
+              onSaved={() => {
+                setEditingList(null);
+                setToast({ message: t('m_94586ca1f8c1') });
+              }}
+            />
+          )}
+        </SheetPresence>
+      </WindowGeometryRegion>
+    </PageFrame>
   );
 }

@@ -35,6 +35,19 @@ describe('row menu focus', () => {
     focus.remember('target', 'more', replacement);
     expect(focus.current).toBe(replacement);
   });
+  it('returns to a matching list or Exit search after a rename hides the target', () => {
+    const exit = control(),
+      next = control();
+    const focus = new RowFocus({ current: exit });
+    focus.remember('target', 'body', control());
+    focus.remember('first', 'body', control());
+    focus.remember('third', 'body', next);
+    focus.capture('target', 'body', rows.slice(1, 3));
+    focus.removed('target');
+    expect(focus.current).toBe(next);
+    focus.remember('third', 'body', null);
+    expect(focus.current).toBe(exit);
+  });
   it('skips a confirmed removal before refresh, then prefers following, preceding and screen targets', () => {
     const first = control(),
       last = control(),

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { atmosphereColors } from '../ui/colors';
+import { atmosphereColors, floatingColors } from '../ui/colors';
 import { presentation } from '../ui/atmosphere.generated';
 import { headerSurfaceOpacity } from '../ui/header-transition';
 // Approved resting pairs. Keep these expectations independent of the generator.
@@ -32,6 +32,47 @@ function contrast(a: string, b: string) {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 }
+
+function over(foreground: string, background: string) {
+  const [r, g, b, alpha] = channels(foreground);
+  const rgb = channels(background);
+  return (
+    '#' +
+    [r, g, b]
+      .map((c, i) =>
+        Math.round((c * alpha + rgb[i] * (255 - alpha)) / 255)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+it.each(['sunrise', 'sky', 'evening', 'night', 'plain'] as const)(
+  '%s floating controls keep text and focus legible over both ends of the header and dock',
+  (scene) => {
+    for (const brightness of ['light', 'dark'] as const) {
+      const p = atmosphereColors(scene, brightness);
+      const floating = floatingColors(p);
+      for (const backdrop of [p.background, floating.top, p.surface]) {
+        const control = over(floating.surface, backdrop);
+        for (const ink of [p.ink, p.muted, p.accent]) {
+          expect(contrast(ink, backdrop)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(ink, control)).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(contrast(p.focus, control)).toBeGreaterThanOrEqual(3);
+      }
+      // The continuation can put any scrolling pixel under an unselected tab or dock label.
+      for (const backdrop of ['#000000', '#ffffff']) {
+        const control = over(floating.overContent, backdrop);
+        for (const ink of [p.ink, p.muted, p.accent])
+          expect(contrast(ink, control)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(p.focus, control)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  },
+);
+
 it.each(['sunrise', 'sky', 'evening', 'night', 'plain'] as const)(
   '%s body, supporting, status and actions meet 4.5:1 in both brightness modes',
   (scene) => {

@@ -1,4 +1,3 @@
-import { ContainedBrowseHeader } from '../ui/contained-agenda';
 import { useChildRouteReturnFocus, useRouteFocus } from '../ui/route-focus';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -36,13 +35,10 @@ export default function Routines() {
   });
   return (
     <Page
-      containedControls
-      contained
       title={t('routine_library')}
       onBack={back}
       scrollKey="routines"
       scrollReady={!query.isLoading}
-      header={<ContainedBrowseHeader childTitle back title={t('routine_library')} onBack={back} />}
       footer={
         <>
           <RootNotice />
@@ -65,6 +61,7 @@ export default function Routines() {
     >
       <SectionStack>
         <QueryState
+          emptyIcon="format_list_numbered"
           loading={query.isLoading}
           error={query.error}
           empty={!query.data?.length}

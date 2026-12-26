@@ -58,6 +58,7 @@ const names = [
   'expo-sharing',
   'expo-document-picker',
   '@react-native-community/datetimepicker',
+  '../ui/scroll-continuation',
 ];
 for (const preview of [undefined, '0', 'true', '']) {
   test(`preview environment ${String(preview)} preserves normal web and native resolution`, () => {
@@ -96,6 +97,10 @@ test('only the explicit preview web bundle substitutes the fixture bridge, leavi
   assert.deepEqual(
     { ...resolve(context, names[6], 'web') },
     { type: 'sourceFile', filePath: path.join(root, 'verification/ui/preview-time-picker.ts') },
+  );
+  assert.deepEqual(
+    { ...resolve(context, names[7], 'web') },
+    { type: 'sourceFile', filePath: path.join(root, 'verification/ui/scroll-continuation.tsx') },
   );
   for (const platform of ['android', 'ios'])
     for (const name of names) {
@@ -163,9 +168,10 @@ test('Agenda decorates the title from the resolved scene independently of the di
   const jsx = (type, props) => ({ type, props });
   let scene, brightness, scale;
   const shared = {
-    react: { useMemo: (fn) => fn() },
+    react: { useMemo: (fn) => fn(), useState: (initial) => [initial, () => {}] },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-native': {
+      Platform: { OS: 'android' },
       View: 'View',
       Text: 'Text',
       useWindowDimensions: () => ({ fontScale: scale }),
@@ -180,20 +186,22 @@ test('Agenda decorates the title from the resolved scene independently of the di
     ...shared,
     './atmosphere.generated': generated,
   });
-  const { ContainedHeader } = compile('src/ui/contained-agenda.tsx', {
+  const { AppBar } = compile('src/ui/app-bar.tsx', {
     ...shared,
     './contained-style': style,
     './time-display': { useTimeDisplay: () => ({ localeTag: 'en-US', deviceZoneId: 'UTC' }) },
-    '../domain/presentation': {},
-    '../domain/time-display': {},
-    '../domain/agenda-fit': {},
-    '../domain/time': {},
-    './routine-progress': {},
-    './scroll-chrome': {},
+    './icons': {},
+    './tokens': compile('src/ui/tokens.ts', { './atmosphere.generated': generated }),
+    './colors': {},
+    'expo-linear-gradient': {},
+    './pill-selection': {},
+    './scroll-continuation': {},
+    './floating-surface': {},
+    'react-native-safe-area-context': {},
   });
   const header = () => {
-    const tree = ContainedHeader({ title: 'Agenda', date: new Date('2030-05-01T23:00:00Z') });
-    return tree.props.children[0].props.children[0].props.children;
+    const tree = AppBar({ title: 'Agenda', root: true, date: new Date('2030-05-01T23:00:00Z') });
+    return tree.props.children[1].props.children[0].props.children;
   };
   scene = 'plain';
   scale = 1;
@@ -219,6 +227,298 @@ test('Agenda decorates the title from the resolved scene independently of the di
       scale = 2;
       assert.equal(header()[1], false);
     }
+  }
+});
+
+test('browse controls stay outside the results with stable labels, targets and navigation', () => {
+  const generated = compile('src/ui/atmosphere.generated.ts');
+  const colors = compile('src/ui/colors.ts', { './atmosphere.generated': generated });
+  const navigation = compile('src/domain/navigation.ts');
+  const jsx = (type, props) => ({ type, props });
+  let scale = 1,
+    guarded = false,
+    searches = 0;
+  const destinations = [];
+  const dependencies = {
+    react: {
+      useMemo: (get) => get(),
+      useRef: (current) => ({ current }),
+      useState: (initial) => [initial, () => {}],
+      useCallback: (fn) => fn,
+      useLayoutEffect: () => {},
+    },
+    'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+    'react-native': {
+      Platform: { OS: 'android' },
+      StyleSheet: { hairlineWidth: 1 },
+      View: 'View',
+      Pressable: 'Pressable',
+      Text: 'Text',
+      Keyboard: { dismiss: () => {} },
+      useWindowDimensions: () => ({ width: 320, height: 640, fontScale: scale }),
+    },
+    'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
+    'expo-symbols': {},
+    'expo-router': { router: { push: (target) => destinations.push(target) } },
+    '../domain/navigation': navigation,
+    './theme': {
+      useTheme: () => colors.atmosphereColors('sky', 'light'),
+      useFontScaleOverride: () => 1,
+      useAtmosphere: () => ({ scene: 'sky' }),
+    },
+    './atmosphere.generated': generated,
+    './colors': colors,
+    './root-state': {},
+    './route-focus': {
+      useRouteFocus: () => ({ isFocused: () => true }),
+      useChildRouteReturnFocus: () => () => {},
+    },
+    './confirmation-state': { rememberConfirmationFocus: () => {} },
+    './tokens': compile('src/ui/tokens.ts', { './atmosphere.generated': generated }),
+    './time-display': {},
+  };
+  dependencies['./contained-style'] = compile('src/ui/contained-style.tsx', dependencies);
+  const measured = [];
+  const report = dependencies['./contained-style'].onVisibleWidth((width) => measured.push(width));
+  for (const width of [390, 0, 0, 320]) report({ nativeEvent: { layout: { width } } });
+  assert.deepEqual(measured, [390, 320], 'Hiding a route does not force compact controls.');
+  dependencies['./icons'] = compile('src/ui/icons.tsx', dependencies);
+  dependencies['expo-linear-gradient'] = { LinearGradient: 'LinearGradient' };
+  dependencies['./floating-surface'] = compile('src/ui/floating-surface.tsx', dependencies);
+  dependencies['./pill-selection'] = { PillSelection: 'PillSelection' };
+  dependencies['./scroll-continuation'] = { ScrollContinuation: 'ScrollContinuation' };
+  dependencies['./app-bar'] = compile('src/ui/app-bar.tsx', dependencies);
+  const { PageFrame, BrowseTabs, AppBar } = dependencies['./app-bar'];
+  const { BrowseActions, BrowseSearchBar } = compile('src/ui/browse-search.tsx', dependencies);
+  const controls = (node) => {
+    if (Array.isArray(node)) return Array.from(node).flatMap(controls);
+    if (!node?.props) return [];
+    if (typeof node.type === 'function') return controls(node.type(node.props));
+    return node.type === 'Pressable' ? [node.props] : controls(node.props.children);
+  };
+  const entries = ['All', 'Today', 'Upcoming'].map((label) => ({ value: label, label }));
+  for (scale of [1, 2]) {
+    for (const lang of ['en', 'zh-Hans']) {
+      localizationFixture().confirmLanguage(lang);
+      for (const query of ['', 'work']) {
+        const bar = BrowseSearchBar({
+          origin: { kind: 'agenda' },
+          query,
+          filter: jsx('Filter', {}),
+          inputRef: { current: null },
+        });
+        const [toolbar] = bar.props.children;
+        assert.equal(toolbar?.type === AppBar, scale === 2);
+        const commands = controls(bar).map((button) => button.accessibilityLabel);
+        assert.ok(commands.includes(lang === 'en' ? 'Exit search' : '退出搜索'));
+        assert.ok(commands.includes(lang === 'en' ? 'Settings' : '设置'));
+        assert.equal(commands.includes(lang === 'en' ? 'Clear query' : '清空搜索内容'), !!query);
+      }
+      for (const kind of ['agenda', 'completed', 'trash', 'lists', 'list']) {
+        const origin = kind === 'list' ? { kind, listId: 'work' } : { kind };
+        const scope = {
+          completed: lang === 'en' ? 'Completed' : '已完成',
+          trash: lang === 'en' ? 'Trash' : '回收站',
+          list: 'Work / 夜间',
+        }[kind];
+        let opened = 0;
+        const menu = scope && {
+          name: scope,
+          trigger: { current: null },
+          open: false,
+          onOpen: () => opened++,
+          onClose: () => {},
+        };
+        const actions = BrowseActions({
+          origin,
+          menu,
+          isGuarded: () => guarded,
+          onSearch: () => searches++,
+        });
+        const group = controls(actions);
+        const [search, settings, overflow] = group;
+        const lists = kind === 'lists';
+        assert.deepEqual(
+          group.map((button) => button.children.props.name),
+          scope ? ['search', 'settings', 'more_vert'] : ['search', 'settings'],
+        );
+        if (scope) {
+          assert.equal(
+            overflow.accessibilityLabel,
+            lang === 'en' ? 'More actions for ' + scope : '更多操作：' + scope,
+          );
+          assert.equal(overflow.accessibilityState.expanded, false);
+          overflow.onPress({});
+          assert.equal(opened, 1);
+          const row = BrowseTabs({
+            entries,
+            value: 'All',
+            disabled: false,
+            onChange: () => {},
+            filter: jsx(dependencies['./icons'].IconButton, { icon: 'tune' }),
+          });
+          const commands = controls(row).filter(
+            (control) => control.accessibilityRole === 'button',
+          );
+          assert.deepEqual(
+            commands.map((button) => button.children.props.name),
+            ['tune'],
+          );
+        }
+        const field = BrowseSearchBar({
+          origin,
+          query: 'tea',
+          filter: !lists && jsx(dependencies['./icons'].IconButton, { icon: 'tune' }),
+          inputRef: { current: null },
+          menu,
+        });
+        const fixedActions = controls(field)
+          .map((button) => button.children.props.name)
+          .filter((name) => name !== 'arrow_back' && name !== 'close');
+        assert.deepEqual(fixedActions, [
+          ...(!lists ? ['tune'] : []),
+          'settings',
+          ...(scope ? ['more_vert'] : []),
+        ]);
+        assert.equal(
+          search.accessibilityLabel,
+          lang === 'en'
+            ? lists
+              ? 'Search lists'
+              : 'Search reminders'
+            : lists
+              ? '搜索清单'
+              : '搜索提醒',
+        );
+        assert.equal(settings.accessibilityLabel, lang === 'en' ? 'Settings' : '设置');
+        for (const button of group) {
+          const box = Object.assign({}, ...button.style({ pressed: false }));
+          assert.ok(box.minWidth >= 48 && box.minHeight >= 48);
+          assert.equal(button.children.props.size, 24);
+        }
+        const before = searches;
+        search.onPress({});
+        assert.equal(searches, before + 1);
+        guarded = true;
+        search.onPress({});
+        assert.equal(searches, before + 1);
+        settings.onPress({});
+        assert.equal(destinations.length, 0);
+        guarded = false;
+        settings.onPress({});
+        const to = destinations.pop();
+        assert.equal(to.pathname, '/settings');
+        assert.deepEqual({ ...to.params }, { ...navigation.originParams(origin) });
+      }
+    }
+    let value = 'All';
+    const tabs = BrowseTabs({
+      entries,
+      value,
+      disabled: false,
+      onChange: (next) => {
+        value = next;
+      },
+    });
+    const page = PageFrame({
+      header: 'header',
+      tabs,
+      continuationId: 'agenda-viewport',
+      children: jsx('Results', {}),
+    });
+    const [fixed, body] = page.props.children;
+    const [edge] = fixed.props.children[1].props.children;
+    assert.equal(edge.type, 'ScrollContinuation');
+    assert.equal(edge.props.viewportId, 'agenda-viewport');
+    assert.equal(edge.props.above, true);
+    assert.equal(edge.props.style.height - edge.props.inset, 48);
+    assert.equal(controls(body).length, 0);
+    const options = controls(fixed);
+    const fill = (control) => control.children({ pressed: false }).props.style.backgroundColor;
+    const accent = colors.atmosphereColors('sky', 'light').accent;
+    // Before measurement and on wrapped rows, the selected tab still has a complete pill.
+    assert.deepEqual(options.map(fill), [accent, 'transparent', 'transparent']);
+    assert.deepEqual(
+      options.map((control) => control.accessibilityState.selected),
+      [true, false, false],
+    );
+    for (const option of options) {
+      assert.equal(option.accessibilityRole, 'tab');
+      assert.ok(option.style({ pressed: false }).minHeight >= 48);
+    }
+    options[2].onPress();
+    assert.equal(value, 'Upcoming');
+    const changed = controls(BrowseTabs({ entries, value, disabled: false, onChange: () => {} }));
+    assert.deepEqual(changed.map(fill), ['transparent', 'transparent', accent]);
+    assert.deepEqual(
+      changed.map((control) => control.accessibilityState.selected),
+      [false, false, true],
+    );
+    assert.deepEqual(
+      changed.map((c) => c.style({ pressed: false })),
+      options.map((c) => c.style({ pressed: false })),
+    );
+  }
+  localizationFixture().confirmLanguage('en');
+});
+
+test('fresh search resets only its result position and retained search keeps the query and row', () => {
+  const navigation = compile('src/domain/navigation.ts');
+  const { readRootSnapshot: read, writeRootSnapshot: write } = navigation;
+  const react = {
+    useState: (initial) => {
+      let value = typeof initial === 'function' ? initial() : initial;
+      return [value, (next) => (value = typeof next === 'function' ? next(value) : next)];
+    },
+    useRef: (current) => ({ current }),
+    useCallback: (fn) => fn,
+    useEffect: () => {},
+  };
+  const dependencies = { react, '../domain/navigation': navigation };
+  const { useBrowseSearch } = compile('src/ui/browse-search.tsx', {
+    ...dependencies,
+    'react/jsx-runtime': {},
+    'react-native': { Keyboard: { dismiss: () => {} } },
+    'expo-router': {},
+    './root-state': compile('src/ui/root-state.ts', dependencies),
+    './route-focus': { useRouteFocus: () => ({ focused: true, isFocused: () => true }) },
+    './theme': { useAppearanceHold: () => {} },
+    './app-bar': {},
+    './floating-surface': {},
+    './icons': {},
+    './tokens': {},
+    './contained-style': {},
+  });
+  for (const [key, scope] of [
+    ['agenda', 'today'],
+    ['completed', 'work'],
+    ['lists', 'lists'],
+  ]) {
+    const SearchFixture = () => useBrowseSearch(key, scope);
+    const results = scope + ':results';
+    const anchor = { id: 'parcel', within: 8 };
+    write(scope + ':scroll', 500);
+    write(scope + ':anchor', anchor);
+    SearchFixture().showSearch();
+    const open = SearchFixture();
+    assert.equal(open.scrollKey, results);
+    open.setSearch('包裹');
+    write(results + ':scroll', 436);
+    write(results + ':anchor', anchor);
+    const restored = SearchFixture();
+    assert.equal(restored.searching, true);
+    assert.equal(restored.search, '包裹');
+    assert.equal(read(restored.scrollKey + ':scroll'), 436);
+    assert.equal(read(restored.scrollKey + ':anchor'), anchor);
+    restored.closeSearch();
+    const closed = SearchFixture();
+    assert.equal(closed.search, '');
+    assert.equal(closed.scrollKey, scope);
+    closed.showSearch();
+    assert.equal(read(results + ':scroll'), 0);
+    assert.equal(read(results + ':anchor'), null);
+    assert.equal(read(scope + ':scroll'), 500);
+    assert.equal(read(scope + ':anchor'), anchor);
   }
 });
 
@@ -1263,7 +1563,9 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
               useRevealInput: () => () => {},
             },
             './atmosphere.generated': generated,
-            './scroll-chrome': { ScrollChromeProvider: 'ScrollChrome' },
+            './pill-selection': { PillSelection: 'PillSelection' },
+            './scroll-continuation': { ScrollContinuation: 'ScrollContinuation' },
+            './floating-surface': { FloatingSurface: 'FloatingSurface' },
             './snackbar-timeout': {},
             './confirmation-state': compile('src/ui/confirmation-state.ts'),
             '../domain/launcher-draft': compile('src/domain/launcher-draft.ts'),
@@ -1271,12 +1573,13 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           };
           dependencies['./sheet-presence'] = compile('src/ui/sheet-presence.tsx', dependencies);
           const sheets = sheetSurface(dependencies);
+          dependencies['./icons'] = compile('src/ui/icons.tsx', dependencies);
+          dependencies['./app-bar'] = compile('src/ui/app-bar.tsx', dependencies);
           const components = compile('src/ui/components.tsx', {
             ...dependencies,
             './sheet-surface': sheets,
           });
-          // Model the header's foreground and scenic-control context; a Modal retains both.
-          contexts.find((context) => context.value === false).value = true;
+          // Model a foreground override at the trigger. A modal inherits React context.
           contexts.find((context) => context.value === 'default').value = 'focused';
           let pressedLabel;
           const render = (node) => {

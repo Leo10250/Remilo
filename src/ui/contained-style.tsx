@@ -18,6 +18,18 @@ export { containedTextStyle, type ContainedType } from './text-style';
 export const contained = presentation.contained;
 export const containedLayout = contained.layout;
 
+/** Covered routes can briefly report a zero width. Keeping the last usable
+ * measurement preserves the mounted controls and their pending focus returns. */
+export function onVisibleWidth(report: (width: number) => void) {
+  return ({ nativeEvent }: LayoutChangeEvent) => {
+    if (nativeEvent.layout.width > 0) report(nativeEvent.layout.width);
+  };
+}
+
+export function ReminderSeparator() {
+  return <View style={{ height: containedLayout.cardGap }} />;
+}
+
 export function useContainedColors(surface?: ReturnType<typeof useTheme>) {
   const inherited = useTheme();
   const base = surface ?? inherited;
@@ -109,6 +121,10 @@ const symbols = {
   tune: 58409,
 } as const;
 export type ContainedIconName = keyof typeof symbols;
+
+export function isContainedIcon(name: string): name is ContainedIconName {
+  return Object.hasOwn(symbols, name);
+}
 
 export function ContainedIcon({
   name,

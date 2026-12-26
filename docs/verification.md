@@ -127,6 +127,23 @@ Use `reviewPermissions=blocked` to review the Agenda warning and editor recovery
 On Settings, `reviewSaveCopy=cancel`, `failed` or `interrupted` exercise synthetic
 backup feedback. The default synthetic save succeeds. `reviewDenseBrowse=1` adds
 150 Agenda and 150 Completed reminders to the retained-shell fixture.
+Scroll past the first batch. Check that the tabs stay visible and the same row
+returns after switching ranges, opening and closing search, or visiting a peer.
+Switch ranges quickly and check the pill and selected state finish together.
+Repeat with `reviewMotion=reduced` and at 200% text. Check that floating controls
+keep their edge and readable labels against light and dark content. Halfway
+through a card, look for the continuation under both the fixed tabs and the dock.
+Move the lettering past a corner. It should disappear by the midpoint,
+leaving the top of the tabs and bottom of the dock clear.
+Check the top clears at the start and the bottom clears at the end. Switching
+views must leave no old rows behind the controls. The fixture simulates the
+fade and cannot establish device rendering performance or TalkBack traversal.
+Check Search and Settings in the top group. In History and an individual list,
+More should be last and Filters alone beside the tabs. Search there, open the
+menu and check the list or collection name. Check that Clear and Settings
+stay reachable and that a long query does not displace the actions. In Lists,
+search for a name, open the list, return and verify the query and focus.
+On return from a list’s History, check that More regains focus.
 Use `reviewScene=plain` with `reviewBrightness=light`, `dark` or `system`.
 `reviewQuickAdd=1` simulates an incoming shortcut during startup. In a
 controlled preview, call the event detail's `quickAdd()` to simulate another

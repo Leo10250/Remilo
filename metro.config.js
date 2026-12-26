@@ -14,6 +14,11 @@ if (process.env.REMILO_UI_PREVIEW === '1') {
         type: 'sourceFile',
         filePath: path.join(__dirname, 'verification/ui/presentation-preview.tsx'),
       };
+    if (platform === 'web' && name.endsWith('/scroll-continuation'))
+      return {
+        type: 'sourceFile',
+        filePath: path.join(__dirname, 'verification/ui/scroll-continuation.tsx'),
+      };
     if (platform === 'web' && name === 'expo-file-system')
       return {
         type: 'sourceFile',

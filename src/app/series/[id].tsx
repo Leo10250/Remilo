@@ -1,5 +1,4 @@
 import { keepClockTogether } from '../../domain/time-display';
-import { ContainedBrowseHeader } from '../../ui/contained-agenda';
 import { useChildRouteReturnFocus, useRouteFocus } from '../../ui/route-focus';
 import { useTranslation } from '../../localization/react';
 import { ownedMessage } from '../../localization';
@@ -140,13 +139,10 @@ export default function SeriesDetails() {
   };
   return (
     <Page<Occurrence>
-      containedControls
-      contained
       title={t('m_9fcf6f51ee18')}
       onBack={back}
       scrollKey={'family:' + (seriesId ?? id)}
       scrollReady={!query.isLoading && !families.isLoading}
-      header={<ContainedBrowseHeader childTitle back title={t('m_9fcf6f51ee18')} onBack={back} />}
       footer={
         <>
           <RootNotice disabled={action.guarded} />

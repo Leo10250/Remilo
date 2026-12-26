@@ -24,7 +24,7 @@ export default function TomorrowShortcuts() {
   return (
     <SecondaryPage
       title={t('m_9b0f67429df4')}
-      actions={<PreferenceProgress saving={query.saving} />}
+      headerStatus={<PreferenceProgress saving={query.saving} />}
       onBack={() =>
         router.canGoBack()
           ? router.back()
