@@ -26,7 +26,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { readRootSnapshot, writeRootSnapshot } from '../domain/navigation';
-import { revealRange } from '../domain/form-geometry';
+import { inlineKeyboardActions, revealRange } from '../domain/form-geometry';
 import { useReducedMotion } from './motion';
 import { useRouteFocus } from './route-focus';
 import { SheetBodyContext } from './sheet-surface';
@@ -77,18 +77,25 @@ export function WindowGeometryRegion({
   onGeometry,
   fill = true,
   docked = false,
-}: PropsWithChildren<{ onGeometry?: (data: Geometry) => void; fill?: boolean; docked?: boolean }>) {
+}: PropsWithChildren<{
+  onGeometry?: (data: Geometry, insetGrowth: number) => void;
+  fill?: boolean;
+  docked?: boolean;
+}>) {
   'use no memo';
   useLocale();
   const { focused } = useRouteFocus();
   const insets = useSafeAreaInsets(),
     [geometry, setGeometry] = useState({ imeVisible: false, overlap: 0 });
+  const bottomInset = ({ imeVisible, overlap }: typeof geometry) =>
+    docked ? 0 : imeVisible ? overlap : insets.bottom;
+  const paddingBottom = bottomInset(geometry);
   return (
     <View
       collapsable={false}
       style={{
         ...(fill ? { flex: 1 } : { flexShrink: 1 }),
-        paddingBottom: docked ? 0 : geometry.imeVisible ? geometry.overlap : insets.bottom,
+        paddingBottom,
       }}
     >
       {NativeGeometry && focused && (
@@ -102,7 +109,9 @@ export function WindowGeometryRegion({
                 ? previous
                 : { imeVisible: data.imeVisible, overlap: data.overlap },
             );
-            onGeometry?.(data);
+            // The measured scroll height still includes the space the keyboard
+            // is about to take. Move the footer in the same render as the inset.
+            onGeometry?.(data, Math.max(0, bottomInset(data) - paddingBottom));
           }}
         />
       )}
@@ -113,6 +122,7 @@ export function WindowGeometryRegion({
 export function FormViewport<Item>({
   children,
   footer,
+  inlineFooter,
   scrollKey,
   scrollReady = true,
   scrollResetToken,
@@ -123,6 +133,9 @@ export function FormViewport<Item>({
   viewportTestID,
 }: PropsWithChildren<{
   footer?: ReactNode;
+  /** Unwrapped actions to put after the content if the pinned footer would
+   * obscure the decision, or leave no usable editor above the keyboard. */
+  inlineFooter?: { when: 'overflow' | 'keyboard'; actions: ReactNode };
   scrollKey?: string;
   scrollReady?: boolean;
   scrollResetToken?: number;
@@ -150,6 +163,20 @@ export function FormViewport<Item>({
   const sheetScroll = sheet?.scroll;
   const sheetOffset = sheet?.scrollY;
   const latestGeometry = useRef<Geometry | null>(null);
+  const [inline, setInline] = useState(false);
+  const bodyHeight = useRef<number | null>(null);
+  const footerHeight = useRef(0);
+  const checkContentFit = () => {
+    if (
+      inlineFooter?.when === 'overflow' &&
+      bodyHeight.current !== null &&
+      content.current > bodyHeight.current + 1
+    ) {
+      // Stay inline for the rest of this decision. Switching back after the
+      // controls move would cause a layout loop and reset keyboard focus.
+      setInline(true);
+    }
+  };
   const measure = useCallback(
     (after?: () => void) =>
       scroll.current
@@ -164,7 +191,9 @@ export function FormViewport<Item>({
     (top: number, bottom: number) => {
       const { top: start, height } = viewport.current;
       if (!height) return;
-      const y = revealRange(top, bottom, start, height, offset.current, content.current);
+      // Newly inserted feedback can finish layout before onContentSizeChange.
+      // The scroll view itself clamps to its actual content in that frame.
+      const y = revealRange(top, bottom, start, height, offset.current, Infinity);
       if (Math.abs(y - offset.current) > 1) scroll.current?.scrollTo({ y, animated: !reduced });
     },
     [reduced],
@@ -192,7 +221,7 @@ export function FormViewport<Item>({
   }, [scrollKey, scrollReady, sheetOffset]);
   const revealCaret = useCallback(() => {
     const data = latestGeometry.current;
-    if (!active.current || !data?.hasCaret || !data.hasViewport) return;
+    if (!active.current || !data?.hasCaret || !data.hasViewport || data.viewportHeight < 1) return;
     const y = revealRange(
       data.caretTop,
       data.caretBottom,
@@ -246,9 +275,14 @@ export function FormViewport<Item>({
     contentOffset,
     keyboardShouldPersistTaps: 'handled',
     contentContainerStyle: contentStyle,
-    onLayout: () => measure(restore),
+    onLayout: (event) => {
+      bodyHeight.current = event.nativeEvent.layout.height;
+      checkContentFit();
+      measure(restore);
+    },
     onContentSizeChange: (_, height) => {
       content.current = height;
+      checkContentFit();
       measure(restore);
     },
     onScroll: rememberScroll,
@@ -290,13 +324,15 @@ export function FormViewport<Item>({
           ) : (
             <Animated.ScrollView ref={attachScroll} {...scrollProps}>
               {children}
+              {inline && inlineFooter?.actions}
             </Animated.ScrollView>
           )}
         </View>
       </FormFocus.Provider>
-      {footer && (
+      {footer && !inline && (
         <View
-          onLayout={() => {
+          onLayout={(event) => {
+            footerHeight.current = event.nativeEvent.layout.height;
             measure();
           }}
         >
@@ -305,8 +341,18 @@ export function FormViewport<Item>({
       )}
     </>
   );
-  const observe = (data: Geometry) => {
+  const observe = (data: Geometry, insetGrowth: number) => {
     latestGeometry.current = data;
+    if (inlineFooter?.when === 'keyboard') {
+      const next = inlineKeyboardActions(
+        inline,
+        data.imeVisible,
+        data.hasViewport ? data.viewportHeight : undefined,
+        footerHeight.current,
+        insetGrowth,
+      );
+      if (next !== inline) setInline(next);
+    }
     if (data.shouldReveal) requestAnimationFrame(revealCaret);
   };
   // Sheets shrink to their content; pages fill their already-resized window.

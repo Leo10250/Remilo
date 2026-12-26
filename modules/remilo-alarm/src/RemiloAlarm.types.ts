@@ -253,7 +253,7 @@ export type Series = {
   revision: number;
   state: 'Active' | 'Paused' | 'Archived';
   exhausted: boolean;
-  template: ResolvedReminderDraft;
+  template: ResolvedReminderDraft & { routineId?: string | null };
   rule: RecurrenceDraft & { anchor: string; zoneId: string | null; endExclusive: string | null };
   registered: number;
   pending: number;
@@ -270,6 +270,7 @@ export type RepeatFamily = {
     eventStartMs: number;
     alarmAtMs: number;
     zoneId?: string;
+    allDay?: boolean;
     mode?: 'Alarm' | 'Notification' | 'None';
     state?: 'Active' | 'Paused';
   }[];
@@ -492,6 +493,10 @@ export type CommandResult = {
     status: 'Scheduled' | 'Blocked' | 'Pending' | 'Superseded' | 'Missed';
     targetMs?: number;
   }[];
+};
+export type SchedulePreviewInput = ReminderDraft & {
+  recurrence?: RecurrenceDraft;
+  editingSeries?: boolean;
 };
 export type SchedulePreview = {
   eventStartMs: number;

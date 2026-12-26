@@ -142,6 +142,7 @@ object Recurrence {
     afterMs: Long,
     deviceZone: ZoneId,
     mode: String = "Alarm",
+    includeCurrentAllDay: Boolean = false,
   ): Sequence<ResolvedSlot> = sequence {
     // A retained alert offset has no scheduling meaning while this series has no alert.
     val noAlert = mode == "None"
@@ -194,7 +195,15 @@ object Recurrence {
         consumed++
         if (rule.count != null && consumed > rule.count) return@sequence
         val resolved = resolve(rule, nominal, deviceZone, consumed)
-        if ((if (noAlert) resolved.eventStartMs else resolved.alarmAtMs) > afterMs) yield(resolved)
+        // A silent day is still available until its next local midnight. Cursor,
+        // pause and delivery calculations continue to use strict start instants.
+        val boundary =
+          when {
+            !noAlert -> resolved.alarmAtMs
+            includeCurrentAllDay && rule.allDay -> resolved.eventEndMs
+            else -> resolved.eventStartMs
+          }
+        if (boundary > afterMs) yield(resolved)
       }
     }
   }

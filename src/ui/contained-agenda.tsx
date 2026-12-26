@@ -4,6 +4,7 @@ import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.type
 import {
   calendarDate,
   completionHint,
+  isDateOnly,
   modeLabel,
   stateLabel,
   reminderBrowsingPresentation,
@@ -129,12 +130,12 @@ function containedSchedule(
   zone: string,
 ) {
   const instant = scheduleInstant(item);
-  const scheduleZone = item.mode === 'None' && item.allDay ? item.zoneId || zone : zone;
+  const dateOnly = isDateOnly(item);
+  const scheduleZone = dateOnly ? item.zoneId || zone : zone;
   return {
-    clock:
-      item.mode === 'None' && item.allDay
-        ? t('m_34233e542b7b', undefined, options.resolvedLanguage)
-        : agendaClock(instant, scheduleZone, options),
+    clock: dateOnly
+      ? t('m_34233e542b7b', undefined, options.resolvedLanguage)
+      : agendaClock(instant, scheduleZone, options),
     date:
       civilAt(instant, scheduleZone).slice(0, 10) === group && group !== 'overdue'
         ? ''

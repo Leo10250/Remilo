@@ -217,7 +217,7 @@ export function AdditionalDetailsSheet({
             value={scheduleDateTime(legacy.alarmAtMs, legacy.zoneId)}
           />
           <DetailLine label={t('m_b9fe1464783e')} value={legacy.zoneId} />
-          {legacy.allDay && <Copy>{t('m_5770b00a6ef5')}</Copy>}
+          {legacy.allDay && <Copy>{t('m_34233e542b7b')}</Copy>}
           <DetailLine
             label={t('saved_due_link')}
             value={t(legacy.dueLinked ? 'details_linked' : 'details_unlinked')}

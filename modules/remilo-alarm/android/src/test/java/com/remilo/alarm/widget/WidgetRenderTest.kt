@@ -242,6 +242,9 @@ class WidgetRenderTest {
       for (count in listOf(0, 1, 7, 12345)) {
         val root = render(ctx, today.copy(total = count), 180, 110, "$lang-count-$count-200")
         assertWholeSummary(root)
+        if (text(root).contains(count.toString())) {
+          assertTrue(descendants(root).filterIsInstance<ImageView>().any { it.drawable != null })
+        }
         assertTrue(
           descriptions(root).any {
             it.contains(L10n.text(ctx, NativeMessages.widget_reminder_count(count)))

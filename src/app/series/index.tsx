@@ -27,7 +27,7 @@ import { useRootState } from '../../ui/root-state';
 export default function Repeats() {
   'use no memo';
   const t = useTranslation();
-  const { shortDateTime } = useTimeFormatting();
+  const { repeatTiming } = useTimeFormatting();
   const [state, setState] = useRootState<RepeatFamily['state']>('repeats:state', 'Active');
   const back = useDestinationNavigation({ kind: 'repeats' });
   const { focused } = useRouteFocus();
@@ -86,12 +86,7 @@ export default function Repeats() {
                 series = family.current;
               const nextLabel = next
                 ? (state === 'Paused' ? t('m_f04891cf0248') : t('m_cd447acb4270')) +
-                  keepClockTogether(
-                    shortDateTime(
-                      next.mode === 'None' ? next.eventStartMs : next.alarmAtMs,
-                      next.zoneId ?? series.rule.zoneId ?? undefined,
-                    ),
-                  )
+                  keepClockTogether(repeatTiming(next, series.template).label)
                 : state === 'Ended'
                   ? t('m_c4aba4adaad7')
                   : '';

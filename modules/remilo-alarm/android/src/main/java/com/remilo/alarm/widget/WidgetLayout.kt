@@ -481,7 +481,27 @@ internal fun WidgetContent(
           state == "PartiallyCompleted" -> compact(outcome, "$done/$total")
           else -> "$done/$total"
         }
-      copy(status, true)
+      // Preserve the full spoken count above. When only the digits fit, give
+      // them the same reminder mark as the larger layout if space permits.
+      if (
+        !selected &&
+          session == null &&
+          status == snapshot.total.toString() &&
+          WidgetSizing.fitsSummary(context, status, AtmosphereTokens.valueRole.size, available - 26)
+      ) {
+        Row(
+          GlanceModifier.fillMaxWidth(),
+          verticalAlignment = Alignment.Vertical.CenterVertically,
+        ) {
+          Image(
+            ImageProvider(com.remilo.alarm.R.drawable.ic_remilo_notification),
+            null,
+            GlanceModifier.size(20.dp),
+            colorFilter = ColorFilter.tint(muted),
+          )
+          copy(status, true, modifier = GlanceModifier.padding(start = 6.dp))
+        }
+      } else copy(status, true)
     } else {
       Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
         Image(

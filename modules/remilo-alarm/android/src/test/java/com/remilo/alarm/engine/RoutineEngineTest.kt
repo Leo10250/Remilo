@@ -1379,6 +1379,31 @@ class RoutineEngineTest {
   }
 
   @Test
+  fun silentRoutineInRepeatsStaysOnTodayUntilTheSessionEnds() {
+    val id = create()
+    fun nextForFamilyAndSegment(): List<String> {
+      val family = request { engine.queryRepeatFamilies() }.single { it["seriesId"] == id }
+      return listOf(family, family["current"] as Map<*, *>).map { entry ->
+        val slot = (entry["upcoming"] as List<*>).first() as Map<*, *>
+        slot["nominalSlot"].toString().substringBefore('T')
+      }
+    }
+    val today = List(2) { "2026-10-12" }
+    val tomorrow = List(2) { "2026-10-13" }
+    assertEquals(today, nextForFamilyAndSegment())
+    // The retained 09:00 prompt is only for a later change to an alerting mode.
+    now = instant("2026-10-12T20:30:00Z")
+    command(action(read(id)))
+    assertEquals(today, nextForFamilyAndSegment())
+    command(action(read(id), "SkipRoutineDay"))
+    assertEquals(tomorrow, nextForFamilyAndSegment())
+    command(action(read(id), "UndoSkipRoutineDay"))
+    assertEquals(today, nextForFamilyAndSegment())
+    now = instant("2026-10-13T00:00:00Z")
+    assertEquals(tomorrow, nextForFamilyAndSegment())
+  }
+
+  @Test
   fun datesRestAndOverdueStayIndependentOfDelivery() {
     val id = create()
     val monday = read(id)

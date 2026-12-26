@@ -89,6 +89,28 @@ export function PageFrame({
   );
 }
 
+export const floatingFooterInsets = { paddingTop: 4, paddingBottom: 8 };
+
+/** Mirror only the inner edge. The real list ends before the controls. */
+export function BottomContinuation({ viewportId }: { viewportId: string }) {
+  const colors = useContainedColors();
+  return (
+    <ScrollContinuation
+      above={false}
+      canvasColor={colors.background}
+      inset={floatingFooterInsets.paddingTop}
+      viewportId={viewportId}
+      style={{
+        position: 'absolute',
+        top: 0,
+        bottom: floatingFooterInsets.paddingBottom,
+        left: 0,
+        right: 0,
+      }}
+    />
+  );
+}
+
 export function useCompactBar() {
   const { height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
@@ -134,9 +156,12 @@ export function useListTitle(title: string, scoped: boolean, available: number) 
   const { widths, report } = useTextWidths(key, 1);
   // Back and the three trailing actions share the same 48 dp target.
   const room = available - 4 * layout.control - 2 * (layout.gutter + space.sm);
-  const overflow = scoped && (!widths || widths[0] > room || title.includes('\n'));
+  // A provisional title in the scroll content would shift the first saved anchor.
+  const measured = !scoped || !!widths;
+  const overflow = scoped && !!widths && (widths[0] > room || title.includes('\n'));
   return {
-    barTitle: overflow ? t('m_6f202f54a7b2') : title,
+    measured,
+    barTitle: !measured || overflow ? t('m_6f202f54a7b2') : title,
     probe: scoped && (
       <TextWidthProbe key={key} samples={[{ role, text: title }]} onMeasure={report} />
     ),

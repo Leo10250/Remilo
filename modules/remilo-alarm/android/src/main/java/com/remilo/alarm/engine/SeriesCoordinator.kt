@@ -140,9 +140,19 @@ internal class SeriesCoordinator(
     )
   }
 
-  fun preview(record: ReminderRecord, spec: Map<String, Any?>): List<Map<String, Any?>> {
+  fun preview(
+    record: ReminderRecord,
+    spec: Map<String, Any?>,
+    editingSeries: Boolean,
+  ): List<Map<String, Any?>> {
     val rule = rule(record, spec)
-    return Recurrence.future(rule, now(), zone(), record.mode)
+    return Recurrence.future(
+        rule,
+        now(),
+        zone(),
+        record.mode,
+        includeCurrentAllDay = !editingSeries,
+      )
       .take(3)
       .map { slot ->
         mapOf(
@@ -301,6 +311,30 @@ internal class SeriesCoordinator(
       }
   }
 
+  /**
+   * Repeats can show today's open date without changing the scheduler's cursor. A silent routine's
+   * retained prompt time has no bearing on its availability.
+   */
+  private fun upcomingSlots(
+    segmentId: String,
+    rule: RecurrenceRule,
+    original: ReminderRecord,
+    at: Long,
+    delivery: (String) -> AlertRecord?,
+  ): Sequence<ResolvedSlot> {
+    val deviceZone = zone()
+    val dateOnly = original.mode == "None" && (rule.allDay || original.routineId != null)
+    val local = rule.zone(deviceZone)
+    val today = if (dateOnly) Instant.ofEpochMilli(at).atZone(local).toLocalDate() else null
+    val after = if (today == null) at else today.atStartOfDay(local).toInstant().toEpochMilli() - 1
+    return Recurrence.future(rule, after, deviceZone, original.mode).filter { slot ->
+      val nominal = slot.nominal.toString()
+      val id = occurrenceId(segmentId, nominal)
+      (today == null || slot.nominal.toLocalDate() != today || delivery(id)?.state == "NoAlert") &&
+        routineDateEligible(original.routineId, id, nominal)
+    }
+  }
+
   fun get(id: String): Map<String, Any?>? =
     db().records().series(id)?.let { series ->
       val trash = db().records().seriesTrash(series.seriesId)
@@ -308,17 +342,7 @@ internal class SeriesCoordinator(
       val rule = RuleCodec.decode(series.rule)
       val rows = alerts.all().filter { it.segmentId == id }
       val original = template(series)
-      val future =
-        Recurrence.future(rule, now(), zone(), original.mode)
-          .filter {
-            routineDateEligible(
-              original.routineId,
-              occurrenceId(id, it.nominal.toString()),
-              it.nominal.toString(),
-            )
-          }
-          .take(3)
-          .toList()
+      val future = upcomingSlots(id, rule, original, now(), alerts::find).take(3).toList()
       mapOf(
         "id" to series.id,
         "seriesId" to series.seriesId,
@@ -372,7 +396,7 @@ internal class SeriesCoordinator(
             .flatMap { segment ->
               val original = template(segment)
               val rule = RuleCodec.decode(segment.rule)
-              Recurrence.future(rule, at, zone(), original.mode)
+              upcomingSlots(segment.id, rule, original, at, deliveries::get)
                 .filter { slot ->
                   val id = occurrenceId(segment.id, slot.nominal.toString())
                   val record = records[id]
@@ -386,8 +410,7 @@ internal class SeriesCoordinator(
                         original.routineId == null &&
                         scheduledAt(delivery, rule) > at)) &&
                     delivery?.state !in
-                      setOf("Completed", "Deleted", "Skipped", "Replaced", "PauseSkipped") &&
-                    routineDateEligible(original.routineId, id, slot.nominal.toString())
+                      setOf("Completed", "Deleted", "Skipped", "Replaced", "PauseSkipped")
                 }
                 .take(3)
                 .map { slot -> segment to slot }
@@ -417,6 +440,7 @@ internal class SeriesCoordinator(
                 "alarmAtMs" to slot.alarmAtMs,
                 "zoneId" to slot.zoneId,
                 "mode" to template(segment).mode,
+                "allDay" to RuleCodec.decode(segment.rule).allDay,
                 "state" to segment.state,
               )
             },
@@ -476,12 +500,15 @@ internal class SeriesCoordinator(
       return mapOf("status" to "Applied", "segmentId" to it.occurrenceId)
     }
     val rule = rule(record, spec)
-    require(Recurrence.future(rule, now(), zone(), record.mode).any()) {
+    val created = now()
+    require(
+      Recurrence.future(rule, created, zone(), record.mode, includeCurrentAllDay = true).any()
+    ) {
       "No future occurrences. Change the rule or its ending."
     }
     val id = allocatedId ?: UUID.randomUUID().toString()
     val series =
-      SeriesRecord(id, id, encodeTemplate(record), RuleCodec.encode(rule), createdAtMs = now())
+      SeriesRecord(id, id, encodeTemplate(record), RuleCodec.encode(rule), createdAtMs = created)
     db().runInTransaction {
       dao.series(series)
       dao.pendingSeries(PendingSeries(operation, id))
@@ -838,8 +865,9 @@ internal class SeriesCoordinator(
             )
           }
         }
+      val pending = dao.pendingSeries()
       val ids =
-        (dao.pendingSeries().map { it.segmentId } +
+        (pending.map { it.segmentId } +
             alerts.plans().filter { it.state in setOf("Changing", "ChangingPaused") }.map { it.id })
           .distinct()
       ids.forEach { id ->
@@ -952,7 +980,7 @@ internal class SeriesCoordinator(
                 ?.nominal
                 ?.toString()
             } else null
-          alerts.plan(
+          val plan =
             SeriesPlan(
               id,
               RuleCodec.encode(rule),
@@ -965,7 +993,31 @@ internal class SeriesCoordinator(
               listOfNotNull(previousPlan?.materializedThrough, resumeCursor).maxOrNull(),
               if (private.routineId != null) RoutinePolicy.PROFILE else "Reminder",
             )
-          )
+          alerts.plan(plan)
+          // Materialize a new silent series' still-open day once, in the same
+          // protected transaction as its plan. Never backfill a pause, import
+          // or replacement, or use up either of the two future registrations.
+          if (
+            previousPlan == null &&
+              private.routineId == null &&
+              private.mode == "None" &&
+              rule.allDay &&
+              pending.any {
+                it.segmentId == id && dao.receipt(it.operationId)?.kind == "CreateSeries"
+              }
+          ) {
+            val created = series.createdAtMs
+            Recurrence.future(
+                rule,
+                created,
+                ZoneId.of(private.zoneId),
+                private.mode,
+                includeCurrentAllDay = true,
+              )
+              .firstOrNull()
+              ?.takeIf { it.eventStartMs <= created }
+              ?.let { retainElapsedSlot(plan, it) }
+          }
           alerts
             .all()
             .filter { it.segmentId == id && it.state == "SeriesChanging" }
@@ -1025,6 +1077,32 @@ internal class SeriesCoordinator(
     materialize()
   }
 
+  private fun retainElapsedSlot(plan: SeriesPlan, slot: ResolvedSlot) {
+    val id = occurrenceId(plan.id, slot.nominal.toString())
+    if (alerts.find(id) == null)
+      alerts.put(
+        AlertRecord(
+          id,
+          slot.alarmAtMs,
+          1,
+          if (plan.mode == "None") "NoAlert"
+          else if (plan.profile == RoutinePolicy.PROFILE) "Available" else "Missed",
+          mode = plan.mode,
+          sound = plan.sound,
+          vibration = plan.vibration,
+          snoozeMinutes = plan.snoozeMinutes,
+          segmentId = plan.id,
+          nominalSlot = slot.nominal.toString(),
+          resolvedZone = slot.zoneId,
+          profile = plan.profile,
+          expiresAtMs =
+            if (plan.profile == RoutinePolicy.PROFILE)
+              RoutinePolicy.end(slot.nominal.toLocalDate(), ZoneId.of(slot.zoneId))
+            else 0,
+        )
+      )
+  }
+
   /** Two independent normal future slots per segment, in addition to exceptions. */
   fun replenish() {
     for (plan in alerts.plans().filter { it.state == "Active" }) {
@@ -1041,31 +1119,7 @@ internal class SeriesCoordinator(
             .takeWhile { scheduledAt(it, plan.mode) <= now() }
             .toList()
         operational.runInTransaction {
-          elapsedSlots.forEach { slot ->
-            val id = occurrenceId(plan.id, slot.nominal.toString())
-            if (alerts.find(id) == null)
-              alerts.put(
-                AlertRecord(
-                  id,
-                  slot.alarmAtMs,
-                  1,
-                  if (plan.mode == "None") "NoAlert"
-                  else if (plan.profile == RoutinePolicy.PROFILE) "Available" else "Missed",
-                  mode = plan.mode,
-                  sound = plan.sound,
-                  vibration = plan.vibration,
-                  snoozeMinutes = plan.snoozeMinutes,
-                  segmentId = plan.id,
-                  nominalSlot = slot.nominal.toString(),
-                  resolvedZone = slot.zoneId,
-                  profile = plan.profile,
-                  expiresAtMs =
-                    if (plan.profile == RoutinePolicy.PROFILE)
-                      RoutinePolicy.end(slot.nominal.toLocalDate(), ZoneId.of(slot.zoneId))
-                    else 0,
-                )
-              )
-          }
+          elapsedSlots.forEach { retainElapsedSlot(plan, it) }
         }
       }
       val rows = alerts.all().filter { it.segmentId == plan.id }

@@ -137,7 +137,8 @@ In a native Android build, press an initially unselected option, switch back,
 and check both ends of the highlight on every selection. Record the first
 Completed to Trash switch after launch and after opening History from a list.
 Step through the frames. Check that the header and dock stay fixed, icons appear
-with labels, and quick reads never flash a spinner. Cancel a press by sliding
+with labels, and quick reads never flash a spinner or a blank list. Repeat on the
+first Today and Upcoming selections. Cancel a press by sliding
 away and verify the selection stays put. Back from scoped History returns to
 the list regardless of how many times the collection changed.
 Repeat with `reviewMotion=reduced` and at 200% text. Check that floating controls
@@ -160,7 +161,10 @@ the scope, reversible move and permanent deletion confirmations. Cancel twice
 and check that focus returns to the footer and then the initiating control.
 Open Add from each root. On Android check title focus and Save during keyboard
 entry and dismissal, with motion enabled and reduced. Check that typing the
-first letter leaves the date and time fields in place.
+first letter leaves the date and time fields in place. At 200% text on a
+short display, also check the first keyboard opening with a font-size notice.
+Type and backspace without tapping the field again. Scroll to Save, then
+hide the keyboard and verify that Save returns to the bottom of the editor.
 Use `reviewScene=plain` with `reviewBrightness=light`, `dark` or `system`.
 `reviewQuickAdd=1` simulates an incoming shortcut during startup. In a
 controlled preview, call the event detail's `quickAdd()` to simulate another

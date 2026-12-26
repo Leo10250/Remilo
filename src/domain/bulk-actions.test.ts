@@ -8,10 +8,41 @@ import {
   BulkOperation,
   bulkSummary,
   captureBulk,
+  reviewHistorySelection,
   sameBulkTarget,
   settledBulkRemovals,
 } from './bulk-actions';
 import { loadedRecords } from './browse-projection';
+
+describe('History selection across pages', () => {
+  const page = (...items: Occurrence[]) => new Map(items.map((item) => [item.id, item]));
+  it('keeps unseen captures until the last page but never infers all from the count', () => {
+    const a = item('a'),
+      b = item('b'),
+      c = item('c');
+    const selected = page(a, b);
+    const unseen = new Set(['b']);
+    expect(reviewHistorySelection(selected, page(a), unseen, true, 2).allSelected).toBe(true);
+    expect(reviewHistorySelection(selected, page(a, c), unseen, true, 2).allSelected).toBe(false);
+    const review = reviewHistorySelection(selected, page(a, c), unseen, false, 2);
+    expect(review).toMatchObject({ count: 1, selectionChanged: true, allSelected: false });
+    expect(review.checked(c)).toBe(false);
+    expect(review.changedTarget(b)).toBe(true);
+    expect(reviewHistorySelection(selected, page(a, b), unseen, false, 2).allSelected).toBe(true);
+  });
+  it('requires a fresh selection after a revision change or a previously seen record disappears', () => {
+    const a = item('a'),
+      b = item('b'),
+      newer = item('b', { revision: 99 });
+    const selected = page(a, b);
+    const result = reviewHistorySelection(selected, page(a, newer), new Set(), false, 2);
+    expect(result.checked(newer)).toBe(false);
+    expect(result.selectionChanged).toBe(true);
+    expect(reviewHistorySelection(selected, page(a), new Set(), true, 2).selectionChanged).toBe(
+      true,
+    );
+  });
+});
 
 const item = (id: string, extra: Partial<Occurrence> = {}) =>
   ({

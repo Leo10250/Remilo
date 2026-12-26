@@ -13,10 +13,20 @@ object L10n {
       .map { it.value.english to Message(it.key) }
       .toMap()
   }
+  private val placeholders = Regex("\\{([a-zA-Z][a-zA-Z0-9]*)\\}")
+
+  private data class Template(
+    val key: String,
+    val pattern: Regex,
+    val names: List<String>,
+    val literalLength: Int,
+  )
+
   private val patterns by lazy {
     MessageCatalog.entries
-      .map { (key, entry) ->
-        val parts = Regex("\\{([a-zA-Z][a-zA-Z0-9]*)\\}").findAll(entry.english).toList()
+      .mapNotNull { (key, entry) ->
+        if (entry.args.isEmpty()) return@mapNotNull null // Handled by exact.
+        val parts = placeholders.findAll(entry.english).toList()
         var start = 0
         val pattern = buildString {
           append("^")
@@ -28,9 +38,15 @@ object L10n {
           append(Regex.escape(entry.english.substring(start)))
           append("$")
         }
-        Triple(key, Regex(pattern), parts.map { it.groupValues[1] })
+        Template(
+          key,
+          Regex(pattern),
+          parts.map { it.groupValues[1] },
+          entry.english.length - parts.sumOf { it.value.length },
+        )
       }
-      .sortedByDescending { (_, regex, _) -> regex.pattern.length }
+      // Prefer the fixed text in "View Agenda ({count})" over a generic numbered title.
+      .sortedByDescending { it.literalLength }
   }
 
   fun descriptor(english: String): Message? {
@@ -73,7 +89,7 @@ object L10n {
     PresentationLanguage.cachedContext()?.let { render(it, message) }
       ?: MessageCatalog.entries[message.key]
         ?.english
-        ?.replace(Regex("\\{([a-zA-Z][a-zA-Z0-9]*)\\}")) {
+        ?.replace(placeholders) {
           message.args[it.groupValues[1]].orEmpty()
         }
         .orEmpty()

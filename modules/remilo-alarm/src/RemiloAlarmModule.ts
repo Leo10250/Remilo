@@ -9,13 +9,12 @@ import {
   type CommandResult,
   type ImportPreview,
   type Occurrence,
-  type ReminderDraft,
   type ReminderFilter,
   type HistoryTarget,
   type ReminderPage,
   type RemiloAlarmModuleEvents,
   type SchedulePreview,
-  type RecurrenceDraft,
+  type SchedulePreviewInput,
   type Series,
   type RepeatFamily,
   type TimeZoneOption,
@@ -57,9 +56,7 @@ declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
   getCapabilities(): Promise<Capabilities>;
   queryReminders(filter: ReminderFilter, cursor: string | null): Promise<ReminderPage>;
   getOccurrence(id: string): Promise<Occurrence | null>;
-  previewSchedule(
-    draft: ReminderDraft & { recurrence?: RecurrenceDraft },
-  ): Promise<SchedulePreview>;
+  previewSchedule(draft: SchedulePreviewInput): Promise<SchedulePreview>;
   querySeries(): Promise<Series[]>;
   queryRoutines(): Promise<import('./RemiloAlarm.types').RoutinePlan[]>;
   previewRoutine(

@@ -1085,7 +1085,7 @@ internal constructor(
     prepareContentActions()
     val record = draft(draft + ("title" to (draft["title"] ?: "Preview")), "preview")
     val recurrence = draft["recurrence"] as? Map<String, Any?>
-    val upcoming = recurrence?.let { series.preview(record, it) }
+    val upcoming = recurrence?.let { series.preview(record, it, draft["editingSeries"] == true) }
     return mapOf(
       "alarmAtMs" to record.definedAlarmAtMs!!,
       "eventStartMs" to record.eventStartMs,

@@ -223,6 +223,16 @@ postponed/single-edited exceptions are additional registrations. A nominal curso
 retains missed history beyond that window after long absence. Valid nominal COUNT
 includes individually completed/skipped work; invalid dates do not consume it.
 
+New silent all-day series use the end of the local day for first-date eligibility
+in preview and creation. The creation receipt and stored creation instant let
+recovery retain that open date once, in the same protected transaction as the
+initial plan. It is additional to the future window. Edits, pause, restore and
+the replenishment cursor keep their existing strict boundaries. Family queries
+include today's silent all-day reminders and silent routine sessions only
+while the underlying occurrence remains active. Routine prompt times never
+shorten that window. Each slot carries the mode and all-day flag of its
+owning segment.
+
 Series changes fence future generations and journal their intended definition before
 CE commit. Recovery distinguishes committed changes from the prior rule. Following
 edits bound an old segment and add a new one; whole edits retain archived segments.
@@ -381,9 +391,10 @@ Explicit collection links override that memory. Existing Records links resolve t
 matching root, and explicitly scoped Records routes stay children of their
 invoking stack. Cold child routes still use their captured fallback origins.
 
-Touching a different Agenda or History tab can start its first uncached read
-using that destination’s search, filters and list scope. The tab and its results
-share the same query. Only a completed press changes the selection. A quick
+After its visible results load, the focused Agenda or History screen prepares
+missing first pages for sibling tabs using their search, filters and list scope.
+It stops queuing reads on blur. Touch and visible results share that query,
+including an in-flight read. Only a completed press changes the selection. A quick
 press gives that read up to one frame to finish. A newer choice or loss of
 focus cancels a pending switch. In scoped History the collection changes in
 the current stack entry, preserving the return to the list.

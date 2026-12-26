@@ -29,6 +29,16 @@ describe('system alarm sounds', () => {
       named,
     ]);
   });
+  it('keeps the localized system default distinct even when a provider uses its name', () => {
+    const numbered = { ...other, title: 'System default (1)' };
+    expect(systemSoundChoices([{ ...a, title: 'System default' }, numbered], 'en')).toEqual([
+      { ...a, title: 'System default (2)' },
+      numbered,
+    ]);
+    expect(systemSoundChoices([{ ...b, title: '系统默认' }], 'zh-Hans')).toEqual([
+      { ...b, title: '系统默认（1）' },
+    ]);
+  });
 });
 
 const allowed = {

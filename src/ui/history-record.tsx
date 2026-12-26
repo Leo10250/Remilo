@@ -1,8 +1,9 @@
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { space } from './tokens';
-import type { Ref } from 'react';
+import { useState, type Ref } from 'react';
+import { useFontScaleOverride } from './theme';
 import type { Occurrence } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { historyAction, seriesTrashScope } from '../domain/presentation';
+import { historyAction, isDateOnly, seriesTrashScope } from '../domain/presentation';
 import { agendaClock, keepClockTogether } from '../domain/time-display';
 import { deviceZone } from '../domain/time';
 import { useTranslation } from '../localization/react';
@@ -41,14 +42,23 @@ export function HistoryRecord({
   const t = useTranslation();
   const colors = useContainedColors();
   const options = useTimeDisplay();
+  const { width, fontScale } = useWindowDimensions();
+  const scale = Math.max(fontScale, useFontScaleOverride());
+  const [measured, setMeasured] = useState<number>();
+  const spaceForText =
+    (measured ?? width - 2 * containedLayout.gutter) -
+    (checked === undefined ? containedLayout.control : 32) -
+    space.md -
+    space.xs;
+  const stacked = spaceForText < (containedLayout.clockMin + 8 + 124) * scale;
   const { formatDate, formatTime, reminderBrowsingPresentation } = useTimeFormatting();
   const zone = item.zoneId || deviceZone();
   const planned = item.routine || item.mode === 'None' ? item.eventStartMs : item.alarmAtMs;
   const day = item.routine
     ? formatDate(Date.parse(item.routine.date + 'T12:00:00Z'), 'UTC')
     : formatDate(planned, zone);
-  const original =
-    item.allDay && item.mode === 'None' ? t('m_34233e542b7b') : agendaClock(planned, zone, options);
+  const dateOnly = isDateOnly(item);
+  const original = dateOnly ? t('m_34233e542b7b') : agendaClock(planned, zone, options);
   const action = historyAction(item);
   const status = item.seriesFamily
     ? seriesTrashScope(item.seriesFamily)
@@ -80,9 +90,10 @@ export function HistoryRecord({
     .join(' · ');
   return (
     <View
+      onLayout={({ nativeEvent }) => setMeasured(nativeEvent.layout.width)}
       style={{
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: stacked ? 'flex-start' : 'center',
         backgroundColor: checked ? colors.selectedSurface : colors.surface,
         borderRadius: containedLayout.cardRadius,
       }}
@@ -98,8 +109,9 @@ export function HistoryRecord({
           !item.routineFamily &&
             !item.seriesFamily &&
             t('p8_original_schedule', {
-              time:
-                item.routine || (item.allDay && item.mode === 'None')
+              time: dateOnly
+                ? day + t('m_55181ae28147')
+                : item.routine
                   ? day
                   : formatTime(planned, zone),
             }),
@@ -132,6 +144,7 @@ export function HistoryRecord({
           borderRadius: containedLayout.cardRadius,
           justifyContent: 'flex-start',
           flexDirection: 'row',
+          alignItems: stacked ? 'flex-start' : 'center',
           ...(disabled && { backgroundColor: 'transparent' }),
           paddingVertical: containedLayout.cardInset,
           paddingLeft: space.md,
@@ -142,6 +155,26 @@ export function HistoryRecord({
         {({ pressed }) => {
           const muted =
             pressed && checked && !disabled ? colors.tonalPressedInk.muted : colors.muted;
+          const clock = !item.routineFamily && !item.seriesFamily && !item.routine && (
+            <ContainedClock clock={original} style={{ color: colors.ink }} />
+          );
+          const title = (
+            <ContainedText role="title" style={{ color: colors.ink }}>
+              {item.title}
+            </ContainedText>
+          );
+          const details = (
+            <>
+              <ContainedText role="support" style={{ color: muted }}>
+                {parts}
+              </ContainedText>
+              {!!recorded && (
+                <ContainedText role="support" style={{ color: muted }}>
+                  {keepClockTogether(recorded)}
+                </ContainedText>
+              )}
+            </>
+          );
           return (
             <>
               {checked !== undefined && (
@@ -161,40 +194,39 @@ export function HistoryRecord({
                   {checked && <ContainedIcon name="check" size={18} color={colors.accentInk} />}
                 </View>
               )}
-              <View
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                {!item.routineFamily && !item.seriesFamily && !item.routine && (
-                  <View
-                    style={{
-                      minWidth: containedLayout.clockMin,
-                      maxWidth: '100%',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <ContainedClock clock={original} style={{ color: colors.ink }} />
-                  </View>
-                )}
-                <View style={{ flexGrow: 1, flexBasis: 124, minWidth: 0, gap: space.xs }}>
-                  <ContainedText role="title" style={{ color: colors.ink }}>
-                    {item.title}
-                  </ContainedText>
-                  <ContainedText role="support" style={{ color: muted }}>
-                    {parts}
-                  </ContainedText>
-                  {!!recorded && (
-                    <ContainedText role="support" style={{ color: muted }}>
-                      {keepClockTogether(recorded)}
-                    </ContainedText>
-                  )}
+              {stacked ? (
+                <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+                  {title}
+                  {clock}
+                  {details}
                 </View>
-              </View>
+              ) : (
+                <View
+                  style={{
+                    flex: 1,
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  {clock && (
+                    <View
+                      style={{
+                        minWidth: containedLayout.clockMin,
+                        maxWidth: '100%',
+                        alignItems: 'center',
+                      }}
+                    >
+                      {clock}
+                    </View>
+                  )}
+                  <View style={{ flexGrow: 1, flexBasis: 124, minWidth: 0, gap: space.xs }}>
+                    {title}
+                    {details}
+                  </View>
+                </View>
+              )}
             </>
           );
         }}

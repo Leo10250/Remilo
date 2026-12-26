@@ -9,12 +9,11 @@ import {
   useContainedColors,
   useTextWidths,
 } from './contained-style';
-import { readingColumn } from './app-bar';
+import { BottomContinuation, floatingFooterInsets, readingColumn } from './app-bar';
 import type { CollectionMenu } from './browse-search';
 import { rootLabelWidths } from '../domain/navigation-fit';
 import { launcherDraft } from '../domain/launcher-draft';
 import { FloatingSurface, floatingShadow } from './floating-surface';
-import { ScrollContinuation } from './scroll-continuation';
 import { queryRefresh } from '../domain/query-refresh';
 import { errorText, t, live, describeMessage, renderMessage } from '../localization';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
@@ -141,9 +140,6 @@ const rootEntries = live(
     ] as const,
 );
 
-const dockTop = 4;
-const dockBottom = 8;
-
 export function RootNavigation({
   destination,
   disabled = false,
@@ -224,21 +220,14 @@ export function RootNavigation({
       style={{
         ...readingColumn,
         paddingHorizontal: gutter,
-        paddingTop: dockTop,
-        paddingBottom: dockBottom,
+        ...floatingFooterInsets,
         flexDirection: 'row',
         alignItems: 'center',
         gap: dockGap,
       }}
     >
       {focused && atRoot && creation && !disabled && !open && (
-        <ScrollContinuation
-          above={false}
-          canvasColor={colors.background}
-          inset={dockTop}
-          viewportId={dockViewportId(destination)}
-          style={{ position: 'absolute', top: 0, bottom: dockBottom, left: 0, right: 0 }}
-        />
+        <BottomContinuation viewportId={dockViewportId(destination)} />
       )}
       <TextWidthProbe
         key={key}
@@ -404,7 +393,10 @@ export type CapturedJob = {
   item?: Occurrence;
 };
 export function useCapturedCommand(
-  onApplied?: (job: CapturedJob, result: CommandResult) => string | false | void,
+  onApplied?: (
+    job: CapturedJob,
+    result: CommandResult,
+  ) => string | false | { presented: true } | void,
 ) {
   const focused = useIsFocused();
   const client = useQueryClient(),
@@ -453,8 +445,13 @@ export function useCapturedCommand(
         result,
         typeof success === 'string' ? success : presented.success,
       );
-      // A caller showing a snackbar owns confirmed success; recovery stays here.
-      setFeedback(success === false && feedback.tone === 'success' ? undefined : feedback);
+      // A caller may present the entire confirmed outcome (including blocked
+      // delivery) or just success. An uncertain operation always stays here.
+      const presentedElsewhere =
+        typeof success === 'object'
+          ? success.presented
+          : success === false && feedback.tone === 'success';
+      setFeedback(presentedElsewhere ? undefined : feedback);
     } catch (error) {
       setFeedback({
         message: errorText(error, t('m_a91088bd04e9')),

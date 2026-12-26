@@ -248,7 +248,8 @@ Add reminder opens a sheet with Title, Date, Time and visible Alarm,
 Notification and No alert choices. An entry from a list inherits that list.
 Type a title and tap Save to accept the default time and mode. Date and Time
 open independent Android pickers. Cancelling either preserves the draft.
-All day shows Event date and, when an alert is enabled, Alert time. A same-day
+All day sits with Date and Time and can be changed independently of alert type.
+It shows Event date and, when an alert is enabled, Alert time. A same-day
 alert opens the clock directly. Change date in the clock opens the calendar,
 then the clock. An alert on another day shows its date and time and opens the
 calendar first. Cancel at either step preserves the original alert. Resolving a
@@ -260,7 +261,8 @@ Additional details contains optional information in both edit and read views.
 The read-only entry appears once when populated, including notes alone. Its Done
 action in the editor returns to the draft. Save submits the parent draft.
 Preserve untouched instants and existing independent timing on duplication.
-An All day round trip preserves the draft's timed values. No alert hides inapplicable
+An All day round trip preserves exact timed instants on the same date and in the
+same zone, including the later occurrence of a repeated hour. No alert hides inapplicable
 clock controls without destroying the draft time. Preview describes schedule only.
 
 Creation focuses the empty title. One persistent Save stays above the real IME,
@@ -311,7 +313,9 @@ selection. Confirm the captured count and scope before moving or deleting
 the entire result set. Query and scope changes wait until selection ends.
 Exit returns to the same browsing or search position and restores focus to
 the originating card or Select. If a selected record disappears or changes
-revision, review and select the intended records again.
+revision, review and select the intended records again. Each page checks the
+captured identities and revisions. An unseen match is valid only while more
+pages remain. The count alone never justifies an action on all matches.
 
 Submitting exits selection immediately. History keeps its list, navigation and
 compact progress available during processing. A successful summary clears after
@@ -362,6 +366,12 @@ Untouched stored instants remain unchanged. Invalid monthly days, fifth weekdays
 and February 29 are skipped without consuming COUNT. Count includes valid nominal
 slots even when their occurrences are individually skipped/completed.
 
+For a new all-day repeat with No alert, preview and save include today when
+the rule covers today and its next local midnight has not arrived. It consumes
+one ordinary occurrence. Editing, resuming or restoring a series does not
+backfill elapsed dates. Show the date and All day in place of midnight for
+these occurrences in repeat previews, lists and details.
+
 Following edits retain prior segments and their exceptions. Editing only series
 metadata preserves occurrence identities and scheduling decisions. Pause applies
 to ordinary future dates across the active family. Dates elapsed during a pause
@@ -400,7 +410,9 @@ No alert. Dedicated Date and time/Alert sheets change only their own draft field
 Routine Alarm offers Start routine, Snooze and Dismiss alarm. Start dismisses the
 captured alert before opening its date; none of these checks a step. Routine
 Notification uses a separate quiet-by-default, Android-controlled channel. No alert
-retains dated availability without delivery. Alarm never silently becomes Notification.
+retains dated availability without delivery. Agenda and Repeats show and announce
+All day for these sessions. Their stored prompt clock remains available for a future alert.
+Timed reminders with No alert keep their chosen time. Alarm never silently becomes Notification.
 
 A scheduled routine is available throughout its device-local date, including before
 its prompt time or after late creation. Progress binds stable step IDs to that dated
@@ -442,6 +454,9 @@ Preference changes save through one native-confirmed controller. Failed/uncertai
 changes retain exact recovery without losing newer queued choices. Sound selection,
 preview and saved preference are separate. Preview has its own native identity and
 five-second cutoff; replacement, backgrounding and real alarm startup stop/release it.
+If a system sound is unavailable, preview identifies the fallback being played
+and leaves the selection alone. Name the actual sound in the Stop action. Reserve
+the localized System default label when numbering duplicate system sound names.
 The Tomorrow shortcuts page labels the three saved slots Morning, Afternoon and
 Evening. The Android time picker changes only the selected slot on confirmation.
 A preview error cannot block a real alarm. The Settings permissions tile and the

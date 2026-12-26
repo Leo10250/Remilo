@@ -5,7 +5,12 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
-import { canBulkAct, sameBulkTarget, type BulkKind } from '../domain/bulk-actions';
+import {
+  canBulkAct,
+  reviewHistorySelection,
+  sameBulkTarget,
+  type BulkKind,
+} from '../domain/bulk-actions';
 import {
   spokenReminderTitle,
   duplicateTitlePositions,
@@ -257,6 +262,7 @@ export function RecordsContent({
     setSelecting(false);
     setReadError(undefined);
     setSelection(new Map());
+    setUnloaded(new Set());
     requestAnimationFrame(() => {
       if (!active.current) return;
       const target =
@@ -341,9 +347,13 @@ export function RecordsContent({
   const titlePositions = useMemo(() => duplicateTitlePositions(items), [items]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const selectedItems = [...selection.values()];
-  const changedTarget = (item: HistoryTarget) =>
-    byId.has(item.id) ? !sameBulkTarget(item, byId.get(item.id)) : !unloaded.has(item.id);
-  const selectionChanged = selectedItems.some(changedTarget);
+  // Retire the exemption the first time an ID loads, before the new rows
+  // become interactive. A later refresh must never make a seen ID "unseen".
+  if (unloaded.size && !query.isPlaceholderData && query.data) {
+    const remaining = new Set<string>();
+    if (query.hasNextPage) for (const id of unloaded) if (!byId.has(id)) remaining.add(id);
+    if (remaining.size !== unloaded.size) setUnloaded(remaining);
+  }
   const scopeKey = JSON.stringify([filter, selecting, focused]);
   useEffect(() => {
     requestKey.current = scopeKey;
@@ -354,7 +364,14 @@ export function RecordsContent({
     !!lists.data &&
     !lists.data.some((list) => list.id === fixedListId);
   const confirmedTotal =
-    !query.isPlaceholderData && !missingList ? query.data?.pages[0]?.total : undefined;
+    !query.isPlaceholderData && !missingList ? query.data?.pages.at(-1)?.total : undefined;
+  const { checked, count, changedTarget, selectionChanged, allSelected } = reviewHistorySelection(
+    selection,
+    byId,
+    unloaded,
+    query.hasNextPage,
+    confirmedTotal,
+  );
   const eligible = (kind: BulkKind) =>
     !!selectedItems.length &&
     !selectionChanged &&
@@ -488,7 +505,8 @@ export function RecordsContent({
       return;
     setSelection((current) => {
       const next = new Map(current);
-      if (next.has(item.id)) next.delete(item.id);
+      const captured = next.get(item.id);
+      if (captured && sameBulkTarget(captured, item)) next.delete(item.id);
       else next.set(item.id, item);
       return next;
     });
@@ -577,8 +595,7 @@ export function RecordsContent({
             : appliedFilters.includeSkipped
               ? t('m_e6d3bf1ca046')
               : t('m_30a5147eb7de');
-  const allSelected = selection.size > 0 && selection.size === confirmedTotal && !selectionChanged;
-  const confirmAll = allSelected && selection.size > 1;
+  const confirmAll = allSelected && count > 1;
   const scopedResults = !!search.trim() || !!chips.length || scoped;
   const selectionScope = [
     collectionName,
@@ -590,6 +607,7 @@ export function RecordsContent({
   const historyTabs = useReminderTabs({
     value: view,
     active: focused && !guarded && !searching && !selecting && !filterOpen,
+    prepareWhenReady: query.isSuccess && !query.isFetching ? ['completed', 'deleted'] : undefined,
     filterFor: (next) => retainedReminderFilter(next, fixedListId),
     select: (next) => {
       if (isGuarded() || selectingRef.current || !active.current) return;
@@ -638,7 +656,7 @@ export function RecordsContent({
         selecting ? (
           <AppBar
             close
-            title={t('p8_selected', { count: selection.size })}
+            title={t('p8_selected', { count })}
             backButtonRef={selectionClose}
             disabled={guarded}
             onBack={exitSelection}
@@ -647,14 +665,7 @@ export function RecordsContent({
                 label={t('select_all_results')}
                 variant="inline"
                 busy={reading}
-                disabled={
-                  guarded ||
-                  reading ||
-                  !items.length ||
-                  missingList ||
-                  selectionChanged ||
-                  allSelected
-                }
+                disabled={guarded || reading || !items.length || missingList || allSelected}
                 onPress={() => void selectAll()}
               />
             }
@@ -770,7 +781,10 @@ export function RecordsContent({
                       variant="inline"
                       disabled={guarded || reading || !selection.size}
                       onPress={() => {
-                        if (!isGuarded()) setSelection(new Map());
+                        if (!isGuarded()) {
+                          setSelection(new Map());
+                          setUnloaded(new Set());
+                        }
                       }}
                     />
                   )}
@@ -864,7 +878,7 @@ export function RecordsContent({
               !!(bulk.busy && bulk.job?.entries.some((entry) => entry.id === item.id))
             }
             selecting={selecting}
-            selected={selection.has(item.id)}
+            selected={checked(item)}
           />
         ),
         ListFooterComponentStyle: { paddingTop: query.hasNextPage ? space.gutter : 0 },
@@ -1047,12 +1061,12 @@ export function RecordsContent({
         title={t('history_move_count', { count: moveItems.length })}
         onClose={() => setMoveItems([])}
       >
-        <Copy>{t('history_move_help')}</Copy>
         {moveItems.length === 1 ? (
           <Copy heading>{moveItems[0].title}</Copy>
         ) : (
-          scopedResults && <Copy muted>{selectionScope}</Copy>
+          scopedResults && <Copy heading>{selectionScope}</Copy>
         )}
+        <Copy>{t('history_move_help')}</Copy>
         {moveItems.some(changedTarget) && (
           <ActionFeedback tone="warning" message={t('p8_selection_changed')} />
         )}

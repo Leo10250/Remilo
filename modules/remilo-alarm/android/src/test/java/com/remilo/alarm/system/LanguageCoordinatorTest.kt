@@ -8,6 +8,7 @@ import androidx.room.Room
 import com.remilo.alarm.data.LanguageRecord
 import com.remilo.alarm.data.OperationalDatabase
 import com.remilo.alarm.presentation.L10n
+import com.remilo.alarm.presentation.NativeMessages
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -43,6 +44,23 @@ class LanguageCoordinatorTest {
     assertEquals("zh-Hans", LanguageCoordinator.resolve(listOf("zh-SG")))
     assertEquals("en", LanguageCoordinator.resolve(listOf("en-GB", "zh-CN")))
     assertEquals("en", LanguageCoordinator.resolve(emptyList()))
+  }
+
+  @Test
+  fun specificLabelsTakePrecedenceOverNumberedToneTitles() {
+    PresentationLanguage.update(context, "zh-Hans")
+    assertEquals(NativeMessages.widget_agenda_count(73), L10n.descriptor("View Agenda (73)"))
+    assertEquals(NativeMessages.postpone_all_action(2), L10n.descriptor("Postpone all (2)"))
+    assertEquals(NativeMessages.field_required_label("Step"), L10n.descriptor("Step (required)"))
+    assertEquals(
+      NativeMessages.sound_system_numbered("Platinum", 2),
+      L10n.descriptor("Platinum (2)"),
+    )
+    assertEquals("查看日程（73）", L10n.text(context, "View Agenda (73)"))
+    assertEquals(
+      "Platinum（2）",
+      L10n.text(context, NativeMessages.sound_system_numbered("Platinum", 2)),
+    )
   }
 
   @Test

@@ -185,6 +185,21 @@ export function RouteSheet({
           <FormViewport
             fill={editor}
             footer={footer && <SheetFooter>{footer}</SheetFooter>}
+            inlineFooter={
+              editor && footer
+                ? {
+                    when: 'keyboard',
+                    // The action bar already supplies its own side and bottom insets.
+                    actions: (
+                      <View
+                        style={{ marginHorizontal: -space.gutter, marginBottom: -space.gutter }}
+                      >
+                        {footer}
+                      </View>
+                    ),
+                  }
+                : undefined
+            }
             scrollKey={scrollKey}
             contentStyle={{
               flexGrow: editor ? 1 : 0,

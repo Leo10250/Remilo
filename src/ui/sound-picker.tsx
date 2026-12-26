@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { systemSoundChoices } from '../domain/settings-presentation';
 import { useLocale, useLocalizedState, useTranslation } from '../localization/react';
 import { t } from '../localization';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, View, useWindowDimensions } from 'react-native';
 import type {
   AlarmSound as Sound,
@@ -19,6 +19,7 @@ import {
   Sheet,
   Status,
 } from './components';
+import { useRevealInput } from './form-viewport';
 import { engine, nativeAvailable } from './native';
 import { SegmentPicker } from './segment-picker';
 import { useFontScaleOverride } from './theme';
@@ -86,15 +87,22 @@ function reasonMessage(reason?: string) {
   );
 }
 
+function isFallback(preview: Preview | null) {
+  return (
+    preview?.state === 'Playing' &&
+    preview.sound !== 'shuffle' &&
+    !!preview.actualSound &&
+    preview.actualSound !== preview.sound
+  );
+}
+
 function previewMessage(preview: Preview | null, tones: PhoneAlarmSound[] | null | undefined) {
   if (!preview) return '';
   switch (preview.state) {
     case 'Starting':
       return t('m_cf1643777ec3');
     case 'Playing':
-      return preview.sound !== 'shuffle' &&
-        preview.actualSound &&
-        preview.actualSound !== preview.sound
+      return isFallback(preview)
         ? t('m_c9d0e41b38a5')
         : t('m_94a0f98c0984', { sound: label(preview.actualSound ?? preview.sound, tones) });
     case 'Interrupted':
@@ -191,6 +199,32 @@ function useSoundPreview(visible: boolean) {
   return { preview, error, stopping, play, stop, reset };
 }
 
+/** Keep feedback in the tapped row when a pinned footer would crowd out the choices. */
+function InlinePreview({ children, revealKey }: { children: ReactNode; revealKey?: string }) {
+  const ref = useRef<View>(null);
+  const reveal = useRevealInput();
+  useEffect(() => {
+    if (!revealKey) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        ref.current?.measureInWindow((_x, top, _width, height) => {
+          if (ref.current && height > 0) reveal(top, top + height);
+        });
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reveal, revealKey]);
+  return (
+    <View
+      ref={ref}
+      collapsable={false}
+      style={{ paddingHorizontal: space.md, paddingBottom: space.sm }}
+    >
+      {children}
+    </View>
+  );
+}
+
 /** Selection changes the caller's draft/default; preview never commits a selection. */
 export function SoundPicker({
   value,
@@ -229,10 +263,19 @@ export function SoundPicker({
   const preview = playback.preview;
   const message =
     playback.error || (playback.stopping ? t('m_c0f07d1b133a') : previewMessage(preview, tones));
+  const hint = (
+    <View onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>
+      <Copy muted size={typography.supporting}>
+        {t('m_522cc5477bfb')}
+      </Copy>
+    </View>
+  );
   const feedback = (
     <View
       accessibilityLiveRegion="polite"
-      style={{ minHeight: message ? hintHeight : undefined, justifyContent: 'center' }}
+      accessible={!!message}
+      accessibilityLabel={message || undefined}
+      style={{ minHeight: pinStatus && message ? hintHeight : undefined, justifyContent: 'center' }}
     >
       {message ? (
         <Status
@@ -241,17 +284,13 @@ export function SoundPicker({
           tone={
             playback.error || preview?.state === 'Failed'
               ? 'danger'
-              : preview?.state === 'Interrupted'
+              : isFallback(preview) || preview?.state === 'Interrupted'
                 ? 'warning'
                 : 'muted'
           }
         />
       ) : (
-        <View onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>
-          <Copy muted size={typography.supporting}>
-            {t('m_522cc5477bfb')}
-          </Copy>
-        </View>
+        hint
       )}
     </View>
   );
@@ -302,39 +341,50 @@ export function SoundPicker({
           )
         }
       >
-        {!pinStatus && feedback}
+        {!pinStatus && (preview ? hint : feedback)}
         {onSystem && missing && <Status tone="warning" label={t('sound_system_fallback')} />}
         <ConnectedGroup radioGroup accessibilityLabel={t('m_0fb95a89117b')}>
           {sounds.map(({ id: sound, title: name }) => {
             const active = playing && preview?.sound === sound;
             return (
-              <Choice
-                key={sound}
-                label={name}
-                description={
-                  sound === 'shuffle'
-                    ? t('sound_shuffle_hint')
-                    : sound === 'system'
-                      ? t('sound_default_hint')
-                      : undefined
-                }
-                selected={value === sound}
-                onPress={() => {
-                  onChange(sound);
-                  close();
-                }}
-                trailingAction={
-                  <IconButton
-                    icon={active ? 'stop' : 'play_arrow'}
-                    emphasized={value === sound}
-                    label={t(active ? 'sound_preview_stop' : 'sound_preview_play', {
-                      sound: name,
-                    })}
-                    disabled={!nativeAvailable || playback.stopping}
-                    onPress={() => void (active ? playback.stop() : playback.play(sound))}
-                  />
-                }
-              />
+              <View key={sound}>
+                <Choice
+                  label={name}
+                  description={
+                    sound === 'shuffle'
+                      ? t('sound_shuffle_hint')
+                      : sound === 'system'
+                        ? t('sound_default_hint')
+                        : undefined
+                  }
+                  selected={value === sound}
+                  onPress={() => {
+                    onChange(sound);
+                    close();
+                  }}
+                  trailingAction={
+                    <IconButton
+                      icon={active ? 'stop' : 'play_arrow'}
+                      emphasized={value === sound}
+                      label={t(active ? 'sound_preview_stop' : 'sound_preview_play', {
+                        sound:
+                          active && preview.actualSound ? label(preview.actualSound, tones) : name,
+                      })}
+                      disabled={!nativeAvailable || playback.stopping}
+                      onPress={() => void (active ? playback.stop() : playback.play(sound))}
+                    />
+                  }
+                />
+                {!pinStatus && preview?.sound === sound && (
+                  <InlinePreview
+                    revealKey={
+                      playing || preview.state === 'Failed' || playback.error ? message : undefined
+                    }
+                  >
+                    {feedback}
+                  </InlinePreview>
+                )}
+              </View>
             );
           })}
         </ConnectedGroup>

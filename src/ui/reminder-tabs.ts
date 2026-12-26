@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, useQueryClient } from '@tanstack/react-query';
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import type { ReminderFilter } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
   browseReminderFilter,
@@ -37,15 +38,43 @@ export function reminderPages(filter: ReminderFilter) {
 export function useReminderTabs<T extends string>({
   value,
   active,
+  prepareWhenReady,
   filterFor,
   select,
 }: {
   value: T;
   active: boolean;
+  /** Other choices on this screen, supplied only once the visible page has loaded. */
+  prepareWhenReady?: readonly T[];
   filterFor: (next: T) => ReminderFilter | undefined;
   select: (next: T) => void;
 }) {
   const client = useQueryClient();
+  // A quick tap can outrun the first native read. Prepare only missing first
+  // pages, one at a time, after the visible results have had a frame to draw.
+  useEffect(() => {
+    if (!active || !nativeAvailable || !prepareWhenReady) return;
+    const queue = prepareWhenReady
+      .filter((choice) => choice !== value)
+      .map(filterFor)
+      .filter((filter) => filter != null)
+      .map(reminderPages)
+      .filter(({ queryKey }) => !client.getQueryState(queryKey));
+    if (!queue.length) return;
+    let cancelled = false;
+    const prepare = async () => {
+      for (const options of queue) {
+        if (cancelled || (AppState.currentState && AppState.currentState !== 'active')) return;
+        if (client.getQueryState(options.queryKey)) continue;
+        await client.infiniteQuery(options).catch(() => undefined);
+      }
+    };
+    const frame = requestAnimationFrame(() => void prepare());
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [active, client, filterFor, prepareWhenReady, value]);
   const pending = useRef<number | null>(null);
   const cancel = () => {
     if (pending.current !== null) cancelAnimationFrame(pending.current);

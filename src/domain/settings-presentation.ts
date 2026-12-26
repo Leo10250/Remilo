@@ -17,9 +17,10 @@ export function systemSoundChoices(tones: PhoneAlarmSound[], locale: SupportedLa
     if (group) group.push(tone);
     else groups.set(tone.title, [tone]);
   }
-  const used = new Set(groups.keys());
+  const systemDefault = t('m_6a05d9e751b1', undefined, locale);
+  const used = new Set([systemDefault, ...groups.keys()]);
   return Array.from(groups.values()).flatMap((group) => {
-    if (group.length === 1) return group;
+    if (group.length === 1 && group[0].title !== systemDefault) return group;
     let number = 0;
     return group
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))

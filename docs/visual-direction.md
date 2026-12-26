@@ -133,7 +133,7 @@ focus. Structural glyphs use neutral ink. Tinted insets distinguish time groups
 and icon surrounds. Paired actions stretch to the taller control and stack
 at narrow widths. In paired confirmations, place outlined Cancel on the
 left and the commit action on the right. When stacked, put the commit action
-first. Transaction bars stay fixed on the owning surface. Short
+first. Transaction bars normally stay fixed on the owning surface. Short
 Postpone, ringing and widget actions continue the parent background.
 Sky keeps a blue cast distinct from Moonlit's violet in both modes. The atmosphere resolver,
 independent brightness, native artwork, captured alert appearance and pre-unlock
@@ -144,6 +144,8 @@ visible space on all sides. Agenda and History share card geometry and spacing.
 Use connected groups for related list destinations and settings. Cards emphasize
 the title and actual alert or No alert information, followed by supporting
 timing, recurrence and status. Center the clock and its caption on the left.
+When History lacks room for both columns, put the checkbox beside the title
+and let the schedule and status use the card width below them.
 Keep the rail and dot inside each row. Reserve the halo for Next, alongside
 the label and clock emphasis. The native query remains authoritative.
 English 12-hour clocks pair the digits with a smaller semibold day period and
@@ -168,7 +170,13 @@ column. Give the widest clock or caption clearance on both sides so a centered
 label clears the Next halo. The stacked fallback continues to use the available
 width at constrained sizes. Use the observed device zone for the header,
 schedule, speech and group dates.
-Agenda date-group headings scroll with their rows inside the fixed browse area. Identify completion by title, schedule and assigned list in speech.
+Agenda date-group headings scroll with their rows inside the fixed browse area.
+Let Today, Tomorrow or a calendar heading supply the date for matching cards.
+Show the date on each Overdue card and whenever the card date differs from its
+heading. If Next occupies the caption, put the date in the supporting text.
+In Completed, show the scheduled date and the completion timestamp. Leave the
+clock or All day free of a redundant caption. Retain the full date in speech.
+Identify completion by title, schedule and assigned list in speech.
 For repeated titles, include the item's displayed position in spoken actions.
 When a pinned time falls on a different date from the device time beside it,
 show its calendar date explicitly.
@@ -195,6 +203,7 @@ active destination. Keep Plain rails and count backgrounds neutral. Give
 the dock and Add shallow shadows, using elevation on older Android versions.
 The [shared continuation](../src/ui/scroll-continuation.tsx) lets a card pass
 behind the fixed range tabs or search field and behind the dock and Add.
+Use the same lower continuation for Add reminder inside a list.
 Keep the continuation visible across the gap next to the list. Fade it to
 the canvas over the inner half of the controls, upwards at the tabs and
 downwards at the dock. From the midpoint outwards, keep the background
@@ -214,6 +223,10 @@ rings and progress indicators distinct. The atmosphere primary role is
 for meaningful actions, focus and selection. Done/Save use the filled primary pair;
 Postpone is secondary outlined; permanent deletion uses semantic error treatment.
 Overdue, failure and scheduling status use text/icon as well as semantic color.
+Allow notice actions to wrap below a readable message. Each confirmed result
+has one feedback surface. Keep unresolved retry actions available until resolved.
+A sound preview that cannot fit a fixed status shows feedback in the active
+row and brings it into view.
 A confirmed scheduled result does not promise audibility.
 
 Pressing a plain card or row adds the atmosphere tint. Pressing an already
@@ -322,9 +335,9 @@ grow for descriptions and larger text. Keep context and shared explanations
 outside the group. Make the whole row tappable.
 Disabled commands keep the row surface with muted text and icons. Use neutral actions for
 moves to Trash. Reserve red actions for permanent deletion or irreversible loss.
-Lead deletion confirmations with the consequence. Keep Cancel and the action
-together in the footer. In a short window, let them scroll with the explanation
-so they cannot cover it.
+Name the deletion action in the heading. Show the target or count and scope
+before the warning. Keep Cancel and the action together in the footer only
+when the whole explanation fits. Otherwise place them after the warning.
 Forward chevrons lead to a new screen or picker. Immediate commands such as
 Snooze and Skip omit the chevron. Up and down chevrons show expansion in place.
 Use a radio or a reserved check slot for single choice and checkboxes for
@@ -346,13 +359,14 @@ and language with privacy-safe pre-unlock content.
 Reminder and routine editors use an addressable sheet with a rounded surface,
 Close or Back, one scrollable form and a persistent Save above the keyboard.
 Anchor the heading and title field at the top of the editor. Let the keyboard
-reduce the scrollable area while the footer follows its edge.
+reduce the scrollable area while the footer follows its edge. When there is
+too little room for even one input row, let Save scroll with the form.
 Use the same contrasting connected rows inside editors for related destinations,
 switches and editable exercises. Keep text inputs and static explanations outside
 these groups. Outline editable date and time fields and leave fixed dates as text.
 Outline weekday tabs, fill the active day and mark days with steps with a dot.
-The ordinary composer gives the title a clear underline, presents Date and Time
-directly, and keeps the three alert modes visible. For all-day events, show
+The ordinary composer gives the title a clear underline. Group All day with
+Date and Time and keep the three alert modes visible. For all-day reminders, show
 the alert clock alone when the dates match in the reminder's time zone. Include
 the alert date when it differs and both years when they differ. Keep the form
 and footer steady during local draft conversions. Repeat, list and timing

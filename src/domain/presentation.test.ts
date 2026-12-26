@@ -16,6 +16,7 @@ import {
   recordedCompletionTime,
   reminderBrowsingPresentation,
   repeatSummary,
+  repeatTiming,
   scheduleDateTime,
   pinnedDateTime,
   scheduleNeedsDetails,
@@ -41,6 +42,64 @@ const normal: ScheduleItem = {
   deliveryState: 'Scheduled',
 };
 describe('cross-date schedule labels', () => {
+  it('presents silent routines by day without hiding a chosen silent reminder time', () => {
+    const routine: Occurrence['routine'] = {
+      routineId: 'plan',
+      date: '2027-01-05',
+      revision: 1,
+      ended: false,
+      completedCount: 0,
+      totalCount: 1,
+      skipped: false,
+      completed: false,
+      state: 'Upcoming',
+      steps: [],
+    };
+    const silent = { ...normal, mode: 'None' as const };
+    for (const resolvedLanguage of ['en', 'zh-Hans'] as const) {
+      const options = { resolvedLanguage, localeTag: resolvedLanguage, deviceZoneId: 'UTC' };
+      const day = cardTimingPresentation({ ...silent, routine }, start, undefined, options);
+      expect(day.timing).toContain(resolvedLanguage === 'en' ? 'All day' : '全天');
+      expect(day.spokenTiming).not.toMatch(/\d:\d/);
+      expect(day.spokenTiming).toEqual(
+        cardTimingPresentation({ ...silent, allDay: true }, start, undefined, options).spokenTiming,
+      );
+      expect(cardTimingPresentation(silent, start, undefined, options).spokenTiming).toMatch(
+        /\d:\d/,
+      );
+      expect(
+        cardTimingPresentation({ ...normal, routine }, start, undefined, options).spokenTiming,
+      ).toMatch(/\d:\d/);
+    }
+  });
+  it('recognizes a silent routine in Repeats from its template even without session progress', () => {
+    const template = { ...normal, routineId: 'plan', mode: 'None' as const, allDay: false };
+    const slot = { ...normal, mode: 'None' as const, allDay: false };
+    for (const resolvedLanguage of ['en', 'zh-Hans'] as const) {
+      const options = { resolvedLanguage, localeTag: resolvedLanguage };
+      const next = repeatTiming(slot, template, options);
+      expect(next.clock).toBe(resolvedLanguage === 'en' ? 'All day' : '全天');
+      expect(next.label).toContain(next.clock);
+      expect(next.label).not.toMatch(/\d:\d/);
+      expect(repeatTiming({ ...slot, mode: 'Notification' }, template, options).label).toMatch(
+        /\d:\d/,
+      );
+      expect(repeatTiming(slot, { ...template, routineId: null }, options).label).toMatch(/\d:\d/);
+    }
+  });
+  it('uses each series segment’s date, zone and alert type in preview and details', () => {
+    const options = { resolvedLanguage: 'en' as const, localeTag: 'en-US' };
+    const slot = { ...normal, allDay: true, mode: 'None' as const, zoneId: 'Asia/Tokyo' };
+    const next = repeatTiming(slot, normal, options);
+    expect(next.date).toContain('Jan 6');
+    expect(next.clock).toBe('All day');
+    expect(next.label).toBe(next.date + ' · All day');
+    expect(repeatTiming({ ...slot, mode: 'Alarm' }, slot, options).label).toMatch(/\d:\d/);
+    expect(repeatTiming({ ...slot, allDay: false }, slot, options).label).toMatch(/\d:\d/);
+    expect(repeatTiming({ eventStartMs: start, alarmAtMs: start }, slot, options, true)).toEqual(
+      next,
+    );
+  });
   it('keeps approximate notification timing and postponement together in both languages', () => {
     const item: ScheduleItem = {
       ...normal,

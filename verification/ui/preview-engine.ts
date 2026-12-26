@@ -14,6 +14,7 @@ import type {
   RepeatFamily,
   ResolvedReminderDraft,
   SchedulePreview,
+  SchedulePreviewInput,
   Series,
   SoundPreviewSnapshot,
   TimeConversion,
@@ -691,8 +692,9 @@ function slots(
   template: ResolvedReminderDraft,
   spec: Series['rule'],
   limit = 3,
-  after = Date.now(),
+  includeCurrentAllDay = true,
 ): SchedulePreview['upcoming'] {
+  const after = Date.now();
   const zoneId = spec.zoneId ?? deviceZone(),
     anchor = new Date(civilMs(spec.anchor)),
     result: SchedulePreview['upcoming'] = [];
@@ -749,7 +751,13 @@ function slots(
         zoneId,
         local: new Date(candidate.getTime() + alarmOffset).toISOString().slice(0, 19),
       });
-      if (alarm.instantMs <= after) continue;
+      if (template.mode === 'None') {
+        const includeToday =
+          template.allDay &&
+          includeCurrentAllDay &&
+          nominal.slice(0, 10) === civilAt(after, zoneId).slice(0, 10);
+        if (!includeToday && event.instantMs <= after) continue;
+      } else if (alarm.instantMs <= after) continue;
       result.push({
         nominalSlot: nominal,
         eventStartMs: event.instantMs,
@@ -819,7 +827,14 @@ function familyViews(): RepeatFamily[] {
         .sort((a, b) => b.createdAtMs - a.createdAtMs || a.id.localeCompare(b.id))[0] ?? members[0];
     const active = members.filter((member) => member.state !== 'Archived').map(seriesView);
     const upcoming = active
-      .flatMap((member) => member.upcoming.map((slot) => ({ ...slot, segmentId: member.id })))
+      .flatMap((member) =>
+        member.upcoming.map((slot) => ({
+          ...slot,
+          segmentId: member.id,
+          mode: member.template.mode,
+          allDay: member.template.allDay,
+        })),
+      )
       .sort((a, b) => a.eventStartMs - b.eventStartMs || a.segmentId.localeCompare(b.segmentId))
       .slice(0, 3);
     return {
@@ -1767,17 +1782,20 @@ const preview = {
       remainingCount: value.rule.count ?? null,
     };
   },
-  previewSchedule: async (
-    input: ReminderDraft & { recurrence?: RecurrenceDraft },
-  ): Promise<SchedulePreview> => {
+  previewSchedule: async (input: SchedulePreviewInput): Promise<SchedulePreview> => {
     const value = draft(input),
       upcoming = input.recurrence
-        ? slots(value, {
-            ...input.recurrence,
-            anchor: civilAt(value.eventStartMs, value.zoneId),
-            zoneId: input.recurrence.zoneMode === 'pinned' ? value.zoneId : null,
-            endExclusive: null,
-          })
+        ? slots(
+            value,
+            {
+              ...input.recurrence,
+              anchor: civilAt(value.eventStartMs, value.zoneId),
+              zoneId: input.recurrence.zoneMode === 'pinned' ? value.zoneId : null,
+              endExclusive: null,
+            },
+            3,
+            !input.editingSeries,
+          )
         : [];
     return {
       eventStartMs: value.eventStartMs,

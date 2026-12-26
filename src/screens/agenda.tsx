@@ -31,6 +31,8 @@ import {
   BrowseTabs,
   PageFrame,
   useCompactBar,
+  BottomContinuation,
+  floatingFooterInsets,
   useListTitle,
 } from '../ui/app-bar';
 import {
@@ -337,6 +339,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       const feedback = commandFeedback(result, job.success);
       setToast({ message: feedback.message, persistent: feedback.tone !== 'success' });
     }
+    return { presented: true };
   });
   const postpone = usePostponeController(),
     ringingPostpone = useRef<View>(null);
@@ -439,7 +442,12 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       ? t('m_eacd31d849f9')
       : listName || (missingList ? t('m_99d8ddda9f1d') : t('m_6f202f54a7b2'))
     : t('m_0fdf485f5bfd');
-  const { barTitle, probe, bodyTitle } = useListTitle(title, scoped, regionWidth);
+  const {
+    barTitle,
+    probe,
+    bodyTitle,
+    measured: titleMeasured,
+  } = useListTitle(title, scoped, regionWidth);
   const chips = browseFilterChips('agenda', appliedFilters, lists.data, fixedListId);
   const filter = browseReminderFilter('agenda', appliedFilters, { view, search, fixedListId });
   const browse = reminderPages(filter);
@@ -531,7 +539,7 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const viewport = useAgendaViewport(
     scrollKey,
     sections,
-    !!pages && regionWidth > 0 && schedule.measured,
+    !!pages && regionWidth > 0 && schedule.measured && (searching || titleMeasured),
     focused,
   );
   const dateSegments = [
@@ -542,9 +550,16 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const dateTabs = useReminderTabs({
     value: view,
     active: focused && !guarded && !searching && !filterOpen,
+    prepareWhenReady:
+      reminders.isSuccess && !reminders.isFetching
+        ? dateSegments.map((segment) => segment.value)
+        : undefined,
     filterFor: (tab) => ({ ...filter, view: tab }),
     select: (tab) => {
-      if (active.current && !isGuarded()) setView(tab);
+      if (active.current && !isGuarded()) {
+        if (tab !== view && localToast?.persistent && !localToast.undo) setToast(null);
+        setView(tab);
+      }
     },
   });
   const openSearch = () => {
@@ -769,6 +784,11 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
       ? localToast.undo.operationId
       : undefined;
   const toast = obsoleteOperation ? null : localToast;
+  // New editor feedback supersedes a retained local warning. Keep the exact
+  // Undo for a completion until it expires or is explicitly superseded.
+  useLayoutEffect(() => {
+    if (notice) setToast((current) => (current?.undo ? current : null));
+  }, [notice, setToast]);
   useLayoutEffect(() => {
     if (obsoleteOperation)
       setToast((current) => (current?.undo?.operationId === obsoleteOperation ? null : current));
@@ -1150,10 +1170,13 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
           <View
             style={{
               paddingHorizontal: containedLayout.gutter,
-              paddingBottom: 8,
+              ...floatingFooterInsets,
               alignItems: 'flex-end',
             }}
           >
+            {focused && !guarded && nativeAvailable && (
+              <BottomContinuation viewportId={viewportId} />
+            )}
             <Button
               label={t('m_cd566803bf39')}
               icon="add"

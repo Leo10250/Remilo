@@ -3,6 +3,7 @@ import type {
   AdditionalDetails,
   RecurrenceDraft,
   ReminderDraft,
+  SchedulePreviewInput,
   TimeConversion,
   TimeConversionInput,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
@@ -22,6 +23,13 @@ export type TimedDraftSnapshot = {
   durationMs: number;
   dueOffsetMs: number;
   alarmOffsetMs: number;
+  exact?: {
+    zoneId: string;
+    date: string;
+    startMs: number;
+    dueAtMs: number;
+    alarmAtMs: number;
+  };
 };
 export const contentFields = ['title', 'notes', 'details', 'listId', 'sound', 'vibration'] as const;
 const timingFields = [
@@ -130,11 +138,12 @@ export function editorSavePayload(state: EditorState, baseline?: EditorState) {
 }
 
 /** Preview reads schedule inputs only, without waiting for or validating private draft content. */
-export function editorPreviewPayload({
-  draft,
-  recurrence,
-}: EditorState): ReminderDraft & { recurrence?: RecurrenceDraft } {
+export function editorPreviewPayload(
+  { draft, recurrence }: EditorState,
+  editingSeries = false,
+): SchedulePreviewInput {
   const payload = {
+    ...(editingSeries && recurrence ? { editingSeries: true } : {}),
     title: t('m_324b134f57c7'),
     eventStartMs: draft.eventStartMs,
     eventEndMs: draft.eventEndMs,
@@ -162,7 +171,9 @@ export function reviewedTimedSnapshot(
 }
 /** Deliberately restoring a link resets its old offset rather than reviving a hidden schedule. */
 export function relinkTimedSnapshot(snapshot: TimedDraftSnapshot | null, link: 'due' | 'alarm') {
-  return snapshot ? { ...snapshot, [link === 'due' ? 'dueOffsetMs' : 'alarmOffsetMs']: 0 } : null;
+  return snapshot
+    ? { ...snapshot, exact: undefined, [link === 'due' ? 'dueOffsetMs' : 'alarmOffsetMs']: 0 }
+    : null;
 }
 export function chooseConflict(
   state: EditorState,
@@ -273,7 +284,7 @@ export async function changeDraftAllDay(
   };
   const eventLocal = civilAt(draft.eventStartMs, zoneId),
     date = eventLocal.slice(0, 10);
-  let start: TimeConversion,
+  let start: Pick<TimeConversion, 'instantMs' | 'local'>,
     end: number,
     due = draft.dueAtMs,
     alarm = draft.alarmAtMs;
@@ -281,6 +292,7 @@ export async function changeDraftAllDay(
   if (allDay) {
     nextSnapshot = {
       clock: eventLocal.slice(11),
+      exact: { zoneId, date, startMs: draft.eventStartMs, dueAtMs: due, alarmAtMs: alarm },
       durationMs: draft.eventEndMs - draft.eventStartMs,
       dueOffsetMs: draft.dueLinked ? civilDifference(eventLocal, civilAt(due, zoneId)) : 0,
       alarmOffsetMs: draft.alarmLinked
@@ -299,12 +311,22 @@ export async function changeDraftAllDay(
       dueOffsetMs: 0,
       alarmOffsetMs: 0,
     };
-    start = await resolve(date + 'T' + timed.clock);
+    // Civil strings lose milliseconds and cannot distinguish the two sides of a clock fold.
+    const exact =
+      snapshot?.exact?.date === date && snapshot.exact.zoneId === zoneId
+        ? snapshot.exact
+        : undefined;
+    const local = date + 'T' + timed.clock;
+    start = exact ? { instantMs: exact.startMs, local } : await resolve(local);
     end = start.instantMs + timed.durationMs;
     if (draft.dueLinked)
-      due = (await resolve(offsetCivil(start.local, timed.dueOffsetMs))).instantMs;
+      due =
+        exact?.dueAtMs ?? (await resolve(offsetCivil(start.local, timed.dueOffsetMs))).instantMs;
     if (draft.alarmLinked)
-      alarm = (await resolve(offsetCivil(civilAt(due, zoneId), timed.alarmOffsetMs))).instantMs;
+      alarm =
+        exact?.dueAtMs === due
+          ? exact.alarmAtMs
+          : (await resolve(offsetCivil(civilAt(due, zoneId), timed.alarmOffsetMs))).instantMs;
   }
   return {
     draft: {

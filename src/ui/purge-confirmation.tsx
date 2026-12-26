@@ -46,12 +46,12 @@ export function PurgeConfirmation({
       returnFocusWhen={returnFocusWhen}
       returnFocusRef={returnFocusRef}
     >
-      <Copy>{t(grouped ? 'p8_purge_selected' : 'm_78136cc030b2')}</Copy>
       {items.length === 1 ? (
         <Copy heading>{items[0].title}</Copy>
       ) : (
-        scope && <Copy muted>{scope}</Copy>
+        scope && <Copy heading>{scope}</Copy>
       )}
+      <Copy>{t(grouped ? 'p8_purge_selected' : 'm_78136cc030b2')}</Copy>
       {families.length > 0 && (
         <Copy>
           {t('p8_purge_families', {

@@ -559,15 +559,21 @@ test('a reminder tab shares its read, yields at most one frame and discards supe
   const reads = [],
     selected = [];
   let cleanup,
+    stopPreparation,
     id = 0;
+  const AppState = { currentState: 'active' };
   const navigation = compile('src/domain/navigation.ts');
   const { useReminderTabs, retainedReminderFilter } = compile(
     'src/ui/reminder-tabs.ts',
     {
       '../domain/browse-filters': compile('src/domain/browse-filters.ts'),
       '../domain/navigation': navigation,
+      'react-native': { AppState },
       react: {
         useRef: (current) => ({ current }),
+        useEffect: (mount) => {
+          stopPreparation = mount();
+        },
         useLayoutEffect: (mount) => {
           cleanup = mount();
         },
@@ -632,6 +638,51 @@ test('a reminder tab shares its read, yields at most one frame and discards supe
   reads[1].resolve({ total: 0, nextCursor: null });
   await new Promise(setImmediate);
   assert.equal(selected.length, 3, 'A late response cannot change tabs after blur.');
+  client.clear();
+
+  const visible = {
+    value: 'agenda',
+    active: true,
+    prepareWhenReady: ['agenda', 'today', 'upcoming'],
+    filterFor: (view) => ({ view, listId: 'studio' }),
+    select: (value) => selected.push(value),
+  };
+  const draw = () => {
+    const frame = frames.get(id);
+    frames.delete(id);
+    frame();
+  };
+  useReminderTabs({ ...visible, active: false });
+  assert.equal(frames.size, 0, 'Hidden screens do not prepare pages.');
+  useReminderTabs(visible);
+  assert.equal(reads.length, 2, 'Visible content gets its frame before preparation.');
+  AppState.currentState = 'background';
+  draw();
+  assert.equal(reads.length, 2, 'Backgrounding before the frame prevents a read.');
+  stopPreparation();
+  AppState.currentState = 'active';
+  const prepared = useReminderTabs(visible);
+  draw();
+  assert.equal(reads.length, 3, 'Only one missing page starts at a time.');
+  assert.deepEqual(reads[2].filter, { view: 'today', listId: 'studio' });
+  assert.equal(reads[2].cursor, null);
+  const press = prepared.onPrepare('today');
+  assert.equal(reads.length, 3, 'Touch joins the same in-flight query.');
+  stopPreparation();
+  reads[2].resolve({ total: 0, nextCursor: null });
+  await press;
+  await new Promise(setImmediate);
+  assert.equal(reads.length, 3, 'Blur cancels the queued sibling.');
+  const revisited = useReminderTabs(visible);
+  draw();
+  assert.deepEqual(reads[3].filter, { view: 'upcoming', listId: 'studio' });
+  assert.equal(selected.length, 3, 'Loading a sibling does not move the selection.');
+  revisited.onChange('today');
+  assert.equal(frames.size, 0, 'A prepared tab needs no extra frame.');
+  assert.equal(selected.at(-1), 'today');
+  stopPreparation();
+  reads[3].resolve({ total: 0, nextCursor: null });
+  await new Promise(setImmediate);
   client.clear();
 });
 

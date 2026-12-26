@@ -2412,7 +2412,7 @@
     },
     "m_b3d544d5d55c": {
       "en": " · All day",
-      "zh-Hans": "· 全天",
+      "zh-Hans": " · 全天",
       "args": {},
       "context": "src\\app\\edit.tsx, src\\app\\reminder\\[id].tsx, src\\ui\\recurrence.tsx"
     },

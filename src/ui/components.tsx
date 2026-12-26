@@ -45,6 +45,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   type TextInput,
@@ -329,7 +330,7 @@ export function Button({
     <Pressable
       ref={buttonRef}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: blocked || guarded, busy }}
       disabled={blocked || guarded}
@@ -526,7 +527,9 @@ export function Field({
         onFocus={(event) => {
           rememberConfirmationFocus(event.currentTarget);
           setFocused(true);
-          requestAnimationFrame(() => show());
+          // The Android observer follows the actual caret and IME on screen.
+          // A second measurement during the sheet slide can scroll past it.
+          if (Platform.OS !== 'android') requestAnimationFrame(() => show());
           props.onFocus?.(event);
         }}
         onBlur={(event) => {
@@ -1108,12 +1111,14 @@ export function Toggle({
   onChange,
   icon,
   disabled = false,
+  layout = 'row',
 }: {
   label: string;
   value: boolean;
   onChange: (value: boolean) => void;
   icon?: IconName;
   disabled?: boolean;
+  layout?: 'row' | 'field' | 'inline';
 }) {
   'use no memo';
   useLocale();
@@ -1128,16 +1133,79 @@ export function Toggle({
   const corners = useContext(ConnectedRowContext);
   const sheetRow = !!corners && isSheet(surface);
   const disabledInk = foundation?.colors.disabledInk ?? colors.muted;
+  const indicator = (
+    <View
+      pointerEvents="none"
+      aria-hidden
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: 52,
+        height: 32,
+        borderRadius: 16,
+        paddingHorizontal: 4,
+        alignItems: 'center',
+        justifyContent: value ? 'flex-end' : 'flex-start',
+        flexDirection: 'row',
+        backgroundColor: disabled
+          ? (foundation?.colors.disabledSurface ?? colors.track)
+          : value
+            ? colors.accent
+            : sheetRow
+              ? colors.surface
+              : colors.track,
+        borderWidth: value ? 0 : 2,
+        borderColor: disabled ? disabledInk : colors.border,
+      }}
+    >
+      <View
+        style={{
+          width: value ? 24 : 20,
+          height: value ? 24 : 20,
+          borderRadius: 12,
+          backgroundColor: disabled ? disabledInk : value ? colors.accentInk : colors.muted,
+        }}
+      />
+    </View>
+  );
+  const control = {
+    disabled,
+    accessibilityRole: 'switch' as const,
+    'aria-checked': value,
+    accessibilityLabel: label,
+    accessibilityState: { checked: value, disabled },
+    onFocus: () => setFocused(true),
+    onBlur: () => setFocused(false),
+    onPress: () => onChange(!value),
+  };
+  if (layout !== 'row') {
+    const field = layout === 'field';
+    return (
+      <RowPressable
+        {...control}
+        style={{
+          flexDirection: field ? 'column' : 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minWidth: 60,
+          minHeight: 48,
+          gap: field ? space.xs : space.sm,
+          borderRadius: shape.field,
+        }}
+      >
+        <Copy muted={field} size={field ? typography.supporting : typography.body}>
+          {label}
+        </Copy>
+        <View style={{ minHeight: field ? 56 : undefined, justifyContent: 'center' }}>
+          {indicator}
+        </View>
+        {focused && <RowFocus corners={{ borderRadius: shape.field }} />}
+      </RowPressable>
+    );
+  }
   return (
     <RowPressable
-      disabled={disabled}
-      accessibilityRole="switch"
-      aria-checked={value}
-      accessibilityLabel={label}
-      accessibilityState={{ checked: value, disabled }}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      onPress={() => onChange(!value)}
+      {...control}
       style={{
         minHeight: sheetRow ? contained.row.commandHeight : 56,
         paddingVertical: sheetRow ? contained.row.commandPadding : space.md,
@@ -1169,39 +1237,7 @@ export function Toggle({
           <RowLabel label={label} />
         </View>
       </View>
-      <View
-        pointerEvents="none"
-        aria-hidden
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 52,
-          height: 32,
-          borderRadius: 16,
-          paddingHorizontal: 4,
-          alignItems: 'center',
-          justifyContent: value ? 'flex-end' : 'flex-start',
-          flexDirection: 'row',
-          backgroundColor: disabled
-            ? (foundation?.colors.disabledSurface ?? colors.track)
-            : value
-              ? colors.accent
-              : sheetRow
-                ? colors.surface
-                : colors.track,
-          borderWidth: value ? 0 : 2,
-          borderColor: disabled ? disabledInk : colors.border,
-        }}
-      >
-        <View
-          style={{
-            width: value ? 24 : 20,
-            height: value ? 24 : 20,
-            borderRadius: 12,
-            backgroundColor: disabled ? disabledInk : value ? colors.accentInk : colors.muted,
-          }}
-        />
-      </View>
+      {indicator}
       {corners && focused && <RowFocus corners={corners} />}
     </RowPressable>
   );
@@ -1646,6 +1682,7 @@ type SheetProps<Item> = PropsWithChildren<{
   onBack?: () => void;
   childPage?: boolean;
   footer?: ReactNode;
+  overflowActions?: ReactNode;
   returnFocusRef?: RefObject<View | null>;
   returnFocusWhen?: () => boolean;
   fullHeight?: boolean;
@@ -1670,8 +1707,8 @@ export function Sheet<Item>(props: SheetProps<Item>) {
   return <SheetPresence>{visible && <SheetWindow {...props} reduced={reduced} />}</SheetPresence>;
 }
 
-/** Keep Cancel beside the decision while a long scope or warning scrolls.
- * On short windows let both scroll so the actions cannot hide the warning. */
+/** Pin short decisions, but keep actions after their scope and warning when
+ * the measured content would otherwise scroll under a fixed button. */
 export function ConfirmationSheet({
   confirm,
   children,
@@ -1683,7 +1720,7 @@ export function ConfirmationSheet({
   const { height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
   // Allow room for the heading, explanation and two stacked actions.
-  const pin = height >= 6 * contained.layout.control * scale;
+  const pin = scale < 1.6 && height >= 6 * contained.layout.control * scale;
   const actions = (
     <ActionPair primaryLast>
       <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={props.onClose} />
@@ -1695,6 +1732,7 @@ export function ConfirmationSheet({
       {...props}
       purpose="form"
       footer={pin && <BottomActionBar integrated>{actions}</BottomActionBar>}
+      overflowActions={pin && actions}
     >
       {children}
       {!pin && actions}
@@ -1710,6 +1748,7 @@ function SheetWindow<Item>({
   childPage = false,
   children,
   footer,
+  overflowActions,
   fullHeight = false,
   pickerTabs,
   actions,
@@ -1807,6 +1846,9 @@ function SheetWindow<Item>({
                   <FormViewport
                     fill={fill}
                     footer={footer}
+                    inlineFooter={
+                      overflowActions ? { when: 'overflow', actions: overflowActions } : undefined
+                    }
                     scrollResetToken={scrollResetToken}
                     contentStyle={
                       !fullHeight && purpose !== 'form'
@@ -2342,8 +2384,13 @@ export function Snackbar({
   const colors = useTheme(),
     scale = useFontScaleOverride();
   const c = useFoundationStyle()?.colors;
-  const { width, fontScale } = useWindowDimensions();
-  const stacked = !!completion && width < 360 * Math.max(scale, fontScale);
+  const { width, height, fontScale } = useWindowDimensions();
+  const textScale = Math.max(scale, fontScale);
+  const [measured, setMeasured] = useState<number>();
+  const available = Math.min(width - 24, measured ?? width);
+  // Android may shrink a nested ScrollView to a single glyph before wrapping.
+  // Make the row break explicit and bound actions on every single-line layout.
+  const stackActions = !!action && (textScale >= 1.6 || available < 320 * textScale);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -2368,6 +2415,7 @@ export function Snackbar({
   return (
     <View
       accessibilityLiveRegion="polite"
+      onLayout={({ nativeEvent }) => setMeasured(nativeEvent.layout.width)}
       onTouchStart={() => setInteracting(true)}
       onTouchEnd={() => setInteracting(false)}
       onTouchCancel={() => setInteracting(false)}
@@ -2376,20 +2424,21 @@ export function Snackbar({
         paddingLeft: 14,
         borderRadius: 12,
         backgroundColor: c?.inverseSurface ?? colors.ink,
-        flexDirection: 'row',
-        flexWrap: stacked ? 'wrap' : 'nowrap',
-        alignItems: 'center',
+        flexDirection: stackActions ? 'column' : 'row',
+        alignItems: stackActions ? 'stretch' : 'center',
         columnGap: 8,
       }}
     >
       <View
         style={{
-          ...(stacked ? { width: '100%', paddingRight: space.md } : { flex: 1 }),
+          flex: stackActions ? undefined : 1,
+          minWidth: 0,
+          paddingRight: space.sm,
           flexDirection: 'row',
           gap: space.sm,
           alignItems: 'center',
           paddingTop: space.md,
-          paddingBottom: stacked ? 0 : space.md,
+          paddingBottom: stackActions ? 0 : space.md,
         }}
       >
         {completion && (
@@ -2398,7 +2447,16 @@ export function Snackbar({
             reducedMotion={completion.reducedMotion}
           />
         )}
-        <View style={{ flex: 1 }}>
+        <ScrollView
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          style={{
+            flexGrow: 1,
+            flexShrink: 1,
+            minWidth: 0,
+            maxHeight: Math.max(64, height * 0.24),
+          }}
+        >
           <Text
             style={{
               color: c?.inverseInk ?? colors.surface,
@@ -2420,42 +2478,51 @@ export function Snackbar({
               {completion.title}
             </Text>
           )}
-        </View>
+        </ScrollView>
       </View>
-      {stacked && <View style={{ flex: 1 }} />}
-      {action && (
-        <Pressable
-          accessibilityRole="button"
-          disabled={actionDisabled}
-          accessibilityState={{ disabled: actionDisabled }}
-          onPress={onAction}
-          style={{
-            minHeight: 48,
-            paddingHorizontal: 12,
-            justifyContent: 'center',
-          }}
-        >
-          <Text
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          alignSelf: stackActions ? 'flex-end' : 'center',
+          maxWidth: stackActions ? '100%' : '54%',
+        }}
+      >
+        {action && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={actionDisabled}
+            accessibilityState={{ disabled: actionDisabled }}
+            onPress={onAction}
             style={{
-              color: actionDisabled
-                ? (c?.inverseInk ?? colors.surface)
-                : (c?.inverseAction ?? colors.surface),
-              fontSize: typography.supporting * scale,
-              ...textMetrics(typography.supporting, scale, '700'),
+              flexShrink: 1,
+              minHeight: 48,
+              paddingHorizontal: 12,
+              justifyContent: 'center',
             }}
           >
-            {action}
-          </Text>
+            <Text
+              style={{
+                color: actionDisabled
+                  ? (c?.inverseInk ?? colors.surface)
+                  : (c?.inverseAction ?? colors.surface),
+                fontSize: typography.supporting * scale,
+                ...textMetrics(typography.supporting, scale, '700'),
+              }}
+            >
+              {action}
+            </Text>
+          </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('m_e8722f00fcd5')}
+          onPress={onClose}
+          style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name="close" color={c?.inverseInk ?? colors.surface} size={20} />
         </Pressable>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('m_e8722f00fcd5')}
-        onPress={onClose}
-        style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Icon name="close" color={c?.inverseInk ?? colors.surface} size={20} />
-      </Pressable>
+      </View>
     </View>
   );
 }

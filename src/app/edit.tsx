@@ -243,7 +243,7 @@ function EditorForm({
 }) {
   'use no memo';
   const t = useTranslation();
-  const { formatTime, scheduleDateTime, formatDate } = useTimeFormatting();
+  const { formatTime, scheduleDateTime, formatDate, repeatTiming } = useTimeFormatting();
   const { focused } = useRouteFocus();
   const settings = useSettings(),
     command = useCommand(),
@@ -490,7 +490,7 @@ function EditorForm({
     else setState((current) => ({ ...current, recurrence: next }));
   };
   const payload = editorSavePayload(state, editingId || editingSeries ? baseline : undefined);
-  const previewPayload = editorPreviewPayload(state);
+  const previewPayload = editorPreviewPayload(state, !!editingSeries);
   const preview = useQuery({
     queryKey: ['schedule-preview', previewPayload],
     queryFn: () => engine().previewSchedule(previewPayload),
@@ -765,7 +765,6 @@ function EditorForm({
   const advancedSummary = [
     recurrence && repeatLabel(recurrence),
     listName,
-    draft.allDay && t('m_5770b00a6ef5'),
     hasInformation(draft) && t('additional_details'),
     differentZone && t('ui_agenda_zone', { zone }),
     draft.mode === 'Alarm' &&
@@ -949,6 +948,7 @@ function EditorForm({
                 ? draft.alarmAtMs
                 : resolvedDraft.alarmAtMs
           }
+          allDay={{ value: !!draft.allDay, onChange: changeAllDay }}
           dateValue={draft.allDay ? resolvedDraft.eventStartMs : undefined}
           onDateChange={draft.allDay ? moveEvent : undefined}
           zoneId={zone}
@@ -966,7 +966,7 @@ function EditorForm({
           onChange={noAlert ? moveEvent : moveAlert}
           disabled={frozen}
         />
-        {invalid(['alarmAtMs']) && <ActionFeedback message={message} tone="danger" />}
+        {invalid(['alarmAtMs', 'allDay']) && <ActionFeedback message={message} tone="danger" />}
         {noAlert && invalid(['eventStartMs']) && <ActionFeedback message={message} tone="danger" />}
         <ComposerAlertModes
           value={draft.mode ?? 'Alarm'}
@@ -1043,7 +1043,6 @@ function EditorForm({
               'notes',
               'eventStartMs',
               'eventEndMs',
-              'allDay',
               'dueAtMs',
               'zoneId',
               'sound',
@@ -1052,14 +1051,6 @@ function EditorForm({
           }
         >
           <ConnectedGroup>
-            <Toggle
-              key="all-day"
-              icon="event"
-              label={t('m_5770b00a6ef5')}
-              value={!!draft.allDay}
-              disabled={frozen}
-              onChange={changeAllDay}
-            />
             {!editingId && (
               <View key="repeat">
                 <RepeatForm
@@ -1069,6 +1060,7 @@ function EditorForm({
                   startMs={draft.eventStartMs}
                   zoneId={zone}
                   previewDraft={draft}
+                  editingSeries={!!editingSeries}
                 />
                 {invalid(['recurrence']) && (
                   <RowSupport>
@@ -1116,7 +1108,7 @@ function EditorForm({
             />
           </ConnectedGroup>
           {invalidInterval && <ActionFeedback tone="danger" message={t('details_invalid')} />}
-          {invalid(['notes', 'eventEndMs', 'dueAtMs', 'allDay']) && (
+          {invalid(['notes', 'eventEndMs', 'dueAtMs']) && (
             <ActionFeedback message={message} tone="danger" />
           )}
           {draft.mode === 'Alarm' && (
@@ -1146,9 +1138,7 @@ function EditorForm({
               <Group title={t('m_2cc2a7090f66')}>
                 {preview.data.upcoming.map((slot) => (
                   <View key={slot.nominalSlot} style={{ padding: 12, gap: 3 }}>
-                    <Copy size={14}>
-                      {formatTime(noAlert ? slot.eventStartMs : slot.alarmAtMs, slot.zoneId)}
-                    </Copy>
+                    <Copy size={14}>{repeatTiming(slot, draft, true).label}</Copy>
                     <Copy muted size={13}>
                       {slot.adjusted ? t('m_05aa0106edd0') : ''}
                       {noAlert ? t('m_d1af410eb4d0') : modeLabel(draft.mode)}

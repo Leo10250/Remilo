@@ -273,6 +273,36 @@ describe('all-day editor conversion', () => {
       dueAtMs: Date.UTC(2027, 0, 6, 14),
       alarmAtMs: Date.UTC(2027, 0, 6, 13, 45),
     });
+  it('returns an untouched new reminder to the exact same instants after toggling All day', async () => {
+    const draft = editorDraft({ title: '', zoneId: 'UTC' }, Date.UTC(2027, 0, 5, 14, 9, 31, 739));
+    const on = await changeDraftAllDay(draft, true, null, utc);
+    const off = await changeDraftAllDay(on.draft, false, on.snapshot, utc);
+    expect(off.draft).toEqual(draft);
+    expect(off.snapshot).toBeNull();
+  });
+  it('restores the later side of a repeated hour without resolving it to the earlier side', async () => {
+    const start = Date.parse('2026-11-01T01:30:00.578-08:00');
+    const draft = editorDraft({
+      title: 'Imported',
+      eventStartMs: start,
+      dueAtMs: start + 420_000,
+      alarmAtMs: start - 10_000,
+      zoneId: 'America/Los_Angeles',
+    });
+    const convert = vi.fn(async (input: TimeConversionInput) => {
+      const early = input.local! < '2026-11-01T02:00:00';
+      return {
+        ...(await utc(input)),
+        instantMs: Date.parse(input.local + (early ? '-07:00' : '-08:00')),
+        offsetSeconds: early ? -25_200 : -28_800,
+      };
+    });
+    const on = await changeDraftAllDay(draft, true, null, convert);
+    convert.mockClear();
+    const off = await changeDraftAllDay(on.draft, false, on.snapshot, convert);
+    expect(off.draft).toEqual(draft);
+    expect(convert).not.toHaveBeenCalled();
+  });
   it('keeps the selected date and restores the timed clock, duration and linked civil offsets', async () => {
     const original = timed(),
       before = structuredClone(original);
@@ -497,6 +527,19 @@ describe('all-day editor conversion', () => {
 });
 
 describe('schedule-only editor preview', () => {
+  it('distinguishes repeat edits in preview without changing the save payload', () => {
+    const schedule: EditorState = {
+      draft: { ...state().draft, mode: 'None', allDay: true },
+      recurrence: { frequency: 'daily', interval: 1, zoneMode: 'floating' },
+    };
+    expect(editorPreviewPayload(schedule, true)).toEqual({
+      ...editorPreviewPayload(schedule),
+      editingSeries: true,
+    });
+    expect(editorPreviewPayload(state(), true)).not.toHaveProperty('editingSeries');
+    expect(editorSavePayload(schedule)).not.toHaveProperty('editingSeries');
+  });
+
   it('previews blank titles without including content, membership or sound in its query identity', () => {
     const original = state(),
       changed = {
