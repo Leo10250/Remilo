@@ -127,7 +127,7 @@ export function AdditionalDetailsSheet({
     )
   );
   const group = {
-    backgroundColor: colors.soft,
+    backgroundColor: colors.surface,
     borderRadius: shape.group,
     padding: space.md,
     gap: space.xs,

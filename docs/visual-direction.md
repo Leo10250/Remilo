@@ -33,12 +33,13 @@ manual choices share the same components in both brightness modes.
 | Sky        | Open daytime mountains/clouds; cool surfaces and blue actions                |
 | Sunset     | Rose/plum sunset; related warm surfaces and plum/rose actions                |
 | Moonlit    | Moon/stars and cool landscape; lavender or deep indigo surfaces and violet actions |
-| Plain      | Neutral gray canvas, white or charcoal cards, restrained blue actions and no scenery |
+| Plain      | Neutral gray canvas, white or charcoal cards, Teal actions and no scenery |
 
 Use the configured role pairs rather than sampling pixels or inventing per-page
 colors. Preserve recognizable scene details through the current focal settings.
-In light mode use a tinted canvas behind white cards and controls, with a deeper
-tint for pressed and selected surfaces. Keep essential outlines and marks legible
+In light mode use a quiet canvas behind white reading surfaces, cards and headers.
+In dark mode lift the opaque surface above the darker canvas. Keep Plain neutral
+in both modes. Separate selection and interaction colors from the reading plane. Keep essential outlines and marks legible
 against both resting and pressed surfaces.
 Automatic selection follows local clock periods, not weather or location.
 Only manual selection enables Plain. Use compact opaque toolbars and release
@@ -137,8 +138,9 @@ Paired History controls use matching pill corners through press and focus.
 Fill, outline and label convey the action hierarchy, including permanent deletion.
 
 The Contained dock uses the ordinary reminder-card surface for the opaque
-pill, a subtle inner outline and the original soft capsule for the active
-destination. Light appearances blend a small amount of theme ink into the
+pill, a subtle inner outline and the exact date filter track color for the active
+destination capsule. The active date filter uses a filled primary pill with
+an underlined on-primary label. Keep Plain rails and count backgrounds neutral. Light appearances blend a small amount of theme ink into the
 pill edge. Dark appearances use a restrained white blend. Shallow native
 Android elevation helps separate the pill and Add from the list.
 The shared Android dock draws the adjacent part of the active Agenda, Lists or
@@ -148,7 +150,9 @@ controls and stops before the system gesture area. Use the plain footer when
 the list and dock do not align or Add is absent. Matched performance optimization
 and integrated verification remain pending.
 
-Use neutral structural icons and supporting text. The atmosphere primary role is
+Use bare structural and action icons with at least 48 dp targets. Show feedback
+on press and a visible edge on focus. Keep Add, meaningful controls, completion
+rings and progress indicators distinct. The atmosphere primary role is
 for meaningful actions, focus and selection. Done/Save use the filled primary pair;
 Postpone is secondary outlined; permanent deletion uses semantic error treatment.
 Overdue, failure and scheduling status use text/icon as well as semantic color.
@@ -184,6 +188,9 @@ Custom Postpone uses the same labeled Date and Time fields in the app and on
 the ringing screen. Stack them when space is tight. Each opens the corresponding
 Android calendar or clock picker with the app's system picker theme.
 Widget configuration uses single radio targets and an inert sample preview.
+Put the compact preview and size selector first when space allows. Prioritize
+choices at short heights and large font scales. Host-brightness Sky fallback
+colors cover the static picker, loading and locked widget and initial native windows.
 The launcher still determines the space available to the live widget.
 
 ## Ringing alarms
@@ -209,8 +216,10 @@ symbol for contrast when Android uses the opposite brightness. Omit the symbol
 at the same large-text threshold as Agenda. Keep timing, titles and actions
 independent of the icon so Android can also omit it. The single-alarm
 subtitle shows the scheduled target in the device clock format. Grouped alarms
-have no common clock. Keep the public version generic and independent of any
-private content. Other notification channels retain their own presentation.
+have no common clock. In the system action row for a single ringing routine,
+use compact verbs and include the captured Snooze duration and unit. Keep the
+full labels in the alarm window. Keep the public version generic and independent
+of any private content. Other notification channels retain their own presentation.
 
 ## Language, accessibility and platform boundaries
 
@@ -228,13 +237,15 @@ Use the shared target sizes and contrast roles.
 Child pages and sheets share a title role above section headings. Align row
 labels across switches and destinations. Values and statuses use supporting
 metrics. Use Settings as the reference for equivalent rows and cards, and
-a tonal timing panel for Reminder and Repeat details. At large text sizes,
+a compact timing and status block on the title surface for Reminder and Repeat details. At large text sizes,
 release decorative icon space and stack values or controls as needed.
 Use distinct localized short day names with full spoken names. Center four
 days above three when a full week cannot fit comfortably in one row.
 
 Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
-rich reviews share a sheet with a draggable grip and a reserved Close target.
+rich reviews share a content-sized sheet with one grip, header, dimming layer and
+active focus scope. Give top-level sheets Close and nested pages leading Back.
+Keep the parent draft and scroll position while the child is visible.
 On every bottom sheet, the fixed header shares the grip's drag area. A downward
 pull in the body moves the same surface when it starts at the top of the content
 and outside a text field. Preserve scrolling, text selection and ordinary taps.
@@ -255,9 +266,11 @@ Disabled commands keep the row surface with muted text and icons. Use neutral ac
 moves to Trash. Reserve red actions for permanent deletion or irreversible loss.
 Forward chevrons lead to a new screen or picker. Immediate commands such as
 Snooze and Skip omit the chevron. Up and down chevrons show expansion in place.
-Use leading radios for a single choice and checkboxes for independent choices.
-Outline the entire selected or focused tile. Sound previews have a separate
-Play or Stop target inside the outline, divided from the selection target.
+Use a radio or a reserved check slot for single choice and checkboxes for
+independent choices. Tint the entire selected tile through both ends, including
+split actions. Reserve its outline for focus. Sound previews place the check at
+the start and a separate Play or Stop target after a quiet divider at the end.
+Postpone grid choices use a filled primary and a contrasting check.
 When a choice needs confirmation, keep that action in the footer, as with Edit
 for a repeating reminder. Use a tonal pill with a reset arrow for Reset filters
 in both the sheet body and the active filter row. Keep Apply and Cancel in the
@@ -270,7 +283,7 @@ outline and wording communicate priority. Forced-open sections present a static 
 and language with privacy-safe pre-unlock content.
 
 Reminder and routine editors use an addressable sheet with a rounded surface,
-visible Close, one scrollable form and a persistent Save above the keyboard.
+Close or Back, one scrollable form and a persistent Save above the keyboard.
 Use the same contrasting connected rows inside editors for related destinations,
 switches and editable exercises. Keep text inputs and static explanations outside
 these groups. Outline editable date and time fields and leave fixed dates as text.

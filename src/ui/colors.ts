@@ -23,6 +23,17 @@ export type Colors = {
   muted: string;
   accent: string;
   accentInk: string;
+  track: string;
+  trackPressed: string;
+  canvasPressed: string;
+  selectedSurface: string;
+  selectedPressed: string;
+  disabledInk: string;
+  disabledSurface: string;
+  primaryPressed: string;
+  pressedOutline: string;
+  rail: string;
+  count: string;
   soft: string;
   sheetRow: string;
   tonalPressed: string;
@@ -42,8 +53,7 @@ export function atmosphereColors(scene: Atmosphere, brightness: Brightness) {
     semantic = presentation.semantic[brightness];
   const roles = { ...pair, ...semantic };
   const alias = presentation.roleAliases;
-  const { row, tonalPress } = presentation.contained;
-  const sheetRow = blendColors(pair.surface, pair.container, row.sheetTintFraction);
+  const { tonalPress } = presentation.contained;
   // Keep the row visible against its parent and preserve secondary text contrast.
   const pressedInk = (color: string) => blendColors(color, pair.onSurface, tonalPress.inkFraction);
   return {
@@ -55,14 +65,21 @@ export function atmosphereColors(scene: Atmosphere, brightness: Brightness) {
     accent: pair.primary,
     accentInk: pair.onPrimary,
     soft: pair.container,
-    sheetRow,
-    tonalPressed: blendColors(sheetRow, pair.primary, tonalPress.accentFraction),
+    track: pair.container,
+    trackPressed: pair.trackPressed,
+    canvasPressed: pair.canvasPressed,
+    selectedPressed: pair.selectedPressed,
+    pressedOutline: pair.pressedOutline,
+    rail: 'rail' in pair ? pair.rail : pair.container,
+    count: 'count' in pair ? pair.count : pair.container,
+    sheetRow: pair.surface,
+    tonalPressed: pair.secondaryPressed,
     tonalPressedInk: {
       ink: pair.onSurface,
       muted: pressedInk(pair.onSurfaceVariant),
       accent: pressedInk(pair.primary),
       danger: pressedInk(semantic.error),
-      warning: semantic.warning,
+      warning: pressedInk(semantic.warning),
       success: pressedInk(semantic.success),
     },
     border: pair.outline,
@@ -71,17 +88,17 @@ export function atmosphereColors(scene: Atmosphere, brightness: Brightness) {
     success: semantic.success,
     outline: pair.outline,
     focus: roles[alias.focus],
-    primaryPressed: roles[alias.primaryPressed],
+    primaryPressed: pair.primaryPressed,
     onPrimaryPressed: roles[alias.onPrimaryPressed],
-    secondaryPressed: roles[alias.secondaryPressed],
-    onSecondaryPressed: roles[alias.onSecondaryPressed],
+    secondaryPressed: pair.secondaryPressed,
+    onSecondaryPressed: pair.onSecondaryPressed,
     disabledSurface: semantic.disabledSurface,
     disabledInk: semantic.disabledInk,
     selectedSurface: roles[alias.selectedSurface],
     selectedInk: roles[alias.selectedInk],
     inverseSurface: semantic.inverseSurface,
     inverseInk: semantic.inverseInk,
-    inverseAction: semantic.inverseAction,
+    inverseAction: pair.inverseAction,
     dangerSurface: roles[alias.dangerSurface],
     dangerInk: roles[alias.dangerInk],
     dangerPressed: roles[alias.dangerPressed],

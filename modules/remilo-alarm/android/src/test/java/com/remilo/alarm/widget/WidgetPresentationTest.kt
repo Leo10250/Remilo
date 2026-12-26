@@ -1,5 +1,6 @@
 package com.remilo.alarm.widget
 
+import com.remilo.alarm.presentation.NativeMessages
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -9,6 +10,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WidgetPresentationTest {
+  private val completed = NativeMessages.routine_completed_named("Front plank")
+
   @After
   fun clear() {
     WidgetPresentation.prune(emptySet())
@@ -56,8 +59,8 @@ class WidgetPresentationTest {
         session = original.session!! + ("revision" to 2L),
       )
     )
-    assertTrue(WidgetPresentation.finish(first, result(), "Completed Front plank"))
-    assertEquals("Completed Front plank", flow.value.actionFeedback!!.confirmation)
+    assertTrue(WidgetPresentation.finish(first, result(), completed))
+    assertEquals(completed, flow.value.actionFeedback!!.confirmation)
     val next = WidgetPresentation.begin(1, "next")!!
     WidgetPresentation.clear(first)
     assertTrue(flow.value.actionFeedback!!.busy)
@@ -73,7 +76,7 @@ class WidgetPresentationTest {
     WidgetPresentation.publish(
       original.copy(projectionEpoch = 3, session = original.session!! + ("revision" to 2L))
     )
-    assertTrue(WidgetPresentation.finish(ticket, result(), "Completed Front plank"))
+    assertTrue(WidgetPresentation.finish(ticket, result(), completed))
     WidgetPresentation.publish(original)
     assertEquals(3L, first.value.projectionEpoch)
     assertNotNull(first.value.actionFeedback)
@@ -85,7 +88,7 @@ class WidgetPresentationTest {
     for (response in listOf(null, mapOf("status" to "Rejected"), result(1, true))) {
       val flow = WidgetPresentation.publish(initial())
       val ticket = WidgetPresentation.begin(1, "done")!!
-      assertFalse(WidgetPresentation.finish(ticket, response, "Completed Front plank"))
+      assertFalse(WidgetPresentation.finish(ticket, response, completed))
       assertNull(flow.value.actionFeedback)
     }
   }
@@ -125,7 +128,7 @@ class WidgetPresentationTest {
       val flow = WidgetPresentation.publish(original)
       val ticket = WidgetPresentation.begin(1, "done")!!
       WidgetPresentation.publish(next.copy(projectionEpoch = 2))
-      assertFalse(WidgetPresentation.finish(ticket, result(), "Completed Front plank"))
+      assertFalse(WidgetPresentation.finish(ticket, result(), completed))
       assertNull(flow.value.actionFeedback)
     }
   }
@@ -150,7 +153,7 @@ class WidgetPresentationTest {
     val frames = mutableListOf<WidgetActionFeedback?>()
     runWidgetAction(
       ticket,
-      "Completed Front plank",
+      completed,
       execute = { result() },
       refresh = {
         WidgetPresentation.publish(
@@ -160,7 +163,7 @@ class WidgetPresentationTest {
       render = { frames.add(flow.value.actionFeedback) },
     )
     assertFalse(frames.any { it?.saving == true })
-    assertEquals("Completed Front plank", frames.first()!!.confirmation)
+    assertEquals(completed, frames.first()!!.confirmation)
     assertNull(frames.last())
     assertNull(flow.value.actionFeedback)
   }
@@ -175,7 +178,7 @@ class WidgetPresentationTest {
     val running = async {
       runWidgetAction(
         ticket,
-        "Completed Front plank",
+        completed,
         execute = {
           commit.await()
           result()

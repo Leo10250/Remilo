@@ -177,9 +177,10 @@ internal fun WidgetContent(
   fun undoControl() {
     val token = snapshot.undoToken
     val description =
-      label(
-        if (token != null) "Undo completion of ${snapshot.undoName.orEmpty()}"
-        else "Undo unavailable"
+      L10n.text(
+        context,
+        if (token != null) NativeMessages.widget_undo_completion_named(snapshot.undoName.orEmpty())
+        else NativeMessages.widget_undo_unavailable(),
       )
     if (preview || busy || token == null || snapshot.retryToken != null) {
       AndroidRemoteViews(
@@ -225,13 +226,12 @@ internal fun WidgetContent(
           contentDescription =
             if (activeExercise)
               listOfNotNull(
-                  feedback?.confirmation?.let(::label),
-                  if (general)
-                    L10n.text(
-                      context,
-                      NativeMessages.routine_widget_step(steps.indexOf(step) + 1, total),
-                    )
-                  else label("Exercise ${steps.indexOf(step) + 1} of $total"),
+                  feedback?.confirmation?.let { L10n.text(context, it) },
+                  L10n.text(
+                    context,
+                    if (general) NativeMessages.routine_widget_step(steps.indexOf(step) + 1, total)
+                    else NativeMessages.routine_widget_exercise(steps.indexOf(step) + 1, total),
+                  ),
                   step!!["name"],
                   exerciseTargetText(context, step),
                 )
@@ -285,7 +285,7 @@ internal fun WidgetContent(
           snapshot.retryToken != null -> copy(label("Retry the same action"), true, 2)
           !agendaAtEnd && snapshot.configuration.mode == "Today" ->
             Text(
-              label("View Agenda (${snapshot.total})"),
+              L10n.text(context, NativeMessages.widget_agenda_count(snapshot.total)),
               style = TextStyle(color = accent, fontSize = AtmosphereTokens.valueRole.size.sp),
               maxLines = 1,
             )
@@ -316,7 +316,7 @@ internal fun WidgetContent(
           contentAlignment = Alignment.CenterEnd,
         ) {
           Text(
-            label("View Agenda (${snapshot.total})"),
+            L10n.text(context, NativeMessages.widget_agenda_count(snapshot.total)),
             style = TextStyle(color = accent, fontSize = AtmosphereTokens.valueRole.size.sp),
             maxLines = 1,
           )
@@ -377,9 +377,23 @@ internal fun WidgetContent(
             snapshot.locked -> label("Unlock to view Remilo.")
             snapshot.retryToken != null ->
               title + separator + fullDate + separator + label("Retry the same action")
-            snapshot.failed || snapshot.notice != null ->
-              label(snapshot.notice ?: "Could not load the widget. Refresh to try again.") +
-                if (summary) separator + L10n.text(context, NativeMessages.widget_refresh()) else ""
+            snapshot.failed || snapshot.notice != null -> {
+              val message =
+                snapshot.notice?.let(::label)
+                  ?: L10n.text(context, NativeMessages.widget_load_error())
+              val joiner =
+                when (message.lastOrNull()) {
+                  '。',
+                  '！',
+                  '？' -> ""
+                  '.',
+                  '!',
+                  '?' -> " "
+                  else -> separator
+                }
+              if (summary) message + joiner + L10n.text(context, NativeMessages.widget_refresh())
+              else message
+            }
             summary && needsSetup ->
               title +
                 separator +
@@ -427,29 +441,47 @@ internal fun WidgetContent(
         2,
       )
     } else if (summary) {
+      // Keep authored names and full accessibility descriptions intact. A short
+      // summary should still show an entire status when the expanded layout cannot fit.
+      val available = size.width.value - if (fontScale >= 1.6f) 16 else 24
+      fun compact(text: String, short: String, sp: Int = AtmosphereTokens.valueRole.size) =
+        if (WidgetSizing.fitsSummary(context, text, sp, available)) text else short
       if (fontScale < 1.6f) copy(weekday, true)
-      copy(title)
       copy(
-        if (session != null)
-          if (
-            state in
-              setOf(
-                "Rest",
-                "Paused",
-                "Skipped",
-                "Completed",
-                "Upcoming",
-                "NotCompleted",
-                "PartiallyCompleted",
-              )
+        if (session != null) title
+        else
+          compact(
+            title,
+            if (selected) L10n.text(context, NativeMessages.m_ca1844969742())
+            else L10n.text(context, NativeMessages.m_2b065c7c9ce4()),
+            AtmosphereTokens.labelRole.size,
           )
-            outcome
-          else "$done/$total"
-        else if (selected) label("Choose routine")
-        else if (snapshot.total == 0) L10n.text(context, NativeMessages.widget_empty())
-        else countLabel,
-        true,
       )
+      val status =
+        when {
+          session == null && selected ->
+            compact(label("Choose routine"), L10n.text(context, NativeMessages.m_7013af4c42fe()))
+          session == null -> {
+            val count = compact(countLabel, snapshot.total.toString())
+            if (snapshot.total == 0)
+              compact(L10n.text(context, NativeMessages.widget_empty()), count)
+            else count
+          }
+          state == "Rest" && general ->
+            compact(outcome, L10n.text(context, NativeMessages.routine_not_scheduled()))
+          state == "Rest" || state == "Paused" -> outcome
+          state == "Skipped" ->
+            compact(outcome, L10n.text(context, NativeMessages.routine_skipped()))
+          state == "Completed" ->
+            compact(outcome, L10n.text(context, NativeMessages.routine_completed()))
+          state == "Upcoming" ->
+            compact(outcome, L10n.text(context, NativeMessages.routine_upcoming()))
+          state == "NotCompleted" ->
+            compact(outcome, L10n.text(context, NativeMessages.ui_reminder_unfinished()))
+          state == "PartiallyCompleted" -> compact(outcome, "$done/$total")
+          else -> "$done/$total"
+        }
+      copy(status, true)
     } else {
       Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
         Image(
@@ -510,12 +542,12 @@ internal fun WidgetContent(
                       if (feedback?.confirmation != null)
                         Image(
                           ImageProvider(com.remilo.alarm.R.drawable.widget_check),
-                          label(feedback.confirmation),
+                          L10n.text(context, feedback.confirmation),
                           GlanceModifier.fillMaxSize(),
                           colorFilter = ColorFilter.tint(accent),
                         )
                     }
-                    copy(label("$done of $total done"), true)
+                    copy(L10n.text(context, NativeMessages.widget_done_count(done, total)), true)
                   }
                   Spacer(GlanceModifier.height(if (expanded) 16.dp else 12.dp))
                 }
@@ -575,8 +607,13 @@ internal fun WidgetContent(
                               ),
                               GlanceModifier.fillMaxSize(),
                               true,
-                              label(
-                                if (busy) "Saving progress" else "Mark ${step!!["name"]} as done"
+                              L10n.text(
+                                context,
+                                if (busy) NativeMessages.widget_saving_progress()
+                                else
+                                  NativeMessages.routine_mark_named(
+                                    step!!["name"] as? String ?: ""
+                                  ),
                               ),
                               enabled = !busy,
                             )

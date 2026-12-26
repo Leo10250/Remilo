@@ -8,19 +8,21 @@ import {
 } from './confirmation-state';
 
 /** One themed confirmation above the active page/sheet; route ownership fences late choices. */
-export function useAppearanceConfirmation() {
+export function useAppearanceConfirmation(enabled = true) {
   const navigation = useNavigation();
   const owner = useRef(Symbol('confirmation')),
     mounted = useRef(false);
   useFocusEffect(
     useCallback(() => {
+      // A pending-operation warning belongs to the guard as well as the route.
+      if (!enabled) return;
       const identity = owner.current;
       mounted.current = true;
       return () => {
         mounted.current = false;
         confirmations.release(identity);
       };
-    }, []),
+    }, [enabled]),
   );
   return useCallback(
     (

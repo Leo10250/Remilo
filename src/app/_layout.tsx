@@ -1,8 +1,9 @@
 import { useLocale } from '../localization/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { useEffect, useLayoutEffect, useRef, type PropsWithChildren } from 'react';
+import { AppState, Platform, View } from 'react-native';
+import { useRouteFocus } from '../ui/route-focus';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
@@ -117,6 +118,22 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+// Native ScreenStack blocks focus in covered screens. On web, pointerEvents
+// and aria-hidden alone leave descendants reachable by Tab.
+function WebRouteBoundary({ children }: PropsWithChildren) {
+  const { focused } = useRouteFocus();
+  const root = useRef<View>(null);
+  useLayoutEffect(() => {
+    const node = root.current as (View & { inert: boolean }) | null;
+    if (node) node.inert = !focused;
+  }, [focused]);
+  return (
+    <View ref={root} style={{ flex: 1 }}>
+      {children}
+    </View>
+  );
+}
+
 const sheetRoutes = ['edit', 'routine-edit', 'reminder/[id]'];
 function Navigation() {
   'use no memo';
@@ -126,9 +143,14 @@ function Navigation() {
     <>
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <Stack
-        screenLayout={({ route, children }) =>
-          sheetRoutes.includes(route.name) ? <SheetRoute>{children}</SheetRoute> : <>{children}</>
-        }
+        screenLayout={({ route, children }) => {
+          const screen = sheetRoutes.includes(route.name) ? (
+            <SheetRoute sheetRoutes={sheetRoutes}>{children}</SheetRoute>
+          ) : (
+            <>{children}</>
+          );
+          return Platform.OS === 'web' ? <WebRouteBoundary>{screen}</WebRouteBoundary> : screen;
+        }}
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
       >
         {sheetRoutes.map((name) => (

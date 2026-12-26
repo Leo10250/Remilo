@@ -77,7 +77,7 @@ export function ContainedBrowseHeader({
     <View
       onLayout={(event) => chrome?.measureToolbar(event.nativeEvent.layout.height)}
       style={{
-        backgroundColor: colors.background,
+        backgroundColor: colors.surface,
         paddingHorizontal: layout.gutter,
         paddingVertical: 8,
         flexDirection: stacked ? 'column' : 'row',
@@ -89,6 +89,7 @@ export function ContainedBrowseHeader({
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: childTitle && scale >= 1.6 ? 'wrap' : 'nowrap',
           flexGrow: stacked ? 0 : 1,
           flexShrink: stacked ? 0 : 1,
           flexBasis: stacked
@@ -125,7 +126,7 @@ export function ContainedBrowseHeader({
                 : 'display'
           }
           accessibilityRole="header"
-          style={{ color: colors.ink, flexShrink: 1 }}
+          style={{ color: colors.ink, flexShrink: 1, maxWidth: '100%' }}
         >
           {title}
         </ContainedText>
@@ -188,7 +189,7 @@ export function ContainedHeader({
       style={{
         paddingHorizontal: layout.gutter,
         paddingVertical: 8,
-        backgroundColor: colors.background,
+        backgroundColor: colors.surface,
         flexDirection: 'row',
         flexWrap: 'wrap',
         alignItems: 'center',
@@ -266,7 +267,7 @@ export function ContainedSegments<T extends string>({
         flexDirection: 'row',
         flexWrap: 'wrap',
         backgroundColor: colors.track,
-        borderRadius: layout.cardRadius,
+        borderRadius: 28,
         paddingHorizontal: 4,
       }}
     >
@@ -386,7 +387,7 @@ export function ContainedHeading({
           role="scheduleLabel"
           style={{
             color: overdue ? colors.warning : colors.muted,
-            backgroundColor: colors.track,
+            backgroundColor: colors.count,
             borderRadius: 12,
             paddingHorizontal: 6,
           }}
@@ -622,7 +623,7 @@ export function ContainedReminder({
   return (
     <View
       style={{
-        backgroundColor: bodyPressed ? colors.selectedSurface : colors.surface,
+        backgroundColor: bodyPressed ? colors.tonalPressed : colors.surface,
         minHeight: layout.cardHeight,
         borderRadius: layout.cardRadius,
         flexDirection: 'row',

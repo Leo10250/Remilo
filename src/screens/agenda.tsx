@@ -1111,7 +1111,14 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
                           )}
                         </View>
                       ) : (
-                        <View style={{ paddingVertical: space.sm }}>
+                        <View
+                          style={{
+                            paddingVertical: space.sm,
+                            backgroundColor: containedColors.surface,
+                            marginHorizontal: -containedLayout.gutter,
+                            paddingHorizontal: containedLayout.gutter,
+                          }}
+                        >
                           <BrowseControls
                             searching={false}
                             query={search}

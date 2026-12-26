@@ -62,6 +62,20 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal fun alarmColorScheme(roles: AtmosphereTokens.Roles, dark: Boolean) =
+  (if (dark) darkColorScheme() else lightColorScheme()).copy(
+    primary = Color(roles.primary),
+    onPrimary = Color(roles.onPrimary),
+    background = Color(roles.canvas),
+    onBackground = Color(roles.onSurface),
+    surface = Color(roles.surface),
+    onSurface = Color(roles.onSurface),
+    onSurfaceVariant = Color(roles.onSurfaceVariant),
+    surfaceVariant = Color(roles.container),
+    outline = Color(roles.outline),
+    error = Color(roles.error),
+  )
+
 internal enum class AlarmControlAction(val commandKind: String) {
   CompleteDelivery("CompleteDelivery"),
   StartRoutine("StartRoutine"),
@@ -403,6 +417,18 @@ private fun AlarmActions(
       OutlinedButton(
         onClick = { onAction(AlarmControlAction.RoutineSnooze, record) },
         enabled = !busy && snoozeAllowed,
+        colors =
+          ButtonDefaults.outlinedButtonColors(
+            containerColor = Color(roles.surface),
+            contentColor = Color(roles.primary),
+            disabledContainerColor = Color(roles.disabledSurface),
+            disabledContentColor = Color(roles.disabledInk),
+          ),
+        border =
+          androidx.compose.foundation.BorderStroke(
+            1.dp,
+            Color(if (!busy && snoozeAllowed) roles.primary else roles.disabledInk),
+          ),
         shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
         modifier =
           Modifier.fillMaxWidth().heightIn(min = minimum.dp).semantics {

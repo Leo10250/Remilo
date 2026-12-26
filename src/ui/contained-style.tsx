@@ -12,7 +12,7 @@ import { useLocale } from '../localization/react';
 import type { AgendaClock } from '../domain/time-display';
 import { presentation } from './atmosphere.generated';
 import { containedTextStyle, type ContainedType } from './text-style';
-import { useAtmosphere, useFontScaleOverride, useTheme } from './theme';
+import { useFontScaleOverride, useTheme } from './theme';
 export { containedTextStyle, type ContainedType } from './text-style';
 
 export const contained = presentation.contained;
@@ -21,26 +21,21 @@ export const containedLayout = contained.layout;
 export function useContainedColors(surface?: ReturnType<typeof useTheme>) {
   const inherited = useTheme();
   const base = surface ?? inherited;
-  const { scene, brightness } = useAtmosphere();
-  return useMemo(() => {
-    const selection = {
-      selectedSurface: base.soft,
+  return useMemo(
+    () => ({
+      ...base,
       selectedInk: base.accent,
-      track: base.soft,
       segment: base.accent,
       segmentInk: base.accentInk,
       focus: base.accent,
-      rail: base.soft,
       dot: base.border,
       checkOutline: base.border,
       next: base.accent,
-      disabledInk: presentation.semantic[brightness].disabledInk,
-      disabledSurface: presentation.semantic[brightness].disabledSurface,
-    };
-    return scene === 'sunrise'
-      ? { ...base, ...contained.sunrise[brightness] }
-      : { ...base, ...selection };
-  }, [base, scene, brightness]);
+      disabledInk: presentation.semantic[base.dark ? 'dark' : 'light'].disabledInk,
+      disabledSurface: presentation.semantic[base.dark ? 'dark' : 'light'].disabledSurface,
+    }),
+    [base],
+  );
 }
 
 export function segmentColors(
@@ -50,9 +45,12 @@ export function segmentColors(
   disabled: boolean,
 ) {
   if (disabled) return { backgroundColor: colors.disabledSurface, color: colors.disabledInk };
-  if (pressed && !selected) return { backgroundColor: colors.tonalPressed, color: colors.ink };
+  if (pressed && !selected) return { backgroundColor: colors.trackPressed, color: colors.ink };
   return selected
-    ? { backgroundColor: colors.segment, color: colors.segmentInk }
+    ? {
+        backgroundColor: pressed ? colors.primaryPressed : colors.segment,
+        color: colors.segmentInk,
+      }
     : { backgroundColor: colors.track, color: colors.muted };
 }
 
@@ -179,17 +177,17 @@ export function ContainedButton({
               : focused
                 ? colors.focus
                 : 'transparent',
-          backgroundColor: props.disabled
-            ? colors.disabledSurface
-            : primary
-              ? colors.accent
-              : tonal
-                ? pressed
-                  ? colors.tonalPressed
-                  : colors.soft
-                : pressed
-                  ? colors.selectedSurface
-                  : colors.surface,
+          backgroundColor: primary
+            ? props.disabled
+              ? colors.disabledSurface
+              : pressed
+                ? colors.primaryPressed
+                : colors.accent
+            : pressed && !props.disabled
+              ? tonal
+                ? colors.tonalPressed
+                : colors.canvasPressed
+              : 'transparent',
         },
         style,
       ]}

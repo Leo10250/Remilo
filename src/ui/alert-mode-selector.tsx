@@ -4,7 +4,7 @@ import { t, live } from '../localization';
 import { useState, type Ref } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import type { ReminderDraft } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { Copy } from './components';
+import { Choice, ConnectedGroup, Copy } from './components';
 import { useContainedColors } from './contained-style';
 import { useFontScaleOverride } from './theme';
 
@@ -43,6 +43,32 @@ export function ComposerAlertModes({
   const [focused, setFocused] = useState<AlertMode | null>(null);
   const stacked = width - space.gutter * 2 < 300 * Math.max(scale, fontScale);
   const label = t('m_ab30d609b7e2');
+  if (showDescription)
+    return (
+      <View style={{ gap: space.sm }}>
+        <ConnectedGroup radioGroup accessibilityLabel={label}>
+          {choices.map((choice) => (
+            <Choice
+              key={choice.value}
+              label={choice.label}
+              icon={
+                choice.value === 'Alarm'
+                  ? 'alarm'
+                  : choice.value === 'Notification'
+                    ? 'notifications'
+                    : 'alarm_off'
+              }
+              disabled={disabled}
+              selected={choice.value === value}
+              onPress={() => onChange(choice.value)}
+            />
+          ))}
+        </ConnectedGroup>
+        <Copy muted size={typography.supporting}>
+          {choices.find((choice) => choice.value === value)?.description}
+        </Copy>
+      </View>
+    );
   return (
     <View style={{ gap: space.xs }}>
       <Copy muted size={typography.supporting}>
@@ -56,7 +82,7 @@ export function ComposerAlertModes({
           padding: space.xs,
           gap: space.xs,
           backgroundColor: colors.track,
-          borderRadius: shape.field,
+          borderRadius: stacked ? shape.field : shape.roundAction,
         }}
       >
         {choices.map((choice) => {
@@ -80,7 +106,7 @@ export function ComposerAlertModes({
                 padding: space.xs,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: shape.field - 4,
+                borderRadius: stacked ? shape.field - 4 : shape.roundAction,
                 borderWidth: 2,
                 borderColor:
                   focused === choice.value || (pressed && checked && !disabled)
@@ -91,11 +117,12 @@ export function ComposerAlertModes({
                 backgroundColor: disabled
                   ? colors.disabledSurface
                   : checked
-                    ? colors.accent
+                    ? pressed
+                      ? colors.primaryPressed
+                      : colors.accent
                     : pressed
-                      ? colors.tonalPressed
+                      ? colors.trackPressed
                       : 'transparent',
-                transform: pressed && !disabled ? [{ scale: 0.97 }] : undefined,
               })}
             >
               {({ pressed }) => (
@@ -108,6 +135,7 @@ export function ComposerAlertModes({
                         : pressed
                           ? colors.tonalPressedInk.muted
                           : colors.muted,
+                    textDecorationLine: checked ? 'underline' : 'none',
                     textAlign: 'center',
                     fontSize: typography.supporting * scale,
                     lineHeight: lineHeightFor(typography.supporting) * scale,
@@ -121,11 +149,6 @@ export function ComposerAlertModes({
           );
         })}
       </View>
-      {showDescription && (
-        <Copy muted size={typography.supporting}>
-          {choices.find((choice) => choice.value === value)?.description}
-        </Copy>
-      )}
     </View>
   );
 }

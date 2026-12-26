@@ -376,6 +376,7 @@ function RoutineEditorForm({
         importantForAccessibility={frozen ? 'no-hide-descendants' : 'auto'}
       >
         <Field
+          composer
           label={t('m_7e8cd2056da7')}
           placeholder={t('routine_title_example')}
           required

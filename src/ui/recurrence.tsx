@@ -375,7 +375,7 @@ export function RepeatForm({
                               ? colors.accent
                               : pressed
                                 ? colors.tonalPressed
-                                : colors.soft,
+                                : colors.track,
                           })}
                         >
                           {selected && <Icon name="check" size={14} color={colors.accentInk} />}

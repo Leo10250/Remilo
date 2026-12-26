@@ -214,6 +214,7 @@ export function SoundPicker({
                 trailingAction={
                   <IconButton
                     icon={active ? 'stop' : 'play_arrow'}
+                    emphasized={value === sound}
                     label={t(active ? 'sound_preview_stop' : 'sound_preview_play', {
                       sound: label(sound),
                     })}

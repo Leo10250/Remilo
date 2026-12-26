@@ -287,15 +287,8 @@ export function BrowseFilterButton({
         justifyContent: 'center',
         borderRadius: 24,
         borderWidth: 2,
-        borderColor: focused ? colors.accent : count ? colors.border : 'transparent',
-        backgroundColor: count
-          ? pressed && !disabled
-            ? colors.tonalPressed
-            : colors.soft
-          : pressed && !disabled
-            ? colors.soft
-            : 'transparent',
-        opacity: disabled ? 0.5 : 1,
+        borderColor: focused ? colors.accent : 'transparent',
+        backgroundColor: pressed && !disabled ? colors.tonalPressed : 'transparent',
       })}
     >
       <Icon name="filter_list" size={18} />
@@ -349,14 +342,17 @@ function RemovableChip({
         borderRadius: 24,
         borderWidth: 2,
         borderColor: focused ? colors.accent : 'transparent',
-        backgroundColor: pressed && !disabled ? colors.tonalPressed : colors.soft,
-        opacity: disabled ? 0.5 : 1,
+        backgroundColor: disabled
+          ? colors.disabledSurface
+          : pressed
+            ? colors.trackPressed
+            : colors.track,
       })}
     >
       <Text
         style={{
           flexShrink: 1,
-          color: colors.ink,
+          color: disabled ? colors.disabledInk : colors.ink,
           fontSize: 14 * scale,
           lineHeight: 14 * scale * 1.4,
           ...textMetrics(14, scale),
@@ -364,7 +360,7 @@ function RemovableChip({
       >
         {label}
       </Text>
-      <Icon name="close" size={18} />
+      <Icon name="close" size={18} color={disabled ? colors.disabledInk : colors.ink} />
     </Pressable>
   );
 }

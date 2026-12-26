@@ -9,7 +9,9 @@ export class Directory {
 }
 export class File {
   readonly uri: string;
-  readonly exists = true;
+  exists =
+    typeof window === 'undefined' ||
+    new URLSearchParams(window.location.search).get('reviewShare') !== 'expired';
   private content = '';
   constructor(parent: Directory | string, name?: string) {
     this.uri = `${typeof parent === 'string' ? parent : parent.uri}${name ? '/' + name : ''}`;

@@ -183,7 +183,13 @@ describe('Home captured Postpone controller', () => {
     f.send.mockRejectedValueOnce(new Error('lost reply'));
     f.controller.open(group);
     await settle();
+    const guard = f.controller.isGuarded;
+    const transitions = [guard()];
+    const unsubscribe = f.controller.subscribe(() => {
+      if (guard() !== transitions.at(-1)) transitions.push(guard());
+    });
     f.controller.submit(start + 900000);
+    expect(transitions).toEqual([false, true]);
     await settle();
     const command = f.send.mock.calls[0][0],
       capture = f.controller.snapshot().capture;
@@ -197,7 +203,10 @@ describe('Home captured Postpone controller', () => {
     expect(f.controller.snapshot().capture).toBe(capture);
     expect(f.controller.snapshot()).toMatchObject({ queued: true, targetMs: start + 900000 });
     f.controller.retry();
+    expect(transitions).toEqual([false, true]);
     await settle();
+    unsubscribe();
+    expect(transitions).toEqual([false, true, false]);
     expect(f.send.mock.calls[1][0]).toBe(command);
     expect(f.id).toHaveBeenCalledTimes(1);
     expect(f.controller.snapshot()).toMatchObject({ acknowledged: true, uncertain: false });

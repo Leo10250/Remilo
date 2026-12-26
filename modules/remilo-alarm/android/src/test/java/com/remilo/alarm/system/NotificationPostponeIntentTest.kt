@@ -301,7 +301,7 @@ class NotificationPostponeIntentTest {
       AlarmNotifications(context)
         .ringing("session", listOf(routine to "Routine title"), appearance, atMs = 1000)
     assertEquals(
-      listOf("Start routine", "Snooze · 10 min", "Dismiss alarm"),
+      listOf("Start", "Snooze 10m", "Dismiss"),
       notification.actions.map { it.title.toString() },
     )
     val mixed =
@@ -324,5 +324,40 @@ class NotificationPostponeIntentTest {
       "com.remilo.alarm.routinesnooze",
       shadowOf(notification.actions[1].actionIntent).savedIntent.action,
     )
+  }
+
+  @Test
+  fun routineNotificationActionsKeepTheirScopeAndDurationInBothPrivacyVariants() {
+    val routine =
+      record("routine", 3)
+        .copy(profile = RoutinePolicy.PROFILE, snoozeMinutes = 25, expiresAtMs = 1_501_000)
+    fun ring(atMs: Long) =
+      AlarmNotifications(context)
+        .ringing("session", listOf(routine to "Private title"), appearance, atMs = atMs)
+    try {
+      for (language in listOf("en", "zh-Hans")) {
+        PresentationLanguage.update(context, language)
+        val labels =
+          if (language == "en") listOf("Start", "Snooze 25m", "Dismiss")
+          else listOf("开始", "25 分钟后提醒", "关闭闹钟")
+        val before = ring(999)
+        val boundary = ring(1000)
+        for (n in listOf(before, before.publicVersion)) {
+          assertEquals(labels, n.actions.map { it.title.toString() })
+          val (start, snooze, dismiss) = n.actions.map { shadowOf(it.actionIntent).savedIntent }
+          assertEquals("routine", start.getStringExtra("startRoutineId"))
+          assertEquals(3L, start.getLongExtra("startRoutineGeneration", -1))
+          assertEquals("com.remilo.alarm.routinesnooze", snooze.action)
+          assertEquals(25, snooze.getIntExtra("snoozeMinutes", -1))
+          assertEquals("com.remilo.alarm.routinedismiss", dismiss.action)
+          assertEquals("session", dismiss.getStringExtra("routineSessionId"))
+        }
+        for (n in listOf(boundary, boundary.publicVersion)) {
+          assertEquals(listOf(labels.first(), labels.last()), n.actions.map { it.title.toString() })
+        }
+      }
+    } finally {
+      PresentationLanguage.update(context, "en")
+    }
   }
 }

@@ -117,7 +117,7 @@ function ProgressTrack({
               flex: 1,
               height: thickness,
               borderRadius: thickness / 2,
-              backgroundColor: filled ? colors.accent : colors.soft,
+              backgroundColor: filled ? colors.accent : colors.track,
             }}
           />
         ))
@@ -128,7 +128,7 @@ function ProgressTrack({
             height: thickness,
             borderRadius: thickness / 2,
             overflow: 'hidden',
-            backgroundColor: colors.soft,
+            backgroundColor: colors.track,
           }}
         >
           <View

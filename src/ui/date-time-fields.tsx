@@ -1,3 +1,4 @@
+import type { TimeConversion } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { useTranslation } from '../localization/react';
 import { allDayAlertDate } from '../domain/time';
 
@@ -21,6 +22,7 @@ export function DateTimeFields({
   dateZoneId,
   onDateChange,
   onResolvingChange,
+  onAdjustment,
 }: {
   value: number;
   zoneId: string;
@@ -34,6 +36,7 @@ export function DateTimeFields({
   dateZoneId?: string;
   onDateChange?: (value: number) => void | Promise<void>;
   onResolvingChange?: (resolving: boolean) => void;
+  onAdjustment?: (adjustment: TimeConversion['adjustment']) => void;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -58,6 +61,7 @@ export function DateTimeFields({
     composer: true,
     includeYear: alertDate === 'otherYear',
     onResolvingChange,
+    onAdjustment,
   };
   return (
     <View

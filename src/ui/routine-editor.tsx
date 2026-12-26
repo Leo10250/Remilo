@@ -290,7 +290,7 @@ export function RoutineBuilderStepRow({
         gap: 12,
         borderWidth: 2,
         borderColor: focused ? colors.accent : 'transparent',
-        opacity: disabled ? 0.5 : 1,
+        backgroundColor: colors.surface,
       }}
     >
       <View
@@ -309,14 +309,14 @@ export function RoutineBuilderStepRow({
         <Copy size={14}>{position + 1}</Copy>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Copy>{exercise.name}</Copy>
+        <Copy muted={disabled}>{exercise.name}</Copy>
         {!!target && (
           <Copy muted size={14}>
             {target}
           </Copy>
         )}
       </View>
-      <Icon name="edit" size={20} />
+      <Icon name="edit" size={20} color={disabled ? colors.disabledInk : colors.ink} />
     </RowPressable>
   );
 }

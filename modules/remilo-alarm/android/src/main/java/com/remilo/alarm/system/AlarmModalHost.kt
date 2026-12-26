@@ -117,7 +117,7 @@ internal fun AlarmPostponeSheet(
   ) {
     Box(
       Modifier.fillMaxSize()
-        .background(Color.Black.copy(alpha = .32f))
+        .background(Color(AtmosphereTokens.sheetScrim))
         .pointerInput(canDismiss, custom) {
           detectTapGestures(onTap = { dismiss() })
         }

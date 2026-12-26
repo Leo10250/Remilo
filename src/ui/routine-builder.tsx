@@ -658,11 +658,10 @@ function DayTab({
         backgroundColor: selected
           ? colors.accent
           : pressed && !disabled
-            ? colors.soft
+            ? colors.tonalPressed
             : colors.surface,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: disabled ? 0.5 : 1,
       })}
     >
       <ContainedText

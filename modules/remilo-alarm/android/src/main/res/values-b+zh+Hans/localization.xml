@@ -17,8 +17,8 @@
   <string name="l10n_series_trash_scope">要将哪些提醒移至回收站？</string>
   <string name="l10n_series_trash_all">将整组重复提醒移至回收站</string>
   <string name="l10n_series_trash_question">将整组重复提醒移至回收站？</string>
-  <string name="l10n_series_trash_help">整组提醒（包括过去和已完成的提醒）都会移至回收站，后续提醒将取消。你可以从回收站恢复整组提醒。</string>
-  <string name="l10n_series_following_help">本次及以后的提醒会一起移至回收站，包括已完成的提醒。这些提醒的闹钟和通知将取消，之前的提醒会保留。</string>
+  <string name="l10n_series_trash_help">整组提醒（包括过去和已完成的提醒）都会移至回收站。如有后续闹钟或通知，也会一并取消。你可以从回收站恢复整组提醒。</string>
+  <string name="l10n_series_following_help">本次及以后的提醒会一起移至回收站，包括已完成的提醒。如有已安排的闹钟或通知，也会一并取消。之前的提醒会保留。</string>
   <string name="l10n_series_trash_locked">如需更改这组提醒，请先在回收站中恢复或永久删除后续提醒。</string>
   <string name="l10n_series_following_label">自 %1$s 起</string>
   <string name="l10n_series_restored">已恢复重复提醒</string>
@@ -249,7 +249,9 @@
   <string name="l10n_routine_complete_step">完成步骤</string>
   <string name="l10n_routine_previous_step">查看上一步</string>
   <string name="l10n_routine_step_removed">已移除%1$s</string>
-  <string name="l10n_routine_checks_removed">保存后，今天 %1$s 个已完成步骤的勾选将被移除，历史记录不变。</string>
+  <plurals name="l10n_routine_checks_removed">
+    <item quantity="other">保存后，今天 %1$s 个已完成步骤的勾选将被移除，历史记录不变。</item>
+  </plurals>
   <string name="l10n_routine_reload">重新加载日常计划</string>
   <string name="l10n_routine_generic_preview_title">晨间计划</string>
   <string name="l10n_routine_generic_preview_next">规划今天</string>
@@ -1002,7 +1004,7 @@
   <string name="l10n_m_9365adde07dc">时钟回拨时，使用重复时刻中较早的一次。</string>
   <string name="l10n_m_76900f1bfd16">返回</string>
   <string name="l10n_m_48845bff334a">关闭</string>
-  <string name="l10n_m_79c84b48c2f0">关闭</string>
+  <string name="l10n_close_named_sheet">关闭%1$s</string>
   <string name="l10n_m_e8722f00fcd5">关闭消息</string>
   <string name="l10n_m_2de5247a982a">暂无内容。</string>
   <string name="l10n_m_45e0434567cb">无法加载内容。</string>
@@ -1150,6 +1152,8 @@
   <string name="l10n_m_f53a93bd763f">显示更多城市</string>
   <string name="l10n_m_47bf6cee7617">将本次移至回收站？</string>
   <string name="l10n_m_b9348a0ffde3">将提醒移至回收站？</string>
+  <string name="l10n_trash_restore_hint">你可以从回收站恢复这条提醒。</string>
+  <string name="l10n_trash_occurrence_hint">仅将本次移至回收站，其他各次提醒会保留。</string>
   <string name="l10n_m_13a483f418fc">将取消其提醒，可从回收站恢复。</string>
   <string name="l10n_m_d24f58583752">仅将本次移至回收站并取消本次提醒。其他各次提醒会保留。</string>
   <string name="l10n_m_4c8d1b0c497f">保留提醒</string>
@@ -1573,6 +1577,9 @@
   <string name="l10n_routine_alarm_member_action">%1$s，%2$s</string>
   <string name="l10n_routine_alarm_start">开始计划</string>
   <string name="l10n_routine_alarm_dismiss">关闭闹钟</string>
+  <string name="l10n_routine_notification_start">开始</string>
+  <string name="l10n_routine_notification_snooze">%1$s 分钟后提醒</string>
+  <string name="l10n_routine_notification_dismiss">关闭闹钟</string>
   <string name="l10n_routine_snooze_day_end">稍后提醒的时间不能晚于今天结束。</string>
   <string name="l10n_routine_mode_validation">请选择闹钟、通知或“无提醒”。</string>
   <string name="l10n_routine_vibration_validation">请选择振动设置。</string>
@@ -1589,7 +1596,9 @@
   <string name="l10n_routine_exercise_removed_named">已移除%1$s</string>
   <string name="l10n_routine_undo_removed_named">撤销移除%1$s</string>
   <string name="l10n_routine_first_exercise_hint">选择一天，添加第一个动作。</string>
-  <string name="l10n_routine_change_summary">已更改 %1$s 天</string>
+  <plurals name="l10n_routine_change_summary">
+    <item quantity="other">已更改 %1$s 天</item>
+  </plurals>
   <string name="l10n_routine_change_details">查看更改</string>
   <string name="l10n_routine_time_validation">请选择计划提醒时间。</string>
   <string name="l10n_routine_repeat_empty">每周 · 选择安排日</string>
@@ -1685,6 +1694,7 @@
   <string name="l10n_widget_example_side_target">每侧 3 组 × 25 秒</string>
   <string name="l10n_widget_example_intervals_target">8 组间歇</string>
   <string name="l10n_routine_title_error">请输入标题。</string>
+  <string name="l10n_routine_widget_exercise">第 %1$s 个动作，共 %2$s 个</string>
   <string name="l10n_routine_widget_step">第 %1$s 个步骤，共 %2$s 个</string>
   <string name="l10n_routine_preview_drink">喝水</string>
   <string name="l10n_routine_preview_ready">准备出门</string>

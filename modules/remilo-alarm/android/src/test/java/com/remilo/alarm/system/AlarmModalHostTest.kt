@@ -258,6 +258,112 @@ class AlarmModalHostTest {
   }
 
   @Test
+  fun selectedPresetAndCommitUseTheSessionPrimary() {
+    var open by mutableStateOf(true)
+    val now = System.currentTimeMillis()
+    var draft by
+      mutableStateOf(
+        PostponeDraft(
+          "session",
+          listOf(DeliverySnapshot.Member("ordinary", 4)),
+          false,
+          "UTC",
+          "15",
+          now + 900_000,
+          now,
+          tomorrowMinutes = listOf(600, 840, 1020),
+        )
+      )
+    var confirmations = 0
+    var unconfirmed by mutableStateOf(false)
+    var retries = 0
+    val fields = mutableListOf<String>()
+    val clock =
+      SimpleDateFormat("h:mm a", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    var pair by mutableStateOf("sky" to "light")
+    val activity = host {
+      val roles = AtmosphereTokens.colors(pair.first, pair.second)
+      MaterialTheme(
+        colorScheme = alarmColorScheme(roles, pair.second == "dark"),
+        typography = remiloTypography(),
+      ) {
+        AlarmModalFrame(
+          open,
+          content = {
+            AlarmControlsScreen(
+              AlarmEngine.SessionSnapshot(
+                "session",
+                "Active",
+                listOf(AlertRecord("ordinary", now, 4, "Alerting") to "Water the plants"),
+                pair.second,
+                pair.first,
+              ),
+              false,
+              null,
+              { _, _ -> error("Background action") },
+              {},
+              roles,
+            )
+          },
+          modal = {
+            PostponeChooser(
+              draft,
+              "Water the plants",
+              true,
+              false,
+              unconfirmed,
+              null,
+              roles,
+              onClose = { open = false },
+              onChoice = { if (it == "custom") draft = draft.beginCustom(now) },
+              onConfirm = {
+                confirmations++
+                unconfirmed = true
+              },
+              onRetry = { retries++ },
+              onBackChoices = { draft = draft.copy(picker = null) },
+              onPickField = { fields.add(it) },
+              clockFormat = clock,
+              minutesClockFormat = clock,
+            )
+          },
+        )
+      }
+    }
+    try {
+      for (language in listOf("en", "zh-Hans")) {
+        compose.runOnIdle { PresentationLanguage.update(activity, language) }
+        for (scene in listOf("plain", "sunrise", "sky", "evening", "night")) for (mode in
+          listOf("light", "dark")) {
+          for (custom in listOf(false, true)) {
+            compose.runOnIdle {
+              pair = scene to mode
+              draft = if (custom) draft.beginCustom(now) else draft.copy(picker = null)
+            }
+            compose.waitForIdle()
+            if (!custom) {
+              val close = if (language == "en") "Close Postpone alert" else "关闭推迟提醒"
+              compose.onNodeWithContentDescription(close).assertIsDisplayed()
+            }
+            compose.runOnIdle {
+              captureControls(
+                activity,
+                "$language-$scene-$mode-" + if (custom) "custom" else "choices",
+                AtmosphereTokens.colors(scene, mode).primary.toInt(),
+              )
+            }
+          }
+        }
+      }
+      assertEquals(0, confirmations)
+      assertEquals(0, retries)
+      assertTrue(fields.isEmpty())
+    } finally {
+      PresentationLanguage.update(activity, "en")
+    }
+  }
+
+  @Test
   fun actualChooserShowsPresetAndConfirmationAndKeepsCustomReachableInTheHostWindow() {
     var open by mutableStateOf(true)
     val now = System.currentTimeMillis()
@@ -320,6 +426,8 @@ class AlarmModalHostTest {
     date.assertIsDisplayed().performClick()
     time.assertIsDisplayed().performClick()
     assertEquals(listOf("date", "time"), fields)
+    compose.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
+    compose.onNodeWithText("Custom").performScrollTo().performClick()
     compose.onNodeWithText("Back to choices").performClick()
     assertEquals(0, confirmations)
     compose.onNodeWithText("Custom").performScrollTo().performClick()

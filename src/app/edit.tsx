@@ -285,6 +285,7 @@ function EditorForm({
   const [updatingTiming, setUpdatingTiming] = useState(false);
   const timedSnapshot = useRef<TimedDraftSnapshot | null>(null);
   const titleInput = useRef<TextInput>(null);
+  const focusRejectedTitle = useRef(false);
   const factsTrigger = useRef<View>(null);
   const { information } = useLocalSearchParams<{ information?: string }>();
   const [factsOpen, setFactsOpen] = useState(information === '1');
@@ -332,15 +333,16 @@ function EditorForm({
     width - space.gutter * 2 < 320 * Math.max(fontScale, useFontScaleOverride());
   const busy = preparing || command.isPending || reviewLoading;
   const resolvingTime = updatingTiming || resolvingPicker;
+  const confirmPending = useAppearanceConfirmation(!saved && (busy || retrySave || resolvingTime));
   usePreventRemove(
     !saved && (dirty || retrySave || preparing || command.isPending || resolvingTime),
     ({ data }) => {
       if (retrySave || pendingSave.current || command.isPending) {
-        confirm(t('m_31442c166f10'), t('m_341b6b4fb929'));
+        confirmPending(t('m_31442c166f10'), t('m_341b6b4fb929'));
         return;
       }
       if (preparing || timingWork.current || pickerWork.current) {
-        confirm(t('m_d8eb10e04288'), t('m_27b05dc65c32'));
+        confirmPending(t('m_d8eb10e04288'), t('m_27b05dc65c32'));
         return;
       }
       confirm(t('m_85bcf41666a5'), t('m_2a6bb39d73ff'), [
@@ -662,6 +664,7 @@ function EditorForm({
           await loadReview();
           return;
         }
+        focusRejectedTitle.current = error.field === 'title';
       } else setRetrySave(pendingSave.current !== null);
       setMessage(errorText(error, t('m_fe32924b26f0')));
     } finally {
@@ -741,6 +744,12 @@ function EditorForm({
   const disabled =
     !nativeAvailable || busy || !!saved || !!review || scopeChanged || !draft.title.trim();
   const frozen = busy || retrySave || !!review || !!saved;
+  useEffect(() => {
+    // Wait for Save to release the input. A backgrounded editor must not reopen the keyboard.
+    if (!focusRejectedTitle.current || (focused && frozen)) return;
+    focusRejectedTitle.current = false;
+    if (focused && fieldError === 'title') titleInput.current?.focus();
+  }, [fieldError, focused, frozen]);
   const resolvedDraft = { ...draft, ...preview.data };
   const noAlert = draft.mode === 'None';
   const accessIssue = alertAccessIssue(draft.mode, caps.data);
@@ -947,6 +956,13 @@ function EditorForm({
           timeMode={draft.allDay ? (noAlert ? 'hidden' : 'allDayAlert') : 'time'}
           onError={dateError}
           onResolvingChange={trackPickerWork}
+          onAdjustment={(adjustment) => {
+            if (adjustment === 'none') return;
+            const warning = t(adjustment === 'gapForward' ? 'm_83223dda3625' : 'm_aaf590016b10');
+            setZoneWarning((current) =>
+              current.includes(warning) ? current : [current, warning].filter(Boolean).join(' '),
+            );
+          }}
           onChange={noAlert ? moveEvent : moveAlert}
           disabled={frozen}
         />

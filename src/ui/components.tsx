@@ -1,3 +1,4 @@
+import type { TimeConversion } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
   contained,
   ContainedButton,
@@ -55,7 +56,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SheetSurface, SheetTextInput } from './sheet-surface';
+import { SheetBodyContext, SheetSurface, SheetTextInput } from './sheet-surface';
 import { SheetExit, SheetPresence } from './sheet-presence';
 import {
   PresentationProvider,
@@ -116,22 +117,21 @@ export function RowPressable({
   }
 >) {
   const colors = useTheme();
-  const connected = useConnectedRowCorners();
-  const surface = useContext(ControlSurface);
-  const tinted = tonal ?? (!!connected && isSheet(surface));
+  const pressFill =
+    style.backgroundColor === colors.selectedSurface
+      ? colors.selectedPressed
+      : tonal === false && !style.backgroundColor
+        ? colors.canvasPressed
+        : colors.tonalPressed;
   return (
     <Pressable
       {...props}
       style={({ pressed }) =>
-        pressed && !props.disabled
-          ? { ...style, backgroundColor: tinted ? colors.tonalPressed : colors.soft }
-          : style
+        pressed && !props.disabled ? { ...style, backgroundColor: pressFill } : style
       }
     >
       {({ pressed }) => (
-        <PressedRowInk.Provider
-          value={tinted && pressed && !props.disabled ? colors.tonalPressedInk : null}
-        >
+        <PressedRowInk.Provider value={pressed && !props.disabled ? colors.tonalPressedInk : null}>
           {children}
         </PressedRowInk.Provider>
       )}
@@ -176,31 +176,13 @@ function RowIcon({
   disabledInk?: string;
   destructive?: boolean;
 }) {
-  const colors = useTheme();
-  const row = contained.row;
-  const size = compact && !command ? 20 : row.glyph;
-  if (narrow || command)
-    return (
-      <Icon
-        name={icon}
-        size={size}
-        color={disabledInk ?? (destructive ? colors.danger : colors.muted)}
-      />
-    );
-  const slot = compact ? 32 : row.slot;
+  const colors = useRowInk();
   return (
-    <View
-      style={{
-        width: slot,
-        height: slot,
-        borderRadius: compact ? 12 : 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.soft,
-      }}
-    >
-      <Icon name={icon} size={size} />
-    </View>
+    <Icon
+      name={icon}
+      size={(compact && !command) || narrow ? 20 : contained.row.glyph}
+      color={disabledInk ?? (destructive ? colors.danger : colors.muted)}
+    />
   );
 }
 export const useConnectedRowCorners = () => useContext(ConnectedRowContext);
@@ -363,8 +345,8 @@ export function IconButton({
   label,
   onPress,
   disabled = false,
-  variant = 'standard',
   destructive = false,
+  emphasized = false,
   expanded,
   buttonRef,
 }: {
@@ -372,7 +354,7 @@ export function IconButton({
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'standard' | 'outlined';
+  emphasized?: boolean;
   destructive?: boolean;
   expanded?: boolean;
   buttonRef?: Ref<View>;
@@ -385,9 +367,6 @@ export function IconButton({
     scenic = useContext(ScenicChrome),
     [focused, setFocused] = useState(false);
   const c = foundation?.colors;
-  const connected = useConnectedRowCorners();
-  const surface = useContext(ControlSurface);
-  const tonal = !!connected && isSheet(surface);
   return (
     <Pressable
       ref={buttonRef}
@@ -411,38 +390,32 @@ export function IconButton({
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: 24,
-        backgroundColor: scenic
-          ? pressed
-            ? colors.ink + '20'
-            : 'transparent'
-          : c
-            ? disabled
-              ? c.disabledSurface
-              : pressed || state === 'pressed'
-                ? tonal
-                  ? colors.tonalPressed
-                  : c.secondaryPressed
-                : 'transparent'
-            : pressed
-              ? colors.soft
-              : 'transparent',
-        borderWidth: c ? 2 : variant === 'outlined' ? 1 : 0,
+        backgroundColor:
+          !disabled && (pressed || state === 'pressed')
+            ? scenic
+              ? colors.ink + '20'
+              : colors.tonalPressed
+            : 'transparent',
+        borderWidth: 2,
         borderColor:
-          c && (focused || state === 'focused')
+          focused || state === 'focused'
             ? scenic
               ? colors.ink
-              : c.focus
-            : variant === 'outlined' && !scenic
-              ? disabled
-                ? (c?.disabledInk ?? colors.muted)
-                : (c?.outline ?? colors.border)
-              : 'transparent',
-        opacity: scenic ? (disabled ? 0.4 : 1) : c ? 1 : disabled ? 0.4 : 1,
+              : (c?.focus ?? colors.accent)
+            : 'transparent',
       })}
     >
       <Icon
         name={icon}
-        color={!scenic && c && disabled ? c.disabledInk : destructive ? colors.danger : colors.ink}
+        color={
+          !scenic && disabled
+            ? (c?.disabledInk ?? colors.muted)
+            : destructive
+              ? colors.danger
+              : emphasized
+                ? colors.accent
+                : colors.ink
+        }
       />
     </Pressable>
   );
@@ -537,8 +510,8 @@ export function Button({
   const restingFill = {
     primary: palette.accent,
     danger: c?.dangerSurface ?? colors.danger,
-    secondary: c?.surface ?? colors.soft,
-    neutral: palette.soft,
+    secondary: colors.surface,
+    neutral: palette.track,
     outlined: 'transparent',
     dangerOutline: 'transparent',
   }[variant];
@@ -571,10 +544,9 @@ export function Button({
       onBlur={() => setFocused(false)}
       style={({ pressed }) => {
         const active = !blocked && (pressed || state === 'pressed');
-        const round = variant === 'danger' || variant === 'outlined';
+
         const highlight = !blocked && (focused || state === 'focused');
-        // Reserve the stroke at rest. Several palettes intentionally use
-        // the same primary fill on press, so keep an ink cue as well.
+        // Reserve the stroke at rest so press and focus never move the label.
         const emphasized = highlight || active;
         const tint =
           !filled &&
@@ -582,10 +554,9 @@ export function Button({
         let backgroundColor = restingFill;
         if (c && blocked) backgroundColor = c.disabledSurface;
         else if (active && variant === 'danger') backgroundColor = colors.dangerPressed;
-        else if (active && variant === 'primary')
-          backgroundColor = c?.primaryPressed ?? colors.accent;
-        else if (active && variant === 'neutral') backgroundColor = colors.tonalPressed;
-        else if (tint) backgroundColor = c?.secondaryPressed ?? colors.soft;
+        else if (active && variant === 'primary') backgroundColor = colors.primaryPressed;
+        else if (active && variant === 'neutral') backgroundColor = colors.trackPressed;
+        else if (tint) backgroundColor = colors.tonalPressed;
         const borderColor = emphasized
           ? filled || variant === 'dangerOutline'
             ? foreground
@@ -602,7 +573,6 @@ export function Button({
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.sm,
-            opacity: c ? 1 : blocked ? 0.45 : pressed && !round ? 0.7 : 1,
           },
         ];
       }}
@@ -636,10 +606,12 @@ export function TimingCard({ children }: PropsWithChildren) {
   return (
     <View
       style={{
-        backgroundColor: colors.soft,
-        borderRadius: shape.group,
+        backgroundColor: colors.surface,
+        marginHorizontal: -space.gutter,
+        marginTop: -space.gutter,
         paddingHorizontal: space.gutter,
-        paddingVertical: space.sm,
+        paddingVertical: space.md,
+        gap: space.sm,
       }}
     >
       {children}
@@ -698,12 +670,33 @@ export function Field({
     },
     [onContentSizeChange],
   );
-  const titleHeight = Math.max(
-    48,
-    Math.min(contentHeight || 48, typography.body * scale * fontScale * 1.4 * 3 + 22),
-  );
+  const titleStyle = composer
+    ? containedTextStyle('detail', scale, currentLanguage() === 'zh-Hans')
+    : undefined;
+  const lineHeight = titleStyle?.lineHeight ?? lineHeightFor(typography.body, 1.4) * scale;
+  // Scrollable text paints through a textarea's vertical padding. Once the
+  // field fills, keep the viewport on line boundaries and move that space
+  // outside it. Leave room for the actual underline or the two field edges.
+  const line = lineHeight * fontScale;
+  const stroke = composer && !(focused || error) ? 1 : 2;
+  const capped = compactMultiline && contentHeight > Math.ceil(3 * line) + 22;
+  const titleHeight = capped
+    ? Math.ceil(3 * line) + stroke
+    : Math.max(48, Math.ceil(line) + 22, contentHeight);
   return (
-    <View ref={wrapper} style={{ gap: space.xs }}>
+    <View
+      ref={wrapper}
+      style={[
+        { gap: space.xs },
+        composer && {
+          backgroundColor: colors.surface,
+          marginHorizontal: -space.gutter,
+          marginTop: -space.md,
+          paddingHorizontal: space.gutter,
+          paddingVertical: space.md,
+        },
+      ]}
+    >
       {!composer && (
         <Copy muted size={typography.supporting}>
           {required ? t('field_required_label', { label }) : label}
@@ -746,9 +739,8 @@ export function Field({
               : props.multiline
                 ? Math.max(80, foundation ? contentHeight : 80)
                 : 48,
-            ...(compactMultiline
-              ? { height: titleHeight, lineHeight: lineHeightFor(typography.body, 1.4) * scale }
-              : {}),
+            ...(compactMultiline ? { height: titleHeight, lineHeight } : {}),
+            ...(capped ? { paddingVertical: 0, marginVertical: 10 } : {}),
             fontSize: typography.body * scale,
             ...textMetrics(typography.body, scale),
           },
@@ -758,7 +750,7 @@ export function Field({
             borderWidth: 0,
             borderBottomWidth: focused || error ? 2 : 1,
             borderRadius: 0,
-            ...containedTextStyle('heading', scale, currentLanguage() === 'zh-Hans'),
+            ...titleStyle,
           },
           props.style,
         ]}
@@ -841,13 +833,7 @@ export function PickerField({
           singleLineFieldMetrics(scale),
           {
             borderRadius: foundation?.tokens.shape.field ?? shape.field,
-            backgroundColor: tonal
-              ? pressed && !disabled
-                ? colors.tonalPressed
-                : colors.soft
-              : pressed && !disabled
-                ? colors.soft
-                : colors.surface,
+            backgroundColor: pressed && !disabled ? colors.tonalPressed : colors.surface,
             borderColor: focused
               ? (foundation?.colors.focus ?? colors.accent)
               : tonal
@@ -948,7 +934,7 @@ export function SettingRow({
           icon={icon}
           compact={compact}
           command={sheetRow}
-          disabledInk={sheetRow && disabled ? mutedCommand : undefined}
+          disabledInk={disabled ? mutedCommand : undefined}
           narrow={narrow}
           destructive={destructive}
         />
@@ -957,11 +943,11 @@ export function SettingRow({
         <RowLabel
           label={label}
           prominent={prominent}
-          color={sheetRow && disabled ? mutedCommand : undefined}
+          color={disabled ? mutedCommand : undefined}
           destructive={destructive}
         />
         {!!value &&
-          (sheetRow && disabled ? (
+          (disabled ? (
             <ContainedText role="value" style={{ color: mutedCommand }}>
               {value}
             </ContainedText>
@@ -980,11 +966,7 @@ export function SettingRow({
       </View>
       {!stackedStatus && children}
       {onPress && intent !== 'action' && (
-        <Icon
-          name="chevron_right"
-          color={sheetRow && disabled ? mutedCommand : undefined}
-          size={row.endCue}
-        />
+        <Icon name="chevron_right" color={disabled ? mutedCommand : undefined} size={row.endCue} />
       )}
     </View>
   );
@@ -1010,7 +992,6 @@ export function SettingRow({
         ...corners,
         backgroundColor:
           !sheetRow && foundation && disabled ? foundation.colors.disabledSurface : 'transparent',
-        opacity: foundation ? 1 : disabled ? 0.5 : 1,
       }}
     >
       {body}
@@ -1451,12 +1432,12 @@ export function Toggle({
           justifyContent: value ? 'flex-end' : 'flex-start',
           flexDirection: 'row',
           backgroundColor: disabled
-            ? (foundation?.colors.disabledSurface ?? colors.soft)
+            ? (foundation?.colors.disabledSurface ?? colors.track)
             : value
               ? colors.accent
               : sheetRow
                 ? colors.surface
-                : colors.soft,
+                : colors.track,
           borderWidth: value ? 0 : 2,
           borderColor: disabled ? disabledInk : colors.border,
         }}
@@ -1490,6 +1471,7 @@ export function DateField({
   accessibilityLabel,
   composer = false,
   onResolvingChange,
+  onAdjustment,
 }: {
   label: string;
   value: number;
@@ -1506,6 +1488,7 @@ export function DateField({
   accessibilityLabel?: string;
   composer?: boolean;
   onResolvingChange?: (resolving: boolean) => void;
+  onAdjustment?: (adjustment: TimeConversion['adjustment']) => void;
 }) {
   'use no memo';
   const t = useTranslation();
@@ -1591,7 +1574,8 @@ export function DateField({
               await onChange(resolved.instantMs);
               if (!live.current || current !== ticket.current) return;
               restorePickerFocus();
-              if (resolved.adjustment !== 'none')
+              if (onAdjustment) onAdjustment(resolved.adjustment);
+              else if (resolved.adjustment !== 'none')
                 setMessage(
                   resolved.adjustment === 'gapForward' ? t('m_d242331f3d81') : t('m_9365adde07dc'),
                 );
@@ -1680,15 +1664,23 @@ export function AppBar({
   const colors = useTheme(),
     scale = useFontScaleOverride();
   const { fontScale } = useWindowDimensions();
-  const separateActions = !!actions && Math.max(scale, fontScale) >= 1.6;
+  const large = Math.max(scale, fontScale) >= 1.6;
+  const separateActions = !!actions && large;
   return (
     <View
       style={{
         paddingHorizontal: back ? 4 : 16,
-        backgroundColor: scenic ? 'transparent' : colors.background,
+        backgroundColor: scenic ? 'transparent' : colors.surface,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: 56,
+          flexWrap: back && large ? 'wrap' : 'nowrap',
+        }}
+      >
         <View>
           {leading ??
             (back && (
@@ -1701,7 +1693,13 @@ export function AppBar({
               />
             ))}
         </View>
-        <View style={{ flex: 1 }}>
+        <View
+          style={
+            back && large
+              ? { flexGrow: 1, maxWidth: '100%', paddingHorizontal: 4 }
+              : { flex: 1, minWidth: 0 }
+          }
+        >
           <Text
             accessibilityRole="header"
             style={{
@@ -1828,7 +1826,7 @@ export function AtmosphericHeader({
           if (chromeState) chromeState.measureToolbar(h);
           else setToolbar(h);
         }}
-        style={{ minHeight: 56, backgroundColor: decorative ? 'transparent' : colors.background }}
+        style={{ minHeight: 56, backgroundColor: decorative ? 'transparent' : colors.surface }}
       >
         <AppBar
           scenic={decorative}
@@ -2012,13 +2010,15 @@ export function useSheetHeader(
   ink: string,
   heading?: Ref<Text>,
   canScroll = true,
+  leading?: ReactNode,
 ) {
   const { width, height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
   const [available, setAvailable] = useState<number>();
   const [strip, setStrip] = useState<number>();
   const [intrinsic, setIntrinsic] = useState(0);
-  const inner = (available ?? width) - space.gutter - space.sm;
+  const inner =
+    (available ?? width) - space.gutter - space.sm - (leading ? contained.layout.control : 0);
   const stacked = intrinsic + (strip ?? contained.layout.control) + space.sm > inner;
   const [tall, setTall] = useState<string>();
   const key = JSON.stringify([title, inner, scale, height]);
@@ -2048,7 +2048,7 @@ export function useSheetHeader(
       <View
         onLayout={({ nativeEvent }) => setAvailable(nativeEvent.layout.width)}
         style={{
-          paddingLeft: space.gutter,
+          paddingLeft: leading ? space.xs : space.gutter,
           paddingRight: space.sm,
           paddingVertical: space.xs,
           overflow: 'hidden',
@@ -2060,12 +2060,19 @@ export function useSheetHeader(
         />
         <View
           style={{
-            flexDirection: stacked ? 'column-reverse' : 'row',
-            alignItems: stacked ? 'stretch' : 'center',
+            flexDirection: stacked && !leading ? 'column-reverse' : 'row',
+            alignItems: stacked && !leading ? 'stretch' : 'center',
           }}
         >
+          {leading}
           {!scroll && (
-            <View style={{ flex: stacked ? undefined : 1, minWidth: 0, paddingRight: space.sm }}>
+            <View
+              style={{
+                flex: stacked && !leading ? undefined : 1,
+                minWidth: 0,
+                paddingRight: space.sm,
+              }}
+            >
               {label}
             </View>
           )}
@@ -2095,6 +2102,7 @@ type SheetProps<Item> = PropsWithChildren<{
   visible: boolean;
   onClose: () => void;
   onBack?: () => void;
+  childPage?: boolean;
   footer?: ReactNode;
   returnFocusRef?: RefObject<View | null>;
   returnFocusWhen?: () => boolean;
@@ -2123,6 +2131,7 @@ function SheetWindow<Item>({
   title,
   onClose,
   onBack,
+  childPage = false,
   children,
   footer,
   fullHeight = false,
@@ -2139,6 +2148,8 @@ function SheetWindow<Item>({
   // Modals retain React context, including scenic header foreground overrides.
   const colors = useContainedColors(foundation?.colors);
   const heading = useRef<Text>(null);
+  // An in-place child can share its parent’s window and dismissal gesture.
+  const nested = !!useContext(SheetBodyContext) || childPage;
   const { isFocused } = useRouteFocus();
   const onExited = useContext(SheetExit);
   useLayoutEffect(() => launcherDraft.holdSheet(), []);
@@ -2149,13 +2160,18 @@ function SheetWindow<Item>({
     title,
     <>
       {actions}
-      <ContainedButton accessibilityLabel={t('m_79c84b48c2f0') + title} onPress={onClose}>
-        <ContainedIcon name="close" size={contained.icon.header} color={colors.ink} />
-      </ContainedButton>
+      {!nested && (
+        <ContainedButton accessibilityLabel={t('close_named_sheet', { title })} onPress={onClose}>
+          <ContainedIcon name="close" size={contained.icon.header} color={colors.ink} />
+        </ContainedButton>
+      )}
     </>,
     colors.ink,
     heading,
     !virtualList,
+    nested ? (
+      <IconButton icon="arrow_back" label={t('m_76900f1bfd16')} onPress={onBack ?? onClose} />
+    ) : undefined,
   );
   const fixedHeader = fullHeight ? (
     <View
@@ -2228,7 +2244,7 @@ function SheetWindow<Item>({
                         maxHeight: fullHeight || expanded ? '100%' : '88%',
                         flex: fullHeight ? 1 : undefined,
                         flexShrink: 1,
-                        backgroundColor: fullHeight ? colors.background : colors.surface,
+                        backgroundColor: colors.surface,
                       }}
                     >
                       <FormViewport
@@ -2238,12 +2254,13 @@ function SheetWindow<Item>({
                         contentStyle={
                           !fullHeight && purpose !== 'form'
                             ? {
+                                backgroundColor: colors.background,
                                 paddingHorizontal: space.gutter,
-                                paddingTop: space.xs,
+                                paddingTop: space.gutter,
                                 paddingBottom: space.md,
                                 gap: space.sm,
                               }
-                            : { padding: 16, gap: 12 }
+                            : { padding: 16, gap: 12, backgroundColor: colors.background }
                         }
                         virtualList={virtualList}
                       >
@@ -2282,6 +2299,28 @@ export function CheckRow(props: SelectionRowProps) {
   return <SelectionRow {...props} role="checkbox" />;
 }
 
+function OptionLabel({
+  label,
+  emphasized,
+  sheet,
+  disabledInk,
+}: {
+  label: string;
+  emphasized: boolean;
+  sheet: boolean;
+  disabledInk?: string;
+}) {
+  const colors = useRowInk();
+  return (
+    <ContainedText
+      role={sheet ? 'action' : 'label'}
+      style={{ color: disabledInk ?? (emphasized ? colors.accent : colors.ink) }}
+    >
+      {label}
+    </ContainedText>
+  );
+}
+
 function SelectionRow({
   role,
   label,
@@ -2305,10 +2344,20 @@ function SelectionRow({
   const checkbox = role === 'checkbox';
   const muted = disabled ? (foundation?.colors.disabledInk ?? colors.muted) : colors.muted;
   const indicator = selected && !disabled ? colors.accent : muted;
-  const backgroundColor = selected ? colors.soft : sheet ? colors.sheetRow : 'transparent';
+  const backgroundColor = selected ? colors.selectedSurface : colors.surface;
+  const leadingCheck = !!trailingAction;
+  const endCheck = !!icon && !checkbox && !trailingAction;
   const row = contained.row;
   return (
-    <View style={{ ...corners, flexDirection: 'row', alignItems: 'center', backgroundColor }}>
+    <View
+      style={{
+        ...corners,
+        overflow: 'hidden',
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor,
+      }}
+    >
       <RowPressable
         tonal={isSheet(surface) || selected}
         disabled={disabled}
@@ -2330,45 +2379,62 @@ function SelectionRow({
           backgroundColor,
         }}
       >
-        <View
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: checkbox ? 5 : 12,
-            borderWidth: 2,
-            borderColor: indicator,
-            backgroundColor: checkbox && selected ? indicator : 'transparent',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          aria-hidden
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {selected &&
-            (checkbox ? (
-              <Icon name="check" size={18} color={disabled ? colors.surface : colors.accentInk} />
-            ) : (
-              <View
-                style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: indicator }}
-              />
-            ))}
-        </View>
-        {icon && <Icon name={icon} color={muted} />}
+        {leadingCheck ? (
+          <View aria-hidden style={{ width: 24, alignItems: 'center' }}>
+            {selected && <Icon name="check" color={indicator} size={22} />}
+          </View>
+        ) : (
+          !endCheck && (
+            <View
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: checkbox ? 5 : 12,
+                borderWidth: 2,
+                borderColor: indicator,
+                backgroundColor: checkbox && selected ? indicator : 'transparent',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              aria-hidden
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              {selected &&
+                (checkbox ? (
+                  <Icon
+                    name="check"
+                    size={18}
+                    color={disabled ? colors.surface : colors.accentInk}
+                  />
+                ) : (
+                  <View
+                    style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: indicator }}
+                  />
+                ))}
+            </View>
+          )
+        )}
+        {icon && <Icon name={icon} color={indicator} />}
         {thumbnail}
         <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
-          <ContainedText
-            role={sheet ? 'action' : 'label'}
-            style={{ color: disabled ? muted : colors.ink }}
-          >
-            {label}
-          </ContainedText>
+          <OptionLabel
+            label={label}
+            emphasized={selected && (leadingCheck || endCheck) && !disabled}
+            sheet={sheet}
+            disabledInk={disabled ? muted : undefined}
+          />
           {!!description && (
             <Copy muted size={typography.supporting}>
               {description}
             </Copy>
           )}
         </View>
+        {endCheck && (
+          <View aria-hidden style={{ width: 24 }}>
+            {selected && <Icon name="check" color={indicator} size={22} />}
+          </View>
+        )}
       </RowPressable>
       {trailingAction && (
         <>
@@ -2380,7 +2446,7 @@ function SelectionRow({
           <View style={{ paddingHorizontal: space.xs }}>{trailingAction}</View>
         </>
       )}
-      {(focused || selected) && <RowFocus corners={corners ?? {}} />}
+      {focused && <RowFocus corners={corners ?? {}} />}
     </View>
   );
 }
@@ -2561,7 +2627,7 @@ export function Disclosure({
         <View style={headerStyle}>{header}</View>
       ) : (
         <RowPressable
-          tonal={formSection ? !open : undefined}
+          tonal={formSection || undefined}
           accessibilityRole="button"
           aria-expanded={open}
           accessibilityState={{ expanded: open }}
@@ -2573,7 +2639,7 @@ export function Disclosure({
           onBlur={() => setFocused(false)}
           style={{
             ...headerStyle,
-            backgroundColor: formSection && !open ? colors.sheetRow : 'transparent',
+            backgroundColor: formSection ? colors.sheetRow : 'transparent',
           }}
         >
           {header}
@@ -2805,12 +2871,13 @@ export function Snackbar({
             minHeight: 48,
             paddingHorizontal: 12,
             justifyContent: 'center',
-            opacity: actionDisabled ? 0.5 : 1,
           }}
         >
           <Text
             style={{
-              color: c?.inverseAction ?? colors.surface,
+              color: actionDisabled
+                ? (c?.inverseInk ?? colors.surface)
+                : (c?.inverseAction ?? colors.surface),
               fontSize: typography.supporting * scale,
               ...textMetrics(typography.supporting, scale, '700'),
             }}
@@ -2918,8 +2985,8 @@ export function BottomActionBar({
         flexDirection: 'row',
         flexWrap: 'wrap',
         borderTopWidth: integrated ? 0 : StyleSheet.hairlineWidth,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
+        borderColor: colors.background,
+        backgroundColor: integrated ? colors.surface : colors.background,
       }}
     >
       {children}

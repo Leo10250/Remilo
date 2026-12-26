@@ -84,8 +84,6 @@ export function HistoryRecord({
         alignItems: 'center',
         backgroundColor: checked ? colors.selectedSurface : colors.surface,
         borderRadius: containedLayout.cardRadius,
-        borderWidth: 1,
-        borderColor: checked ? colors.focus : 'transparent',
       }}
     >
       <ContainedButton

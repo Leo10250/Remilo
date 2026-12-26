@@ -37,6 +37,7 @@ export const SheetBodyContext = createContext<{
   scroll: AnimatedRef;
   scrollY: SharedValue<number>;
   touchingField: SharedValue<boolean>;
+  cover: (delta: number) => void;
 } | null>(null);
 
 /** Observe touches without claiming them, including the first touch on an unfocused input. */
@@ -72,6 +73,7 @@ function usePull(
   reduced: boolean,
   sheet: boolean,
   routeProgress?: SharedValue<number>,
+  hidden = false,
 ) {
   const height = useSharedValue(sheet ? 0 : 1);
   const localProgress = useSharedValue(sheet && !reduced ? 1 : 0);
@@ -79,7 +81,7 @@ function usePull(
   const velocity = useSharedValue(0);
   const origin = useSharedValue(0);
   const motion = useAnimatedStyle(() => ({
-    opacity: height.get() || reduced ? 1 : 0,
+    opacity: !hidden && (height.get() || reduced) ? 1 : 0,
     transform: [{ translateY: progress.get() * height.get() }],
   }));
   return { height, progress, velocity, origin, motion, dismiss, reduced };
@@ -148,20 +150,36 @@ export function SheetSurface({
   style: ViewStyle;
 }) {
   const { isFocused } = useRouteFocus();
+  // A child Modal paints its own panel in a separate window. Keep the parent's
+  // measurements and scroll tree mounted, and dim the underlying route only once.
+  const coverParent = useContext(SheetBodyContext)?.cover;
+  const [childrenOpen, cover] = useReducer((n: number, delta: number) => n + delta, 0);
+  useLayoutEffect(() => {
+    coverParent?.(1);
+    return () => coverParent?.(-1);
+  }, [coverParent]);
+  const hidden = childrenOpen > 0;
   const closing = !!onExited;
   const [attempt, checkDismissal] = useReducer((n: number) => n + 1, 0);
   const dismiss = () => {
-    if (closing || !isFocused() || confirmations.getSnapshot()) return;
+    if (hidden || closing || !isFocused() || confirmations.getSnapshot()) return;
     onClose();
     // A controlled sheet can decline Close without changing any parent state.
     // Route removal is asynchronous and resolves through its navigation guard.
     if (!routeProgress) checkDismissal();
   };
-  const pull = usePull(closing ? undefined : dismiss, reduced, true, routeProgress);
+  const pull = usePull(
+    closing || hidden ? undefined : dismiss,
+    reduced,
+    true,
+    routeProgress,
+    hidden,
+  );
   const { height, progress, velocity, motion } = pull;
   const drag = headerGesture(pull);
+  const suppressShade = !!coverParent || covered;
   const shade = useAnimatedStyle(() => ({
-    opacity: covered && !routeProgress ? 0 : Math.max(0, 1 - progress.get()),
+    opacity: suppressShade ? 0 : Math.max(0, 1 - progress.get()),
   }));
   useAnimatedReaction(
     () => height.get(),
@@ -255,9 +273,10 @@ export function SheetSurface({
   return (
     <>
       <Pressable
-        accessible={!!backdropLabel}
-        aria-hidden={!backdropLabel}
-        tabIndex={backdropLabel ? 0 : -1}
+        pointerEvents={hidden ? 'none' : 'auto'}
+        accessible={!hidden && !!backdropLabel}
+        aria-hidden={hidden || !backdropLabel}
+        tabIndex={!hidden && backdropLabel ? 0 : -1}
         accessibilityLabel={backdropLabel}
         accessibilityRole={backdropLabel ? 'button' : undefined}
         onPress={dismiss}
@@ -271,8 +290,9 @@ export function SheetSurface({
       <AnimatedSurface
         edges={edges}
         onLayout={(event) => height.set(event.nativeEvent.layout.height)}
-        pointerEvents={closing ? 'none' : 'auto'}
-        importantForAccessibility={closing ? 'no-hide-descendants' : 'auto'}
+        pointerEvents={closing || hidden ? 'none' : 'auto'}
+        importantForAccessibility={closing || hidden ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={hidden}
         accessibilityViewIsModal
         style={[style, !!gripColor && styles.rounded, motion]}
       >
@@ -285,7 +305,7 @@ export function SheetSurface({
           </View>
         </GestureDetector>
         <SheetExit.Provider value={undefined}>
-          <SheetBodyContext.Provider value={{ scroll, scrollY, touchingField }}>
+          <SheetBodyContext.Provider value={{ scroll, scrollY, touchingField, cover }}>
             <GestureDetector
               gesture={bodyDrag}
               touchAction="pan-y"

@@ -55,12 +55,9 @@ export const presentation = {
   },
   "roleAliases": {
     "focus": "primary",
-    "selectedSurface": "container",
+    "selectedSurface": "selectedRow",
     "selectedInk": "primary",
-    "primaryPressed": "primary",
     "onPrimaryPressed": "onPrimary",
-    "secondaryPressed": "container",
-    "onSecondaryPressed": "primary",
     "dangerSurface": "error",
     "dangerInk": "onError",
     "dangerPressed": "errorPressed"
@@ -109,13 +106,13 @@ export const presentation = {
   },
   "pairs": {
     "sunrise-light": {
-      "canvas": "#F8E4CF",
+      "canvas": "#FFF9F2",
       "surface": "#FFFFFF",
       "onSurface": "#251E1A",
       "onSurfaceVariant": "#66564B",
       "primary": "#A83F0C",
       "onPrimary": "#FFFFFF",
-      "container": "#F5DAC5",
+      "container": "#FFF2E5",
       "outline": "#856B5B",
       "heroFocal": [
         0.5,
@@ -126,7 +123,16 @@ export const presentation = {
         0.460321
       ],
       "asset": "sunrise-light-v1.webp",
-      "native": "remilo_scene_sunrise_light_v1"
+      "native": "remilo_scene_sunrise_light_v1",
+      "selectedRow": "#FFE4CD",
+      "inverseAction": "#FFB77F",
+      "primaryPressed": "#983B0E",
+      "secondaryPressed": "#F5E8E2",
+      "onSecondaryPressed": "#7E3410",
+      "selectedPressed": "#F5D0B6",
+      "trackPressed": "#F5DDCB",
+      "canvasPressed": "#F5E3D6",
+      "pressedOutline": "#665246"
     },
     "sunrise-dark": {
       "canvas": "#191716",
@@ -146,16 +152,25 @@ export const presentation = {
         0.460321
       ],
       "asset": "sunrise-dark-v1.webp",
-      "native": "remilo_scene_sunrise_dark_v1"
+      "native": "remilo_scene_sunrise_dark_v1",
+      "selectedRow": "#523E30",
+      "inverseAction": "#A83F0C",
+      "primaryPressed": "#FEBE8B",
+      "secondaryPressed": "#42362D",
+      "onSecondaryPressed": "#FDC9A0",
+      "selectedPressed": "#674D39",
+      "trackPressed": "#674D39",
+      "canvasPressed": "#352A23",
+      "pressedOutline": "#C0AC9D"
     },
     "sky-light": {
-      "canvas": "#DFECF8",
+      "canvas": "#F5FAFF",
       "surface": "#FFFFFF",
       "onSurface": "#172331",
       "onSurfaceVariant": "#4E6173",
       "primary": "#175BC4",
       "onPrimary": "#FFFFFF",
-      "container": "#D1E3F6",
+      "container": "#EBF4FE",
       "outline": "#637B90",
       "heroFocal": [
         0.5,
@@ -166,7 +181,16 @@ export const presentation = {
         0.460321
       ],
       "asset": "sky-light-v1.webp",
-      "native": "remilo_scene_sky_light_v1"
+      "native": "remilo_scene_sky_light_v1",
+      "selectedRow": "#DBEBFF",
+      "inverseAction": "#9CCAFF",
+      "primaryPressed": "#1754B2",
+      "secondaryPressed": "#E3EBF8",
+      "onSecondaryPressed": "#174995",
+      "selectedPressed": "#C3DAF8",
+      "trackPressed": "#D2E2F7",
+      "canvasPressed": "#DAE7F8",
+      "pressedOutline": "#4B5F72"
     },
     "sky-dark": {
       "canvas": "#141D27",
@@ -186,16 +210,25 @@ export const presentation = {
         0.460321
       ],
       "asset": "sky-dark-v1.webp",
-      "native": "remilo_scene_sky_dark_v1"
+      "native": "remilo_scene_sky_dark_v1",
+      "selectedRow": "#34485F",
+      "inverseAction": "#175BC4",
+      "primaryPressed": "#A5CFFF",
+      "secondaryPressed": "#2F3F50",
+      "onSecondaryPressed": "#B5D7FE",
+      "selectedPressed": "#405872",
+      "trackPressed": "#405872",
+      "canvasPressed": "#243241",
+      "pressedOutline": "#A3B7CC"
     },
     "evening-light": {
-      "canvas": "#F8E2ED",
+      "canvas": "#FEF7FA",
       "surface": "#FFFFFF",
       "onSurface": "#2B1D2A",
       "onSurfaceVariant": "#6D5265",
       "primary": "#7F3968",
       "onPrimary": "#FFFFFF",
-      "container": "#F2D7E7",
+      "container": "#FCEEF4",
       "outline": "#87687E",
       "heroFocal": [
         0.5,
@@ -206,7 +239,16 @@ export const presentation = {
         0.460321
       ],
       "asset": "evening-light-v1.webp",
-      "native": "remilo_scene_evening_light_v1"
+      "native": "remilo_scene_evening_light_v1",
+      "selectedRow": "#F9DEEB",
+      "inverseAction": "#EEB1D6",
+      "primaryPressed": "#753661",
+      "secondaryPressed": "#F0E7ED",
+      "onSecondaryPressed": "#643054",
+      "selectedPressed": "#EACADB",
+      "trackPressed": "#EDD8E3",
+      "canvasPressed": "#EFE0E8",
+      "pressedOutline": "#6A5063"
     },
     "evening-dark": {
       "canvas": "#201820",
@@ -226,16 +268,25 @@ export const presentation = {
         0.460321
       ],
       "asset": "evening-dark-v1.webp",
-      "native": "remilo_scene_evening_dark_v1"
+      "native": "remilo_scene_evening_dark_v1",
+      "selectedRow": "#543B50",
+      "inverseAction": "#7F3968",
+      "primaryPressed": "#EFB8DA",
+      "secondaryPressed": "#473444",
+      "onSecondaryPressed": "#F2C4E0",
+      "selectedPressed": "#664960",
+      "trackPressed": "#664960",
+      "canvasPressed": "#392A36",
+      "pressedOutline": "#C6ABBF"
     },
     "night-light": {
-      "canvas": "#EAE5FA",
+      "canvas": "#F9F7FF",
       "surface": "#FFFFFF",
       "onSurface": "#241F40",
       "onSurfaceVariant": "#5B5576",
       "primary": "#53409C",
       "onPrimary": "#FFFFFF",
-      "container": "#DCD5F6",
+      "container": "#F2EFFE",
       "outline": "#786D9A",
       "heroFocal": [
         0.5,
@@ -246,7 +297,16 @@ export const presentation = {
         0.43016
       ],
       "asset": "night-light-v2.webp",
-      "native": "remilo_scene_night_light_v2"
+      "native": "remilo_scene_night_light_v2",
+      "selectedRow": "#E6DFFF",
+      "inverseAction": "#C6B8FF",
+      "primaryPressed": "#4D3C91",
+      "secondaryPressed": "#EAE8F3",
+      "onSecondaryPressed": "#44357F",
+      "selectedPressed": "#D4CCF3",
+      "trackPressed": "#DFDAF2",
+      "canvasPressed": "#E5E1F3",
+      "pressedOutline": "#5D547D"
     },
     "night-dark": {
       "canvas": "#19162E",
@@ -266,29 +326,60 @@ export const presentation = {
         0.43016
       ],
       "asset": "night-dark-v2.webp",
-      "native": "remilo_scene_night_dark_v2"
+      "native": "remilo_scene_night_dark_v2",
+      "selectedRow": "#473C6C",
+      "inverseAction": "#53409C",
+      "primaryPressed": "#CBBEFF",
+      "secondaryPressed": "#3D375A",
+      "onSecondaryPressed": "#D4C9FF",
+      "selectedPressed": "#564B7E",
+      "trackPressed": "#564B7E",
+      "canvasPressed": "#2E2947",
+      "pressedOutline": "#C1B8DD"
     }
   },
   "plain": {
     "light": {
-      "canvas": "#E8E9EB",
+      "canvas": "#F7F7F7",
       "surface": "#FFFFFF",
-      "onSurface": "#191B20",
-      "onSurfaceVariant": "#515761",
-      "primary": "#224D87",
+      "onSurface": "#191A1C",
+      "onSurfaceVariant": "#5E6166",
+      "primary": "#006F6B",
       "onPrimary": "#FFFFFF",
-      "container": "#DADFE5",
-      "outline": "#707780"
+      "container": "#E6F3F1",
+      "outline": "#74787E",
+      "selectedRow": "#C9ECE6",
+      "rail": "#E2E2E2",
+      "count": "#EEEEEE",
+      "inverseAction": "#71D9CB",
+      "primaryPressed": "#036562",
+      "secondaryPressed": "#E0EEED",
+      "onSecondaryPressed": "#085452",
+      "selectedPressed": "#B1DDD7",
+      "trackPressed": "#CAE3E1",
+      "canvasPressed": "#D9E7E6",
+      "pressedOutline": "#575A5F"
     },
     "dark": {
       "canvas": "#141518",
       "surface": "#232529",
       "onSurface": "#F1F2F4",
       "onSurfaceVariant": "#C0C5CD",
-      "primary": "#ADCEFF",
-      "onPrimary": "#0F2C50",
-      "container": "#3B4048",
-      "outline": "#959DA7"
+      "primary": "#71D9CB",
+      "onPrimary": "#003832",
+      "container": "#294542",
+      "outline": "#959DA7",
+      "selectedRow": "#294542",
+      "rail": "#404247",
+      "count": "#37393D",
+      "inverseAction": "#006F6B",
+      "primaryPressed": "#80DCD0",
+      "secondaryPressed": "#2C3B3C",
+      "onSecondaryPressed": "#9AE1D8",
+      "selectedPressed": "#325752",
+      "trackPressed": "#325752",
+      "canvasPressed": "#1F2D2D",
+      "pressedOutline": "#B2B8C0"
     }
   },
   "semantic": {
@@ -301,8 +392,7 @@ export const presentation = {
       "disabledSurface": "#E3E1DF",
       "disabledInk": "#55514E",
       "inverseSurface": "#252B34",
-      "inverseInk": "#F8FAFF",
-      "inverseAction": "#B5CEFF"
+      "inverseInk": "#F8FAFF"
     },
     "dark": {
       "error": "#FFB4AB",
@@ -313,8 +403,7 @@ export const presentation = {
       "disabledSurface": "#363D48",
       "disabledInk": "#C5C9D2",
       "inverseSurface": "#E8EDF5",
-      "inverseInk": "#202A39",
-      "inverseAction": "#244D9A"
+      "inverseInk": "#202A39"
     }
   },
   "localeTypography": {
@@ -499,56 +588,8 @@ export const presentation = {
     },
     "scrim": "#251c2966",
     "agendaSymbolMaxScale": 1.25,
-    "sunrise": {
-      "light": {
-        "background": "#F8E4CF",
-        "surface": "#FFFFFF",
-        "ink": "#251E1A",
-        "muted": "#66564B",
-        "accent": "#A83F0C",
-        "accentInk": "#FFFFFF",
-        "selectedSurface": "#F5DAC5",
-        "selectedInk": "#A83F0C",
-        "track": "#F5DAC5",
-        "segment": "#A83F0C",
-        "segmentInk": "#FFFFFF",
-        "focus": "#A83F0C",
-        "rail": "#F5DAC5",
-        "dot": "#856B5B",
-        "checkOutline": "#856B5B",
-        "next": "#A83F0C",
-        "warning": "#774900",
-        "danger": "#A8231B",
-        "success": "#17603A",
-        "disabledInk": "#55514E",
-        "disabledSurface": "#E3E1DF"
-      },
-      "dark": {
-        "background": "#191716",
-        "surface": "#282422",
-        "ink": "#F9EFE7",
-        "muted": "#C8B8AB",
-        "accent": "#FFB77F",
-        "accentInk": "#442008",
-        "selectedSurface": "#523E30",
-        "selectedInk": "#FFB77F",
-        "track": "#523E30",
-        "segment": "#FFB77F",
-        "segmentInk": "#442008",
-        "focus": "#FFB77F",
-        "rail": "#523E30",
-        "dot": "#A58C7A",
-        "checkOutline": "#A58C7A",
-        "next": "#FFB77F",
-        "warning": "#F3CC83",
-        "danger": "#FFB4AB",
-        "success": "#87D5A3",
-        "disabledInk": "#C5C9D2",
-        "disabledSurface": "#363D48"
-      }
-    },
     "tonalPress": {
-      "accentFraction": 0.16,
+      "accentFraction": 0.12,
       "inkFraction": 0.32
     },
     "row": {
@@ -557,7 +598,6 @@ export const presentation = {
       "gap": 12,
       "endCue": 20,
       "compactGap": 8,
-      "sheetTintFraction": 0.84,
       "sheetInset": 16,
       "commandGap": 3,
       "commandHeight": 60,

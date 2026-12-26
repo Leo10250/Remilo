@@ -18,8 +18,8 @@ export const catalogs = {
     "series_trash_scope": "What should move to Trash?",
     "series_trash_all": "Move entire series to Trash",
     "series_trash_question": "Move the entire series to Trash?",
-    "series_trash_help": "This includes past and completed occurrences. Future alerts will stop. You can restore the entire series from Trash.",
-    "series_following_help": "This occurrence and all later ones move to Trash together, including completed ones. Their alerts will stop. Earlier occurrences stay.",
+    "series_trash_help": "This includes past and completed occurrences. Any future alerts will stop. You can restore the entire series from Trash.",
+    "series_following_help": "This occurrence and all later ones move to Trash together, including completed ones. Any scheduled alerts for them will stop. Earlier occurrences stay.",
     "series_trash_locked": "To change this series, first restore or permanently delete the later occurrences in Trash.",
     "series_following_label": "From {date} onward",
     "series_restored": "Repeating reminders restored",
@@ -258,7 +258,10 @@ export const catalogs = {
     "routine_complete_step": "Complete step",
     "routine_previous_step": "View previous step",
     "routine_step_removed": "Removed {name}",
-    "routine_checks_removed": "Saving removes {count} checked steps from today. Past days stay unchanged.",
+    "routine_checks_removed": {
+      "one": "Saving removes {count} checked step from today. Past days stay unchanged.",
+      "other": "Saving removes {count} checked steps from today. Past days stay unchanged."
+    },
     "routine_reload": "Reload routine",
     "routine_generic_preview_title": "Morning routine",
     "routine_generic_preview_next": "Plan the day",
@@ -1011,7 +1014,7 @@ export const catalogs = {
     "m_9365adde07dc": "Uses the earlier time during the clock change.",
     "m_76900f1bfd16": "Back",
     "m_48845bff334a": "Dismiss",
-    "m_79c84b48c2f0": "Close ",
+    "close_named_sheet": "Close {title}",
     "m_e8722f00fcd5": "Dismiss message",
     "m_2de5247a982a": "Nothing here yet.",
     "m_45e0434567cb": "Could not load this view.",
@@ -1159,6 +1162,8 @@ export const catalogs = {
     "m_f53a93bd763f": "Show more cities",
     "m_47bf6cee7617": "Move this occurrence to Trash?",
     "m_b9348a0ffde3": "Move reminder to Trash?",
+    "trash_restore_hint": "You can restore it from Trash.",
+    "trash_occurrence_hint": "Only this occurrence moves to Trash. Other occurrences stay.",
     "m_13a483f418fc": "Its alert will be cancelled. You can restore it from Trash.",
     "m_d24f58583752": "Only this occurrence moves to Trash. Its alert will stop. Other occurrences stay.",
     "m_4c8d1b0c497f": "Keep reminder",
@@ -1589,6 +1594,9 @@ export const catalogs = {
     "routine_alarm_member_action": "{action}, {title}",
     "routine_alarm_start": "Start routine",
     "routine_alarm_dismiss": "Dismiss alarm",
+    "routine_notification_start": "Start",
+    "routine_notification_snooze": "Snooze {minutes}m",
+    "routine_notification_dismiss": "Dismiss",
     "routine_snooze_day_end": "Snooze would pass the end of today.",
     "routine_mode_validation": "Choose Alarm, Notification or No alert.",
     "routine_vibration_validation": "Choose a vibration setting.",
@@ -1605,7 +1613,10 @@ export const catalogs = {
     "routine_exercise_removed_named": "{name} removed",
     "routine_undo_removed_named": "Undo removal of {name}",
     "routine_first_exercise_hint": "Choose a day to add your first exercise.",
-    "routine_change_summary": "{count} days changed",
+    "routine_change_summary": {
+      "one": "{count} day changed",
+      "other": "{count} days changed"
+    },
     "routine_change_details": "Review changes",
     "routine_time_validation": "Choose a routine time.",
     "routine_repeat_empty": "Every week · Choose workout days",
@@ -1702,6 +1713,7 @@ export const catalogs = {
     "widget_example_side_target": "3 × 25 s / side",
     "widget_example_intervals_target": "8 intervals",
     "routine_title_error": "Enter a title.",
+    "routine_widget_exercise": "Exercise {current} of {total}",
     "routine_widget_step": "Step {current} of {total}",
     "routine_preview_drink": "Drink water",
     "routine_preview_ready": "Get ready",
@@ -1932,8 +1944,8 @@ export const catalogs = {
     "series_trash_scope": "要将哪些提醒移至回收站？",
     "series_trash_all": "将整组重复提醒移至回收站",
     "series_trash_question": "将整组重复提醒移至回收站？",
-    "series_trash_help": "整组提醒（包括过去和已完成的提醒）都会移至回收站，后续提醒将取消。你可以从回收站恢复整组提醒。",
-    "series_following_help": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。这些提醒的闹钟和通知将取消，之前的提醒会保留。",
+    "series_trash_help": "整组提醒（包括过去和已完成的提醒）都会移至回收站。如有后续闹钟或通知，也会一并取消。你可以从回收站恢复整组提醒。",
+    "series_following_help": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。如有已安排的闹钟或通知，也会一并取消。之前的提醒会保留。",
     "series_trash_locked": "如需更改这组提醒，请先在回收站中恢复或永久删除后续提醒。",
     "series_following_label": "自 {date} 起",
     "series_restored": "已恢复重复提醒",
@@ -2164,7 +2176,9 @@ export const catalogs = {
     "routine_complete_step": "完成步骤",
     "routine_previous_step": "查看上一步",
     "routine_step_removed": "已移除{name}",
-    "routine_checks_removed": "保存后，今天 {count} 个已完成步骤的勾选将被移除，历史记录不变。",
+    "routine_checks_removed": {
+      "other": "保存后，今天 {count} 个已完成步骤的勾选将被移除，历史记录不变。"
+    },
     "routine_reload": "重新加载日常计划",
     "routine_generic_preview_title": "晨间计划",
     "routine_generic_preview_next": "规划今天",
@@ -2917,7 +2931,7 @@ export const catalogs = {
     "m_9365adde07dc": "时钟回拨时，使用重复时刻中较早的一次。",
     "m_76900f1bfd16": "返回",
     "m_48845bff334a": "关闭",
-    "m_79c84b48c2f0": "关闭",
+    "close_named_sheet": "关闭{title}",
     "m_e8722f00fcd5": "关闭消息",
     "m_2de5247a982a": "暂无内容。",
     "m_45e0434567cb": "无法加载内容。",
@@ -3065,6 +3079,8 @@ export const catalogs = {
     "m_f53a93bd763f": "显示更多城市",
     "m_47bf6cee7617": "将本次移至回收站？",
     "m_b9348a0ffde3": "将提醒移至回收站？",
+    "trash_restore_hint": "你可以从回收站恢复这条提醒。",
+    "trash_occurrence_hint": "仅将本次移至回收站，其他各次提醒会保留。",
     "m_13a483f418fc": "将取消其提醒，可从回收站恢复。",
     "m_d24f58583752": "仅将本次移至回收站并取消本次提醒。其他各次提醒会保留。",
     "m_4c8d1b0c497f": "保留提醒",
@@ -3488,6 +3504,9 @@ export const catalogs = {
     "routine_alarm_member_action": "{action}，{title}",
     "routine_alarm_start": "开始计划",
     "routine_alarm_dismiss": "关闭闹钟",
+    "routine_notification_start": "开始",
+    "routine_notification_snooze": "{minutes} 分钟后提醒",
+    "routine_notification_dismiss": "关闭闹钟",
     "routine_snooze_day_end": "稍后提醒的时间不能晚于今天结束。",
     "routine_mode_validation": "请选择闹钟、通知或“无提醒”。",
     "routine_vibration_validation": "请选择振动设置。",
@@ -3504,7 +3523,9 @@ export const catalogs = {
     "routine_exercise_removed_named": "已移除{name}",
     "routine_undo_removed_named": "撤销移除{name}",
     "routine_first_exercise_hint": "选择一天，添加第一个动作。",
-    "routine_change_summary": "已更改 {count} 天",
+    "routine_change_summary": {
+      "other": "已更改 {count} 天"
+    },
     "routine_change_details": "查看更改",
     "routine_time_validation": "请选择计划提醒时间。",
     "routine_repeat_empty": "每周 · 选择安排日",
@@ -3600,6 +3621,7 @@ export const catalogs = {
     "widget_example_side_target": "每侧 3 组 × 25 秒",
     "widget_example_intervals_target": "8 组间歇",
     "routine_title_error": "请输入标题。",
+    "routine_widget_exercise": "第 {current} 个动作，共 {total} 个",
     "routine_widget_step": "第 {current} 个步骤，共 {total} 个",
     "routine_preview_drink": "喝水",
     "routine_preview_ready": "准备出门",
@@ -4794,7 +4816,7 @@ export interface MessageArguments {
   m_9365adde07dc: Record<string, never>;
   m_76900f1bfd16: Record<string, never>;
   m_48845bff334a: Record<string, never>;
-  m_79c84b48c2f0: Record<string, never>;
+  close_named_sheet: { title: string };
   m_e8722f00fcd5: Record<string, never>;
   m_2de5247a982a: Record<string, never>;
   m_45e0434567cb: Record<string, never>;
@@ -4942,6 +4964,8 @@ export interface MessageArguments {
   m_f53a93bd763f: Record<string, never>;
   m_47bf6cee7617: Record<string, never>;
   m_b9348a0ffde3: Record<string, never>;
+  trash_restore_hint: Record<string, never>;
+  trash_occurrence_hint: Record<string, never>;
   m_13a483f418fc: Record<string, never>;
   m_d24f58583752: Record<string, never>;
   m_4c8d1b0c497f: Record<string, never>;
@@ -5351,6 +5375,9 @@ export interface MessageArguments {
   routine_alarm_member_action: { action: string; title: string };
   routine_alarm_start: Record<string, never>;
   routine_alarm_dismiss: Record<string, never>;
+  routine_notification_start: Record<string, never>;
+  routine_notification_snooze: { minutes: number };
+  routine_notification_dismiss: Record<string, never>;
   routine_snooze_day_end: Record<string, never>;
   routine_mode_validation: Record<string, never>;
   routine_vibration_validation: Record<string, never>;
@@ -5461,6 +5488,7 @@ export interface MessageArguments {
   widget_example_side_target: Record<string, never>;
   widget_example_intervals_target: Record<string, never>;
   routine_title_error: Record<string, never>;
+  routine_widget_exercise: { current: number; total: number };
   routine_widget_step: { current: number; total: number };
   routine_preview_drink: Record<string, never>;
   routine_preview_ready: Record<string, never>;

@@ -792,7 +792,7 @@ test('ordinary atmosphere and brightness settings resolve independently with saf
 
 test('contained text and essential controls keep contrast in every atmosphere and brightness', () => {
   const generated = compile('src/ui/atmosphere.generated.ts');
-  const { atmosphereColors, blendColors } = compile('src/ui/colors.ts', {
+  const { atmosphereColors } = compile('src/ui/colors.ts', {
     './atmosphere.generated': generated,
   });
   function luminance(hex) {
@@ -818,17 +818,21 @@ test('contained text and essential controls keep contrast in every atmosphere an
         },
       );
       const colors = resolveColors();
-      assert.equal(
-        colors.sheetRow,
-        blendColors(
-          colors.surface,
-          colors.soft,
-          generated.presentation.contained.row.sheetTintFraction,
-        ),
-      );
+      const palette = atmosphereColors(scene, brightness);
+      assert.equal(colors.sheetRow, palette.surface);
+      assert.equal(colors.track, palette.track);
+      assert.equal(colors.selectedSurface, palette.selectedSurface);
+      assert.notEqual(colors.selectedSurface, colors.sheetRow);
+      assert.equal(colors.accent, palette.accent);
       const pressedLuminance = luminance(colors.tonalPressed);
-      // A small visual regression margin for the fill change, separate from text contrast.
-      for (const rest of ['surface', 'sheetRow', 'soft']) {
+      // Compare each state against its own resting fill.
+      for (const [rest, press] of [
+        ['surface', 'tonalPressed'],
+        ['sheetRow', 'tonalPressed'],
+        ['soft', 'trackPressed'],
+        ['selectedSurface', 'selectedPressed'],
+      ]) {
+        const pressedLuminance = luminance(colors[press]);
         const before = luminance(colors[rest]);
         const difference =
           brightness === 'dark'
@@ -845,7 +849,7 @@ test('contained text and essential controls keep contrast in every atmosphere an
           for (const disabled of [false, true]) {
             const { color, backgroundColor } = segmentColors(colors, selected, pressed, disabled);
             if (pressed && !disabled)
-              assert.equal(backgroundColor, selected ? colors.segment : colors.tonalPressed);
+              assert.equal(backgroundColor, selected ? colors.primaryPressed : colors.trackPressed);
             const [low, high] = [luminance(color), luminance(backgroundColor)].sort(
               (a, b) => a - b,
             );
@@ -854,6 +858,10 @@ test('contained text and essential controls keep contrast in every atmosphere an
               JSON.stringify({ scene, brightness, selected, pressed, disabled }),
             );
           }
+      const page = luminance(colors.background),
+        card = luminance(colors.surface),
+        track = luminance(colors.track);
+      assert.ok(brightness === 'light' ? card > page && page > track : page < card && card < track);
       for (const [ink, surface, minimum = 4.5] of [
         ['ink', 'background'],
         ['ink', 'surface'],
@@ -878,7 +886,8 @@ test('contained text and essential controls keep contrast in every atmosphere an
         ['warning', 'surface'],
         ['disabledInk', 'disabledSurface'],
         ['checkOutline', 'surface', 3],
-        ...(brightness === 'light' ? [['surface', 'background', 1.2]] : []),
+        ['selectedInk', 'selectedSurface'],
+        ['pressedOutline', 'selectedPressed', 3],
         ['focus', 'surface', 3],
         ['focus', 'track', 3],
         ['focus', 'background', 3],
@@ -1090,6 +1099,7 @@ test('sheet exit keeps the drag position and background until completion and ign
     {
       react: {
         createContext: () => ({ Provider: 'Provider' }),
+        useContext: () => null,
         useRef: (current) => (values[slot++] ??= { current }),
         useReducer: (_, value) => [value, () => {}],
         useLayoutEffect: (fn) => {
@@ -1189,7 +1199,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
                 return context;
               },
               useContext: (context) => context.value,
-              useState: (value) => [value, () => {}],
+              useState: (value) => [value === false ? controlFocused : value, () => {}],
               useReducer: (_, value) => [value, () => {}],
               useLayoutEffect: () => {},
               useRef: (value) => ({ current: value }),
@@ -1335,10 +1345,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
                 ).props.style,
               ].flat(),
             );
-          const surface =
-            scene === 'sunrise'
-              ? { ...palette, ...generated.presentation.contained.sunrise[brightness] }
-              : { ...palette, focus: palette.accent };
+          const surface = palette;
           const titleStyle = styleOfText(nodes, 'More');
           assert.equal(titleStyle.color, surface.ink, scene + '/' + brightness);
           assert.equal(styleOfText(nodes, 'Settings').color, surface.ink);
@@ -1496,7 +1503,8 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           );
           assert.equal(connectedRows.length, 4);
           connectedRows.forEach(({ props }, index) => {
-            assert.notEqual(props.style.backgroundColor, surface.surface);
+            assert.equal(props.style.backgroundColor, surface.surface);
+            assert.notEqual(props.style.backgroundColor, surface.background);
             assert.equal(
               props.style.borderTopLeftRadius,
               index === 0 ? tokens.shape.group : tokens.shape.connectedInner,
@@ -1538,7 +1546,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           const tonal = buttons.find((button) => button.props.accessibilityLabel === 'neutral');
           assert.equal(buttonStyle(tonal, false).backgroundColor, palette.soft);
           assert.equal(buttonStyle(tonal, false).borderColor, 'transparent');
-          assert.equal(buttonStyle(tonal, true).backgroundColor, surface.tonalPressed);
+          assert.equal(buttonStyle(tonal, true).backgroundColor, surface.trackPressed);
           for (const button of buttons) {
             const rest = buttonStyle(button, false),
               pressed = buttonStyle(button, true);
@@ -1575,11 +1583,16 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
             [false, true, false],
           );
           assert.equal(radios[1].props.accessibilityLabel, 'This and following, Scope details');
-          assert.equal(radios[1].props.style({ pressed: false }).backgroundColor, surface.soft);
+          assert.equal(
+            radios[1].props.style({ pressed: false }).backgroundColor,
+            surface.selectedSurface,
+          );
           for (const radio of radios)
             assert.equal(
               radio.props.style({ pressed: true }).backgroundColor,
-              surface.tonalPressed,
+              radio.props.accessibilityState.checked
+                ? surface.selectedPressed
+                : surface.tonalPressed,
             );
           assert.equal(styleOfText(picker, 'Scope details').color, surface.muted);
 
@@ -1603,7 +1616,8 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           });
           assert.equal(rowStyles[0].minHeight, 60);
           assert.notEqual(rowStyles[0].backgroundColor, 'transparent');
-          assert.notEqual(rowStyles[0].backgroundColor, surface.surface);
+          assert.equal(rowStyles[0].backgroundColor, surface.surface);
+          assert.notEqual(rowStyles[0].backgroundColor, surface.background);
           for (const key of [
             'minHeight',
             'paddingVertical',
@@ -1684,7 +1698,10 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           const pageList = page.find(
             (node) => node.props.accessibilityLabel === [list, value].join(', '),
           );
-          assert.equal(pageList.props.style({ pressed: true }).backgroundColor, surface.soft);
+          assert.equal(
+            pageList.props.style({ pressed: true }).backgroundColor,
+            surface.tonalPressed,
+          );
           const expandable = renderSheet({
             purpose: 'form',
             children: jsx(components.Disclosure, { title: 'Options', expanded: false }),
@@ -1705,6 +1722,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           assert.equal(saves[1].props.accessibilityState.disabled, true);
           assert.deepEqual(buttonStyle(saves[0], false), buttonStyle(saves[1], false));
 
+          controlFocused = true;
           const sounds = renderSheet({
             purpose: 'picker',
             children: jsx(components.ConnectedGroup, {
@@ -1728,7 +1746,21 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           );
           assert.ok(collect(tile).includes(preview), 'Play belongs to the sound tile.');
           assert.ok(!collect(radio).includes(preview), 'Play is independent of selection.');
-          assert.ok(tile.props.children.includes(outline), 'The outline covers the entire tile.');
+          assert.ok(
+            tile.props.children.includes(outline),
+            'The focus edge covers the entire tile.',
+          );
+          assert.equal(tile.props.style.backgroundColor, surface.selectedSurface);
+          assert.equal(tile.props.style.overflow, 'hidden');
+          assert.equal(
+            radio.props.style({ pressed: false }).backgroundColor,
+            tile.props.style.backgroundColor,
+          );
+          assert.equal(
+            collect(radio).filter((node) => node.type === 'Glyph').length,
+            1,
+            'A separate selection mark remains visible.',
+          );
         }
   localizationFixture().confirmLanguage('en');
 });

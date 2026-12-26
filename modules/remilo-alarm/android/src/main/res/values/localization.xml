@@ -18,8 +18,8 @@
   <string name="l10n_series_trash_scope">What should move to Trash?</string>
   <string name="l10n_series_trash_all">Move entire series to Trash</string>
   <string name="l10n_series_trash_question">Move the entire series to Trash?</string>
-  <string name="l10n_series_trash_help">This includes past and completed occurrences. Future alerts will stop. You can restore the entire series from Trash.</string>
-  <string name="l10n_series_following_help">This occurrence and all later ones move to Trash together, including completed ones. Their alerts will stop. Earlier occurrences stay.</string>
+  <string name="l10n_series_trash_help">This includes past and completed occurrences. Any future alerts will stop. You can restore the entire series from Trash.</string>
+  <string name="l10n_series_following_help">This occurrence and all later ones move to Trash together, including completed ones. Any scheduled alerts for them will stop. Earlier occurrences stay.</string>
   <string name="l10n_series_trash_locked">To change this series, first restore or permanently delete the later occurrences in Trash.</string>
   <string name="l10n_series_following_label">From %1$s onward</string>
   <string name="l10n_series_restored">Repeating reminders restored</string>
@@ -258,7 +258,10 @@
   <string name="l10n_routine_complete_step">Complete step</string>
   <string name="l10n_routine_previous_step">View previous step</string>
   <string name="l10n_routine_step_removed">Removed %1$s</string>
-  <string name="l10n_routine_checks_removed">Saving removes %1$s checked steps from today. Past days stay unchanged.</string>
+  <plurals name="l10n_routine_checks_removed">
+    <item quantity="one">Saving removes %1$s checked step from today. Past days stay unchanged.</item>
+    <item quantity="other">Saving removes %1$s checked steps from today. Past days stay unchanged.</item>
+  </plurals>
   <string name="l10n_routine_reload">Reload routine</string>
   <string name="l10n_routine_generic_preview_title">Morning routine</string>
   <string name="l10n_routine_generic_preview_next">Plan the day</string>
@@ -1011,7 +1014,7 @@
   <string name="l10n_m_9365adde07dc">Uses the earlier time during the clock change.</string>
   <string name="l10n_m_76900f1bfd16">Back</string>
   <string name="l10n_m_48845bff334a">Dismiss</string>
-  <string name="l10n_m_79c84b48c2f0">Close </string>
+  <string name="l10n_close_named_sheet">Close %1$s</string>
   <string name="l10n_m_e8722f00fcd5">Dismiss message</string>
   <string name="l10n_m_2de5247a982a">Nothing here yet.</string>
   <string name="l10n_m_45e0434567cb">Could not load this view.</string>
@@ -1159,6 +1162,8 @@
   <string name="l10n_m_f53a93bd763f">Show more cities</string>
   <string name="l10n_m_47bf6cee7617">Move this occurrence to Trash?</string>
   <string name="l10n_m_b9348a0ffde3">Move reminder to Trash?</string>
+  <string name="l10n_trash_restore_hint">You can restore it from Trash.</string>
+  <string name="l10n_trash_occurrence_hint">Only this occurrence moves to Trash. Other occurrences stay.</string>
   <string name="l10n_m_13a483f418fc">Its alert will be cancelled. You can restore it from Trash.</string>
   <string name="l10n_m_d24f58583752">Only this occurrence moves to Trash. Its alert will stop. Other occurrences stay.</string>
   <string name="l10n_m_4c8d1b0c497f">Keep reminder</string>
@@ -1589,6 +1594,9 @@
   <string name="l10n_routine_alarm_member_action">%1$s, %2$s</string>
   <string name="l10n_routine_alarm_start">Start routine</string>
   <string name="l10n_routine_alarm_dismiss">Dismiss alarm</string>
+  <string name="l10n_routine_notification_start">Start</string>
+  <string name="l10n_routine_notification_snooze">Snooze %1$sm</string>
+  <string name="l10n_routine_notification_dismiss">Dismiss</string>
   <string name="l10n_routine_snooze_day_end">Snooze would pass the end of today.</string>
   <string name="l10n_routine_mode_validation">Choose Alarm, Notification or No alert.</string>
   <string name="l10n_routine_vibration_validation">Choose a vibration setting.</string>
@@ -1605,7 +1613,10 @@
   <string name="l10n_routine_exercise_removed_named">%1$s removed</string>
   <string name="l10n_routine_undo_removed_named">Undo removal of %1$s</string>
   <string name="l10n_routine_first_exercise_hint">Choose a day to add your first exercise.</string>
-  <string name="l10n_routine_change_summary">%1$s days changed</string>
+  <plurals name="l10n_routine_change_summary">
+    <item quantity="one">%1$s day changed</item>
+    <item quantity="other">%1$s days changed</item>
+  </plurals>
   <string name="l10n_routine_change_details">Review changes</string>
   <string name="l10n_routine_time_validation">Choose a routine time.</string>
   <string name="l10n_routine_repeat_empty">Every week · Choose workout days</string>
@@ -1702,6 +1713,7 @@
   <string name="l10n_widget_example_side_target">3 × 25 s / side</string>
   <string name="l10n_widget_example_intervals_target">8 intervals</string>
   <string name="l10n_routine_title_error">Enter a title.</string>
+  <string name="l10n_routine_widget_exercise">Exercise %1$s of %2$s</string>
   <string name="l10n_routine_widget_step">Step %1$s of %2$s</string>
   <string name="l10n_routine_preview_drink">Drink water</string>
   <string name="l10n_routine_preview_ready">Get ready</string>

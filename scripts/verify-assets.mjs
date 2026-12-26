@@ -316,13 +316,15 @@ export function verifyAssets(root = repository, { generated = true } = {}) {
       'onPrimary',
       'container',
       'outline',
+      'selectedRow',
     ];
+    const plainRoles = [...paletteRoles, 'rail', 'count'];
     for (const mode of ['light', 'dark']) {
       const palette = canonical.plain?.[mode];
       if (
         !palette ||
-        Object.keys(palette).length !== paletteRoles.length ||
-        paletteRoles.some((role) => !/^#[0-9a-f]{6}$/i.test(palette[role] ?? ''))
+        Object.keys(palette).length !== plainRoles.length ||
+        plainRoles.some((role) => !/^#[0-9a-f]{6}$/i.test(palette[role] ?? ''))
       )
         throw new Error('Expected color roles only for Plain ' + mode);
       checks.plainPalettes++;
@@ -373,7 +375,7 @@ export function verifyAssets(root = repository, { generated = true } = {}) {
         'disabledInk',
         'inverseSurface',
         'inverseInk',
-        'inverseAction',
+        'errorPressed',
       ])
         if (!/^#[0-9a-f]{6}$/i.test(roles[role] ?? ''))
           throw new Error('Invalid presentation role: ' + id + '/' + role);

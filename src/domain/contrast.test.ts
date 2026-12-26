@@ -2,6 +2,20 @@ import { expect, it } from 'vitest';
 import { atmosphereColors } from '../ui/colors';
 import { presentation } from '../ui/atmosphere.generated';
 import { headerSurfaceOpacity } from '../ui/header-transition';
+// Approved resting pairs. Keep these expectations independent of the generator.
+// canvas, surface, ink, supporting, boundary, primary, onPrimary, track, selected row
+const approved = {
+  'plain-light': '#F7F7F7 #FFFFFF #191A1C #5E6166 #74787E #006F6B #FFFFFF #E6F3F1 #C9ECE6',
+  'plain-dark': '#141518 #232529 #F1F2F4 #C0C5CD #959DA7 #71D9CB #003832 #294542 #294542',
+  'sunrise-light': '#FFF9F2 #FFFFFF #251E1A #66564B #856B5B #A83F0C #FFFFFF #FFF2E5 #FFE4CD',
+  'sunrise-dark': '#191716 #282422 #F9EFE7 #C8B8AB #A58C7A #FFB77F #442008 #523E30 #523E30',
+  'sky-light': '#F5FAFF #FFFFFF #172331 #4E6173 #637B90 #175BC4 #FFFFFF #EBF4FE #DBEBFF',
+  'sky-dark': '#141D27 #202C38 #EAF2FC #B6C6D8 #829BB6 #9CCAFF #092D53 #34485F #34485F',
+  'evening-light': '#FEF7FA #FFFFFF #2B1D2A #6D5265 #87687E #7F3968 #FFFFFF #FCEEF4 #F9DEEB',
+  'evening-dark': '#201820 #302330 #FAEDF6 #D3BACD #AD8CA5 #EEB1D6 #44203A #543B50 #543B50',
+  'night-light': '#F9F7FF #FFFFFF #241F40 #5B5576 #786D9A #53409C #FFFFFF #F2EFFE #E6DFFF',
+  'night-dark': '#19162E #2A2544 #F3EEFF #C7C0E0 #AA9ECD #C6B8FF #2F225D #473C6C #473C6C',
+};
 function channels(hex: string) {
   return hex
     .slice(1)
@@ -23,7 +37,13 @@ it.each(['sunrise', 'sky', 'evening', 'night', 'plain'] as const)(
   (scene) => {
     for (const mode of ['light', 'dark'] as const) {
       const palette = atmosphereColors(scene, mode);
-      for (const background of ['background', 'surface', 'soft'] as const) {
+      for (const background of [
+        'background',
+        'surface',
+        'soft',
+        'selectedSurface',
+        'sheetRow',
+      ] as const) {
         for (const text of ['ink', 'muted', 'accent', 'danger', 'warning', 'success'] as const) {
           expect(
             contrast(palette[text], palette[background]),
@@ -43,14 +63,58 @@ it.each(['sunrise', 'sky', 'evening', 'night', 'plain'] as const)(
       expect(contrast(palette.disabledInk, palette.disabledSurface)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(palette.inverseInk, palette.inverseSurface)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(palette.inverseAction, palette.inverseSurface)).toBeGreaterThanOrEqual(4.5);
-      for (const adjacent of [palette.surface, palette.background, palette.soft]) {
+      for (const adjacent of [
+        palette.surface,
+        palette.background,
+        palette.soft,
+        palette.selectedSurface,
+      ]) {
         expect(contrast(palette.outline, adjacent), 'control boundary').toBeGreaterThanOrEqual(3);
       }
+      const p = palette;
+      expect(
+        [
+          p.background,
+          p.surface,
+          p.ink,
+          p.muted,
+          p.outline,
+          p.accent,
+          p.accentInk,
+          p.track,
+          p.selectedSurface,
+        ].join(' '),
+      ).toBe(approved[`${scene}-${mode}`]);
+      expect(p.sheetRow).toBe(p.surface);
+      expect(p.track).toBe(p.soft);
+      const [page, card, track, option] = [p.background, p.surface, p.track, p.selectedSurface].map(
+        luminance,
+      );
       if (mode === 'light') {
-        // Product separation for white cards and controls, independent of WCAG for essential cues.
-        expect(contrast(palette.surface, palette.background)).toBeGreaterThanOrEqual(1.2);
-        expect(contrast(palette.surface, palette.soft)).toBeGreaterThanOrEqual(1.3);
+        expect(card).toBeGreaterThan(page);
+        expect(page).toBeGreaterThan(track);
+        expect(track).toBeGreaterThan(option);
+      } else {
+        expect(page).toBeLessThan(card);
+        expect(card).toBeLessThan(track);
+        expect(option).toBe(track);
       }
+      expect(contrast(p.onPrimaryPressed, p.primaryPressed)).toBeGreaterThanOrEqual(4.5);
+      expect(p.primaryPressed).not.toBe(p.accent);
+      for (const [base, press] of [
+        [p.surface, p.tonalPressed],
+        [p.track, p.trackPressed],
+        [p.background, p.canvasPressed],
+        [p.selectedSurface, p.selectedPressed],
+      ]) {
+        expect(contrast(base, press)).toBeGreaterThanOrEqual(1.15);
+        expect(contrast(p.pressedOutline, press)).toBeGreaterThanOrEqual(3);
+        expect(contrast(p.focus, press)).toBeGreaterThanOrEqual(3);
+        for (const ink of Object.values(p.tonalPressedInk))
+          expect(contrast(ink, press)).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const ink of [p.muted, p.warning])
+        expect(contrast(ink, p.count)).toBeGreaterThanOrEqual(4.5);
     }
   },
 );

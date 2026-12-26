@@ -172,11 +172,9 @@ internal fun PostponeChooser(
   val scroll = if (custom) customScroll else choicesScroll
   LaunchedEffect(custom) { if (custom) customScroll.scrollTo(0) }
   AlarmPostponeSheet(canDismiss, custom, title, roles, onClose, onBackChoices) {
-    BoxWithConstraints(
-      Modifier.fillMaxWidth().then(if (custom) Modifier else Modifier.fillMaxHeight(.94f))
-    ) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
       // Wait until the scaffold has composed its sheet and attached the focus targets.
-      LaunchedEffect(Unit) { if (canDismiss) cancelFocus.requestFocus() }
+      LaunchedEffect(custom) { if (canDismiss) cancelFocus.requestFocus() }
       LaunchedEffect(unconfirmed) { if (unconfirmed) actionFocus.requestFocus() }
       val density = LocalDensity.current
       val stackFields = density.fontScale >= 1.6f || maxWidth - 32.dp < 320.dp * density.fontScale
@@ -224,47 +222,81 @@ internal fun PostponeChooser(
         Row(
           Modifier.fillMaxWidth()
             .onSizeChanged { headerHeight = it.height }
-            .padding(start = 16.dp, end = 8.dp),
+            .padding(start = if (custom) 4.dp else 16.dp, end = if (custom) 16.dp else 8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
+          if (custom) {
+            IconButton(
+              enabled = canDismiss,
+              onClick = onBackChoices,
+              modifier =
+                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                  .focusRequester(cancelFocus)
+                  .semantics { contentDescription = L10n.text(NativeMessages.m_76900f1bfd16()) },
+            ) {
+              Canvas(Modifier.size(20.dp)) {
+                val ink = Color(if (canDismiss) roles.onSurface else roles.disabledInk)
+                val tip = Offset(2.dp.toPx(), center.y)
+                val stroke = 2.dp.toPx()
+                drawLine(
+                  ink,
+                  tip,
+                  Offset(size.width - 2.dp.toPx(), center.y),
+                  stroke,
+                  StrokeCap.Round,
+                )
+                drawLine(ink, tip, Offset(center.x, 2.dp.toPx()), stroke, StrokeCap.Round)
+                drawLine(
+                  ink,
+                  tip,
+                  Offset(center.x, size.height - 2.dp.toPx()),
+                  stroke,
+                  StrokeCap.Round,
+                )
+              }
+            }
+          }
           Text(
             title,
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.weight(1f).semantics { heading() },
           )
-          IconButton(
-            onClick = onClose,
-            enabled = canDismiss,
-            modifier =
-              Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .focusRequester(cancelFocus)
-                .semantics {
-                  contentDescription = L10n.text(NativeMessages.m_79c84b48c2f0()) + title
-                },
-          ) {
-            Canvas(Modifier.size(14.dp)) {
-              val ink = Color(if (canDismiss) roles.onSurface else roles.disabledInk)
-              drawLine(
-                ink,
-                Offset.Zero,
-                Offset(size.width, size.height),
-                2.dp.toPx(),
-                StrokeCap.Round,
-              )
-              drawLine(
-                ink,
-                Offset(size.width, 0f),
-                Offset(0f, size.height),
-                2.dp.toPx(),
-                StrokeCap.Round,
-              )
+          if (!custom)
+            IconButton(
+              onClick = onClose,
+              enabled = canDismiss,
+              modifier =
+                Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                  .focusRequester(cancelFocus)
+                  .semantics {
+                    contentDescription = L10n.text(NativeMessages.close_named_sheet(title))
+                  },
+            ) {
+              Canvas(Modifier.size(14.dp)) {
+                val ink = Color(if (canDismiss) roles.onSurface else roles.disabledInk)
+                drawLine(
+                  ink,
+                  Offset.Zero,
+                  Offset(size.width, size.height),
+                  2.dp.toPx(),
+                  StrokeCap.Round,
+                )
+                drawLine(
+                  ink,
+                  Offset(size.width, 0f),
+                  Offset(0f, size.height),
+                  2.dp.toPx(),
+                  StrokeCap.Round,
+                )
+              }
             }
-          }
         }
       }
       val content: @Composable () -> Unit = {
         Column(
-          Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+          Modifier.fillMaxWidth()
+            .background(Color(roles.canvas))
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
           Text(
@@ -464,7 +496,7 @@ internal fun PostponeChooser(
       else
         Column(Modifier.fillMaxWidth()) {
           header()
-          Column(Modifier.weight(1f, fill = !custom).fillMaxWidth().verticalScroll(scroll)) {
+          Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(scroll)) {
             content()
           }
           footer()
@@ -536,7 +568,7 @@ private fun PostponeTile(
 ) {
   val shape = RoundedCornerShape(AtmosphereTokens.shapeField.dp)
   val ink =
-    Color(if (!enabled) roles.disabledInk else if (selected) roles.selectedInk else roles.onSurface)
+    Color(if (!enabled) roles.disabledInk else if (selected) roles.onPrimary else roles.onSurface)
   val interaction =
     if (custom) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     else
@@ -552,16 +584,11 @@ private fun PostponeTile(
       .clip(shape)
       .background(
         Color(
-          if (!enabled) roles.disabledSurface
-          else if (selected) roles.selectedSurface else roles.surface
+          if (!enabled) roles.disabledSurface else if (selected) roles.primary else roles.surface
         )
       )
-      .border(
-        BorderStroke(
-          if (selected) 2.dp else 1.dp,
-          Color(if (selected) roles.primary else roles.outline),
-        ),
-        shape,
+      .then(
+        if (!selected && enabled) Modifier.border(1.dp, Color(roles.outline), shape) else Modifier
       )
       .then(interaction)
       .semantics(mergeDescendants = true) {

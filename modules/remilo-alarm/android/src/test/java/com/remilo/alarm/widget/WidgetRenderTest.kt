@@ -217,6 +217,42 @@ class WidgetRenderTest {
     assertFalse(text(root).contains(L10n.text(ctx, "Refresh")))
   }
 
+  private fun assertWholeSummary(root: View) {
+    for (label in textViews(root)) {
+      val layout = requireNotNull(label.layout)
+      assertTrue(label.text.toString(), layout.lineCount > 0)
+      for (line in 0 until layout.lineCount) assertEquals(
+        label.text.toString(),
+        0,
+        layout.getEllipsisCount(line),
+      )
+      assertTrue(
+        label.text.toString(),
+        layout.getLineEnd(layout.lineCount - 1) == label.text.length,
+      )
+    }
+  }
+
+  @Test
+  fun magnifiedAgendaCountsAndMissingRoutineKeepWholeLabels() {
+    for (lang in listOf("en", "zh-Hans")) {
+      val ctx = context(lang, 2f)
+      val today =
+        previewSnapshot().copy(configuration = WidgetConfiguration("Today", null), session = null)
+      for (count in listOf(0, 1, 7, 12345)) {
+        val root = render(ctx, today.copy(total = count), 180, 110, "$lang-count-$count-200")
+        assertWholeSummary(root)
+        assertTrue(
+          descriptions(root).any {
+            it.contains(L10n.text(ctx, NativeMessages.widget_reminder_count(count)))
+          }
+        )
+      }
+      val missing = today.copy(configuration = WidgetConfiguration("Routine", "absent"))
+      assertWholeSummary(render(ctx, missing, 180, 110, "$lang-missing-200"))
+    }
+  }
+
   @Test
   fun constrainedWidgetNamesItsDestinationAndUsesWholeStatusAndCountMessages() {
     for (language in listOf("en", "zh-Hans")) {
@@ -322,6 +358,7 @@ class WidgetRenderTest {
       assertFalse(text(compact).contains("Mark as done"))
       assertFalse(text(compact).contains("标记为完成"))
       assertTrue(text(compact).contains("Routine"))
+      assertWholeSummary(compact)
       assertTrue(text(compact).contains("1/4"))
       val largeText =
         render(context(language, 2f), previewSnapshot(), 300, 280, "$language-focus-200")
@@ -451,7 +488,8 @@ class WidgetRenderTest {
       assertTrue(
         descriptions(root).any { it.contains(WidgetText.date(ctx, date)) && it.contains("2026") }
       )
-      assertTrue(descriptions(root).any { it.contains(L10n.text(ctx, "Exercise 2 of 4")) })
+      val position = if (language == "en") "Exercise 2 of 4" else "第 2 个动作，共 4 个"
+      assertTrue(descriptions(root).any { it.contains(position) })
       val nextView = textViews(root).single { it.text.toString() == next }
       val nameView = textViews(root).single { it.text.toString() == "Front plank" }
       fun bounds(view: View) =
@@ -695,7 +733,10 @@ class WidgetRenderTest {
     val confirmed =
       render(
         ctx,
-        sample.copy(actionFeedback = WidgetActionFeedback(confirmation = "Completed Bird-dog")),
+        sample.copy(
+          actionFeedback =
+            WidgetActionFeedback(confirmation = NativeMessages.routine_completed_named("Bird-dog"))
+        ),
         300,
         200,
         "action-confirmed",
@@ -730,6 +771,119 @@ class WidgetRenderTest {
         if (view is ViewGroup) (0 until view.childCount).flatMap { clickable(view.getChildAt(it)) }
         else emptyList()
     assertTrue("Example controls must be inert", clickable(preview).isEmpty())
+  }
+
+  @Test
+  fun fallbackWidgetsFollowHostBrightnessWithoutPrivateContent() {
+    for (lang in listOf("en", "zh-Hans")) for (night in listOf(false, true)) {
+      val base = context(lang, 1f)
+      val configuration = android.content.res.Configuration(base.resources.configuration)
+      configuration.uiMode =
+        (configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+          if (night) android.content.res.Configuration.UI_MODE_NIGHT_YES
+          else android.content.res.Configuration.UI_MODE_NIGHT_NO
+      val ctx = base.createConfigurationContext(configuration)
+      val mode = if (night) "dark" else "light"
+      val roles = AtmosphereTokens.colors("sky", mode)
+      for ((name, layout) in
+        mapOf(
+          "loading" to R.layout.remilo_widget_loading,
+          "locked" to R.layout.remilo_widget_locked,
+          "static" to R.layout.remilo_widget_preview,
+        )) {
+        val parent = FrameLayout(ctx)
+        val view = android.view.LayoutInflater.from(ctx).inflate(layout, parent, false)
+        parent.addView(view)
+        val density = ctx.resources.displayMetrics.density
+        parent.measure(
+          View.MeasureSpec.makeMeasureSpec((300 * density).toInt(), View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec((220 * density).toInt(), View.MeasureSpec.EXACTLY),
+        )
+        parent.layout(0, 0, parent.measuredWidth, parent.measuredHeight)
+        if (name != "static") {
+          val label = textViews(view).single()
+          assertEquals(roles.onSurface.toInt(), label.currentTextColor)
+          assertTrue(label.text.isNotBlank())
+        }
+        val bitmap = Bitmap.createBitmap(parent.width, parent.height, Bitmap.Config.ARGB_8888)
+        parent.draw(Canvas(bitmap))
+        val output = File("build/widget-captures/$lang-sky-$mode-$name.png")
+        output.parentFile?.mkdirs()
+        output.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertEquals(roles.surface.toInt(), bitmap.getPixel(bitmap.width / 2, 5))
+        bitmap.recycle()
+      }
+    }
+  }
+
+  @Test
+  fun widgetDescriptionsKeepNamesVerbatimAndAnnounceRecoveryOnce() {
+    val name = "2 of 4 · Plan as done"
+    val base = previewSnapshot()
+    val session = base.session!!
+    @Suppress("UNCHECKED_CAST") val steps = session["steps"] as List<Map<String, Any?>>
+    val sample =
+      base.copy(
+        configuration = WidgetConfiguration("Routine", "preview"),
+        doneToken = "next",
+        undoToken = "prior",
+        undoName = name,
+        session = session + ("steps" to steps.map { it + ("name" to name) }),
+        actionFeedback =
+          WidgetActionFeedback(confirmation = NativeMessages.widget_undid_named(name)),
+      )
+    for (lang in listOf("en", "zh-Hans")) {
+      val ctx = context(lang, 1f)
+      val zh = lang == "zh-Hans"
+      val labels = descriptions(render(ctx, sample, 360, 330, "$lang-opaque-name"))
+      for (expected in
+        if (zh) listOf("将${name}标记为完成", "撤销完成：$name", "已撤销完成：$name")
+        else
+          listOf("Mark $name as done", "Undo completion of $name", "Undid completion of $name")) {
+        assertTrue("$expected missing from $labels", expected in labels)
+      }
+      val failed = base.copy(failed = true)
+      val changed = base.copy(notice = L10n.text(ctx, NativeMessages.widget_changed()))
+      val load =
+        if (zh) "无法加载小组件，请刷新后重试。刷新" else "Could not load the widget. Refresh to try again. Refresh"
+      val stale =
+        if (zh) "显示内容已更改，请查看刷新后的计划。刷新"
+        else "This view changed. Review the refreshed routine. Refresh"
+      assertTrue(load in descriptions(render(ctx, failed, 180, 110, "$lang-reload")))
+      assertTrue(stale in descriptions(render(ctx, changed, 180, 110, "$lang-stale")))
+    }
+  }
+
+  @Test
+  fun staticPreviewPreservesCompleteProgressOnSmallTilesAndAtLargeFontScale() {
+    for (lang in listOf("en", "zh-Hans")) {
+      for ((w, h, scale) in listOf(Triple(164, 110, 1f), Triple(360, 240, 2f))) {
+        val ctx = context(lang, scale)
+        val parent = FrameLayout(ctx)
+        android.view.LayoutInflater.from(ctx).inflate(R.layout.remilo_widget_preview, parent, true)
+        val density = ctx.resources.displayMetrics.density
+        fun exact(size: Int) =
+          View.MeasureSpec.makeMeasureSpec((size * density).toInt(), View.MeasureSpec.EXACTLY)
+        parent.measure(exact(w), exact(h))
+        parent.layout(0, 0, parent.measuredWidth, parent.measuredHeight)
+        for (label in
+          listOf(
+            NativeMessages.routine_day_0(),
+            NativeMessages.routine_generic_preview_title(),
+            NativeMessages.widget_preview_progress(),
+          )) assertActionFullyVisible(parent, L10n.text(ctx, label))
+        if (scale > 1f) {
+          assertActionFullyVisible(parent, L10n.text(ctx, NativeMessages.routine_preview_next()))
+          assertActionFullyVisible(parent, L10n.text(ctx, NativeMessages.widget_done()))
+        } else {
+          val action =
+            textViews(parent).single {
+              it.text.toString() == L10n.text(ctx, NativeMessages.widget_done())
+            }
+          assertFalse(action.getGlobalVisibleRect(Rect()))
+        }
+      }
+    }
   }
 
   @Test
@@ -1126,16 +1280,40 @@ class WidgetRenderTest {
     assertFalse(text(root).contains("Mark as done"))
     assertTrue(text(root).contains("Rest day"))
     for (language in listOf("en", "zh-Hans")) for (state in
-      listOf("Rest", "Paused", "Skipped", "Completed")) {
+      listOf(
+        "Rest",
+        "Paused",
+        "Skipped",
+        "Completed",
+        "NotCompleted",
+        "Upcoming",
+        "PartiallyCompleted",
+      )) {
       val compact =
         render(
           context(language, 2f),
-          rest.copy(session = rest.session!! + ("state" to state)),
+          rest.copy(
+            session =
+              rest.session!! +
+                mapOf(
+                  "state" to state,
+                  "totalCount" to 4,
+                  "completedCount" to if (state == "PartiallyCompleted") 1 else 0,
+                )
+          ),
           180,
           110,
           "$language-$state-compact-200",
         )
       assertTrue(text(compact).contains("Routine"))
+      assertWholeSummary(compact)
+      if (state == "Completed") {
+        assertTrue(
+          descriptions(compact).any {
+            it.contains(if (language == "en") "Completed today" else "今天已完成")
+          }
+        )
+      }
       assertFalse(text(compact).contains(L10n.text(ctx, "Done")))
     }
     PresentationLanguage.update(ctx, "en")

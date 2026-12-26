@@ -54,12 +54,9 @@
   },
   "roleAliases": {
     "focus": "primary",
-    "selectedSurface": "container",
+    "selectedSurface": "selectedRow",
     "selectedInk": "primary",
-    "primaryPressed": "primary",
     "onPrimaryPressed": "onPrimary",
-    "secondaryPressed": "container",
-    "onSecondaryPressed": "primary",
     "dangerSurface": "error",
     "dangerInk": "onError",
     "dangerPressed": "errorPressed"
@@ -108,13 +105,13 @@
   },
   "pairs": {
     "sunrise-light": {
-      "canvas": "#F8E4CF",
+      "canvas": "#FFF9F2",
       "surface": "#FFFFFF",
       "onSurface": "#251E1A",
       "onSurfaceVariant": "#66564B",
       "primary": "#A83F0C",
       "onPrimary": "#FFFFFF",
-      "container": "#F5DAC5",
+      "container": "#FFF2E5",
       "outline": "#856B5B",
       "heroFocal": [
         0.5,
@@ -125,7 +122,8 @@
         0.460321
       ],
       "asset": "sunrise-light-v1.webp",
-      "native": "remilo_scene_sunrise_light_v1"
+      "native": "remilo_scene_sunrise_light_v1",
+      "selectedRow": "#FFE4CD"
     },
     "sunrise-dark": {
       "canvas": "#191716",
@@ -145,16 +143,17 @@
         0.460321
       ],
       "asset": "sunrise-dark-v1.webp",
-      "native": "remilo_scene_sunrise_dark_v1"
+      "native": "remilo_scene_sunrise_dark_v1",
+      "selectedRow": "#523E30"
     },
     "sky-light": {
-      "canvas": "#DFECF8",
+      "canvas": "#F5FAFF",
       "surface": "#FFFFFF",
       "onSurface": "#172331",
       "onSurfaceVariant": "#4E6173",
       "primary": "#175BC4",
       "onPrimary": "#FFFFFF",
-      "container": "#D1E3F6",
+      "container": "#EBF4FE",
       "outline": "#637B90",
       "heroFocal": [
         0.5,
@@ -165,7 +164,8 @@
         0.460321
       ],
       "asset": "sky-light-v1.webp",
-      "native": "remilo_scene_sky_light_v1"
+      "native": "remilo_scene_sky_light_v1",
+      "selectedRow": "#DBEBFF"
     },
     "sky-dark": {
       "canvas": "#141D27",
@@ -185,16 +185,17 @@
         0.460321
       ],
       "asset": "sky-dark-v1.webp",
-      "native": "remilo_scene_sky_dark_v1"
+      "native": "remilo_scene_sky_dark_v1",
+      "selectedRow": "#34485F"
     },
     "evening-light": {
-      "canvas": "#F8E2ED",
+      "canvas": "#FEF7FA",
       "surface": "#FFFFFF",
       "onSurface": "#2B1D2A",
       "onSurfaceVariant": "#6D5265",
       "primary": "#7F3968",
       "onPrimary": "#FFFFFF",
-      "container": "#F2D7E7",
+      "container": "#FCEEF4",
       "outline": "#87687E",
       "heroFocal": [
         0.5,
@@ -205,7 +206,8 @@
         0.460321
       ],
       "asset": "evening-light-v1.webp",
-      "native": "remilo_scene_evening_light_v1"
+      "native": "remilo_scene_evening_light_v1",
+      "selectedRow": "#F9DEEB"
     },
     "evening-dark": {
       "canvas": "#201820",
@@ -225,16 +227,17 @@
         0.460321
       ],
       "asset": "evening-dark-v1.webp",
-      "native": "remilo_scene_evening_dark_v1"
+      "native": "remilo_scene_evening_dark_v1",
+      "selectedRow": "#543B50"
     },
     "night-light": {
-      "canvas": "#EAE5FA",
+      "canvas": "#F9F7FF",
       "surface": "#FFFFFF",
       "onSurface": "#241F40",
       "onSurfaceVariant": "#5B5576",
       "primary": "#53409C",
       "onPrimary": "#FFFFFF",
-      "container": "#DCD5F6",
+      "container": "#F2EFFE",
       "outline": "#786D9A",
       "heroFocal": [
         0.5,
@@ -245,7 +248,8 @@
         0.43016
       ],
       "asset": "night-light-v2.webp",
-      "native": "remilo_scene_night_light_v2"
+      "native": "remilo_scene_night_light_v2",
+      "selectedRow": "#E6DFFF"
     },
     "night-dark": {
       "canvas": "#19162E",
@@ -265,29 +269,36 @@
         0.43016
       ],
       "asset": "night-dark-v2.webp",
-      "native": "remilo_scene_night_dark_v2"
+      "native": "remilo_scene_night_dark_v2",
+      "selectedRow": "#473C6C"
     }
   },
   "plain": {
     "light": {
-      "canvas": "#E8E9EB",
+      "canvas": "#F7F7F7",
       "surface": "#FFFFFF",
-      "onSurface": "#191B20",
-      "onSurfaceVariant": "#515761",
-      "primary": "#224D87",
+      "onSurface": "#191A1C",
+      "onSurfaceVariant": "#5E6166",
+      "primary": "#006F6B",
       "onPrimary": "#FFFFFF",
-      "container": "#DADFE5",
-      "outline": "#707780"
+      "container": "#E6F3F1",
+      "outline": "#74787E",
+      "selectedRow": "#C9ECE6",
+      "rail": "#E2E2E2",
+      "count": "#EEEEEE"
     },
     "dark": {
       "canvas": "#141518",
       "surface": "#232529",
       "onSurface": "#F1F2F4",
       "onSurfaceVariant": "#C0C5CD",
-      "primary": "#ADCEFF",
-      "onPrimary": "#0F2C50",
-      "container": "#3B4048",
-      "outline": "#959DA7"
+      "primary": "#71D9CB",
+      "onPrimary": "#003832",
+      "container": "#294542",
+      "outline": "#959DA7",
+      "selectedRow": "#294542",
+      "rail": "#404247",
+      "count": "#37393D"
     }
   },
   "semantic": {
@@ -300,8 +311,7 @@
       "disabledSurface": "#E3E1DF",
       "disabledInk": "#55514E",
       "inverseSurface": "#252B34",
-      "inverseInk": "#F8FAFF",
-      "inverseAction": "#B5CEFF"
+      "inverseInk": "#F8FAFF"
     },
     "dark": {
       "error": "#FFB4AB",
@@ -312,8 +322,7 @@
       "disabledSurface": "#363D48",
       "disabledInk": "#C5C9D2",
       "inverseSurface": "#E8EDF5",
-      "inverseInk": "#202A39",
-      "inverseAction": "#244D9A"
+      "inverseInk": "#202A39"
     }
   },
   "localeTypography": {
@@ -498,56 +507,8 @@
     },
     "scrim": "#251c2966",
     "agendaSymbolMaxScale": 1.25,
-    "sunrise": {
-      "light": {
-        "background": "#F8E4CF",
-        "surface": "#FFFFFF",
-        "ink": "#251E1A",
-        "muted": "#66564B",
-        "accent": "#A83F0C",
-        "accentInk": "#FFFFFF",
-        "selectedSurface": "#F5DAC5",
-        "selectedInk": "#A83F0C",
-        "track": "#F5DAC5",
-        "segment": "#A83F0C",
-        "segmentInk": "#FFFFFF",
-        "focus": "#A83F0C",
-        "rail": "#F5DAC5",
-        "dot": "#856B5B",
-        "checkOutline": "#856B5B",
-        "next": "#A83F0C",
-        "warning": "#774900",
-        "danger": "#A8231B",
-        "success": "#17603A",
-        "disabledInk": "#55514E",
-        "disabledSurface": "#E3E1DF"
-      },
-      "dark": {
-        "background": "#191716",
-        "surface": "#282422",
-        "ink": "#F9EFE7",
-        "muted": "#C8B8AB",
-        "accent": "#FFB77F",
-        "accentInk": "#442008",
-        "selectedSurface": "#523E30",
-        "selectedInk": "#FFB77F",
-        "track": "#523E30",
-        "segment": "#FFB77F",
-        "segmentInk": "#442008",
-        "focus": "#FFB77F",
-        "rail": "#523E30",
-        "dot": "#A58C7A",
-        "checkOutline": "#A58C7A",
-        "next": "#FFB77F",
-        "warning": "#F3CC83",
-        "danger": "#FFB4AB",
-        "success": "#87D5A3",
-        "disabledInk": "#C5C9D2",
-        "disabledSurface": "#363D48"
-      }
-    },
     "tonalPress": {
-      "accentFraction": 0.16,
+      "accentFraction": 0.12,
       "inkFraction": 0.32
     },
     "row": {
@@ -556,7 +517,6 @@
       "gap": 12,
       "endCue": 20,
       "compactGap": 8,
-      "sheetTintFraction": 0.84,
       "sheetInset": 16,
       "commandGap": 3,
       "commandHeight": 60,

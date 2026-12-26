@@ -96,14 +96,14 @@
       "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
     },
     "series_trash_help": {
-      "en": "This includes past and completed occurrences. Future alerts will stop. You can restore the entire series from Trash.",
-      "zh-Hans": "整组提醒（包括过去和已完成的提醒）都会移至回收站，后续提醒将取消。你可以从回收站恢复整组提醒。",
+      "en": "This includes past and completed occurrences. Any future alerts will stop. You can restore the entire series from Trash.",
+      "zh-Hans": "整组提醒（包括过去和已完成的提醒）都会移至回收站。如有后续闹钟或通知，也会一并取消。你可以从回收站恢复整组提醒。",
       "args": {},
       "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
     },
     "series_following_help": {
-      "en": "This occurrence and all later ones move to Trash together, including completed ones. Their alerts will stop. Earlier occurrences stay.",
-      "zh-Hans": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。这些提醒的闹钟和通知将取消，之前的提醒会保留。",
+      "en": "This occurrence and all later ones move to Trash together, including completed ones. Any scheduled alerts for them will stop. Earlier occurrences stay.",
+      "zh-Hans": "本次及以后的提醒会一起移至回收站，包括已完成的提醒。如有已安排的闹钟或通知，也会一并取消。之前的提醒会保留。",
       "args": {},
       "context": "Repeating reminder actions and grouped Trash entries. Routines have separate controls."
     },
@@ -1387,8 +1387,13 @@
       "context": "Generic routines"
     },
     "routine_checks_removed": {
-      "en": "Saving removes {count} checked steps from today. Past days stay unchanged.",
-      "zh-Hans": "保存后，今天 {count} 个已完成步骤的勾选将被移除，历史记录不变。",
+      "en": {
+        "one": "Saving removes {count} checked step from today. Past days stay unchanged.",
+        "other": "Saving removes {count} checked steps from today. Past days stay unchanged."
+      },
+      "zh-Hans": {
+        "other": "保存后，今天 {count} 个已完成步骤的勾选将被移除，历史记录不变。"
+      },
       "args": {
         "count": "number"
       },
@@ -6009,11 +6014,13 @@
       "args": {},
       "context": "src\\ui\\components.tsx"
     },
-    "m_79c84b48c2f0": {
-      "en": "Close ",
-      "zh-Hans": "关闭",
-      "args": {},
-      "context": "src\\ui\\components.tsx"
+    "close_named_sheet": {
+      "en": "Close {title}",
+      "zh-Hans": "关闭{title}",
+      "args": {
+        "title": "string"
+      },
+      "context": "Accessible dismiss button for a named sheet, including the alarm postpone sheet"
     },
     "m_e8722f00fcd5": {
       "en": "Dismiss message",
@@ -6916,6 +6923,18 @@
       "zh-Hans": "将提醒移至回收站？",
       "args": {},
       "context": "src\\ui\\trash-confirmation.tsx"
+    },
+    "trash_restore_hint": {
+      "en": "You can restore it from Trash.",
+      "zh-Hans": "你可以从回收站恢复这条提醒。",
+      "args": {},
+      "context": "Move a single reminder without a pending alert to Trash"
+    },
+    "trash_occurrence_hint": {
+      "en": "Only this occurrence moves to Trash. Other occurrences stay.",
+      "zh-Hans": "仅将本次移至回收站，其他各次提醒会保留。",
+      "args": {},
+      "context": "Move one occurrence without a pending alert to Trash"
     },
     "m_13a483f418fc": {
       "en": "Its alert will be cancelled. You can restore it from Trash.",
@@ -7937,7 +7956,7 @@
       "args": {
         "arg0": "string | number"
       },
-      "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmControlsScreen.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt, modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\system\\AlarmNotifications.kt"
+      "context": "Full-size routine alarm controls, including spoken action labels with snooze minutes."
     },
     "m_8888262bf95e": {
       "en": "Snooze all {arg0} shown reminders for {arg1} minutes",
@@ -9558,6 +9577,26 @@
       "args": {},
       "context": "Routine editor, Focus and native routine alarm actions"
     },
+    "routine_notification_start": {
+      "en": "Start",
+      "zh-Hans": "开始",
+      "args": {},
+      "context": "First of three Android notification actions for a single ringing routine. Dismiss its alarm and open today's routine without completing a step. Keep short for the system action row."
+    },
+    "routine_notification_snooze": {
+      "en": "Snooze {minutes}m",
+      "zh-Hans": "{minutes} 分钟后提醒",
+      "args": {
+        "minutes": "number"
+      },
+      "context": "Middle Android notification action for a ringing routine. Ring again after the captured number of minutes. Preserve the duration and unit in the compact action row."
+    },
+    "routine_notification_dismiss": {
+      "en": "Dismiss",
+      "zh-Hans": "关闭闹钟",
+      "args": {},
+      "context": "Last Android notification action for a ringing routine. End only this alarm without checking a step or skipping the day."
+    },
     "routine_snooze_day_end": {
       "en": "Snooze would pass the end of today.",
       "zh-Hans": "稍后提醒的时间不能晚于今天结束。",
@@ -9668,8 +9707,13 @@
       "context": "Shared reminder and weekly routine editor"
     },
     "routine_change_summary": {
-      "en": "{count} days changed",
-      "zh-Hans": "已更改 {count} 天",
+      "en": {
+        "one": "{count} day changed",
+        "other": "{count} days changed"
+      },
+      "zh-Hans": {
+        "other": "已更改 {count} 天"
+      },
       "args": {
         "count": "number"
       },
@@ -10253,6 +10297,15 @@
       "context": "Generic routines",
       "en": "Enter a title.",
       "zh-Hans": "请输入标题。"
+    },
+    "routine_widget_exercise": {
+      "en": "Exercise {current} of {total}",
+      "zh-Hans": "第 {current} 个动作，共 {total} 个",
+      "args": {
+        "current": "number",
+        "total": "number"
+      },
+      "context": "Widget accessibility, position in an exercise routine"
     },
     "routine_widget_step": {
       "en": "Step {current} of {total}",

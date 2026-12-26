@@ -240,7 +240,7 @@ export function RecordsContent({
     return () => clearTimeout(timer);
   }, [action.feedback?.tone, action.feedback?.message, clearFeedback]);
   useModalReturnFocus(
-    !!selected || (!purgeBulk && !!purgeItems.length),
+    !!selected || !!trashItem || (!purgeBulk && !!purgeItems.length),
     rowFocus,
     // Match the enabled state of the rendered controls. The outer promise's
     // singleRunning guard can survive the command result by one microtask.

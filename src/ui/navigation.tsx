@@ -284,7 +284,12 @@ export function RootNavigation({
               Keyboard.dismiss();
               setOpen(true);
             }}
-            style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 10 }}
+            style={{
+              flexDirection: 'row',
+              gap: 8,
+              paddingHorizontal: 10,
+              backgroundColor: colors.track,
+            }}
           >
             {glyph(current, colors.selectedInk)}
             <ContainedText role="dock" style={{ flex: 1, color: colors.ink }}>
@@ -324,10 +329,10 @@ export function RootNavigation({
                       ? colors.disabledSurface
                       : pressed
                         ? selected
-                          ? colors.tonalPressed
-                          : colors.track
+                          ? colors.trackPressed
+                          : colors.tonalPressed
                         : selected
-                          ? colors.selectedSurface
+                          ? colors.track
                           : 'transparent',
                   })}
                 >
@@ -420,7 +425,6 @@ export type CapturedJob = {
 export function useCapturedCommand(
   onApplied?: (job: CapturedJob, result: CommandResult) => string | false | void,
 ) {
-  const confirm = useAppearanceConfirmation();
   const focused = useIsFocused();
   const client = useQueryClient(),
     applied = useRef(onApplied);
@@ -437,6 +441,7 @@ export function useCapturedCommand(
   const running = useRef(false),
     [busy, setBusy] = useState(false),
     [guarded, setGuarded] = useState(false);
+  const confirm = useAppearanceConfirmation(busy || guarded);
   useAppearanceHold(focused && (busy || guarded));
   const [feedback, setFeedback] = useLocalizedState<{
     message: string;
@@ -910,9 +915,14 @@ export function ListPicker({
   });
   const [open, setOpen] = useState(false),
     [create, setCreate] = useState(false);
+  const listTrigger = useRef<View>(null);
+  const createTrigger = useRef<View>(null);
+  useModalReturnFocus(create, createTrigger, () => open, useReducedMotion());
+
   return (
     <>
       <SettingRow
+        buttonRef={listTrigger}
         intent="picker"
         label={t('m_6f202f54a7b2')}
         icon="checklist"
@@ -927,11 +937,14 @@ export function ListPicker({
       <Sheet
         purpose="picker"
         title={t('m_91392cf35939')}
-        visible={open && !create}
+        visible={open}
+        returnFocusRef={listTrigger}
+        returnFocusWhen={() => !disabled}
         onClose={() => setOpen(false)}
       >
         <ConnectedGroup radioGroup>
           <Choice
+            icon="block"
             label={t('m_eacd31d849f9')}
             selected={value === null}
             onPress={() => {
@@ -941,6 +954,7 @@ export function ListPicker({
           />
           {query.data?.map((list) => (
             <Choice
+              icon="checklist"
               key={list.id}
               label={list.name}
               selected={value === list.id}
@@ -957,25 +971,26 @@ export function ListPicker({
           onRetry={() => void query.refetch()}
         />
         <Button
+          buttonRef={createTrigger}
           label={t('m_3fb9aa9bdbb5')}
           icon="add"
           variant="secondary"
           onPress={() => setCreate(true)}
         />
+        <SheetPresence>
+          {create && (
+            <ListNameSheet
+              visible
+              onClose={() => setCreate(false)}
+              onSaved={(id) => {
+                onChange(id);
+                setCreate(false);
+                setOpen(false);
+              }}
+            />
+          )}
+        </SheetPresence>
       </Sheet>
-      <SheetPresence>
-        {create && (
-          <ListNameSheet
-            visible
-            onClose={() => setCreate(false)}
-            onSaved={(id) => {
-              onChange(id);
-              setCreate(false);
-              setOpen(false);
-            }}
-          />
-        )}
-      </SheetPresence>
     </>
   );
 }
