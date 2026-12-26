@@ -88,6 +88,7 @@ import { dismissNotice, useNotice } from '../ui/feedback';
 import { useReducedMotion } from '../ui/motion';
 import { SheetPresence } from '../ui/sheet-presence';
 import { engine, nativeAvailable, useCapabilities } from '../ui/native';
+import { reminderPages, useReminderTabs } from '../ui/reminder-tabs';
 import { ReminderRow } from '../ui/reminder-row';
 import { useAppearanceHold } from '../ui/theme';
 import {
@@ -441,14 +442,11 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
   const { barTitle, probe, bodyTitle } = useListTitle(title, scoped, regionWidth);
   const chips = browseFilterChips('agenda', appliedFilters, lists.data, fixedListId);
   const filter = browseReminderFilter('agenda', appliedFilters, { view, search, fixedListId });
-  const browseKey = ['reminders', filter] as const;
-  const browseQueryHash = hashKey(browseKey);
+  const browse = reminderPages(filter);
+  const browseQueryHash = hashKey(browse.queryKey);
   const reminders = useInfiniteQuery({
-    queryKey: browseKey,
+    ...browse,
     enabled: nativeAvailable && focused,
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => engine().queryReminders(filter, pageParam),
-    getNextPageParam: (page) => page.nextCursor,
   });
   const pages = reminders.data?.pages;
   const { target: nextTarget, consistent: nextConsistent } = agendaNextProjection(pages);
@@ -541,10 +539,14 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
     { value: 'today', label: t('m_2b065c7c9ce4') },
     { value: 'upcoming', label: t('m_5f1a2542e4e4') },
   ] as const;
-  const changeView = (tab: (typeof dateSegments)[number]['value']) => {
-    if (tab === view || isGuarded()) return;
-    setView(tab);
-  };
+  const dateTabs = useReminderTabs({
+    value: view,
+    active: focused && !guarded && !searching && !filterOpen,
+    filterFor: (tab) => ({ ...filter, view: tab }),
+    select: (tab) => {
+      if (active.current && !isGuarded()) setView(tab);
+    },
+  });
   const openSearch = () => {
     animate();
     showSearch();
@@ -867,9 +869,8 @@ export function AgendaScreen({ destination }: { destination: DestinationOrigin }
         !searching && (
           <BrowseTabs
             entries={dateSegments}
-            value={view}
+            {...dateTabs}
             disabled={guarded}
-            onChange={changeView}
             filter={filterButton}
           />
         )

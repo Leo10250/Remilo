@@ -150,6 +150,96 @@ class AlertExperienceTest {
   private fun postponeGroup(operation: String, target: Long, snapshot: Map<*, *> = actions()) =
     group("PostponeAll", operation, snapshot) + ("alarmAtMs" to target)
 
+  private fun soundState(): Pair<SessionRecord?, String?> =
+    request {
+      val db = OperationalDatabase.open(context)
+      try {
+        db.records().activeSession() to db.records().playedSounds()
+      } finally {
+        db.close()
+      }
+    }
+      as Pair<SessionRecord?, String?>
+
+  @Test
+  fun shuffleAdvancesOnlyOnConfirmedNewPlaybackAndSurvivesGroupedSnoozeAndRestart() {
+    apply(
+      mapOf(
+        "kind" to "Settings",
+        "operationId" to "defaults",
+        "expectedRevision" to 1L,
+        "sound" to "shuffle",
+      )
+    )
+    val first = create("first")
+    val joining = create("joining")
+    val later = create("later")
+    assertEquals("shuffle", occurrence(first)["sound"])
+    now += 60_000
+    fire(first)
+    fire(joining)
+    val session = soundState().first!!
+    assertTrue(session.shuffleDraw)
+    assertNull(soundState().second)
+    engine.audioStarted(session.id, 10_000)
+    engine.audioStarted(session.id, 11_000)
+    fire(later)
+    assertEquals(session.sound, soundState().second)
+    assertTrue(records().all { it.sound == "shuffle" && it.shuffledSound == session.sound })
+    assertEquals("Applied", apply(group("SnoozeAll", "snooze"))["status"])
+    engine.close()
+    shadowOf(context.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+    engine = newEngine()
+    now += 600_000
+    fire(joining, 2)
+    val retry = soundState().first!!
+    assertFalse(retry.shuffleDraw)
+    assertEquals(session.sound, retry.sound)
+    engine.audioStarted(retry.id, 10_000)
+    assertEquals(session.sound, soundState().second)
+    engine.audioEnded(retry.id, "Interrupted")
+    shadowOf(context.getSystemService(UserManager::class.java)).setUserUnlocked(true)
+    val next = create("next")
+    now += 60_000
+    fire(next)
+    val second = soundState().first!!
+    assertNotEquals(session.sound, second.sound)
+    engine.audioStarted(second.id, 10_000)
+    assertEquals("${session.sound},${second.sound}", soundState().second)
+  }
+
+  @Test
+  fun failedShuffleAndExplicitPhoneSoundsDoNotConsumeTheCycle() {
+    fun schedule(sound: String): String {
+      val result =
+        apply(
+          mapOf(
+            "kind" to "Create",
+            "operationId" to sound,
+            "title" to "Alarm",
+            "alarmAtMs" to now + 60_000,
+            "sound" to sound,
+          )
+        )
+      return (result["occurrence"] as Map<*, *>)["id"] as String
+    }
+    val shuffled = schedule("shuffle")
+    val tone = "android:Abc-_1234567"
+    val fixed = schedule(tone)
+    now += 60_000
+    fire(shuffled)
+    val failed = soundState().first!!
+    engine.audioEnded(failed.id, "Blocked")
+    engine.audioStarted(failed.id, 10_000)
+    assertNull(soundState().second)
+    fire(fixed)
+    val session = soundState().first!!
+    assertEquals(tone, session.sound)
+    engine.audioStarted(session.id, 10_000)
+    assertNull(soundState().second)
+    assertTrue(records().all { it.shuffledSound == null })
+  }
+
   @Test
   fun postponeAllUsesTheShownAbsoluteTargetExcludesLaterArrivalsAndKeepsWorkUnfinished() {
     val a = create("postpone-a")

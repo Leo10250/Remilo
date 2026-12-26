@@ -179,9 +179,6 @@ export function HistoryRecord({
                     }}
                   >
                     <ContainedClock clock={original} style={{ color: colors.ink }} />
-                    <ContainedText role="scheduleLabel" style={{ color: muted }}>
-                      {t('p8_original')}
-                    </ContainedText>
                   </View>
                 )}
                 <View style={{ flexGrow: 1, flexBasis: 124, minWidth: 0, gap: space.xs }}>

@@ -1832,8 +1832,25 @@ const preview = {
     }
     return result;
   },
+  // Synthetic titles for scrolling and wrapping. Android supplies the real catalog.
+  getPhoneAlarmSounds: async () =>
+    [
+      'Amber sky',
+      'Bell tower',
+      'Birdsong',
+      'Bright start',
+      'Early light',
+      'Garden bells',
+      'Hillside',
+      'Morning tide',
+      'Open window',
+      'Pebbles',
+      'Silver mist',
+      'Soft morning chimes',
+      'Wind chimes',
+    ].map((title, index) => ({ id: `android:fixture${String(index).padStart(5, '0')}`, title })),
   previewSound: async (
-    sound: 'remilo' | 'system',
+    sound: SoundPreviewSnapshot['sound'],
     requestId: string,
   ): Promise<SoundPreviewSnapshot> => {
     soundPreview = { sound, requestId, state: 'Failed', reason: 'SyntheticPreview' };

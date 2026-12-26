@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.os.UserManager
 import android.util.Log
 import com.remilo.alarm.core.AlarmPolicy
+import com.remilo.alarm.core.AlarmSounds
 import com.remilo.alarm.core.AppearancePolicy
 import com.remilo.alarm.core.CivilTime
 import com.remilo.alarm.core.DeliverySnapshot
@@ -1238,9 +1239,9 @@ internal constructor(
     val alarm = explicitAlarm ?: epoch(defaultAlarm, "alarmAtMs")
     val sound = text(command, "sound", old?.sound ?: settings.sound, 20)
     validate(
-      sound in setOf("remilo", "system"),
+      AlarmSounds.supports(sound),
       "sound",
-      "Choose Remilo tone or the system alarm tone.",
+      "Choose a valid sound.",
     )
     return ReminderRecord(
       id,
@@ -1432,6 +1433,7 @@ internal constructor(
           alerts.put(
             it.copy(
               sound = record.sound,
+              shuffledSound = it.shuffledSound.takeIf { record.sound == AlarmSounds.SHUFFLE },
               vibration = record.vibration,
               exception = record.exception,
             )
@@ -1812,7 +1814,7 @@ internal constructor(
     val atmosphere =
       if (command.containsKey("atmosphere")) text(command, "atmosphere", "automatic", 20)
       else old.atmosphere
-    validate(sound in setOf("remilo", "system"), "sound", "Choose a valid sound.")
+    validate(AlarmSounds.supports(sound), "sound", "Choose a valid sound.")
     validate(theme in setOf("system", "light", "dark"), "theme", "Choose a valid appearance.")
     validate(
       !command.containsKey("atmosphere") || atmosphere in AppearancePolicy.selections,
@@ -2421,7 +2423,7 @@ internal constructor(
   }
 
   fun previewSound(sound: String, requestId: String): Map<String, Any> {
-    validate(sound in setOf("remilo", "system"), "sound", "Choose a valid sound.")
+    validate(AlarmSounds.supports(sound), "sound", "Choose a valid sound.")
     validate(
       requestId.isNotBlank() && requestId.length <= 200,
       "requestId",
@@ -2975,6 +2977,7 @@ internal constructor(
             previousState = if (pending.eligible) null else existing?.previousState,
             mode = pending.mode,
             sound = pending.sound,
+            shuffledSound = existing?.shuffledSound.takeIf { pending.sound == AlarmSounds.SHUFFLE },
             vibration = pending.vibration,
             snoozeMinutes = (db.records().settings() ?: defaultSettings()).snoozeMinutes,
             segmentId = db.records().find(pending.occurrenceId)?.segmentId,
@@ -3940,11 +3943,14 @@ internal constructor(
     }
     if (session == null) {
       val appearance = resolveAppearance()
+      val shuffle = alert.sound == AlarmSounds.SHUFFLE
+      val remembered = alert.shuffledSound?.takeIf(AlarmSounds::isPackaged)
       session =
         SessionRecord(
           UUID.randomUUID().toString(),
           "Starting",
-          sound = alert.sound,
+          sound = if (shuffle) remembered ?: rotation().draw() else alert.sound,
+          shuffleDraw = shuffle && remembered == null,
           vibration = alert.vibration,
           resolvedAtmosphere = appearance.atmosphere,
           resolvedBrightness = appearance.brightness,
@@ -3957,6 +3963,8 @@ internal constructor(
         alert.copy(
           state = "Alerting",
           sessionId = active.id,
+          shuffledSound =
+            if (active.state == "Active") alert.remember(active) else alert.shuffledSound,
           prompted = alert.prompted || alert.profile == RoutinePolicy.PROFILE,
           dayStarted = alert.dayStarted || alert.profile == RoutinePolicy.PROFILE,
         )
@@ -3984,16 +3992,33 @@ internal constructor(
     changed()
   }
 
+  private fun rotation() = AlarmSounds.Rotation(alerts.playedSounds().orEmpty())
+
+  // A later arrival shares the session's audio without taking another turn.
+  // Never substitute an Android tone for a shuffled occurrence on snooze.
+  private fun AlertRecord.remember(session: SessionRecord): String? =
+    shuffledSound
+      ?: session.sound.takeIf { sound == AlarmSounds.SHUFFLE && AlarmSounds.isPackaged(it) }
+
   fun audioStarted(sessionId: String, elapsed: Long) = submit {
     val session = alerts.session(sessionId) ?: return@submit
     if (session.state == "Starting") {
-      alerts.session(
-        session.copy(
-          state = "Active",
-          startedElapsedMs = elapsed,
-          deadlineElapsedMs = elapsed + AlarmPolicy.SESSION_MILLIS,
+      operational.runInTransaction {
+        if (session.shuffleDraw)
+          alerts.shuffle(SoundShuffleRecord(played = rotation().after(session.sound)))
+        for (member in alerts.members(sessionId)) {
+          val remembered = member.remember(session)
+          if (remembered != member.shuffledSound)
+            alerts.put(member.copy(shuffledSound = remembered))
+        }
+        alerts.session(
+          session.copy(
+            state = "Active",
+            startedElapsedMs = elapsed,
+            deadlineElapsedMs = elapsed + AlarmPolicy.SESSION_MILLIS,
+          )
         )
-      )
+      }
       Log.i(
         "Remilo",
         "Session Active: elapsed=$elapsed deadline=${elapsed + AlarmPolicy.SESSION_MILLIS}",

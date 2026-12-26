@@ -78,6 +78,10 @@ maximum reading width. Let the date and a long authored list name move into the
 scrolling body when space is tight. Secondary pages use a leading Back control.
 A long page title can take the full width below the buttons. Ignore a hidden
 page's zero width so returning to the page keeps its focus targets intact.
+Use the measured safe area from the first frame of each page. Render the
+bundled icons together with their labels. Keep the header, filter button and
+dock in place as results arrive, even on a first visit. Delay the progress
+indicator so short reads finish without flashing a spinner.
 A sheet uses Close at the end or Back at the start when nested. Keep Close
 separate from the action group. Progress indicators have no button surface.
 
@@ -104,7 +108,8 @@ value uses radio semantics. Each choice draws one label on its own surface.
 Use the filled pill and contrasting label as the selection indicator, including
 Compact and Expanded in Android widget setup. Reserve a separate outline for
 keyboard focus. Give each label the same padding and distribute remaining room
-evenly. Keep labels still on selection, wrap whole tabs and stack long form choices.
+evenly. Keep labels still and both ends of the fill rounded through presses
+and repeated selection. Wrap whole tabs and stack long form choices.
 
 [Apple's material design guidance](https://developer.apple.com/videos/play/wwdc2025/219/)
 informs the separation of floating navigation from stable content. Remilo uses
@@ -176,8 +181,10 @@ across root switches.
 Preserve the full 48 dp targets and the reserved footer. Long content can grow
 and scroll clear of the footer and the Android keyboard.
 
-Individual lists use the same Agenda rows and date ranges. History keeps the
-original clock and caption together and gives the recorded action its own line. In selection mode the whole card is one checkbox.
+Individual lists use the same Agenda rows and date ranges. Keep the count row
+aligned between Completed and Trash, including empty results. History shows the
+scheduled time without a caption and gives the recorded action its own line.
+Keep the schedule in the spoken label. In selection mode the whole card is one checkbox.
 Selection and recovery actions stay in the measured bottom area. Lists and
 management views use connected groups for related destinations and actions.
 Paired History controls use matching pill corners through press and focus.

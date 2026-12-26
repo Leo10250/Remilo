@@ -73,7 +73,10 @@ class OperationalForwardMigrationTest {
 
   private fun assertShared(db: OperationalDatabase) {
     val records = db.records()
-    assertEquals(10, db.openHelper.readableDatabase.version)
+    assertEquals(11, db.openHelper.readableDatabase.version)
+    assertNull(records.playedSounds())
+    assertNull(records.find("reminder")!!.shuffledSound)
+    assertFalse(records.session("session")!!.shuffleDraw)
     assertEquals(650000L, records.find("reminder")!!.targetMs)
     assertEquals(8L, records.find("reminder")!!.generation)
     assertEquals("Pending", records.find("reminder")!!.state)
@@ -100,7 +103,26 @@ class OperationalForwardMigrationTest {
   }
 
   @Test
-  fun originalVersion7MigratesForwardToCombined10WithoutChangingOperationalIntent() {
+  fun version10PreservesExistingSoundsAndStartsWithAnEmptyShuffle() {
+    val name = "sound-shuffle-from-v10.db"
+    legacy(name, "/com.remilo.alarm.data.OperationalDatabase/10.json").use { raw ->
+      seedShared(raw)
+      raw.execSQL("UPDATE alerts SET sound = 'system'")
+      raw.execSQL("UPDATE sessions SET sound = 'daybreak'")
+    }
+    val db = open(name)
+    try {
+      assertShared(db)
+      assertEquals("system", db.records().find("reminder")!!.sound)
+      assertEquals("daybreak", db.records().session("session")!!.sound)
+    } finally {
+      db.close()
+      context.deleteDatabase(name)
+    }
+  }
+
+  @Test
+  fun originalVersion7MigratesForwardWithoutChangingOperationalIntent() {
     val name = "combined-from-v7.db"
     legacy(name, "/com.remilo.alarm.data.OperationalDatabase/7.json").use(::seedShared)
     val db = open(name)

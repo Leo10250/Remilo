@@ -133,6 +133,13 @@ Switch ranges quickly. Check that the fill changes under a single stationary
 label, including on the first switch between Completed and Trash. Compare
 the date range in search, reminder and routine alert types, and the widget
 setup preview selector on Android. Check for stray text and duplicate marks.
+In a native Android build, press an initially unselected option, switch back,
+and check both ends of the highlight on every selection. Record the first
+Completed to Trash switch after launch and after opening History from a list.
+Step through the frames. Check that the header and dock stay fixed, icons appear
+with labels, and quick reads never flash a spinner. Cancel a press by sliding
+away and verify the selection stays put. Back from scoped History returns to
+the list regardless of how many times the collection changed.
 Repeat with `reviewMotion=reduced` and at 200% text. Check that floating controls
 keep their edge and readable labels against light and dark content. Halfway
 through a card, look for the continuation under both the fixed tabs and the dock.

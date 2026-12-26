@@ -29,7 +29,7 @@ import {
   SearchSummary,
   useBrowseSearch,
 } from '../ui/browse-search';
-import { ReminderSeparator } from '../ui/contained-style';
+import { containedLayout, ReminderSeparator } from '../ui/contained-style';
 import { BulkRecovery, useBulkActions } from '../ui/bulk-actions';
 import {
   ActionFeedback,
@@ -64,6 +64,7 @@ import {
   useOwnedTrashNotice,
 } from '../ui/navigation';
 import { engine, nativeAvailable } from '../ui/native';
+import { reminderPages, retainedReminderFilter, useReminderTabs } from '../ui/reminder-tabs';
 import { HistoryRecord } from '../ui/history-record';
 import { seriesTrashScope } from '../domain/presentation';
 import { useReducedMotion } from '../ui/motion';
@@ -333,11 +334,8 @@ export function RecordsContent({
   const chips = browseFilterChips(view, appliedFilters, lists.data, fixedListId);
   const filter = browseReminderFilter(view, appliedFilters, { view, search, fixedListId });
   const query = useInfiniteQuery({
-    queryKey: ['reminders', filter],
+    ...reminderPages(filter),
     enabled: nativeAvailable && focused,
-    initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => engine().queryReminders(filter, pageParam),
-    getNextPageParam: (page) => page.nextCursor,
   });
   const items = useMemo(() => loadedRecords(query.data?.pages), [query.data?.pages]);
   const titlePositions = useMemo(() => duplicateTitlePositions(items), [items]);
@@ -589,6 +587,17 @@ export function RecordsContent({
   ]
     .filter(Boolean)
     .join(' · ');
+  const historyTabs = useReminderTabs({
+    value: view,
+    active: focused && !guarded && !searching && !selecting && !filterOpen,
+    filterFor: (next) => retainedReminderFilter(next, fixedListId),
+    select: (next) => {
+      if (isGuarded() || selectingRef.current || !active.current) return;
+      Keyboard.dismiss();
+      if (scoped) router.setParams({ view: next });
+      else router.navigate(rootRoute({ kind: next === 'deleted' ? 'trash' : 'completed' }));
+    },
+  });
   const browseTools = {
     origin: destination,
     collection: scoped ? view : undefined,
@@ -677,18 +686,8 @@ export function RecordsContent({
                 { value: 'deleted', label: t('m_c560122ac470') },
               ] as const
             }
-            value={view}
+            {...historyTabs}
             disabled={guarded}
-            onChange={(next) => {
-              if (next === view || isGuarded() || selectingRef.current) return;
-              Keyboard.dismiss();
-              if (scoped)
-                router.replace({
-                  pathname: '/records',
-                  params: { ...originParams(origin), view: next },
-                });
-              else router.navigate(rootRoute({ kind: next === 'deleted' ? 'trash' : 'completed' }));
-            }}
           />
         )
       }
@@ -786,6 +785,7 @@ export function RecordsContent({
             ) : (
               <View
                 style={{
+                  minHeight: containedLayout.control,
                   flexDirection: 'row',
                   alignItems: 'center',
                   flexWrap: 'wrap',
@@ -796,12 +796,12 @@ export function RecordsContent({
                   <View style={{ flexGrow: 1, maxWidth: '100%', paddingRight: space.sm }}>
                     <SearchSummary scope={scoped ? collectionName : title} count={confirmedTotal} />
                   </View>
-                ) : confirmedTotal !== undefined && (confirmedTotal > 0 || view === 'deleted') ? (
+                ) : confirmedTotal !== undefined ? (
                   <Copy muted size={typography.supporting}>
                     {t('ui_history_count', { count: confirmedTotal })}
                   </Copy>
                 ) : null}
-                {view === 'deleted' && (
+                {view === 'deleted' && (searching || !query.isLoading) && (
                   <IconButton
                     icon="info"
                     label={t('m_7739c768203f')}

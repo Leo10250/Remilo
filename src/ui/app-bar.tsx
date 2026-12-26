@@ -1,7 +1,7 @@
 import { useState, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, StyleSheet, View, useWindowDimensions, type Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from '../localization/react';
 import {
   contained,
@@ -42,10 +42,21 @@ export function PageFrame({
   onWidth?: (width: number) => void;
 }>) {
   const colors = useContainedColors();
+  // Use the root's measured insets on the first frame of each lazy screen.
+  // A fresh native SafeAreaView applies the status bar offset after mounting.
+  const insets = useSafeAreaInsets();
   const top = useAtmosphere().scene === 'plain' ? colors.background : floatingColors(colors).top;
   const edgeHeight = layout.control + space.md;
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: top }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: top,
+        paddingTop: insets.top,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+    >
       <View style={{ zIndex: 1, backgroundColor: colors.background }}>
         <LinearGradient
           pointerEvents="none"
@@ -74,7 +85,7 @@ export function PageFrame({
           {children}
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

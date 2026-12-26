@@ -1,3 +1,4 @@
+import { useSoundLabel } from './sound-picker';
 import { useRef, useState, type Ref } from 'react';
 import { Keyboard, View, useWindowDimensions } from 'react-native';
 import type {
@@ -63,6 +64,7 @@ export function RoutineChangeReview({
   const t = useTranslation(),
     { shortTime } = useTimeFormatting();
   const changed = changedRoutineDays(plan.days, draft.days);
+  const soundName = useSoundLabel(draft.sound);
   const fields = [
     {
       changed: (plan.presentationPreset ?? 'Exercise') !== (draft.presentationPreset ?? 'Exercise'),
@@ -95,7 +97,7 @@ export function RoutineChangeReview({
     {
       changed: plan.sound !== draft.sound,
       label: t('m_46124e023603'),
-      value: draft.sound === 'system' ? t('m_6a05d9e751b1') : 'Remilo',
+      value: soundName,
     },
     {
       changed: plan.vibration !== draft.vibration,

@@ -223,10 +223,11 @@ function ListLibrary({ management = false }: { management?: boolean }) {
         else listButtons.current.delete(id);
       },
       statusLabel: count === undefined ? undefined : t('ui_list_overdue_spoken_count', { count }),
+      // Reserve the actual text line while the separate No list count resolves.
       supporting:
-        count === 0 ? (
+        count === 0 || (id === null && noList.isLoading) ? (
           <Copy muted size={typography.supporting}>
-            {t('ui_list_overdue_count', { count })}
+            {count === undefined ? '\u00a0' : t('ui_list_overdue_count', { count })}
           </Copy>
         ) : count ? (
           <Status label={t('ui_list_overdue_count', { count })} tone="warning" />

@@ -5,7 +5,31 @@ import {
   notificationCommand,
   permissionSummary,
   preferenceRecoveryOwner,
+  systemSoundChoices,
 } from './settings-presentation';
+
+describe('system alarm sounds', () => {
+  const a = { id: 'android:aaaaaaaaaaaa', title: 'Platinum' } as const;
+  const b = { id: 'android:bbbbbbbbbbbb', title: 'Platinum' } as const;
+  const other = { id: 'android:cccccccccccc', title: 'Morning' } as const;
+  it('keeps equal titles distinct across reordering and preserves unique system names', () => {
+    const expected = [other, { ...a, title: 'Platinum (1)' }, { ...b, title: 'Platinum (2)' }];
+    expect(systemSoundChoices([other, b, a], 'en')).toEqual(expected);
+    expect(systemSoundChoices([other, a, b], 'en')).toEqual(expected);
+    expect(systemSoundChoices([a, b], 'zh-Hans')).toEqual([
+      { ...a, title: 'Platinum（1）' },
+      { ...b, title: 'Platinum（2）' },
+    ]);
+  });
+  it('reserves existing numbered titles for the original sounds', () => {
+    const named = { ...other, title: 'Platinum (1)' };
+    expect(systemSoundChoices([a, b, named], 'en')).toEqual([
+      { ...a, title: 'Platinum (2)' },
+      { ...b, title: 'Platinum (3)' },
+      named,
+    ]);
+  });
+});
 
 const allowed = {
   exactAlarms: true,

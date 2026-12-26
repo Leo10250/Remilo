@@ -6771,8 +6771,8 @@
       "context": "Subtitle for the automatic atmosphere. The argument is the current localized landscape name."
     },
     "m_6a05d9e751b1": {
-      "en": "System alarm",
-      "zh-Hans": "系统闹钟",
+      "en": "System default",
+      "zh-Hans": "系统默认",
       "args": {},
       "context": "src\\ui\\sound-picker.tsx"
     },
@@ -6878,23 +6878,17 @@
       "args": {
         "sound": "string"
       },
-      "context": "Alarm sound picker during playback. The sound name is Remilo or the localized System alarm label."
+      "context": "Alarm preview. Use the actual sampled name for Shuffle, preserve Android tone titles and localize bundled sound names."
     },
     "m_c9d0e41b38a5": {
-      "en": "System alarm sound unavailable. Playing the Remilo preview.",
-      "zh-Hans": "系统闹钟声音不可用，正在试听 Remilo 提示音。",
+      "en": "This sound is unavailable. Playing Remilo instead.",
+      "zh-Hans": "该声音不可用，正在试听 Remilo 提示音。",
       "args": {},
-      "context": "The system alarm preview fell back to Remilo. Playback does not change the selected sound."
+      "context": "Preview of the Android default or a specific system tone fell back to Remilo. The selection stays unchanged."
     },
     "m_0fb95a89117b": {
       "en": "Alarm sound",
       "zh-Hans": "闹钟声音",
-      "args": {},
-      "context": "src\\ui\\sound-picker.tsx"
-    },
-    "m_2dd2503b3307": {
-      "en": "Choose a sound, or use Play to listen before choosing.",
-      "zh-Hans": "选择声音，或点击“试听”先听一听。",
       "args": {},
       "context": "src\\ui\\sound-picker.tsx"
     },
@@ -6927,8 +6921,8 @@
       "context": "Accessible name for the button that ends only the named sound preview. It does not stop real alarms."
     },
     "m_522cc5477bfb": {
-      "en": "Preview ends after five seconds. A ringing alarm takes priority.",
-      "zh-Hans": "试听在五秒后结束。响铃中的闹钟优先。",
+      "en": "Tap Play for a five-second preview. Alarms take priority.",
+      "zh-Hans": "点按播放按钮可试听五秒。闹钟响铃时会停止试听。",
       "args": {},
       "context": "src\\ui\\sound-picker.tsx"
     },
@@ -7466,11 +7460,92 @@
       "args": {},
       "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\engine\\AlarmEngine.kt"
     },
-    "m_47cc7f686902": {
-      "en": "Choose Remilo tone or the system alarm tone.",
-      "zh-Hans": "请选择 Remilo 声音或系统闹钟声音。",
+    "sound_shuffle": {
+      "en": "Shuffle",
+      "zh-Hans": "随机播放",
       "args": {},
-      "context": "modules\\remilo-alarm\\android\\src\\main\\java\\com\\remilo\\alarm\\engine\\AlarmEngine.kt"
+      "context": "Alarm sound choice. New alarms cycle through Remilo’s bundled tones only. Snoozing retains the tone."
+    },
+    "sound_shuffle_hint": {
+      "en": "New alarms cycle through all Remilo sounds.",
+      "zh-Hans": "每个新闹钟换铃声，每轮不重复。",
+      "args": {},
+      "context": "Shuffle subtitle. Each new alarm plays one bundled tone. System tones are excluded."
+    },
+    "sound_source": {
+      "en": "Sound source",
+      "zh-Hans": "声音来源",
+      "args": {},
+      "context": "Accessible name of the switch between Remilo and system alarm sounds. Browsing does not select a tone."
+    },
+    "sound_system": {
+      "en": "System",
+      "zh-Hans": "系统",
+      "args": {},
+      "context": "Sound picker tab for the system default and individual built-in Android alarm sounds."
+    },
+    "sound_system_numbered": {
+      "en": "{name} ({number})",
+      "zh-Hans": "{name}（{number}）",
+      "args": {
+        "name": "string",
+        "number": "number"
+      },
+      "context": "Two or more different Android alarm tones have the same title. Append a stable distinguishing number without translating the system title. Used in the picker, summaries and preview actions."
+    },
+    "sound_default_hint": {
+      "en": "Follows Android’s default alarm sound.",
+      "zh-Hans": "跟随默认闹钟铃声。",
+      "args": {},
+      "context": "System alarm selection stays linked to Android’s current default, unlike the individual sounds below."
+    },
+    "sound_system_missing": {
+      "en": "Sound unavailable",
+      "zh-Hans": "声音不可用",
+      "args": {},
+      "context": "Name shown in place of a previously chosen built-in Android tone that is missing from the system."
+    },
+    "sound_system_fallback": {
+      "en": "This system sound is unavailable. Remilo will play instead.",
+      "zh-Hans": "所选系统铃声不可用，响铃时将改用 Remilo 提示音。",
+      "args": {},
+      "context": "A saved system tone is missing, for example after a restore. The original selection is kept."
+    },
+    "sound_system_error": {
+      "en": "Couldn’t load system alarm sounds.",
+      "zh-Hans": "无法加载系统闹钟铃声。",
+      "args": {},
+      "context": "The Android provider could not be read. The system default remains available as a choice."
+    },
+    "sound_system_empty": {
+      "en": "No other system alarm sounds are available.",
+      "zh-Hans": "没有其他可用的系统闹钟铃声。",
+      "args": {},
+      "context": "Android returned no individual built-in alarm sounds. The system default is still available."
+    },
+    "sound_daybreak": {
+      "en": "Daybreak",
+      "zh-Hans": "晨曦",
+      "args": {},
+      "context": "Name of a bundled alarm sound in the sound picker and preview status."
+    },
+    "sound_bamboo": {
+      "en": "Bamboo",
+      "zh-Hans": "竹音",
+      "args": {},
+      "context": "Name of a bundled alarm sound in the sound picker and preview status."
+    },
+    "sound_crystal": {
+      "en": "Crystal",
+      "zh-Hans": "水晶",
+      "args": {},
+      "context": "Name of a bundled alarm sound in the sound picker and preview status."
+    },
+    "sound_beacon": {
+      "en": "Beacon",
+      "zh-Hans": "信标",
+      "args": {},
+      "context": "Name of a bundled alarm sound in the sound picker and preview status."
     },
     "m_11422c43101b": {
       "en": "Choose an existing list or No list.",
@@ -10913,12 +10988,6 @@
         "time": "string"
       },
       "context": "Timestamp of the recorded Skip action."
-    },
-    "p8_original": {
-      "en": "Original",
-      "zh-Hans": "原定",
-      "args": {},
-      "context": "Caption under the original scheduled time in History."
     },
     "p8_original_schedule": {
       "en": "Originally scheduled for {time}",

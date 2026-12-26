@@ -2,6 +2,8 @@ import { NativeModule, requireOptionalNativeModule } from 'expo';
 import {
   type TimeDisplayPreferences,
   type AppSettings,
+  type AlarmSound,
+  type PhoneAlarmSound,
   type Capabilities,
   type Command,
   type CommandResult,
@@ -99,7 +101,8 @@ declare class RemiloAlarmModule extends NativeModule<RemiloAlarmModuleEvents> {
   getLists(): Promise<ListRecord[]>;
   queryLists(): Promise<ListRecord[]>;
   getDiagnostics(): Promise<Record<string, unknown>>;
-  previewSound(sound: string, requestId: string): Promise<SoundPreviewSnapshot>;
+  getPhoneAlarmSounds(): Promise<PhoneAlarmSound[] | null>;
+  previewSound(sound: AlarmSound, requestId: string): Promise<SoundPreviewSnapshot>;
   stopSoundPreview(requestId: string): Promise<SoundPreviewSnapshot | null>;
   getSoundPreview(): Promise<SoundPreviewSnapshot | null>;
   exportBackup(): Promise<string>;

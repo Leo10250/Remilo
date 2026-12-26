@@ -46,7 +46,6 @@ import {
   ConnectedGroup,
   DelayedProgress,
   Field,
-  Icon,
   QueryState,
   SettingRow,
   Sheet,
@@ -54,6 +53,7 @@ import {
 } from './components';
 import { dismissNotice, notify, useNotice, type Notice } from './feedback';
 import { apply, CommandError, engine, nativeAvailable } from './native';
+import { retainedReminderFilter, useReminderTabs } from './reminder-tabs';
 import type {
   Command,
   CommandResult,
@@ -194,24 +194,29 @@ export function RootNavigation({
   }, [focused, destination, dockReady]);
   const selectedPeer = peerDestination(destination);
   const current = rootEntries.find((entry) => entry.kind === selectedPeer)!;
-  const glyph = (entry: (typeof rootEntries)[number], color: string) =>
-    entry.icon === 'history' ? (
-      <Icon name="history" size={contained.icon.dock} color={color} />
-    ) : (
-      <ContainedIcon name={entry.icon} size={contained.icon.dock} color={color} />
-    );
-  const choose = (entry: (typeof rootEntries)[number]) => {
+  const glyph = (entry: (typeof rootEntries)[number], color: string) => (
+    <ContainedIcon name={entry.icon} size={contained.icon.dock} color={color} />
+  );
+  const target = (peer: PeerDestination) =>
+    peerRoot(peer, readRootSnapshot<HistoryView>('history:last-view', 'completed'));
+  const choose = (peer: PeerDestination) => {
     if (blocked()) return;
     setOpen(false);
-    if (entry.kind === selectedPeer && atRoot) return;
+    if (peer === selectedPeer && atRoot) return;
     Keyboard.dismiss();
-    const next = peerRoot(
-      entry.kind,
-      readRootSnapshot<HistoryView>('history:last-view', 'completed'),
-    );
+    const next = target(peer);
     if (onChoose) onChoose(next);
     else router.dismissTo(rootRoute({ kind: next }));
   };
+  const tabs = useReminderTabs({
+    value: selectedPeer,
+    active: focused && !disabled && !open,
+    filterFor: (peer) => {
+      const next = target(peer);
+      if (next !== 'lists') return retainedReminderFilter(next === 'trash' ? 'deleted' : next);
+    },
+    select: choose,
+  });
   useFocusEffect(useCallback(() => () => setOpen(false), []));
   return (
     <View
@@ -281,7 +286,8 @@ export function RootNavigation({
                   aria-selected={selected}
                   accessibilityState={{ selected, disabled }}
                   disabled={disabled}
-                  onPress={() => choose(entry)}
+                  onPressIn={() => tabs.onPrepare(entry.kind)}
+                  onPress={() => (atRoot ? tabs.onChange(entry.kind) : choose(entry.kind))}
                   onFocus={() => setFocus(entry.kind)}
                   onBlur={() => setFocus(null)}
                   style={({ pressed }) => ({
@@ -382,7 +388,7 @@ export function RootNavigation({
               label={entry.label}
               selected={entry.kind === selectedPeer}
               disabled={disabled}
-              onPress={() => choose(entry)}
+              onPress={() => choose(entry.kind)}
             />
           ))}
         </ConnectedGroup>

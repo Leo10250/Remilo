@@ -56,7 +56,7 @@ outcomes never justify an automatically allocated replacement operation.
 | Credential-protected files/cache | Immutable custom images, prepared bounded imports, leased export snapshots and share files                                                                                                               | No permanent picker URI as authored image identity                                                                                       |
 | Portable backup                  | Authored content, portable next alerts, history, lists, retained recurrence exclusions, routines/dated progress and referenced images                                                                    | Credentials, settings/language/appearance, OS handles, operational generations/receipts, running alarm sessions and widget configuration |
 
-Current source declares CE **22**, DP **10** and portable format **10** in the linked
+Current source declares CE **22**, DP **11** and portable format **10** in the linked
 databases and [BackupCodec](../modules/remilo-alarm/android/src/main/java/com/remilo/alarm/data/BackupCodec.kt).
 Room schemas/migrations and their tests own exact compatibility. Do not infer
 compatibility from a matching version integer alone. DP10 accepts the two known
@@ -144,6 +144,19 @@ signals audio directly, before optional CE materialization/history work. A stale
 callback cannot stop a newer session. Timeout/interruption leaves work unfinished.
 Routine member date-expiry can detach that member without shortening another
 ordinary member's session deadline.
+
+DP11 adds a bundled sound ID per shuffled occurrence, a session draw flag and
+one bounded record of bundled IDs already played. A fresh Shuffle session draws
+at creation. Its first confirmed audio start advances the rotation and pins the
+sound for snoozes in the same transaction as session activation. Joining, retry,
+preview and failed starts do not advance it. Portable content keeps the requested
+choice, never the rotation or the resolved session sound.
+
+Individual system tones use opaque keys derived from internal Android alarm
+filenames. The picker and player resolve only alarm-eligible internal MediaStore
+rows. Neither a backup nor a command can supply a playback URI. Titles, filenames
+and provider row numbers stay out of storage and backups. Missing, ambiguous or
+inaccessible sources fall back to the original packaged tone.
 
 CompleteDelivery/DoneAll and compatible Stop/StopAll atomically commit protected
 completion, fences, command-bound receipts and pending CE projection. New group
@@ -367,6 +380,13 @@ History maps to the last focused Completed or Trash root (Completed initially).
 Explicit collection links override that memory. Existing Records links resolve to the
 matching root, and explicitly scoped Records routes stay children of their
 invoking stack. Cold child routes still use their captured fallback origins.
+
+Touching a different Agenda or History tab can start its first uncached read
+using that destination’s search, filters and list scope. The tab and its results
+share the same query. Only a completed press changes the selection. A quick
+press gives that read up to one frame to finish. A newer choice or loss of
+focus cancels a pending switch. In scoped History the collection changes in
+the current stack entry, preserving the return to the list.
 
 Inactive roots detach their native screens, exclude their descendants from input
 and accessibility, and disable automatic reads from their browse query observers.

@@ -1139,7 +1139,7 @@ export const catalogs = {
     "m_09af5350700d": "Now:",
     "m_402b3d52f2b5": "Atmosphere",
     "m_6819898282aa": "Now: {arg0}",
-    "m_6a05d9e751b1": "System alarm",
+    "m_6a05d9e751b1": "System default",
     "m_18a398f277d0": "An alarm is ringing. Try preview after it stops.",
     "m_be80fceafe68": "Sound playback is available in the Android app. This fixture does not play audio.",
     "m_5de1e088be7c": "Preview stopped when Remilo left the foreground.",
@@ -1157,14 +1157,13 @@ export const catalogs = {
     "m_c0f07d1b133a": "Stopping preview…",
     "m_cf1643777ec3": "Starting sound preview…",
     "m_94a0f98c0984": "Playing the {sound} preview.",
-    "m_c9d0e41b38a5": "System alarm sound unavailable. Playing the Remilo preview.",
+    "m_c9d0e41b38a5": "This sound is unavailable. Playing Remilo instead.",
     "m_0fb95a89117b": "Alarm sound",
-    "m_2dd2503b3307": "Choose a sound, or use Play to listen before choosing.",
     "m_366e0f21b8af": "Stop ",
     "m_a1e923026def": "Play ",
     "sound_preview_play": "Play {sound} preview",
     "sound_preview_stop": "Stop {sound} preview",
-    "m_522cc5477bfb": "Preview ends after five seconds. A ringing alarm takes priority.",
+    "m_522cc5477bfb": "Tap Play for a five-second preview. Alarms take priority.",
     "m_a222609354f5": "UTC{arg0}{arg1}:{arg2}",
     "m_44f3ead26a0c": "Search cities or regions",
     "m_801381b59762": "City, region, or time zone",
@@ -1253,7 +1252,20 @@ export const catalogs = {
     "m_deffca1ec2f3": "Choose an alert mode.",
     "m_e1919e36d015": "Choose a valid time zone.",
     "m_ec9edcd86558": "Event end must follow event start.",
-    "m_47cc7f686902": "Choose Remilo tone or the system alarm tone.",
+    "sound_shuffle": "Shuffle",
+    "sound_shuffle_hint": "New alarms cycle through all Remilo sounds.",
+    "sound_source": "Sound source",
+    "sound_system": "System",
+    "sound_system_numbered": "{name} ({number})",
+    "sound_default_hint": "Follows Android’s default alarm sound.",
+    "sound_system_missing": "Sound unavailable",
+    "sound_system_fallback": "This system sound is unavailable. Remilo will play instead.",
+    "sound_system_error": "Couldn’t load system alarm sounds.",
+    "sound_system_empty": "No other system alarm sounds are available.",
+    "sound_daybreak": "Daybreak",
+    "sound_bamboo": "Bamboo",
+    "sound_crystal": "Crystal",
+    "sound_beacon": "Beacon",
     "m_11422c43101b": "Choose an existing list or No list.",
     "m_9415f283517f": "This list was removed. Choose an existing list or No list.",
     "m_61e98bc46782": "This operation was already used. Refresh and try again.",
@@ -1810,7 +1822,6 @@ export const catalogs = {
     "p8_deleted_at": "Moved to Trash {time}",
     "p8_completed_at": "Completed {time}",
     "p8_skipped_at": "Skipped {time}",
-    "p8_original": "Original",
     "p8_original_schedule": "Originally scheduled for {time}",
     "p8_selected": "{count} selected",
     "p8_loaded": "{loaded} of {total} loaded",
@@ -3065,7 +3076,7 @@ export const catalogs = {
     "m_09af5350700d": "当前：",
     "m_402b3d52f2b5": "氛围",
     "m_6819898282aa": "当前：{arg0}",
-    "m_6a05d9e751b1": "系统闹钟",
+    "m_6a05d9e751b1": "系统默认",
     "m_18a398f277d0": "闹钟正在响铃，请在停止后试听。",
     "m_be80fceafe68": "声音播放仅在 Android 应用中可用，此预览不会播放音频。",
     "m_5de1e088be7c": "Remilo 离开前台，试听已停止。",
@@ -3083,14 +3094,13 @@ export const catalogs = {
     "m_c0f07d1b133a": "正在停止试听…",
     "m_cf1643777ec3": "正在启动声音试听…",
     "m_94a0f98c0984": "正在试听“{sound}”。",
-    "m_c9d0e41b38a5": "系统闹钟声音不可用，正在试听 Remilo 提示音。",
+    "m_c9d0e41b38a5": "该声音不可用，正在试听 Remilo 提示音。",
     "m_0fb95a89117b": "闹钟声音",
-    "m_2dd2503b3307": "选择声音，或点击“试听”先听一听。",
     "m_366e0f21b8af": "停止试听",
     "m_a1e923026def": "试听",
     "sound_preview_play": "试听{sound}",
     "sound_preview_stop": "停止试听{sound}",
-    "m_522cc5477bfb": "试听在五秒后结束。响铃中的闹钟优先。",
+    "m_522cc5477bfb": "点按播放按钮可试听五秒。闹钟响铃时会停止试听。",
     "m_a222609354f5": "UTC{arg0}{arg1}:{arg2}",
     "m_44f3ead26a0c": "搜索城市或地区",
     "m_801381b59762": "城市、地区或时区",
@@ -3178,7 +3188,20 @@ export const catalogs = {
     "m_deffca1ec2f3": "请选择提醒方式。",
     "m_e1919e36d015": "请选择有效时区。",
     "m_ec9edcd86558": "日程结束时间必须晚于开始时间。",
-    "m_47cc7f686902": "请选择 Remilo 声音或系统闹钟声音。",
+    "sound_shuffle": "随机播放",
+    "sound_shuffle_hint": "每个新闹钟换铃声，每轮不重复。",
+    "sound_source": "声音来源",
+    "sound_system": "系统",
+    "sound_system_numbered": "{name}（{number}）",
+    "sound_default_hint": "跟随默认闹钟铃声。",
+    "sound_system_missing": "声音不可用",
+    "sound_system_fallback": "所选系统铃声不可用，响铃时将改用 Remilo 提示音。",
+    "sound_system_error": "无法加载系统闹钟铃声。",
+    "sound_system_empty": "没有其他可用的系统闹钟铃声。",
+    "sound_daybreak": "晨曦",
+    "sound_bamboo": "竹音",
+    "sound_crystal": "水晶",
+    "sound_beacon": "信标",
     "m_11422c43101b": "请选择现有清单或“无清单”。",
     "m_9415f283517f": "此清单已移除，请选择现有清单或“无清单”。",
     "m_61e98bc46782": "此操作标识已使用，请刷新后重试。",
@@ -3726,7 +3749,6 @@ export const catalogs = {
     "p8_deleted_at": "于 {time} 移入回收站",
     "p8_completed_at": "于 {time} 完成",
     "p8_skipped_at": "于 {time} 跳过",
-    "p8_original": "原定",
     "p8_original_schedule": "原定于 {time}",
     "p8_selected": "已选择 {count} 项",
     "p8_loaded": "已加载 {loaded}/{total} 项",
@@ -4977,7 +4999,6 @@ export interface MessageArguments {
   m_94a0f98c0984: { sound: string };
   m_c9d0e41b38a5: Record<string, never>;
   m_0fb95a89117b: Record<string, never>;
-  m_2dd2503b3307: Record<string, never>;
   m_366e0f21b8af: Record<string, never>;
   m_a1e923026def: Record<string, never>;
   sound_preview_play: { sound: string };
@@ -5068,7 +5089,20 @@ export interface MessageArguments {
   m_deffca1ec2f3: Record<string, never>;
   m_e1919e36d015: Record<string, never>;
   m_ec9edcd86558: Record<string, never>;
-  m_47cc7f686902: Record<string, never>;
+  sound_shuffle: Record<string, never>;
+  sound_shuffle_hint: Record<string, never>;
+  sound_source: Record<string, never>;
+  sound_system: Record<string, never>;
+  sound_system_numbered: { name: string; number: number };
+  sound_default_hint: Record<string, never>;
+  sound_system_missing: Record<string, never>;
+  sound_system_fallback: Record<string, never>;
+  sound_system_error: Record<string, never>;
+  sound_system_empty: Record<string, never>;
+  sound_daybreak: Record<string, never>;
+  sound_bamboo: Record<string, never>;
+  sound_crystal: Record<string, never>;
+  sound_beacon: Record<string, never>;
   m_11422c43101b: Record<string, never>;
   m_9415f283517f: Record<string, never>;
   m_61e98bc46782: Record<string, never>;
@@ -5598,7 +5632,6 @@ export interface MessageArguments {
   p8_deleted_at: { time: string };
   p8_completed_at: { time: string };
   p8_skipped_at: { time: string };
-  p8_original: Record<string, never>;
   p8_original_schedule: { time: string };
   p8_selected: { count: number };
   p8_loaded: { loaded: number; total: number };

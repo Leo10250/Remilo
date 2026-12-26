@@ -17,6 +17,7 @@ export type SegmentChoices<T extends string> = {
   entries: readonly { value: T; label: string; description?: string }[];
   value: T;
   disabled: boolean;
+  onPrepare?: (choice: T) => void;
   onChange: (choice: T) => void;
 };
 
@@ -34,6 +35,7 @@ export function SegmentPicker<T extends string>({
   entries,
   value,
   disabled,
+  onPrepare,
   onChange,
   selectedRef,
 }: PickerProps<T>) {
@@ -74,6 +76,9 @@ export function SegmentPicker<T extends string>({
             aria-selected={tabs ? selected : undefined}
             aria-checked={tabs ? undefined : selected}
             disabled={disabled}
+            onPressIn={
+              !disabled && !selected && onPrepare ? () => onPrepare(entry.value) : undefined
+            }
             onPress={() => onChange(entry.value)}
             onFocus={() => setFocused(entry.value)}
             onBlur={() => setFocused(null)}
@@ -90,8 +95,11 @@ export function SegmentPicker<T extends string>({
           >
             {({ pressed }) => {
               const { color, backgroundColor } = segmentColors(colors, selected, pressed, disabled);
+              // Android can flatten the transparent fill and lose its radius when
+              // the next press changes only its color. Keep the native view alive.
               return (
                 <View
+                  collapsable={false}
                   style={{
                     flexGrow: 1,
                     alignItems: 'center',

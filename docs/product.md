@@ -72,6 +72,20 @@ Recovery after reboot, upgrade, restore, process interruption or clock travel ne
 replays elapsed alerts or interrupted sound. Permission/capability displays and a scheduled result
 are not proof of audibility.
 
+Settings, reminders and routines share an alarm sound picker. Remilo includes
+Remilo, Daybreak, Bamboo, Crystal and Beacon. Shuffle uses each of these tones
+once in random order before repeating, with no immediate repeat across cycles.
+New Shuffle alarms share one rotation on this device. Snooze and Postpone keep
+the occurrence’s chosen tone. Previewing Shuffle samples a bundled tone without
+changing the selection or advancing the rotation.
+
+The System tab lists System default and the individual
+built-in alarm sounds Android makes available. System default follows changes to
+Android’s default alarm sound. A specific choice stays fixed. Different tones with
+the same system title get a number so they can be distinguished. If a system tone is
+unavailable, including after restoring to another device, playback falls back to
+Remilo without replacing the saved choice.
+
 A ringing session plays one sound for at most five minutes from its original start.
 Later arrivals retain that deadline and first-member sound/vibration. Members remain
 independently actionable; one member's action must not silently resolve another.

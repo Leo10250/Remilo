@@ -1,3 +1,4 @@
+import type { AndroidSymbol } from 'expo-symbols';
 import {
   useCallback,
   useLayoutEffect,
@@ -103,31 +104,77 @@ export function ContainedClock({
   );
 }
 
-// Embedded subset of the same Material Symbols family used by shared Icon.
-// A fixed-size glyph stays independent of the accessibility text scale.
-const symbols = {
-  ...contained.agendaGlyphs,
+// The packaged font keeps icons visible from the first frame, including at 200% text.
+const materialSymbols = {
   add: 57669,
+  alarm: 59477,
+  alarm_off: 59479,
   arrow_back: 58820,
+  bedtime: 61252,
+  block: 57675,
+  book: 59493,
+  cancel: 58825,
+  celebration: 60005,
   check: 58826,
   check_circle: 59500,
+  checklist: 59057,
   chevron_right: 58828,
   close: 58829,
+  content_copy: 57677,
   delete: 59506,
+  delete_forever: 59691,
+  download: 61584,
+  eco: 59957,
+  edit: 58313,
+  error: 57344,
   event: 59512,
-  expand_more: 58831,
   expand_less: 58830,
+  expand_more: 58831,
+  filter_list: 57682,
+  fitness_center: 60227,
   folder: 58055,
+  format_list_numbered: 57922,
+  history: 59529,
+  home: 59530,
+  hourglass_empty: 59531,
+  image: 58356,
+  info: 59534,
+  language: 59540,
+  link_off: 57711,
+  lock: 59543,
+  medication: 61491,
+  menu: 58834,
   more_vert: 58836,
+  notes: 57964,
+  notification_important: 57348,
+  notifications: 59380,
+  open_in_new: 59550,
+  palette: 58378,
+  pause: 57396,
+  play_arrow: 57399,
+  radio_button_unchecked: 59446,
+  refresh: 58837,
+  remove_circle_outline: 57693,
+  repeat: 57408,
+  restart_alt: 61523,
+  restaurant: 58732,
+  restore: 59571,
+  schedule: 59573,
   search: 59574,
   settings: 59576,
+  snooze: 57414,
+  stop: 57415,
+  task_alt: 58086,
   tune: 58409,
-} as const;
+  undo: 57702,
+  upload: 61595,
+  vibration: 58925,
+  volume_up: 57424,
+  warning: 57346,
+} as const satisfies Partial<Record<AndroidSymbol, number>>;
+export type IconName = keyof typeof materialSymbols;
+const symbols = { ...materialSymbols, ...contained.agendaGlyphs };
 export type ContainedIconName = keyof typeof symbols;
-
-export function isContainedIcon(name: string): name is ContainedIconName {
-  return Object.hasOwn(symbols, name);
-}
 
 export function ContainedIcon({
   name,

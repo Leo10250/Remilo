@@ -1649,6 +1649,7 @@ type SheetProps<Item> = PropsWithChildren<{
   returnFocusRef?: RefObject<View | null>;
   returnFocusWhen?: () => boolean;
   fullHeight?: boolean;
+  pickerTabs?: ReactNode;
   actions?: ReactNode;
   scrollResetToken?: number;
   purpose: SheetPurpose;
@@ -1710,6 +1711,7 @@ function SheetWindow<Item>({
   children,
   footer,
   fullHeight = false,
+  pickerTabs,
   actions,
   purpose,
   scrollResetToken,
@@ -1741,8 +1743,16 @@ function SheetWindow<Item>({
     onClose,
     closeLabel: closeLabel ?? t('close_named_sheet', { title }),
   });
+  // Switching between lists of different lengths must not move the source controls.
+  // With very little vertical room they scroll with the choices instead.
+  const fill = fullHeight || !!pickerTabs;
   const fixedHeader = fullHeight ? (
     <AppBar title={title} onBack={onBack ?? onClose} actions={actions} heading={heading} />
+  ) : pickerTabs && !expanded ? (
+    <View style={{ paddingBottom: space.md }}>
+      {header}
+      <View style={{ paddingHorizontal: space.gutter }}>{pickerTabs}</View>
+    </View>
   ) : (
     header
   );
@@ -1789,18 +1799,19 @@ function SheetWindow<Item>({
                   style={{
                     ...readingColumn,
                     maxHeight: fullHeight || expanded ? '100%' : '88%',
-                    flex: fullHeight ? 1 : undefined,
+                    flex: fill ? 1 : undefined,
                     flexShrink: 1,
                     backgroundColor: colors.surface,
                   }}
                 >
                   <FormViewport
-                    fill={fullHeight}
+                    fill={fill}
                     footer={footer}
                     scrollResetToken={scrollResetToken}
                     contentStyle={
                       !fullHeight && purpose !== 'form'
                         ? {
+                            flexGrow: fill ? 1 : 0,
                             backgroundColor: colors.background,
                             paddingHorizontal: space.gutter,
                             paddingTop: space.gutter,
@@ -1817,6 +1828,7 @@ function SheetWindow<Item>({
                     virtualList={virtualList}
                   >
                     {!fullHeight && scrollingTitle}
+                    {(expanded || fullHeight) && pickerTabs}
                     {children}
                   </FormViewport>
                 </SheetSurface>
@@ -2508,7 +2520,12 @@ export function QueryState({
   'use no memo';
   const t = useTranslation();
   const colors = useTheme();
-  if (loading) return <ActionFeedback loading message={t('m_ba3bbbe10d8b')} />;
+  if (loading)
+    return (
+      <DelayedProgress>
+        <ActionFeedback loading message={t('m_ba3bbbe10d8b')} />
+      </DelayedProgress>
+    );
   if (error)
     return (
       <View style={{ gap: 8 }}>
