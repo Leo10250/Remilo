@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { atmosphereColors, floatingColors } from '../ui/colors';
+import { atmosphereColors, floatingColors, textSelection } from '../ui/colors';
 import { presentation } from '../ui/atmosphere.generated';
 import { headerSurfaceOpacity } from '../ui/header-transition';
 // Approved resting pairs. Keep these expectations independent of the generator.
@@ -54,6 +54,12 @@ it.each(['sunrise', 'sky', 'evening', 'night', 'plain'] as const)(
     for (const brightness of ['light', 'dark'] as const) {
       const p = atmosphereColors(scene, brightness);
       const floating = floatingColors(p);
+      const selection = textSelection(p);
+      for (const field of [p.background, p.surface, p.sheetRow]) {
+        expect(contrast(p.ink, over(selection.selectionColor, field))).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(selection.cursorColor, field)).toBeGreaterThanOrEqual(3);
+        expect(contrast(selection.selectionHandleColor, field)).toBeGreaterThanOrEqual(3);
+      }
       for (const backdrop of [p.background, floating.top, p.surface]) {
         const control = over(floating.surface, backdrop);
         for (const ink of [p.ink, p.muted, p.accent]) {
@@ -65,6 +71,9 @@ it.each(['sunrise', 'sky', 'evening', 'night', 'plain'] as const)(
       // The continuation can put any scrolling pixel under an unselected tab or dock label.
       for (const backdrop of ['#000000', '#ffffff']) {
         const control = over(floating.overContent, backdrop);
+        expect(contrast(p.ink, over(selection.selectionColor, control))).toBeGreaterThanOrEqual(
+          4.5,
+        );
         for (const ink of [p.ink, p.muted, p.accent])
           expect(contrast(ink, control)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(p.focus, control)).toBeGreaterThanOrEqual(3);

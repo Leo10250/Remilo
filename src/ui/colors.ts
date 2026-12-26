@@ -59,6 +59,15 @@ export function floatingColors(colors: Colors) {
   };
 }
 
+/** Keep selected text readable while the insertion point and handles stay opaque. */
+export function textSelection(colors: Colors) {
+  return {
+    selectionColor: withAlpha(colors.accent, 0.24),
+    selectionHandleColor: colors.accent,
+    cursorColor: colors.accent,
+  };
+}
+
 export function withAlpha(hex: string, value: number) {
   return (
     hex +

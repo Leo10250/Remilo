@@ -29,7 +29,7 @@ import {
   SearchSummary,
   useBrowseSearch,
 } from '../ui/browse-search';
-import { contained, ReminderSeparator } from '../ui/contained-style';
+import { ReminderSeparator } from '../ui/contained-style';
 import { BulkRecovery, useBulkActions } from '../ui/bulk-actions';
 import {
   ActionFeedback,
@@ -37,7 +37,9 @@ import {
   ActionPair,
   Button,
   ConnectedGroup,
+  ConfirmationSheet,
   Copy,
+  IconButton,
   Page,
   QueryState,
   SettingRow,
@@ -76,7 +78,7 @@ import { useRootState } from '../ui/root-state';
 import { useAppearanceHold } from '../ui/theme';
 import { useTabControls } from '../ui/tab-chrome';
 import { routineDayKeys } from '../ui/routine-editor';
-import { space } from '../ui/tokens';
+import { space, typography } from '../ui/tokens';
 
 type RecordActions = {
   open: (item: Occurrence) => void;
@@ -167,16 +169,16 @@ export function RecordsContent({
   const [filterDraft, setFilterDraft] = useState<BrowseFilters | null>(null),
     [selected, setSelected] = useState<Occurrence | null>(null);
   const [scrollResetToken, setScrollResetToken] = useState(0),
-    [trashHelpOpen, setTrashHelpOpen] = useState(false),
-    [menuOpen, setMenuOpen] = useState(false);
+    [trashHelpOpen, setTrashHelpOpen] = useState(false);
   const filterOpen = filterDraft !== null,
     filterTrigger = useRef<View>(null),
-    menuTrigger = useRef<View>(null),
+    selectTrigger = useRef<View>(null),
+    helpTrigger = useRef<View>(null),
     selectionClose = useRef<View>(null),
     selectionOrigin = useRef<string | null>(null),
     itemTrigger = useRef<View>(null),
-    purgeButton = useRef<View>(null);
-  const [rowFocus] = useState(() => new RowFocus(menuTrigger));
+    bulkDeleteButton = useRef<View>(null);
+  const [rowFocus] = useState(() => new RowFocus(filterTrigger));
   const active = useRef(false);
   const detailsReturn = useChildRouteReturnFocus(itemTrigger);
   useFocusEffect(
@@ -242,23 +244,24 @@ export function RecordsContent({
   useAppearanceHold(focused && guarded);
   useEffect(() => {
     if (!selecting || selectionOrigin.current !== null) return;
-    const timer = setTimeout(
-      () => {
-        if (active.current && selectionClose.current) restoreControlFocus(selectionClose.current);
-      },
-      reduced ? 0 : contained.motion.focusReturnMs,
-    );
-    return () => clearTimeout(timer);
-  }, [reduced, selecting]);
+    const frame = requestAnimationFrame(() => {
+      if (active.current && selectionClose.current) restoreControlFocus(selectionClose.current);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selecting]);
   const exitSelection = () => {
     if (isGuarded()) return;
     const originId = selectionOrigin.current;
     selectingRef.current = false;
     setSelecting(false);
+    setReadError(undefined);
     setSelection(new Map());
     requestAnimationFrame(() => {
       if (!active.current) return;
-      const target = (originId ? rowFocus.body.get(originId) : null) ?? menuTrigger.current;
+      const target =
+        (originId ? rowFocus.body.get(originId) : null) ??
+        selectTrigger.current ??
+        filterTrigger.current;
       if (target) restoreControlFocus(target);
     });
   };
@@ -266,16 +269,16 @@ export function RecordsContent({
     destination,
     () => {
       if (isGuarded()) return true;
+      if (moveItems.length) {
+        setMoveItems([]);
+        return true;
+      }
       if (purgeItems.length) {
         setPurgeItems([]);
         return true;
       }
       if (trashHelpOpen) {
         setTrashHelpOpen(false);
-        return true;
-      }
-      if (menuOpen) {
-        setMenuOpen(false);
         return true;
       }
       if (filterOpen) {
@@ -475,7 +478,6 @@ export function RecordsContent({
       readRootSnapshot(browsingScrollKey + ':scroll', 0),
     );
     blurSearch();
-    setMenuOpen(false);
     setFilterDraft(null);
     setSelected(null);
     setSelection(item ? new Map([[item.id, item]]) : new Map());
@@ -503,26 +505,27 @@ export function RecordsContent({
     exitSelection();
     bulk.execute(kind, selectedItems);
   };
-  const captureAll = async (direct: boolean) => {
-    if (isGuarded() || bulk.guarded || reading || missingList) return;
-    setMenuOpen(false);
+  const selectAll = async () => {
+    if (isGuarded() || !selectingRef.current || bulk.guarded || reading || missingList) return;
     setReadError(undefined);
     setReading(true);
     try {
       const targets = await engine().historyTargets(filter);
-      if (!active.current || requestKey.current !== scopeKey || isGuarded()) return;
+      if (
+        !active.current ||
+        !selectingRef.current ||
+        requestKey.current !== scopeKey ||
+        isGuarded()
+      )
+        return;
       if (!targets.length) {
         void query.refetch();
         return;
       }
       setUnloaded(new Set(targets.filter((item) => !byId.has(item.id)).map((item) => item.id)));
-      if (!direct) setSelection(new Map(targets.map((item) => [item.id, item])));
-      else if (view === 'deleted') {
-        setPurgeBulk(true);
-        setPurgeItems(targets);
-      } else setMoveItems(targets);
+      setSelection(new Map(targets.map((item) => [item.id, item])));
     } catch {
-      if (requestKey.current === scopeKey) setReadError(scopeKey);
+      if (selectingRef.current && requestKey.current === scopeKey) setReadError(scopeKey);
     } finally {
       setReading(false);
     }
@@ -576,24 +579,21 @@ export function RecordsContent({
             : appliedFilters.includeSkipped
               ? t('m_e6d3bf1ca046')
               : t('m_30a5147eb7de');
-  const closeMenu = () => setMenuOpen(false);
-  const menu = {
-    trigger: menuTrigger,
-    name: collectionName,
-    open: menuOpen,
-    onOpen: () => {
-      if (isGuarded() || selectingRef.current || !active.current) return;
-      blurSearch();
-      setMenuOpen(true);
-    },
-    onClose: closeMenu,
-  };
+  const allSelected = selection.size > 0 && selection.size === confirmedTotal && !selectionChanged;
+  const confirmAll = allSelected && selection.size > 1;
+  const scopedResults = !!search.trim() || !!chips.length || scoped;
+  const selectionScope = [
+    collectionName,
+    ...chips.filter((chip) => chip.field !== 'listId').map((chip) => chip.label),
+    search.trim() && t('ui_search_chip', { query: search }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const browseTools = {
     origin: destination,
     collection: scoped ? view : undefined,
     disabled: guarded,
     isGuarded,
-    menu,
   };
   const filterButton = (
     <BrowseFilterButton
@@ -633,6 +633,22 @@ export function RecordsContent({
             backButtonRef={selectionClose}
             disabled={guarded}
             onBack={exitSelection}
+            actions={
+              <Button
+                label={t('select_all_results')}
+                variant="inline"
+                busy={reading}
+                disabled={
+                  guarded ||
+                  reading ||
+                  !items.length ||
+                  missingList ||
+                  selectionChanged ||
+                  allSelected
+                }
+                onPress={() => void selectAll()}
+              />
+            }
           />
         ) : undefined
       }
@@ -697,7 +713,7 @@ export function RecordsContent({
                 />
 
                 <Button
-                  buttonRef={purgeButton}
+                  buttonRef={bulkDeleteButton}
                   label={view === 'deleted' ? t('m_280b10c89cc4') : t('m_9adcdf33dce1')}
                   variant={view === 'deleted' ? 'dangerOutline' : 'outlined'}
                   disabled={guarded || !eligible(view === 'deleted' ? 'Purge' : 'Delete')}
@@ -720,21 +736,8 @@ export function RecordsContent({
         windowSize: 5,
         removeClippedSubviews: false,
         ListHeaderComponent: (
-          <View style={{ gap: space.gutter, paddingBottom: space.gutter }}>
-            {!selecting && searching && (
-              <SearchSummary scope={collectionName} count={confirmedTotal} />
-            )}
-            {(selecting || (!searching && listId !== undefined)) && (
-              <Copy muted>
-                {[
-                  selecting && title,
-                  listId !== undefined && scopeName,
-                  selecting && search.trim() && t('ui_search_chip', { query: search }),
-                ]
-                  .filter(Boolean)
-                  .join(' ' + String.fromCharCode(183) + ' ')}
-              </Copy>
-            )}
+          <View style={{ gap: space.sm, paddingBottom: space.sm }}>
+            {!selecting && !searching && scoped && <Copy muted>{scopeName}</Copy>}
             {!selecting && (
               <BrowseFilterChips
                 chips={chips}
@@ -746,33 +749,33 @@ export function RecordsContent({
             {selecting ? (
               <>
                 <View
-                  style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.sm,
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                  }}
                 >
-                  <Button
-                    label={t('select_all_results')}
-                    variant="secondary"
-                    busy={reading}
-                    disabled={
-                      guarded || reading || !items.length || missingList || selectionChanged
-                    }
-                    onPress={() => void captureAll(false)}
-                  />
-                  {!!selection.size && (
+                  <View style={{ gap: space.xs, maxWidth: '100%' }}>
+                    <Copy muted>{selectionScope}</Copy>
+                    {confirmedTotal !== undefined && items.length < confirmedTotal && (
+                      <Copy muted size={typography.supporting}>
+                        {t('p8_loaded', { loaded: items.length, total: confirmedTotal })}
+                      </Copy>
+                    )}
+                  </View>
+                  {(!!items.length || !!selection.size) && (
                     <Button
                       label={t('m_cea4d2e010b8')}
-                      variant="outlined"
-                      disabled={guarded}
+                      variant="inline"
+                      disabled={guarded || reading || !selection.size}
                       onPress={() => {
                         if (!isGuarded()) setSelection(new Map());
                       }}
                     />
                   )}
                 </View>
-                {confirmedTotal !== undefined && (
-                  <Copy muted>
-                    {t('p8_loaded', { loaded: items.length, total: confirmedTotal })}
-                  </Copy>
-                )}
                 {selectionChanged && !bulk.guarded && (
                   <ActionFeedback message={t('p8_selection_changed')} tone="warning" />
                 )}
@@ -780,9 +783,49 @@ export function RecordsContent({
                   <Copy muted>{t('p8_routine_reopen_unavailable')}</Copy>
                 )}
               </>
-            ) : !searching ? (
-              <Copy muted>{view === 'deleted' ? trashHint : t('p8_reopen_hint')}</Copy>
-            ) : null}
+            ) : (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  rowGap: space.xs,
+                }}
+              >
+                {searching ? (
+                  <View style={{ flexGrow: 1, maxWidth: '100%', paddingRight: space.sm }}>
+                    <SearchSummary scope={scoped ? collectionName : title} count={confirmedTotal} />
+                  </View>
+                ) : confirmedTotal !== undefined && (confirmedTotal > 0 || view === 'deleted') ? (
+                  <Copy muted size={typography.supporting}>
+                    {t('ui_history_count', { count: confirmedTotal })}
+                  </Copy>
+                ) : null}
+                {view === 'deleted' && (
+                  <IconButton
+                    icon="info"
+                    label={t('m_7739c768203f')}
+                    buttonRef={helpTrigger}
+                    disabled={guarded}
+                    onPress={() => {
+                      blurSearch();
+                      setTrashHelpOpen(true);
+                    }}
+                  />
+                )}
+                {!!items.length && !missingList && (
+                  <View style={{ marginLeft: 'auto' }}>
+                    <Button
+                      label={t('ui_history_select')}
+                      variant="inline"
+                      buttonRef={selectTrigger}
+                      disabled={guarded || !canStartSelection}
+                      onPress={() => startSelection()}
+                    />
+                  </View>
+                )}
+              </View>
+            )}
             {query.isRefetchError && !!items.length && !query.isFetchNextPageError ? (
               <View style={{ gap: 8 }}>
                 <ActionFeedback message={t('m_3d982a3fc277')} tone="danger" />
@@ -844,56 +887,6 @@ export function RecordsContent({
           ) : null,
       }}
     >
-      <Sheet
-        purpose="commands"
-        title={collectionName}
-        closeLabel={t('ui_close_menu')}
-        visible={menuOpen}
-        onClose={closeMenu}
-        returnFocusRef={menuTrigger}
-        returnFocusWhen={() => !selectingRef.current && !trashHelpOpen}
-      >
-        <ConnectedGroup>
-          <SettingRow
-            intent="action"
-            label={t('ui_history_select')}
-            icon="checklist"
-            disabled={guarded || !canStartSelection}
-            onPress={() => startSelection()}
-          />
-          <SettingRow
-            intent="action"
-            destructive={view === 'deleted'}
-            icon={view === 'deleted' ? 'delete_forever' : 'delete'}
-            label={
-              view === 'deleted'
-                ? t(
-                    search.trim() || chips.length || scoped
-                      ? 'history_purge_matches'
-                      : 'history_empty',
-                  )
-                : t(
-                    search.trim() || chips.length || scoped
-                      ? 'history_move_matches'
-                      : 'history_move_all',
-                  )
-            }
-            disabled={guarded || !canStartSelection || !confirmedTotal}
-            onPress={() => void captureAll(true)}
-          />
-          {view === 'deleted' && (
-            <SettingRow
-              intent="navigation"
-              label={t('m_7739c768203f')}
-              icon="info"
-              onPress={() => {
-                setMenuOpen(false);
-                setTrashHelpOpen(true);
-              }}
-            />
-          )}
-        </ConnectedGroup>
-      </Sheet>
       <BrowseFilterSheet
         returnFocusRef={filterTrigger}
         title={t('m_167cef2f2f60') + title.toLowerCase()}
@@ -919,7 +912,7 @@ export function RecordsContent({
         title={t('m_7739c768203f')}
         visible={trashHelpOpen}
         onClose={() => setTrashHelpOpen(false)}
-        returnFocusRef={menuTrigger}
+        returnFocusRef={helpTrigger}
       >
         <Copy>{trashHint}</Copy>
         <Copy muted size={14}>
@@ -955,6 +948,7 @@ export function RecordsContent({
               intent={selected?.routine ? 'navigation' : 'action'}
               label={selected?.routine ? t('routine_title') : t('m_a886d1dc4f12')}
               icon={selected?.routine ? 'checklist' : 'undo'}
+              description={selected?.routine ? undefined : t('p8_reopen_hint')}
               disabled={guarded}
               onPress={() => {
                 if (selected?.routine) {
@@ -969,7 +963,13 @@ export function RecordsContent({
             intent="action"
             label={view === 'completed' ? t('m_9adcdf33dce1') : t('m_a76e13b98392')}
             icon={view === 'completed' ? 'delete' : 'restore'}
-            description={selected?.routineFamily ? t('p8_restore_routine_hint') : undefined}
+            description={
+              view === 'completed'
+                ? t('trash_restore_hint')
+                : selected?.routineFamily
+                  ? t('p8_restore_routine_hint')
+                  : undefined
+            }
             disabled={guarded}
             onPress={() => {
               if (view === 'completed' && selected?.segmentId && !selected.routine) {
@@ -1024,20 +1024,14 @@ export function RecordsContent({
             });
         }}
       />
-      <Sheet
-        purpose="form"
-        visible={!!moveItems.length}
-        title={t('history_move_count', { count: moveItems.length })}
-        onClose={() => setMoveItems([])}
-      >
-        <Copy>{t('history_move_help')}</Copy>
-        {moveItems.some(changedTarget) && (
-          <ActionFeedback tone="warning" message={t('p8_selection_changed')} />
-        )}
-        <ActionPair primaryLast>
-          <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={() => setMoveItems([])} />
+      <ConfirmationSheet
+        confirm={
           <Button
-            label={t('m_9adcdf33dce1')}
+            label={
+              confirmAll
+                ? t(scopedResults ? 'history_move_matches' : 'history_move_all')
+                : t('m_9adcdf33dce1')
+            }
             variant="neutral"
             disabled={guarded || bulk.guarded || missingList || moveItems.some(changedTarget)}
             onPress={() => {
@@ -1046,12 +1040,33 @@ export function RecordsContent({
               bulk.execute('Delete', moveItems);
             }}
           />
-        </ActionPair>
-      </Sheet>
+        }
+        visible={!!moveItems.length}
+        returnFocusRef={bulkDeleteButton}
+        returnFocusWhen={() => active.current && !isGuarded() && selectingRef.current}
+        title={t('history_move_count', { count: moveItems.length })}
+        onClose={() => setMoveItems([])}
+      >
+        <Copy>{t('history_move_help')}</Copy>
+        {moveItems.length === 1 ? (
+          <Copy heading>{moveItems[0].title}</Copy>
+        ) : (
+          scopedResults && <Copy muted>{selectionScope}</Copy>
+        )}
+        {moveItems.some(changedTarget) && (
+          <ActionFeedback tone="warning" message={t('p8_selection_changed')} />
+        )}
+      </ConfirmationSheet>
       <PurgeConfirmation
         items={purgeItems}
+        scope={purgeBulk && scopedResults ? selectionScope : undefined}
+        confirmLabel={
+          purgeBulk && confirmAll
+            ? t(scopedResults ? 'history_purge_matches' : 'history_empty')
+            : undefined
+        }
         changed={purgeChanged}
-        returnFocusRef={purgeBulk ? purgeButton : undefined}
+        returnFocusRef={purgeBulk ? bulkDeleteButton : undefined}
         returnFocusWhen={() => active.current && !isGuarded() && selectingRef.current}
         onCancel={() => setPurgeItems([])}
         onConfirm={confirmPurge}

@@ -194,7 +194,7 @@ test('Agenda decorates the title from the resolved scene independently of the di
     './tokens': compile('src/ui/tokens.ts', { './atmosphere.generated': generated }),
     './colors': {},
     'expo-linear-gradient': {},
-    './pill-selection': {},
+    './segment-picker': {},
     './scroll-continuation': {},
     './floating-surface': {},
     'react-native-safe-area-context': {},
@@ -285,7 +285,7 @@ test('browse controls stay outside the results with stable labels, targets and n
   dependencies['./icons'] = compile('src/ui/icons.tsx', dependencies);
   dependencies['expo-linear-gradient'] = { LinearGradient: 'LinearGradient' };
   dependencies['./floating-surface'] = compile('src/ui/floating-surface.tsx', dependencies);
-  dependencies['./pill-selection'] = { PillSelection: 'PillSelection' };
+  dependencies['./segment-picker'] = compile('src/ui/segment-picker.tsx', dependencies);
   dependencies['./scroll-continuation'] = { ScrollContinuation: 'ScrollContinuation' };
   dependencies['./app-bar'] = compile('src/ui/app-bar.tsx', dependencies);
   const { PageFrame, BrowseTabs, AppBar } = dependencies['./app-bar'];
@@ -316,11 +316,7 @@ test('browse controls stay outside the results with stable labels, targets and n
       }
       for (const kind of ['agenda', 'completed', 'trash', 'lists', 'list']) {
         const origin = kind === 'list' ? { kind, listId: 'work' } : { kind };
-        const scope = {
-          completed: lang === 'en' ? 'Completed' : '已完成',
-          trash: lang === 'en' ? 'Trash' : '回收站',
-          list: 'Work / 夜间',
-        }[kind];
+        const scope = kind === 'list' ? 'Work / 夜间' : undefined;
         let opened = 0;
         const menu = scope && {
           name: scope,
@@ -350,6 +346,8 @@ test('browse controls stay outside the results with stable labels, targets and n
           assert.equal(overflow.accessibilityState.expanded, false);
           overflow.onPress({});
           assert.equal(opened, 1);
+        }
+        if (!lists) {
           const row = BrowseTabs({
             entries,
             value: 'All',
@@ -458,6 +456,65 @@ test('browse controls stay outside the results with stable labels, targets and n
       changed.map((c) => c.style({ pressed: false })),
       options.map((c) => c.style({ pressed: false })),
     );
+
+    // A newly mounted History collection used to change its label positions
+    // after measuring, and the sliding overlay painted a second set of labels.
+    for (const available of [300, 180]) {
+      const { SegmentPicker } = compile('src/ui/segment-picker.tsx', {
+        ...dependencies,
+        react: {
+          ...dependencies.react,
+          useState: (v) => [v === 0 ? available : v, () => {}],
+        },
+        './contained-style': {
+          ...dependencies['./contained-style'],
+          useTextWidths: () => ({ widths: [20, 44, 72].map((w) => w * scale) }),
+        },
+      });
+      for (const tabs of [true, false]) {
+        const selectedRef = { current: null };
+        const choices = (value, disabled = false) =>
+          controls(
+            SegmentPicker({
+              ...(tabs ? { tabs } : { label: 'Date range', selectedRef }),
+              entries,
+              value,
+              disabled,
+              onChange: () => {},
+            }),
+          );
+        const initial = choices('All');
+        for (const [index, choice] of entries.entries()) {
+          const current = choices(choice.value);
+          assert.equal(current.length, entries.length);
+          for (const [i, button] of current.entries()) {
+            const selected = index === i;
+            assert.equal(button.accessibilityRole, tabs ? 'tab' : 'radio');
+            assert.equal(button.accessibilityState[tabs ? 'selected' : 'checked'], selected);
+            assert.equal(button.ref, !tabs && selected ? selectedRef : undefined);
+            const box = button.style({ pressed: false });
+            // The measured and initial renders run in separate VM contexts.
+            assert.deepEqual(
+              { ...box },
+              { ...(tabs ? options : initial)[i].style({ pressed: false }) },
+            );
+            assert.ok(box.minWidth >= 48 && box.minHeight >= 48);
+            for (const pressed of [true, false]) {
+              const pill = button.children({ pressed });
+              const text = pill.props.children;
+              assert.equal(text.type, dependencies['./contained-style'].ContainedText);
+              assert.equal(text.props.children, entries[i].label);
+              assert.equal(text.props.role, 'segment');
+              if (!pressed)
+                assert.equal(pill.props.style.backgroundColor, selected ? accent : 'transparent');
+            }
+          }
+          const blocked = choices(choice.value, true);
+          assert.ok(blocked.every((button) => button.disabled));
+          assert.notEqual(fill(blocked[index]), fill(blocked[(index + 1) % entries.length]));
+        }
+      }
+    }
   }
   localizationFixture().confirmLanguage('en');
 });
@@ -484,6 +541,7 @@ test('fresh search resets only its result position and retained search keeps the
     './route-focus': { useRouteFocus: () => ({ focused: true, isFocused: () => true }) },
     './theme': { useAppearanceHold: () => {} },
     './app-bar': {},
+    './colors': {},
     './floating-surface': {},
     './icons': {},
     './tokens': {},
@@ -1386,14 +1444,13 @@ function sheetSurface(dependencies, animations = {}) {
   });
 }
 
-test('sheet exit keeps the drag position and background until completion and ignores stale completions', () => {
+function sheetMotionDriver(props = {}) {
   const values = [],
+    reactions = [],
     flights = [];
+  const calls = { closeRequests: 0, removals: 0 };
   let slot = 0,
-    closeRequests = 0,
-    removals = 0,
-    cleanup,
-    measure;
+    cleanup;
   const jsx = (type, props) => ({ type, props });
   const surface = sheetSurface(
     {
@@ -1425,7 +1482,12 @@ test('sheet exit keeps the drag position and background until completion and ign
           },
         }),
       useAnimatedReaction: (read, react) => {
-        measure = () => react(read(), 0);
+        let previous = null;
+        reactions.push(() => {
+          const value = read();
+          react(value, previous);
+          previous = value;
+        });
       },
       useAnimatedStyle: (read) => read,
       withTiming: (target, config, complete) => {
@@ -1437,12 +1499,51 @@ test('sheet exit keeps the drag position and background until completion and ign
   const render = (closing) => {
     cleanup?.();
     slot = 0;
+    reactions.length = 0;
     return surface.SheetSurface({
-      onClose: () => closeRequests++,
-      onExited: closing ? () => removals++ : undefined,
+      onClose: () => calls.closeRequests++,
+      onExited: closing ? () => calls.removals++ : undefined,
       reduced: false,
+      ...props,
     }).props.children;
   };
+  return { render, flights, calls, measure: () => reactions.forEach((run) => run()) };
+}
+
+test('a moving editor keeps its travel distance through keyboard resize and adopts the new height at rest', () => {
+  let progress = 1;
+  const driver = sheetMotionDriver({
+    anchoredTop: true,
+    routeProgress: { get: () => progress, set: (value) => (progress = value) },
+  });
+  const [, sheet] = driver.render(false);
+  const position = () => sheet.props.style.at(-1)().transform[0].translateY;
+  const resize = (height) => {
+    sheet.props.onLayout({ nativeEvent: { layout: { height } } });
+    driver.measure();
+  };
+  resize(824);
+  assert.equal(driver.flights.length, 1);
+  progress = 0.5;
+  assert.equal(position(), 412);
+  resize(612);
+  resize(500);
+  assert.equal(position(), 412);
+  assert.equal(driver.flights.length, 1);
+  progress = 0;
+  driver.measure();
+  assert.equal(position(), 0);
+  const drag = sheet.props.children[0].props.gesture;
+  drag.start();
+  drag.update({ translationY: 100 });
+  assert.equal(position(), 100);
+  assert.equal(progress, 0.2);
+  driver.render(true);
+  assert.equal(position(), 500);
+});
+
+test('sheet exit keeps the drag position and background until completion and ignores stale completions', () => {
+  const { render, measure, flights, calls } = sheetMotionDriver();
   const [backdrop, sheet] = render(false);
   const position = () => sheet.props.style.at(-1)().transform[0].translateY;
   const opacity = () => backdrop.props.children.props.style.at(-1)().opacity;
@@ -1454,7 +1555,7 @@ test('sheet exit keeps the drag position and background until completion and ign
   drag.start();
   drag.update(event);
   drag.end(event, true);
-  assert.equal(closeRequests, 1);
+  assert.equal(calls.closeRequests, 1);
   assert.equal(position(), 120);
   assert.equal(opacity(), 0.75);
   render(true);
@@ -1463,14 +1564,14 @@ test('sheet exit keeps the drag position and background until completion and ign
   assert.ok(first.config.easing(0.01) > 0);
   assert.equal(position(), 480);
   assert.equal(opacity(), 0);
-  assert.equal(removals, 0);
+  assert.equal(calls.removals, 0);
   render(false);
   first.complete(true);
-  assert.equal(removals, 0);
+  assert.equal(calls.removals, 0);
   assert.equal(position(), 0);
   render(true);
   flights.at(-1).complete(true);
-  assert.equal(removals, 1);
+  assert.equal(calls.removals, 1);
 });
 
 test('sheets restore surface foregrounds and controls across all ten appearance pairs', () => {
@@ -1486,6 +1587,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           const tokens = compile('src/ui/tokens.ts', { './atmosphere.generated': generated });
           const jsx = (type, props, key) => ({ type, props, key });
           let controlFocused = true;
+          let windowHeight = 915;
           const dependencies = {
             ...Object.fromEntries(
               [...read('src/ui/components.tsx').matchAll(/require\('([^']+\.webp)'\)/g)].map(
@@ -1523,7 +1625,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
               Modal: 'Modal',
               Platform: { OS: 'web' },
               StyleSheet: { create: (styles) => styles, absoluteFill: { position: 'absolute' } },
-              useWindowDimensions: () => ({ width: 412, height: 915, fontScale: 1 }),
+              useWindowDimensions: () => ({ width: 412, height: windowHeight, fontScale: 1 }),
             },
             '@react-native-community/datetimepicker': {},
             'expo-symbols': { SymbolView: 'Glyph' },
@@ -1563,7 +1665,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
               useRevealInput: () => () => {},
             },
             './atmosphere.generated': generated,
-            './pill-selection': { PillSelection: 'PillSelection' },
+            './segment-picker': {},
             './scroll-continuation': { ScrollContinuation: 'ScrollContinuation' },
             './floating-surface': { FloatingSurface: 'FloatingSurface' },
             './snackbar-timeout': {},
@@ -1747,6 +1849,27 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
                 }),
               ),
             );
+          const decision = jsx(components.Button, { label: 'Delete', variant: 'danger' });
+          const cancel = () => {};
+          for (windowHeight of [240, 915]) {
+            const { props } = components.ConfirmationSheet({
+              title: 'Review',
+              visible: true,
+              onClose: cancel,
+              confirm: decision,
+              children: 'Warning',
+            });
+            assert.equal(props.children[0], 'Warning');
+            const pinned = windowHeight === 915;
+            assert.equal(!!props.footer, pinned);
+            assert.equal(!!props.children[1], !pinned);
+            const pair = pinned ? props.footer.props.children : props.children[1];
+            assert.equal(pair.type, components.ActionPair);
+            const [dismiss, confirm] = pair.props.children;
+            assert.equal(dismiss.props.onPress, cancel);
+            assert.equal(dismiss.props.label, language === 'en' ? 'Cancel' : '取消');
+            assert.equal(confirm, decision);
+          }
           const editor = renderSheet({ children: jsx(components.Field, { label: 'Title' }) });
           const [, editorBody, field] = editor.filter((node) => node.type === 'GestureDetector');
           assert.ok(collect(field).some((node) => node.type === 'TextInput'));

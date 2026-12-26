@@ -307,19 +307,32 @@
         "collection": "string",
         "list": "string"
       },
-      "context": "The active Completed or Trash collection limited to a list. Used for the History actions menu, its spoken label and the search summary. Preserve the authored list name or localized No list label."
+      "context": "The active Completed or Trash collection limited to a list. Used for the search and selection summaries and confirmation of bulk actions. Preserve the authored list name or localized No list label."
     },
     "ui_close_menu": {
       "en": "Close menu",
       "zh-Hans": "关闭菜单",
       "args": {},
-      "context": "Accessible label for dismissing the collection actions menu. Closing it leaves the current list or History view open."
+      "context": "Accessible label for dismissing the collection actions menu. Closing it leaves the current list open."
+    },
+    "ui_history_count": {
+      "en": {
+        "one": "{count} item",
+        "other": "{count} items"
+      },
+      "zh-Hans": {
+        "other": "共 {count} 项"
+      },
+      "args": {
+        "count": "number"
+      },
+      "context": "Total records in the current Completed or Trash view. A group of reminders or a routine can appear as one item."
     },
     "ui_history_select": {
       "en": "Select",
       "zh-Hans": "选择",
       "args": {},
-      "context": "History screen More menu action. Starts multiple selection with zero items checked."
+      "context": "Visible action above Completed or Trash results. Starts multiple selection with zero items checked."
     },
     "ui_history_select_record": {
       "en": "Select this item",
@@ -640,7 +653,7 @@
       "args": {
         "name": "string"
       },
-      "context": "Accessible label for More on an item, list or History collection. Preserve authored names. History uses the active collection and includes the list name when scoped to a list."
+      "context": "Accessible label for More on an item or list. Preserve authored names."
     },
     "ui_list_overdue_count": {
       "en": "{count} overdue",
@@ -3180,10 +3193,10 @@
       "context": "src\\app\\edit.tsx"
     },
     "m_41f45aa7f7ff": {
-      "en": "What do you want to remember?",
-      "zh-Hans": "有什么需要提醒的事？",
+      "en": "Reminder title",
+      "zh-Hans": "提醒标题",
       "args": {},
-      "context": "src\\app\\edit.tsx"
+      "context": "Empty reminder composer title placeholder. Keep short so typing the first character does not collapse a wrapped prompt."
     },
     "m_f5c72a8860c3": {
       "en": "Could not check this time. Try again.",
@@ -3764,8 +3777,8 @@
       "context": "src\\screens\\lists.tsx"
     },
     "m_3fb9aa9bdbb5": {
-      "en": "Create new list",
-      "zh-Hans": "创建新清单",
+      "en": "New list",
+      "zh-Hans": "新建清单",
       "args": {},
       "context": "src\\screens\\lists.tsx, src\\ui\\navigation.tsx"
     },
@@ -6250,8 +6263,8 @@
       "context": "src\\ui\\purge-confirmation.tsx"
     },
     "m_78136cc030b2": {
-      "en": "This removes the reminder content and activity. It cannot be undone or restored from Trash.",
-      "zh-Hans": "将移除提醒内容和操作记录，无法撤销，也无法从回收站恢复。",
+      "en": "This can’t be undone. Reminder content and activity will be permanently removed from Trash.",
+      "zh-Hans": "此操作无法撤销。提醒内容和操作记录将被永久删除，无法从回收站恢复。",
       "args": {},
       "context": "src\\ui\\purge-confirmation.tsx"
     },
@@ -6967,9 +6980,9 @@
     },
     "trash_restore_hint": {
       "en": "You can restore it from Trash.",
-      "zh-Hans": "你可以从回收站恢复这条提醒。",
+      "zh-Hans": "可从回收站恢复。",
       "args": {},
-      "context": "Move a single reminder without a pending alert to Trash"
+      "context": "Describes a reversible move to Trash in the Completed record menu and in the confirmation for a reminder without a pending alert."
     },
     "trash_occurrence_hint": {
       "en": "Only this occurrence moves to Trash. Other occurrences stay.",
@@ -10925,7 +10938,7 @@
     },
     "p8_loaded": {
       "en": "{loaded} of {total} loaded",
-      "zh-Hans": "已加载 {loaded} 项，共 {total} 项",
+      "zh-Hans": "已加载 {loaded}/{total} 项",
       "args": {
         "loaded": "number",
         "total": "number"
@@ -10946,10 +10959,10 @@
       "context": "Confirmed match count in History search."
     },
     "p8_reopen_hint": {
-      "en": "Reopen a reminder to return it to Agenda.",
-      "zh-Hans": "将提醒标记为未完成后，它会回到日程。",
+      "en": "Returns this reminder to Agenda.",
+      "zh-Hans": "提醒会回到日程。",
       "args": {},
-      "context": "Hint at the top of Completed History."
+      "context": "Supporting text under Reopen in a completed or skipped reminder’s menu."
     },
     "p8_selection_changed": {
       "en": "Some records changed or are unavailable. Review and select them again.",
@@ -10978,10 +10991,10 @@
       "context": "Title for a mixed selection including reminders, routine days and routine plans."
     },
     "p8_purge_selected": {
-      "en": "This permanently deletes the selected items and their activity. You can’t restore them from Trash.",
-      "zh-Hans": "所选项目及其操作记录将被永久删除，之后无法从回收站恢复。",
+      "en": "This can’t be undone. The selected items and their activity will be permanently removed from Trash.",
+      "zh-Hans": "此操作无法撤销。所选项目及其操作记录将被永久删除，无法从回收站恢复。",
       "args": {},
-      "context": "Confirmation body when selection includes whole routine families."
+      "context": "Confirmation for multiple items or a whole routine or repeat series. The permanent deletion warning comes first so it stays visible at large type sizes."
     },
     "p8_purge_families": {
       "en": "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days}).",

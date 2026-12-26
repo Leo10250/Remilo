@@ -82,26 +82,29 @@ A sheet uses Close at the end or Back at the start when nested. Keep Close
 separate from the action group. Progress indicators have no button surface.
 
 Anchor the browse action group to the right. Keep Search followed by Settings
-on Agenda, Lists, individual lists and History. In an individual list and in
-History, add the vertical More icon last in that group. This follows
+on Agenda, Lists, individual lists and History. Individual lists add the vertical
+More icon last in the group, following
 [Android's app bar ordering](https://m2.material.io/design/components/app-bars-top.html/).
-Give the menu the name of the list or active History collection. Omit the
-slot when there are no collection actions. Only Filters sits beside the tabs.
+Name the menu after the list. Only Filters sits beside the tabs.
 Share button geometry, glyphs, press feedback and focus indicators.
+Use a compact text action aligned with the section heading for New list
+and with the result count for Select in History.
 
-Search replaces the title and tabs with one fixed field. Where available,
-Filters comes before Settings and More stays last. Allow space for Clear before
-typing begins. When the text needs more room, put the commands above the field
-and give the query the full width. Its scope, match count, removable filters
+Search replaces the title and tabs with a single floating field. Keep its
+surface steady on focus, with a distinct caret and translucent text selection.
+Group the remaining commands separately, with Filters before Settings and
+More last where available. Allow space for Clear before typing begins.
+When the text needs more room, put the commands above the field and give
+the query the full width. Its scope, match count, removable filters
 and empty state belong with the results.
 
-Use a filled [pill](../src/ui/pill-selection.tsx) for the selected tab. Keep
-labels and targets still as the selection moves. When all labels fit, give
-them equal space and slide the fill and its contrasting lettering together.
-Switch directly with reduced motion. Let whole choices wrap and select in
-place when space is tight. Use [radio choices](../src/ui/segment-picker.tsx)
-for a single form value such as alert type or the draft date range. Give the
-selected value a filled surface and a check when space permits. Stack long choices.
+Use the [shared segmented control](../src/ui/segment-picker.tsx) for browse tabs,
+alert type and the search date range. Navigation uses tab semantics and a form
+value uses radio semantics. Each choice draws one label on its own surface.
+Use the filled pill and contrasting label as the selection indicator, including
+Compact and Expanded in Android widget setup. Reserve a separate outline for
+keyboard focus. Give each label the same padding and distribute remaining room
+evenly. Keep labels still on selection, wrap whole tabs and stack long form choices.
 
 [Apple's material design guidance](https://developer.apple.com/videos/play/wwdc2025/219/)
 informs the separation of floating navigation from stable content. Remilo uses
@@ -312,6 +315,9 @@ grow for descriptions and larger text. Keep context and shared explanations
 outside the group. Make the whole row tappable.
 Disabled commands keep the row surface with muted text and icons. Use neutral actions for
 moves to Trash. Reserve red actions for permanent deletion or irreversible loss.
+Lead deletion confirmations with the consequence. Keep Cancel and the action
+together in the footer. In a short window, let them scroll with the explanation
+so they cannot cover it.
 Forward chevrons lead to a new screen or picker. Immediate commands such as
 Snooze and Skip omit the chevron. Up and down chevrons show expansion in place.
 Use a radio or a reserved check slot for single choice and checkboxes for
@@ -332,6 +338,8 @@ and language with privacy-safe pre-unlock content.
 
 Reminder and routine editors use an addressable sheet with a rounded surface,
 Close or Back, one scrollable form and a persistent Save above the keyboard.
+Anchor the heading and title field at the top of the editor. Let the keyboard
+reduce the scrollable area while the footer follows its edge.
 Use the same contrasting connected rows inside editors for related destinations,
 switches and editable exercises. Keep text inputs and static explanations outside
 these groups. Outline editable date and time fields and leave fixed dates as text.

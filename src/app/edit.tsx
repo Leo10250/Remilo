@@ -193,7 +193,7 @@ function ReminderEditor() {
     );
   if (editing && !source.data)
     return (
-      <RouteSheet title={t('m_1f1353b055df')} onClose={close}>
+      <RouteSheet editor title={t('m_1f1353b055df')} onClose={close}>
         <QueryState
           loading={source.isLoading}
           error={source.error}
@@ -800,8 +800,8 @@ function EditorForm({
   );
   return (
     <RouteSheet
+      editor
       title={t(creation ? 'm_70f22f445886' : 'm_1f1353b055df')}
-      inset={creation ? 36 : 16}
       onClose={() => {
         if (!dirty && !retrySave && !busy && !resolvingTime) finishEditing();
         if (router.canGoBack()) router.back();

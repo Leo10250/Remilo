@@ -118,6 +118,7 @@ export function RouteSheet({
   onClose,
   footer,
   actions,
+  editor = false,
   inset = 20,
   scrollKey,
   children,
@@ -126,6 +127,7 @@ export function RouteSheet({
   onClose: () => void;
   footer?: ReactNode;
   actions?: ReactNode;
+  editor?: boolean;
   inset?: number;
   scrollKey?: string;
 }>) {
@@ -163,6 +165,7 @@ export function RouteSheet({
       >
         <SheetSurface
           routeProgress={motion?.progress}
+          anchoredTop={editor}
           onExited={motion?.finish}
           covered={covered}
           header={header}
@@ -171,17 +174,20 @@ export function RouteSheet({
           reduced={reduced}
           style={{
             ...readingColumn,
-            marginTop: height < 580 || scale >= 1.6 ? space.xs : inset,
+            // The title stays anchored as the keyboard takes space from the scroll area.
+            marginTop: scale >= 1.6 || (!editor && height < 580) ? space.xs : inset,
+            flex: editor ? 1 : undefined,
             flexShrink: 1,
             overflow: 'hidden',
             backgroundColor: colors.surface,
           }}
         >
           <FormViewport
-            fill={false}
+            fill={editor}
             footer={footer && <SheetFooter>{footer}</SheetFooter>}
             scrollKey={scrollKey}
             contentStyle={{
+              flexGrow: editor ? 1 : 0,
               padding: space.gutter,
               gap: space.md,
               backgroundColor: colors.background,

@@ -52,6 +52,10 @@
   <string name="l10n_ui_history">History</string>
   <string name="l10n_ui_history_scope">%1$s · %2$s</string>
   <string name="l10n_ui_close_menu">Close menu</string>
+  <plurals name="l10n_ui_history_count">
+    <item quantity="one">%1$s item</item>
+    <item quantity="other">%1$s items</item>
+  </plurals>
   <string name="l10n_ui_history_select">Select</string>
   <string name="l10n_ui_history_select_record">Select this item</string>
   <string name="l10n_ui_search_date_range">Date range</string>
@@ -553,7 +557,7 @@
   <string name="l10n_m_bc45a4c01ee7">This reminder changed. Your draft is kept. Review the latest changes before editing or saving.</string>
   <string name="l10n_m_914801fd4cfa">Loading the latest changes…</string>
   <string name="l10n_m_77bcd00eca3e">This draft will create a separate reminder when you Save. Review its timing first.</string>
-  <string name="l10n_m_41f45aa7f7ff">What do you want to remember?</string>
+  <string name="l10n_m_41f45aa7f7ff">Reminder title</string>
   <string name="l10n_m_f5c72a8860c3">Could not check this time. Try again.</string>
   <string name="l10n_m_aa0d9f285325">Checking time…</string>
   <string name="l10n_m_6239b93e96e9">Notes (optional)</string>
@@ -650,7 +654,7 @@
   <string name="l10n_m_ab81e9366bfe">Manage lists</string>
   <string name="l10n_m_308d5a0903f2">Lists</string>
   <string name="l10n_m_6395ef0c2432">No list is the default. Lists organize reminders without changing their alerts.</string>
-  <string name="l10n_m_3fb9aa9bdbb5">Create new list</string>
+  <string name="l10n_m_3fb9aa9bdbb5">New list</string>
   <string name="l10n_m_ff3b424445ad">Built-in views</string>
   <string name="l10n_m_92ee0233f013">Repeats</string>
   <string name="l10n_m_baa6cb3b3dc6">Manage recurring reminders</string>
@@ -1052,7 +1056,7 @@
   <string name="l10n_m_c1b15a371248">Delete permanently?</string>
   <string name="l10n_m_85941fb9c992">Delete </string>
   <string name="l10n_m_a0a562e6ea38"> reminders permanently?</string>
-  <string name="l10n_m_78136cc030b2">This removes the reminder content and activity. It cannot be undone or restored from Trash.</string>
+  <string name="l10n_m_78136cc030b2">This can’t be undone. Reminder content and activity will be permanently removed from Trash.</string>
   <string name="l10n_m_75f706a0f85d">The associated repeat series and its other occurrences are kept.</string>
   <string name="l10n_m_181e6c051fea">Could not resolve the end date. Choose another date or try again.</string>
   <string name="l10n_m_acb7fa5f7b05">Could not apply this repeat rule. Try again.</string>
@@ -1814,12 +1818,12 @@
     <item quantity="one">%1$s match</item>
     <item quantity="other">%1$s matches</item>
   </plurals>
-  <string name="l10n_p8_reopen_hint">Reopen a reminder to return it to Agenda.</string>
+  <string name="l10n_p8_reopen_hint">Returns this reminder to Agenda.</string>
   <string name="l10n_p8_selection_changed">Some records changed or are unavailable. Review and select them again.</string>
   <string name="l10n_p8_routine_reopen_unavailable">Close selection, then open the dated routine record to review or correct it.</string>
   <string name="l10n_p8_missing_list">This list is unavailable. Go back to Lists to choose another list.</string>
   <string name="l10n_p8_purge_count">Permanently delete %1$s items?</string>
-  <string name="l10n_p8_purge_selected">This permanently deletes the selected items and their activity. You can’t restore them from Trash.</string>
+  <string name="l10n_p8_purge_selected">This can’t be undone. The selected items and their activity will be permanently removed from Trash.</string>
   <string name="l10n_p8_purge_families">This permanently deletes the selected routine plans (%1$s) and all their recorded days (%2$s).</string>
   <string name="l10n_additional_details">Additional details</string>
   <string name="l10n_fact_start">Event start</string>

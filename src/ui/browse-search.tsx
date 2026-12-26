@@ -23,7 +23,8 @@ import {
   useContainedColors,
 } from './contained-style';
 import { useAppearanceHold, useFontScaleOverride } from './theme';
-import { textMetrics, shape, space, typography } from './tokens';
+import { textSelection } from './colors';
+import { textMetrics, space, typography } from './tokens';
 
 /** Only an explicit open requests the IME. Returning to a retained search preserves the query. */
 export function useBrowseSearch(key: string, browseKey = key) {
@@ -211,13 +212,11 @@ export function BrowseSearchBar({
   const colors = useContainedColors();
   const scale = useFontScaleOverride();
   const { width, fontScale } = useWindowDimensions();
-  const [focused, setFocused] = useState(false);
   const [available, setAvailable] = useState<number>();
-  const inset = space.md + space.xs;
   const inlineWidth =
     (available ?? Math.min(width, layout.contentWidth)) -
-    2 * inset -
-    space.xs -
+    2 * layout.gutter -
+    layout.tabGap -
     (2 + Number(!!filter) + Number(!!settings.menu)) * layout.control;
   // Leave room for the query and Clear from the outset. Typing the first
   // character should never move the field or its neighboring commands.
@@ -249,36 +248,27 @@ export function BrowseSearchBar({
           actions={actions}
         />
       )}
-      <FloatingSurface
-        overContent
+      <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          marginHorizontal: space.md,
-          padding: space.xs,
+          marginHorizontal: layout.gutter,
+          gap: layout.tabGap,
         }}
       >
-        {!stacked && (
-          <IconButton
-            icon="arrow_back"
-            buttonRef={exitRef}
-            label={exitLabel}
-            disabled={disabled}
-            onPress={exit}
-          />
-        )}
-        <View
-          style={{
-            flex: 1,
-            flexDirection: 'row',
-            alignItems: 'center',
-            borderRadius: shape.roundAction,
-            borderWidth: 2,
-            borderColor: focused ? colors.focus : 'transparent',
-            backgroundColor: focused ? colors.background : 'transparent',
-            marginRight: stacked ? 0 : space.xs,
-          }}
+        <FloatingSurface
+          overContent
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
         >
+          {!stacked && (
+            <IconButton
+              icon="arrow_back"
+              buttonRef={exitRef}
+              label={exitLabel}
+              disabled={disabled}
+              onPress={exit}
+            />
+          )}
           <TextInput
             ref={inputRef}
             accessibilityLabel={t(lists ? 'lists_search' : 'm_608e5f5e0f40')}
@@ -286,15 +276,12 @@ export function BrowseSearchBar({
             onChangeText={(next) => {
               if (enabled()) onChangeQuery(next);
             }}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
             underlineColorAndroid="transparent"
             placeholder={t(
               compact ? 'browse_search_compact' : lists ? 'lists_search' : 'm_2796b78f7c5e',
             )}
             placeholderTextColor={colors.muted}
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
+            {...textSelection(colors)}
             editable={!disabled}
             returnKeyType="search"
             style={{
@@ -303,8 +290,8 @@ export function BrowseSearchBar({
               minHeight: layout.control,
               outlineStyle: 'solid',
               outlineWidth: 0,
-              paddingLeft: space.sm,
-              paddingRight: space.xs,
+              paddingLeft: stacked ? space.gutter : space.xs,
+              paddingRight: query ? space.xs : space.gutter,
               backgroundColor: 'transparent',
               color: colors.ink,
               fontSize: typography.body * scale,
@@ -323,9 +310,13 @@ export function BrowseSearchBar({
               }}
             />
           )}
-        </View>
-        {!stacked && actions}
-      </FloatingSurface>
+        </FloatingSurface>
+        {!stacked && (
+          <FloatingSurface overContent style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {actions}
+          </FloatingSurface>
+        )}
+      </View>
     </View>
   );
 }

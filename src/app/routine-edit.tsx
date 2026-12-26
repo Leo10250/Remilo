@@ -65,7 +65,7 @@ export default function RoutineEditor() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/routines'));
   if (!nativeAvailable || (editing && !query.data))
     return (
-      <RouteSheet title={t(editing ? 'routine_edit' : 'routine_new')} onClose={back}>
+      <RouteSheet editor title={t(editing ? 'routine_edit' : 'routine_new')} onClose={back}>
         {!nativeAvailable ? (
           <Copy>{t('m_00b26ac6b4a0')}</Copy>
         ) : (
@@ -323,6 +323,7 @@ function RoutineEditorForm({
   const noAlert = draft.mode === 'None';
   return (
     <RouteSheet
+      editor
       title={t(existing ? 'routine_edit' : 'routine_new')}
       onClose={leave}
       actions={

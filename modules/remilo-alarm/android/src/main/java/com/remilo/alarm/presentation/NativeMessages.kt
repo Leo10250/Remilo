@@ -51,6 +51,7 @@ object NativeMessages {
   fun ui_history(): L10n.Message = L10n.Message("ui_history")
   fun ui_history_scope(collection: String, list: String): L10n.Message = L10n.Message("ui_history_scope", mapOf("collection" to collection.toString(), "list" to list.toString()))
   fun ui_close_menu(): L10n.Message = L10n.Message("ui_close_menu")
+  fun ui_history_count(count: Number): L10n.Message = L10n.Message("ui_history_count", mapOf("count" to count.toString()))
   fun ui_history_select(): L10n.Message = L10n.Message("ui_history_select")
   fun ui_history_select_record(): L10n.Message = L10n.Message("ui_history_select_record")
   fun ui_search_date_range(): L10n.Message = L10n.Message("ui_search_date_range")

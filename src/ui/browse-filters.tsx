@@ -17,6 +17,7 @@ import {
   Choice,
   ConnectedGroup,
   Copy,
+  Heading,
   Icon,
   IconButton,
   QueryState,
@@ -262,9 +263,10 @@ export function BrowseFilterSheet({
       {draft && (
         <>
           {dateRange && (
-            <ConnectedGroup title={t('ui_search_date_range')}>
+            <View style={{ gap: space.sm }}>
+              <Heading>{t('ui_search_date_range')}</Heading>
               <SegmentPicker {...dateRange} label={t('ui_search_date_range')} disabled={disabled} />
-            </ConnectedGroup>
+            </View>
           )}
           {kind === 'agenda' && (
             <ConnectedGroup title={t('m_920e413c7d41')}>

@@ -11,7 +11,7 @@ import type {
   ContentCommand,
   SeriesRemovalCommand,
 } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { ActionPair, Button, Copy, Sheet, Choice, ConnectedGroup } from './components';
+import { Button, ConfirmationSheet, Copy, Choice, ConnectedGroup } from './components';
 
 export type TrashScope = 'Delete' | 'TrashFollowing' | 'TrashSeries';
 export function trashCommand(
@@ -84,8 +84,18 @@ export function TrashConfirmation({
     );
   }
   return (
-    <Sheet
-      purpose="form"
+    <ConfirmationSheet
+      confirm={
+        <Button
+          label={t('m_9adcdf33dce1')}
+          icon="delete"
+          variant="neutral"
+          onPress={() => {
+            onConfirm(scope);
+            setScope('Delete');
+          }}
+        />
+      }
       returnFocusRef={returnFocusRef}
       title={t('series_trash_scope')}
       visible={recurring}
@@ -126,18 +136,6 @@ export function TrashConfirmation({
           </View>
         </>
       )}
-      <ActionPair primaryLast>
-        <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={reset} />
-        <Button
-          label={t('m_9adcdf33dce1')}
-          icon="delete"
-          variant="neutral"
-          onPress={() => {
-            onConfirm(scope);
-            setScope('Delete');
-          }}
-        />
-      </ActionPair>
-    </Sheet>
+    </ConfirmationSheet>
   );
 }

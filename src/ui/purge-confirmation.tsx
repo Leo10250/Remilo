@@ -4,11 +4,13 @@ import type { RefObject } from 'react';
 
 import type { HistoryTarget } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import { seriesTrashScope } from '../domain/presentation';
-import { ActionFeedback, ActionPair, Button, Copy, Sheet } from './components';
+import { ActionFeedback, Button, ConfirmationSheet, Copy } from './components';
 
 /** Parents capture the displayed identities/revisions before opening this sheet. */
 export function PurgeConfirmation({
   items,
+  scope,
+  confirmLabel,
   changed = false,
   returnFocusRef,
   returnFocusWhen,
@@ -16,6 +18,8 @@ export function PurgeConfirmation({
   onConfirm,
 }: {
   items: readonly HistoryTarget[];
+  scope?: string;
+  confirmLabel?: string;
   changed?: boolean;
   returnFocusRef?: RefObject<View | null>;
   returnFocusWhen?: () => boolean;
@@ -25,17 +29,29 @@ export function PurgeConfirmation({
   'use no memo';
   const t = useTranslation();
   const families = items.flatMap((item) => (item.routineFamily ? [item.routineFamily] : []));
+  const grouped = items.length > 1 || items.some((item) => item.routineFamily || item.seriesFamily);
   return (
-    <Sheet
-      purpose="form"
+    <ConfirmationSheet
+      confirm={
+        <Button
+          label={confirmLabel ?? t('m_280b10c89cc4')}
+          variant="danger"
+          disabled={changed}
+          onPress={onConfirm}
+        />
+      }
       title={items.length <= 1 ? t('m_c1b15a371248') : t('p8_purge_count', { count: items.length })}
       visible={items.length > 0}
       onClose={onCancel}
       returnFocusWhen={returnFocusWhen}
       returnFocusRef={returnFocusRef}
     >
-      {items.length === 1 && <Copy heading>{items[0].title}</Copy>}
-      <Copy>{families.length ? t('p8_purge_selected') : t('m_78136cc030b2')}</Copy>
+      <Copy>{t(grouped ? 'p8_purge_selected' : 'm_78136cc030b2')}</Copy>
+      {items.length === 1 ? (
+        <Copy heading>{items[0].title}</Copy>
+      ) : (
+        scope && <Copy muted>{scope}</Copy>
+      )}
       {families.length > 0 && (
         <Copy>
           {t('p8_purge_families', {
@@ -52,16 +68,6 @@ export function PurgeConfirmation({
         <Copy muted>{t('m_75f706a0f85d')}</Copy>
       )}
       {changed && <ActionFeedback message={t('p8_selection_changed')} tone="warning" />}
-      <ActionPair primaryLast>
-        <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={onCancel} />
-
-        <Button
-          label={t('m_280b10c89cc4')}
-          variant="danger"
-          disabled={changed}
-          onPress={onConfirm}
-        />
-      </ActionPair>
-    </Sheet>
+    </ConfirmationSheet>
   );
 }

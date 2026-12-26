@@ -56,7 +56,10 @@ export function segmentColors(
   pressed: boolean,
   disabled: boolean,
 ) {
-  if (disabled) return { backgroundColor: colors.disabledSurface, color: colors.disabledInk };
+  if (disabled)
+    return selected
+      ? { backgroundColor: colors.muted, color: colors.surface }
+      : { backgroundColor: colors.track, color: colors.disabledInk };
   if (pressed && !selected) return { backgroundColor: colors.trackPressed, color: colors.ink };
   return selected
     ? {

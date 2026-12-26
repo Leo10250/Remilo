@@ -8,7 +8,7 @@ import {
   useContainedColors,
 } from './contained-style';
 import { connectedCorners, textMetrics, lineHeightFor, typography, space, shape } from './tokens';
-import { blendColors, type Colors } from './colors';
+import { blendColors, textSelection, type Colors } from './colors';
 import { useLocalizedState, useLocale, useTranslation } from '../localization/react';
 import { t, ownedMessage, currentLanguage, type LocalizedMessage } from '../localization';
 import { useTimeFormatting, useTimeDisplay } from './time-display';
@@ -272,7 +272,8 @@ export function Button({
   disabled?: boolean;
   /** Block a conflicting tap during a local draft conversion without flashing a save state. */
   guarded?: boolean;
-  variant?: 'primary' | 'secondary' | 'neutral' | 'danger' | 'outlined' | 'dangerOutline';
+  variant?:
+    'primary' | 'secondary' | 'neutral' | 'danger' | 'outlined' | 'dangerOutline' | 'inline';
   icon?: IconName;
   busy?: boolean;
   accessibilityLabel?: string;
@@ -289,6 +290,7 @@ export function Button({
     [focused, setFocused] = useState(false);
 
   const filled = variant === 'primary' || variant === 'danger';
+  const inline = variant === 'inline';
   const c = foundation?.colors,
     blocked = disabled || busy;
   const palette = c ?? colors;
@@ -297,6 +299,7 @@ export function Button({
       ? c.disabledInk
       : {
           primary: state === 'pressed' && c ? c.onPrimaryPressed : palette.accentInk,
+          inline: blocked ? colors.muted : palette.accent,
           danger: palette.dangerInk,
           secondary: palette.accent,
           outlined: palette.ink,
@@ -305,6 +308,7 @@ export function Button({
         }[variant];
   const restingFill = {
     primary: palette.accent,
+    inline: 'transparent',
     danger: c?.dangerSurface ?? colors.danger,
     secondary: colors.surface,
     neutral: palette.track,
@@ -348,7 +352,7 @@ export function Button({
           !filled &&
           (active || (highlight && (variant === 'secondary' || variant === 'dangerOutline')));
         let backgroundColor = restingFill;
-        if (c && blocked) backgroundColor = c.disabledSurface;
+        if (c && blocked && !inline) backgroundColor = c.disabledSurface;
         else if (active && variant === 'danger') backgroundColor = colors.dangerPressed;
         else if (active && variant === 'primary') backgroundColor = colors.primaryPressed;
         else if (active && variant === 'neutral') backgroundColor = colors.trackPressed;
@@ -360,6 +364,12 @@ export function Button({
           : outline;
         return [
           styles.button,
+          inline && {
+            minHeight: contained.layout.control,
+            minWidth: contained.layout.control,
+            paddingHorizontal: space.sm,
+            paddingVertical: space.xs,
+          },
           {
             backgroundColor,
             borderColor,
@@ -368,7 +378,7 @@ export function Button({
             flexGrow: stretch ? 1 : undefined,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: space.sm,
+            gap: inline ? space.xs : space.sm,
           },
         ];
       }}
@@ -388,7 +398,11 @@ export function Button({
           minWidth: 0,
           flexShrink: 1,
           textAlign: 'center',
-          ...containedTextStyle('action', scale, currentLanguage() === 'zh-Hans'),
+          ...containedTextStyle(
+            inline ? 'segment' : 'action',
+            scale,
+            currentLanguage() === 'zh-Hans',
+          ),
         }}
       >
         {label}
@@ -502,8 +516,7 @@ export function Field({
         ref={inputRef}
         accessibilityLabel={required ? t('field_required_label', { label }) : label}
         placeholderTextColor={colors.muted}
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
+        {...textSelection(colors)}
         underlineColorAndroid="transparent"
         {...props}
         placeholder={composer && Math.max(scale, fontScale) >= 1.6 ? label : props.placeholder}
@@ -1055,7 +1068,7 @@ export function ConnectedGroup({
   const sheet = isSheet(surface);
   const backgroundColor = sheet ? colors.sheetRow : colors.surface;
   return (
-    <View style={{ gap: space.sm }}>
+    <View style={{ gap: headingAction ? space.md : space.sm }}>
       {title && <Heading action={headingAction}>{title}</Heading>}
       <View
         accessibilityRole={radioGroup ? 'radiogroup' : undefined}
@@ -1656,6 +1669,38 @@ export function Sheet<Item>(props: SheetProps<Item>) {
   return <SheetPresence>{visible && <SheetWindow {...props} reduced={reduced} />}</SheetPresence>;
 }
 
+/** Keep Cancel beside the decision while a long scope or warning scrolls.
+ * On short windows let both scroll so the actions cannot hide the warning. */
+export function ConfirmationSheet({
+  confirm,
+  children,
+  ...props
+}: Omit<SheetProps<never>, 'purpose' | 'footer' | 'virtualList'> & {
+  confirm: ReactNode;
+}) {
+  const t = useTranslation();
+  const { height, fontScale } = useWindowDimensions();
+  const scale = Math.max(fontScale, useFontScaleOverride());
+  // Allow room for the heading, explanation and two stacked actions.
+  const pin = height >= 6 * contained.layout.control * scale;
+  const actions = (
+    <ActionPair primaryLast>
+      <Button label={t('m_19766ed6ccb2')} variant="outlined" onPress={props.onClose} />
+      {confirm}
+    </ActionPair>
+  );
+  return (
+    <Sheet
+      {...props}
+      purpose="form"
+      footer={pin && <BottomActionBar integrated>{actions}</BottomActionBar>}
+    >
+      {children}
+      {!pin && actions}
+    </Sheet>
+  );
+}
+
 function SheetWindow<Item>({
   title,
   closeLabel,
@@ -1762,7 +1807,12 @@ function SheetWindow<Item>({
                             paddingBottom: space.md,
                             gap: space.sm,
                           }
-                        : { padding: 16, gap: 12, backgroundColor: colors.background }
+                        : {
+                            flexGrow: fullHeight ? 1 : 0,
+                            padding: space.gutter,
+                            gap: space.md,
+                            backgroundColor: colors.background,
+                          }
                     }
                     virtualList={virtualList}
                   >

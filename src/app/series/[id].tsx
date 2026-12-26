@@ -34,7 +34,7 @@ import {
   Page,
   QueryState,
   SettingRow,
-  Sheet,
+  ConfirmationSheet,
   Status,
 } from '../../ui/components';
 import { engine, nativeAvailable } from '../../ui/native';
@@ -147,24 +147,8 @@ export default function SeriesDetails() {
         <>
           <RootNotice disabled={action.guarded} />
           <CommandRecovery action={action} />
-          <Sheet
-            purpose="form"
-            visible={!!removal}
-            title={t(
-              removal?.kind === 'EndSeries' ? 'series_end_question' : 'series_trash_question',
-            )}
-            onClose={() => setRemoval(null)}
-          >
-            <Copy heading>{removal?.title}</Copy>
-            <Copy>
-              {t(removal?.kind === 'EndSeries' ? 'series_end_help' : 'series_trash_help')}
-            </Copy>
-            <ActionPair primaryLast>
-              <Button
-                label={t('m_19766ed6ccb2')}
-                variant="outlined"
-                onPress={() => setRemoval(null)}
-              />
+          <ConfirmationSheet
+            confirm={
               <Button
                 label={t(removal?.kind === 'EndSeries' ? 'series_end' : 'm_9adcdf33dce1')}
                 variant={removal?.kind === 'TrashSeries' ? 'neutral' : 'primary'}
@@ -183,8 +167,18 @@ export default function SeriesDetails() {
                   });
                 }}
               />
-            </ActionPair>
-          </Sheet>
+            }
+            visible={!!removal}
+            title={t(
+              removal?.kind === 'EndSeries' ? 'series_end_question' : 'series_trash_question',
+            )}
+            onClose={() => setRemoval(null)}
+          >
+            <Copy heading>{removal?.title}</Copy>
+            <Copy>
+              {t(removal?.kind === 'EndSeries' ? 'series_end_help' : 'series_trash_help')}
+            </Copy>
+          </ConfirmationSheet>
         </>
       }
       virtualList={{

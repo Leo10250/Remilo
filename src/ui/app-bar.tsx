@@ -1,13 +1,6 @@
 import { useState, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-  type Text,
-} from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions, type Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from '../localization/react';
 import {
@@ -22,10 +15,10 @@ import {
 } from './contained-style';
 import { IconButton } from './icons';
 import { FloatingSurface } from './floating-surface';
-import { PillSelection } from './pill-selection';
+import { SegmentPicker, type SegmentChoices } from './segment-picker';
 import { ScrollContinuation } from './scroll-continuation';
 import { useAtmosphere, useFontScaleOverride } from './theme';
-import { shape, space } from './tokens';
+import { space } from './tokens';
 import { useTimeDisplay } from './time-display';
 import { floatingColors } from './colors';
 
@@ -296,35 +289,10 @@ export function AppBar({
   );
 }
 
-export type TabChoices<T extends string> = {
-  entries: readonly { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-  disabled: boolean;
-};
-
-/** Entire labels can wrap to the next row. Selection never changes a label's width. */
 export function BrowseTabs<T extends string>({
-  entries,
-  value,
-  onChange,
-  disabled,
   filter,
-}: TabChoices<T> & { filter?: ReactNode }) {
-  const colors = useContainedColors();
-  const [focused, setFocused] = useState<T | null>(null);
-  const [available, setAvailable] = useState(0);
-  const { fontScale } = useWindowDimensions();
-  const scale = useFontScaleOverride();
-  const samples = entries.map(({ label }) => ({ role: 'segment' as const, text: label }));
-  const key = JSON.stringify([fontScale, scale, samples]);
-  const { widths, report } = useTextWidths(key, samples.length);
-  const equal =
-    !!widths &&
-    (Math.max(...widths) + 2 * (space.xs + layout.tabInset)) * entries.length <= available;
-  const index = entries.findIndex((entry) => entry.value === value);
-  const sliding = equal && index >= 0 && !disabled;
-  const [press, setPress] = useState<T | null>(null);
+  ...choices
+}: SegmentChoices<T> & { filter?: ReactNode }) {
   return (
     <View
       style={{
@@ -335,91 +303,7 @@ export function BrowseTabs<T extends string>({
         gap: layout.tabGap,
       }}
     >
-      <FloatingSurface overContent wrapped={!equal} style={{ flex: 1 }}>
-        <View
-          accessibilityRole="tablist"
-          onLayout={onVisibleWidth(setAvailable)}
-          style={{ flexDirection: 'row', flexWrap: 'wrap' }}
-        >
-          <TextWidthProbe key={key} samples={samples} onMeasure={report} />
-          {entries.map((entry) => {
-            const selected = entry.value === value;
-            const filled = selected && !sliding;
-            return (
-              <Pressable
-                key={entry.value}
-                accessibilityRole="tab"
-                accessibilityLabel={entry.label}
-                aria-selected={selected}
-                accessibilityState={{ selected, disabled }}
-                disabled={disabled}
-                onPress={() => onChange(entry.value)}
-                onPressIn={() => setPress(entry.value)}
-                onPressOut={() => setPress(null)}
-                onFocus={() => setFocused(entry.value)}
-                onBlur={() => setFocused(null)}
-                style={() => ({
-                  minHeight: layout.control,
-                  minWidth: layout.control,
-                  maxWidth: '100%',
-                  flexGrow: 1,
-                  flexBasis: equal ? 0 : undefined,
-                  padding: layout.tabInset - 2,
-                  borderWidth: 2,
-                  borderRadius: shape.roundAction,
-                  borderColor: focused === entry.value ? colors.focus : 'transparent',
-                })}
-              >
-                {({ pressed }) => (
-                  <View
-                    style={{
-                      flex: 1,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: shape.roundAction,
-                      padding: space.xs,
-                      backgroundColor: filled
-                        ? disabled
-                          ? colors.disabledSurface
-                          : pressed
-                            ? colors.primaryPressed
-                            : colors.segment
-                        : pressed && !disabled
-                          ? colors.tonalPressed
-                          : 'transparent',
-                    }}
-                  >
-                    <ContainedText
-                      role="segment"
-                      style={{
-                        color: disabled
-                          ? colors.disabledInk
-                          : filled
-                            ? colors.segmentInk
-                            : pressed
-                              ? colors.tonalPressedInk.muted
-                              : colors.muted,
-                        textAlign: 'center',
-                      }}
-                    >
-                      {entry.label}
-                    </ContainedText>
-                  </View>
-                )}
-              </Pressable>
-            );
-          })}
-          {sliding && (
-            <PillSelection
-              key={key + available}
-              width={available}
-              index={index}
-              labels={entries.map((entry) => entry.label)}
-              pressed={press === value}
-            />
-          )}
-        </View>
-      </FloatingSurface>
+      <SegmentPicker tabs {...choices} />
       {filter && <FloatingSurface overContent>{filter}</FloatingSurface>}
     </View>
   );

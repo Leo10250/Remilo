@@ -601,7 +601,6 @@ export const presentation = {
     },
     "motion": {
       "focusReturnMs": 350,
-      "tabTravelMs": 230,
       "completionMs": 260
     },
     "scrim": "#251c2966",

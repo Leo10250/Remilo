@@ -4,7 +4,7 @@ import { t, live } from '../localization';
 import { type Ref } from 'react';
 import { View } from 'react-native';
 import type { ReminderDraft } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
-import { Choice, ConnectedGroup, Copy } from './components';
+import { Copy } from './components';
 import { SegmentPicker } from './segment-picker';
 
 type AlertMode = NonNullable<ReminderDraft['mode']>;
@@ -37,32 +37,6 @@ export function ComposerAlertModes({
 }) {
   const t = useTranslation();
   const label = t('m_ab30d609b7e2');
-  if (showDescription)
-    return (
-      <View style={{ gap: space.sm }}>
-        <ConnectedGroup radioGroup accessibilityLabel={label}>
-          {choices.map((choice) => (
-            <Choice
-              key={choice.value}
-              label={choice.label}
-              icon={
-                choice.value === 'Alarm'
-                  ? 'alarm'
-                  : choice.value === 'Notification'
-                    ? 'notifications'
-                    : 'alarm_off'
-              }
-              disabled={disabled}
-              selected={choice.value === value}
-              onPress={() => onChange(choice.value)}
-            />
-          ))}
-        </ConnectedGroup>
-        <Copy muted size={typography.supporting}>
-          {choices.find((choice) => choice.value === value)?.description}
-        </Copy>
-      </View>
-    );
   return (
     <View style={{ gap: space.xs }}>
       <Copy muted size={typography.supporting}>
@@ -76,6 +50,11 @@ export function ComposerAlertModes({
         label={label}
         selectedRef={selectedRef}
       />
+      {showDescription && (
+        <Copy muted size={typography.supporting}>
+          {choices.find((choice) => choice.value === value)?.description}
+        </Copy>
+      )}
     </View>
   );
 }

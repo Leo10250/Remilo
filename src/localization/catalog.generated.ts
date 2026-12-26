@@ -52,6 +52,10 @@ export const catalogs = {
     "ui_history": "History",
     "ui_history_scope": "{collection} · {list}",
     "ui_close_menu": "Close menu",
+    "ui_history_count": {
+      "one": "{count} item",
+      "other": "{count} items"
+    },
     "ui_history_select": "Select",
     "ui_history_select_record": "Select this item",
     "ui_search_date_range": "Date range",
@@ -553,7 +557,7 @@ export const catalogs = {
     "m_bc45a4c01ee7": "This reminder changed. Your draft is kept. Review the latest changes before editing or saving.",
     "m_914801fd4cfa": "Loading the latest changes…",
     "m_77bcd00eca3e": "This draft will create a separate reminder when you Save. Review its timing first.",
-    "m_41f45aa7f7ff": "What do you want to remember?",
+    "m_41f45aa7f7ff": "Reminder title",
     "m_f5c72a8860c3": "Could not check this time. Try again.",
     "m_aa0d9f285325": "Checking time…",
     "m_6239b93e96e9": "Notes (optional)",
@@ -650,7 +654,7 @@ export const catalogs = {
     "m_ab81e9366bfe": "Manage lists",
     "m_308d5a0903f2": "Lists",
     "m_6395ef0c2432": "No list is the default. Lists organize reminders without changing their alerts.",
-    "m_3fb9aa9bdbb5": "Create new list",
+    "m_3fb9aa9bdbb5": "New list",
     "m_ff3b424445ad": "Built-in views",
     "m_92ee0233f013": "Repeats",
     "m_baa6cb3b3dc6": "Manage recurring reminders",
@@ -1052,7 +1056,7 @@ export const catalogs = {
     "m_c1b15a371248": "Delete permanently?",
     "m_85941fb9c992": "Delete ",
     "m_a0a562e6ea38": " reminders permanently?",
-    "m_78136cc030b2": "This removes the reminder content and activity. It cannot be undone or restored from Trash.",
+    "m_78136cc030b2": "This can’t be undone. Reminder content and activity will be permanently removed from Trash.",
     "m_75f706a0f85d": "The associated repeat series and its other occurrences are kept.",
     "m_181e6c051fea": "Could not resolve the end date. Choose another date or try again.",
     "m_acb7fa5f7b05": "Could not apply this repeat rule. Try again.",
@@ -1814,12 +1818,12 @@ export const catalogs = {
       "one": "{count} match",
       "other": "{count} matches"
     },
-    "p8_reopen_hint": "Reopen a reminder to return it to Agenda.",
+    "p8_reopen_hint": "Returns this reminder to Agenda.",
     "p8_selection_changed": "Some records changed or are unavailable. Review and select them again.",
     "p8_routine_reopen_unavailable": "Close selection, then open the dated routine record to review or correct it.",
     "p8_missing_list": "This list is unavailable. Go back to Lists to choose another list.",
     "p8_purge_count": "Permanently delete {count} items?",
-    "p8_purge_selected": "This permanently deletes the selected items and their activity. You can’t restore them from Trash.",
+    "p8_purge_selected": "This can’t be undone. The selected items and their activity will be permanently removed from Trash.",
     "p8_purge_families": "This permanently deletes the selected routine plans ({families}) and all their recorded days ({days}).",
     "additional_details": "Additional details",
     "fact_start": "Event start",
@@ -1984,6 +1988,9 @@ export const catalogs = {
     "ui_history": "历史",
     "ui_history_scope": "{collection} · {list}",
     "ui_close_menu": "关闭菜单",
+    "ui_history_count": {
+      "other": "共 {count} 项"
+    },
     "ui_history_select": "选择",
     "ui_history_select_record": "选择此项",
     "ui_search_date_range": "日期范围",
@@ -2476,7 +2483,7 @@ export const catalogs = {
     "m_bc45a4c01ee7": "此提醒已更改。草稿已保留；编辑或保存前请检查最新更改。",
     "m_914801fd4cfa": "正在加载最新更改…",
     "m_77bcd00eca3e": "保存此草稿会创建独立提醒，请先检查时间。",
-    "m_41f45aa7f7ff": "有什么需要提醒的事？",
+    "m_41f45aa7f7ff": "提醒标题",
     "m_f5c72a8860c3": "无法检查此时间。请重试。",
     "m_aa0d9f285325": "正在检查时间…",
     "m_6239b93e96e9": "备注（可选）",
@@ -2573,7 +2580,7 @@ export const catalogs = {
     "m_ab81e9366bfe": "管理清单",
     "m_308d5a0903f2": "清单",
     "m_6395ef0c2432": "默认为“无清单”。清单用于整理提醒，不会更改其提醒方式和时间。",
-    "m_3fb9aa9bdbb5": "创建新清单",
+    "m_3fb9aa9bdbb5": "新建清单",
     "m_ff3b424445ad": "内置视图",
     "m_92ee0233f013": "重复提醒",
     "m_baa6cb3b3dc6": "管理重复提醒",
@@ -2975,7 +2982,7 @@ export const catalogs = {
     "m_c1b15a371248": "永久删除？",
     "m_85941fb9c992": "删除",
     "m_a0a562e6ea38": "项提醒且无法恢复？",
-    "m_78136cc030b2": "将移除提醒内容和操作记录，无法撤销，也无法从回收站恢复。",
+    "m_78136cc030b2": "此操作无法撤销。提醒内容和操作记录将被永久删除，无法从回收站恢复。",
     "m_75f706a0f85d": "这些重复提醒所属的系列及其中其他各次提醒会保留。",
     "m_181e6c051fea": "无法解析结束日期。请选择其他日期或重试。",
     "m_acb7fa5f7b05": "无法应用此重复规则。请重试。",
@@ -3091,7 +3098,7 @@ export const catalogs = {
     "m_f53a93bd763f": "显示更多城市",
     "m_47bf6cee7617": "将本次移至回收站？",
     "m_b9348a0ffde3": "将提醒移至回收站？",
-    "trash_restore_hint": "你可以从回收站恢复这条提醒。",
+    "trash_restore_hint": "可从回收站恢复。",
     "trash_occurrence_hint": "仅将本次移至回收站，其他各次提醒会保留。",
     "m_13a483f418fc": "将取消其提醒，可从回收站恢复。",
     "m_d24f58583752": "仅将本次移至回收站并取消本次提醒。其他各次提醒会保留。",
@@ -3722,16 +3729,16 @@ export const catalogs = {
     "p8_original": "原定",
     "p8_original_schedule": "原定于 {time}",
     "p8_selected": "已选择 {count} 项",
-    "p8_loaded": "已加载 {loaded} 项，共 {total} 项",
+    "p8_loaded": "已加载 {loaded}/{total} 项",
     "p8_matches": {
       "other": "{count} 条匹配结果"
     },
-    "p8_reopen_hint": "将提醒标记为未完成后，它会回到日程。",
+    "p8_reopen_hint": "提醒会回到日程。",
     "p8_selection_changed": "部分记录已更改或无法查看。请核对后重新选择。",
     "p8_routine_reopen_unavailable": "请先退出选择，再打开对应日期的日常计划记录进行查看或更正。",
     "p8_missing_list": "此清单已无法查看。请返回清单页面，选择其他清单。",
     "p8_purge_count": "要永久删除这 {count} 项吗？",
-    "p8_purge_selected": "所选项目及其操作记录将被永久删除，之后无法从回收站恢复。",
+    "p8_purge_selected": "此操作无法撤销。所选项目及其操作记录将被永久删除，无法从回收站恢复。",
     "p8_purge_families": "这会永久删除 {families} 个日常计划及其中全部 {days} 天的记录。",
     "additional_details": "更多信息",
     "fact_start": "日程开始",
@@ -3893,6 +3900,7 @@ export interface MessageArguments {
   ui_history: Record<string, never>;
   ui_history_scope: { collection: string; list: string };
   ui_close_menu: Record<string, never>;
+  ui_history_count: { count: number };
   ui_history_select: Record<string, never>;
   ui_history_select_record: Record<string, never>;
   ui_search_date_range: Record<string, never>;

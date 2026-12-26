@@ -1,8 +1,7 @@
 import { useState, type Ref } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import {
-  containedLayout,
-  ContainedIcon,
+  containedLayout as layout,
   ContainedText,
   onVisibleWidth,
   segmentColors,
@@ -10,122 +9,123 @@ import {
   useContainedColors,
   useTextWidths,
 } from './contained-style';
+import { FloatingSurface } from './floating-surface';
 import { useFontScaleOverride } from './theme';
 import { shape, space } from './tokens';
 
-/** Mutually exclusive form values, distinct from tabs that navigate between result sets. */
+export type SegmentChoices<T extends string> = {
+  entries: readonly { value: T; label: string; description?: string }[];
+  value: T;
+  disabled: boolean;
+  onChange: (choice: T) => void;
+};
+
+type PickerProps<T extends string> = SegmentChoices<T> &
+  (
+    | { tabs: true; label?: never; selectedRef?: never }
+    | { tabs?: false; label: string; selectedRef?: Ref<View> }
+  );
+
+/** Each option owns its fill and its one visible label. Native font metrics and
+ * pixel rounding can never put a second copy outside the selected surface. */
 export function SegmentPicker<T extends string>({
+  tabs = false,
   label,
   entries,
   value,
   disabled,
   onChange,
   selectedRef,
-}: {
-  label: string;
-  entries: readonly { value: T; label: string; description?: string }[];
-  value: T;
-  disabled: boolean;
-  onChange: (choice: T) => void;
-  selectedRef?: Ref<View>;
-}) {
+}: PickerProps<T>) {
   const colors = useContainedColors();
   const { fontScale } = useWindowDimensions();
   const scale = useFontScaleOverride();
   const [available, setAvailable] = useState(0);
   const [focused, setFocused] = useState<T | null>(null);
-  const samples = entries.map((entry) => ({ role: 'value' as const, text: entry.label }));
+  const samples = entries.map((entry) => ({ role: 'segment' as const, text: entry.label }));
   const key = JSON.stringify([fontScale, scale, samples]);
   const { widths, report } = useTextWidths(key, samples.length);
   const minimum = widths?.map((width) =>
-    Math.max(containedLayout.control, width + space.gutter + 4),
+    Math.max(layout.control, width + 2 * (layout.tabInset + space.sm)),
   );
-  const remaining = minimum
-    ? available - minimum.reduce((a, b) => a + b, 0) - space.xs * (entries.length + 1)
-    : 0;
-  const stacked = remaining < 0;
-  const checkSize = 18;
-  const checkFits = remaining >= (checkSize + space.xs) * entries.length;
-  return (
+  // Keep the same intrinsic widths through mount and selection. Measuring can
+  // change the corner radius or stack a form, never reposition a row of tabs.
+  const wrapped = !!minimum && available > 0 && minimum.reduce((a, b) => a + b, 0) > available;
+  const stacked = !tabs && wrapped;
+
+  const options = (
     <View
-      accessibilityRole="radiogroup"
+      accessibilityRole={tabs ? 'tablist' : 'radiogroup'}
       accessibilityLabel={label}
       onLayout={onVisibleWidth(setAvailable)}
-      style={{
-        flexDirection: stacked ? 'column' : 'row',
-        backgroundColor: colors.track,
-        borderRadius: stacked ? shape.group : shape.roundAction,
-        padding: space.xs,
-        gap: space.xs,
-      }}
+      style={{ flexDirection: stacked ? 'column' : 'row', flexWrap: stacked ? 'nowrap' : 'wrap' }}
     >
       <TextWidthProbe key={key} samples={samples} onMeasure={report} />
-      {entries.map((entry, index) => {
-        const checked = value === entry.value;
+      {entries.map((entry) => {
+        const selected = entry.value === value;
         return (
           <Pressable
             key={entry.value}
-            ref={checked ? selectedRef : undefined}
-            accessibilityRole="radio"
+            ref={selected ? selectedRef : undefined}
+            accessibilityRole={tabs ? 'tab' : 'radio'}
             accessibilityLabel={entry.label}
             accessibilityHint={entry.description}
-            accessibilityState={{ checked, disabled }}
-            aria-checked={checked}
+            accessibilityState={tabs ? { selected, disabled } : { checked: selected, disabled }}
+            aria-selected={tabs ? selected : undefined}
+            aria-checked={tabs ? undefined : selected}
             disabled={disabled}
             onPress={() => onChange(entry.value)}
             onFocus={() => setFocused(entry.value)}
             onBlur={() => setFocused(null)}
-            style={({ pressed }) => ({
+            style={() => ({
+              minHeight: layout.control,
+              minWidth: layout.control,
+              maxWidth: '100%',
               flexGrow: stacked ? 0 : 1,
-              flexBasis: stacked ? undefined : (minimum?.[index] ?? 0),
-              minHeight: containedLayout.control,
-              flexDirection: 'row',
-              gap: stacked ? space.sm : space.xs,
-              justifyContent: stacked ? 'flex-start' : 'center',
-              alignItems: 'center',
-              paddingHorizontal: space.sm,
-              paddingVertical: space.xs,
+              padding: layout.tabInset - 2,
               borderWidth: 2,
-              borderRadius: stacked ? shape.group - space.xs : shape.roundAction,
-              borderColor:
-                focused === entry.value
-                  ? checked
-                    ? colors.accentInk
-                    : colors.focus
-                  : 'transparent',
-              backgroundColor: segmentColors(colors, checked, pressed, disabled).backgroundColor,
+              borderRadius: shape.roundAction,
+              borderColor: focused === entry.value ? colors.focus : 'transparent',
             })}
           >
             {({ pressed }) => {
-              const { color } = segmentColors(colors, checked, pressed, disabled);
+              const { color, backgroundColor } = segmentColors(colors, selected, pressed, disabled);
               return (
-                <>
-                  {checked && checkFits && (
-                    <ContainedIcon name="check" color={color} size={checkSize} />
-                  )}
-                  {stacked && (
-                    <View style={{ width: 20 }}>
-                      {checked && <ContainedIcon name="check" color={color} size={20} />}
-                    </View>
-                  )}
-                  <ContainedText
-                    role="value"
-                    style={{
-                      color,
-                      flexShrink: 1,
-                      textAlign: stacked ? 'left' : 'center',
-                      textDecorationLine:
-                        checked && disabled && !checkFits && !stacked ? 'underline' : 'none',
-                    }}
-                  >
+                <View
+                  style={{
+                    flexGrow: 1,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: shape.roundAction,
+                    paddingVertical: space.xs,
+                    paddingHorizontal: space.sm,
+                    backgroundColor:
+                      selected || (pressed && !disabled) ? backgroundColor : 'transparent',
+                  }}
+                >
+                  <ContainedText role="segment" style={{ color, textAlign: 'center' }}>
                     {entry.label}
                   </ContainedText>
-                </>
+                </View>
               );
             }}
           </Pressable>
         );
       })}
+    </View>
+  );
+  return tabs ? (
+    <FloatingSurface overContent wrapped={wrapped} style={{ flex: 1 }}>
+      {options}
+    </FloatingSurface>
+  ) : (
+    <View
+      style={{
+        backgroundColor: colors.track,
+        borderRadius: stacked ? shape.sheet : shape.roundAction,
+      }}
+    >
+      {options}
     </View>
   );
 }

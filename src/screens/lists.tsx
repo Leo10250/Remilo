@@ -254,7 +254,7 @@ function ListLibrary({ management = false }: { management?: boolean }) {
     <Button
       label={t('m_3fb9aa9bdbb5')}
       icon="add"
-      variant={management ? 'primary' : 'neutral'}
+      variant={management ? 'primary' : 'inline'}
       buttonRef={fallback}
       disabled={!nativeAvailable || guarded}
       onPress={() => {

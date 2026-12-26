@@ -147,12 +147,12 @@ Agenda, Lists and History are the three labeled destinations. History opens
 Completed first, remembers its last visited Completed or Trash collection, and
 honors explicit links to either collection. They keep independent browse state.
 In ordinary browsing, Agenda, Lists, History and individual lists put Search
-and Settings together in that order. History and individual lists add More
-at the right end of that group. All, Today and Upcoming stay above the
+and Settings together in that order. Individual lists add More at the right
+end of that group. All, Today and Upcoming stay above the
 scrolling Agenda and individual list results. History and Repeats also keep
 their collection tabs in view. Date groups scroll with their reminders.
 
-Lists shows named lists and No list with their overdue counts. Create new list
+Lists shows named lists and No list with their overdue counts. New list
 sits by the heading. Search matches list names and the localized No list label,
 ignoring case and surrounding query spaces. Manage opens list management, Repeats,
 Routines or the routine composer. In an individual list, More opens its Completed
@@ -285,18 +285,19 @@ schedule separately from a recorded action. Trash also shows the prior state.
 A missing action record leaves the action time blank. Reopen clears completion
 and skip without replaying elapsed alerts. Restore retains those states. Single-item
 Reopen/Restore lives in row menus; terminal Details retains its primary action.
-History and individual lists keep Settings and More directly available during
-search. The menu identifies the list or the active History collection.
-In History, More → Select starts selection with zero items checked.
+Settings stays available during search, as does More in an individual list.
+In History, Select beside the result count starts selection with zero items
+checked. About Trash is available from the information button in Trash.
 Touch and hold a card or invoke its Select this item accessibility action to start
 with that card checked. The card's own More opens its individual actions.
 Select all captures every current match, including unloaded pages. Later matches
 stay unchecked. Opening another page shows the captured checks and lets the user
-exclude individual items. More also offers Move all to Trash and Empty Trash.
-Search and list filters limit both shortcuts. Confirm the captured count before deletion.
-Query and scope changes wait until selection ends. Exit returns to the same browsing
-or search position and restores focus to the originating card or More. If a selected
-record disappears or changes revision, review and select the intended records again.
+exclude individual items. Move to Trash and Delete permanently act on this
+selection. Confirm the captured count and scope before moving or deleting
+the entire result set. Query and scope changes wait until selection ends.
+Exit returns to the same browsing or search position and restores focus to
+the originating card or Select. If a selected record disappears or changes
+revision, review and select the intended records again.
 
 Submitting exits selection immediately. History keeps its list, navigation and
 compact progress available during processing. A successful summary clears after

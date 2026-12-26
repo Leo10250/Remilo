@@ -131,6 +131,7 @@ export function SheetSurface({
   onClose,
   onExited,
   routeProgress,
+  anchoredTop = false,
   covered = false,
   reduced,
   edges = [],
@@ -144,6 +145,7 @@ export function SheetSurface({
   onClose: () => void;
   onExited?: () => void;
   routeProgress?: SharedValue<number>;
+  anchoredTop?: boolean;
   covered?: boolean;
   reduced: boolean;
   edges?: Edges;
@@ -181,6 +183,16 @@ export function SheetSurface({
   const shade = useAnimatedStyle(() => ({
     opacity: suppressShade ? 0 : Math.max(0, 1 - progress.get()),
   }));
+  // A keyboard resize shortens a top-anchored editor without moving its top.
+  // Keep the original travel distance until it settles, then use the latest
+  // measurement for dragging and closing. Bottom-aligned sheets follow layout.
+  const editorHeight = useSharedValue(0);
+  useAnimatedReaction(
+    () => anchoredTop && { size: editorHeight.get(), atRest: progress.get() === 0 },
+    (frame) => {
+      if (frame && (frame.atRest || frame.size > height.get())) height.set(frame.size);
+    },
+  );
   useAnimatedReaction(
     () => height.get(),
     (next, previous) => {
@@ -289,7 +301,9 @@ export function SheetSurface({
       </Pressable>
       <AnimatedSurface
         edges={edges}
-        onLayout={(event) => height.set(event.nativeEvent.layout.height)}
+        onLayout={(event) =>
+          (anchoredTop ? editorHeight : height).set(event.nativeEvent.layout.height)
+        }
         pointerEvents={closing || hidden ? 'none' : 'auto'}
         importantForAccessibility={closing || hidden ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={hidden}

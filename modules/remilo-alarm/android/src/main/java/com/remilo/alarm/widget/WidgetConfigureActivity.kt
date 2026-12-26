@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -353,15 +354,10 @@ class WidgetConfigureActivity : ComponentActivity() {
             configuration.screenHeightDp >= 760 && previewDensity.fontScale <= 1.3f
           val previewSection: @Composable () -> Unit = {
             SetupHeading(text(NativeMessages.m_324b134f57c7()))
-            Row(
-              Modifier.fillMaxWidth()
-                .selectableGroup()
-                .background(
-                  Color(roles.container),
-                  RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
-                )
-                .padding(4.dp),
-              verticalAlignment = Alignment.CenterVertically,
+            val pill = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp)
+            FlowRow(
+              Modifier.fillMaxWidth().selectableGroup().background(Color(roles.container), pill),
+              itemVerticalAlignment = Alignment.CenterVertically,
             ) {
               listOf(
                   NativeMessages.widget_preview_compact(),
@@ -369,36 +365,27 @@ class WidgetConfigureActivity : ComponentActivity() {
                 )
                 .forEachIndexed { index, label ->
                   val active = expandedPreview == (index == 1)
-                  val ink = Color(if (active) roles.onPrimary else roles.onSurface)
-                  Surface(
-                    shape = RoundedCornerShape(AtmosphereTokens.shapeRoundAction.dp),
-                    color = if (active) Color(roles.primary) else Color.Transparent,
-                    contentColor = ink,
-                    modifier = Modifier.weight(1f),
+                  Box(
+                    Modifier.weight(1f)
+                      .heightIn(min = AtmosphereTokens.target.dp)
+                      .clip(pill)
+                      .selectable(
+                        selected = active,
+                        enabled = !busy,
+                        role = Role.RadioButton,
+                        onClick = { expandedPreview = index == 1 },
+                      )
+                      .padding(4.dp)
+                      .background(if (active) Color(roles.primary) else Color.Transparent, pill)
+                      .padding(horizontal = 8.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
                   ) {
-                    Column(
-                      Modifier.heightIn(min = AtmosphereTokens.target.dp)
-                        .selectable(
-                          selected = active,
-                          enabled = !busy,
-                          role = Role.RadioButton,
-                          onClick = { expandedPreview = index == 1 },
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                      horizontalAlignment = Alignment.CenterHorizontally,
-                      verticalArrangement = Arrangement.Center,
-                    ) {
-                      Text(
-                        text(label),
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                      )
-                      Spacer(
-                        Modifier.padding(top = 2.dp)
-                          .size(16.dp, 2.dp)
-                          .background(if (active) ink else Color.Transparent)
-                      )
-                    }
+                    Text(
+                      text(label),
+                      color = Color(if (active) roles.onPrimary else roles.onSurfaceVariant),
+                      style = MaterialTheme.typography.labelLarge,
+                      textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
                   }
                 }
             }
