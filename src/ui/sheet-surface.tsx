@@ -7,7 +7,7 @@ import {
   type ComponentPropsWithRef,
   type ReactElement,
 } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -16,6 +16,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedStyle,
+  useDerivedValue,
   useScrollOffset,
   useSharedValue,
   withTiming,
@@ -26,18 +27,46 @@ import { SafeAreaView, type Edges } from 'react-native-safe-area-context';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { confirmations } from './confirmation-state';
 import { contained } from './contained-style';
-import { useRouteFocus } from './route-focus';
+import { useRouteFocus, useWebInert } from './route-focus';
 import { sheetDragDirection, shouldDismissSheet } from './sheet-drag';
 import { exitProgress, sheetExit, sheetMotion } from './sheet-motion';
 import { SheetExit } from './sheet-presence';
 import { space } from './tokens';
 
 const AnimatedSurface = createAnimatedComponent(SafeAreaView);
+type Layer = {
+  progress: SharedValue<number>;
+  extent: Readonly<SharedValue<number>>;
+  reveal: number;
+};
+type Cover = (change: { layer: Layer; open: boolean }) => void;
+/** Transparent stack screens are siblings. Modal sheets inherit the same link from React. */
+export type SheetRouteLink = {
+  stack: Map<string, Cover>;
+  key: string;
+  parentKey?: string;
+  depth: number;
+};
+function changeLayers(layers: Layer[], { layer, open }: Parameters<Cover>[0]) {
+  return open ? [...layers, layer] : layers.filter((current) => current !== layer);
+}
+
+/** Leave a heading visible between tall sheets. In compact windows keep room for input. */
+export function sheetFrame(height: number, largeText: boolean, depth: number, inset = 20) {
+  const reveal = height < 620 || largeText ? Math.min(20, height * 0.05) : 72;
+  return { reveal, top: (largeText ? space.xs : inset) + depth * reveal };
+}
+
+// A successful child action can dismiss the entire stack. Animate descendants
+// out together, but only the outer owner removes the retained tree.
+const exitWithParent = () => {};
+
 export const SheetBodyContext = createContext<{
   scroll: AnimatedRef;
   scrollY: SharedValue<number>;
   touchingField: SharedValue<boolean>;
-  cover: (delta: number) => void;
+  cover: Cover;
+  depth: number;
 } | null>(null);
 
 /** Observe touches without claiming them, including the first touch on an unfocused input. */
@@ -73,18 +102,25 @@ function usePull(
   reduced: boolean,
   sheet: boolean,
   routeProgress?: SharedValue<number>,
-  hidden = false,
+  child?: Layer,
 ) {
   const height = useSharedValue(sheet ? 0 : 1);
   const localProgress = useSharedValue(sheet && !reduced ? 1 : 0);
   const progress = routeProgress ?? localProgress;
   const velocity = useSharedValue(0);
   const origin = useSharedValue(0);
+  // Only lift a short parent when its child would overtake it. Move the panel
+  // as a whole so its scroll offset, focus targets and layout stay intact.
+  const extent = useDerivedValue(() => {
+    if (!child) return height.get();
+    const edge = (child.extent.get() + child.reveal) * (1 - child.progress.get());
+    return Math.max(height.get(), edge);
+  });
   const motion = useAnimatedStyle(() => ({
-    opacity: !hidden && (height.get() || reduced) ? 1 : 0,
-    transform: [{ translateY: progress.get() * height.get() }],
+    opacity: height.get() || reduced ? 1 : 0,
+    transform: [{ translateY: progress.get() * height.get() - (extent.get() - height.get()) }],
   }));
-  return { height, progress, velocity, origin, motion, dismiss, reduced };
+  return { height, progress, extent, velocity, origin, motion, dismiss, reduced };
 }
 
 function pullGesture({
@@ -131,6 +167,8 @@ export function SheetSurface({
   onClose,
   onExited,
   routeProgress,
+  routeLink,
+  reveal = 0,
   anchoredTop = false,
   covered = false,
   reduced,
@@ -145,6 +183,8 @@ export function SheetSurface({
   onClose: () => void;
   onExited?: () => void;
   routeProgress?: SharedValue<number>;
+  routeLink?: SheetRouteLink;
+  reveal?: number;
   anchoredTop?: boolean;
   covered?: boolean;
   reduced: boolean;
@@ -152,36 +192,52 @@ export function SheetSurface({
   style: ViewStyle;
 }) {
   const { isFocused } = useRouteFocus();
-  // A child Modal paints its own panel in a separate window. Keep the parent's
-  // measurements and scroll tree mounted, and dim the underlying route only once.
-  const coverParent = useContext(SheetBodyContext)?.cover;
-  const [childrenOpen, cover] = useReducer((n: number, delta: number) => n + delta, 0);
-  useLayoutEffect(() => {
-    coverParent?.(1);
-    return () => coverParent?.(-1);
-  }, [coverParent]);
-  const hidden = childrenOpen > 0;
+  const parent = useContext(SheetBodyContext);
+  const depth = routeLink?.depth ?? (parent ? parent.depth + 1 : 0);
+  const coverParent = parent?.cover;
+  const stack = routeLink?.stack;
+  const key = routeLink?.key,
+    parentKey = routeLink?.parentKey;
+  const [layers, cover] = useReducer(changeLayers, []);
+  const child = layers.at(-1);
+  const inactive = !!child || covered;
   const closing = !!onExited;
+  const panel = useWebInert(inactive || closing);
   const [attempt, checkDismissal] = useReducer((n: number) => n + 1, 0);
   const dismiss = () => {
-    if (hidden || closing || !isFocused() || confirmations.getSnapshot()) return;
+    if (inactive || closing || !isFocused() || confirmations.getSnapshot()) return;
     onClose();
     // A controlled sheet can decline Close without changing any parent state.
     // Route removal is asynchronous and resolves through its navigation guard.
     if (!routeProgress) checkDismissal();
   };
   const pull = usePull(
-    closing || hidden ? undefined : dismiss,
+    closing || inactive ? undefined : dismiss,
     reduced,
     true,
     routeProgress,
-    hidden,
+    child,
   );
-  const { height, progress, velocity, motion } = pull;
+  const { height, progress, extent, velocity, motion } = pull;
+  useLayoutEffect(() => {
+    if (key) stack?.set(key, cover);
+    const attach = coverParent ?? (parentKey ? stack?.get(parentKey) : undefined);
+    const layer = { progress, extent, reveal };
+    attach?.({ layer, open: true });
+    return () => {
+      if (key) stack?.delete(key);
+      attach?.({ layer, open: false });
+    };
+  }, [cover, coverParent, stack, key, parentKey, progress, extent, reveal]);
   const drag = headerGesture(pull);
-  const suppressShade = !!coverParent || covered;
+  // The outermost sheet shades the screen once. Each child shades just the
+  // panel beneath it, fading that shade in sync with the child's own gesture.
+  const suppressShade = depth > 0 || covered;
   const shade = useAnimatedStyle(() => ({
     opacity: suppressShade ? 0 : Math.max(0, 1 - progress.get()),
+  }));
+  const panelShade = useAnimatedStyle(() => ({
+    opacity: child && !covered ? Math.max(0, 1 - child.progress.get()) : 0,
   }));
   // A keyboard resize shortens a top-anchored editor without moving its top.
   // Keep the original travel distance until it settles, then use the latest
@@ -285,10 +341,10 @@ export function SheetSurface({
   return (
     <>
       <Pressable
-        pointerEvents={hidden ? 'none' : 'auto'}
-        accessible={!hidden && !!backdropLabel}
-        aria-hidden={hidden || !backdropLabel}
-        tabIndex={!hidden && backdropLabel ? 0 : -1}
+        pointerEvents={inactive ? 'none' : 'auto'}
+        accessible={!inactive && !!backdropLabel}
+        aria-hidden={inactive || !backdropLabel}
+        tabIndex={!inactive && backdropLabel ? 0 : -1}
         accessibilityLabel={backdropLabel}
         accessibilityRole={backdropLabel ? 'button' : undefined}
         onPress={dismiss}
@@ -300,26 +356,28 @@ export function SheetSurface({
         />
       </Pressable>
       <AnimatedSurface
+        ref={panel}
         edges={edges}
         onLayout={(event) =>
           (anchoredTop ? editorHeight : height).set(event.nativeEvent.layout.height)
         }
-        pointerEvents={closing || hidden ? 'none' : 'auto'}
-        importantForAccessibility={closing || hidden ? 'no-hide-descendants' : 'auto'}
-        accessibilityElementsHidden={hidden}
+        pointerEvents={closing || inactive ? 'none' : 'auto'}
+        aria-hidden={closing || inactive}
+        importantForAccessibility={closing || inactive ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={inactive}
         accessibilityViewIsModal
         style={[style, !!gripColor && styles.rounded, motion]}
       >
         <GestureDetector gesture={drag}>
-          <View>
+          <Pressable accessible={false} focusable={false} onPress={() => Keyboard.dismiss()}>
             {gripColor && (
               <View aria-hidden style={[styles.grip, { backgroundColor: gripColor }]} />
             )}
             {header}
-          </View>
+          </Pressable>
         </GestureDetector>
-        <SheetExit.Provider value={undefined}>
-          <SheetBodyContext.Provider value={{ scroll, scrollY, touchingField, cover }}>
+        <SheetExit.Provider value={closing ? exitWithParent : undefined}>
+          <SheetBodyContext.Provider value={{ scroll, scrollY, touchingField, cover, depth }}>
             <GestureDetector
               gesture={bodyDrag}
               touchAction="pan-y"
@@ -330,6 +388,18 @@ export function SheetSurface({
             </GestureDetector>
           </SheetBodyContext.Provider>
         </SheetExit.Provider>
+        {child && (
+          <Animated.View
+            pointerEvents="none"
+            aria-hidden
+            style={[
+              StyleSheet.absoluteFill,
+              !!gripColor && styles.rounded,
+              { backgroundColor: contained.scrim },
+              panelShade,
+            ]}
+          />
+        )}
       </AnimatedSurface>
     </>
   );

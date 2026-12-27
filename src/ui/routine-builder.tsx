@@ -51,25 +51,25 @@ export function RoutinePresetField({
 }) {
   const t = useTranslation(),
     [open, setOpen] = useState(false);
+  const trigger = useRef<View>(null);
   return (
     <>
       <ConnectedGroup>
         <SettingRow
+          buttonRef={trigger}
           intent="picker"
           icon={value === 'General' ? 'checklist' : 'fitness_center'}
           label={t('routine_purpose')}
           value={t(value === 'General' ? 'routine_general' : 'routine_exercise_preset')}
           disabled={disabled}
-          onPress={() => {
-            Keyboard.dismiss();
-            setOpen(true);
-          }}
+          onPress={() => setOpen(true)}
         />
       </ConnectedGroup>
       <Sheet
         purpose="picker"
         title={t('routine_purpose')}
         visible={open}
+        returnFocusRef={trigger}
         onClose={() => setOpen(false)}
       >
         <ConnectedGroup radioGroup>
@@ -137,6 +137,7 @@ export function RoutineBuilderFields({
   const formRef = useRef<ExerciseFormHandle>(null),
     trigger = useRef<View | null>(null),
     copyTrigger = useRef<View | null>(null),
+    optionsTrigger = useRef<View>(null),
     addTrigger = useRef<View | null>(null),
     rows = useRef(new Map<string, View>()),
     focusId = useRef<string | null>(null);
@@ -156,7 +157,6 @@ export function RoutineBuilderFields({
   const setSteps = (day: number, list: RoutineExercise[]) =>
     patch(value.days.map((current, i) => (i === day ? routineDayWithSteps(list) : current)));
   const open = (index: number | null) => {
-    Keyboard.dismiss();
     const step =
       index === null
         ? { id: engine().createOperationId(), name: '', target: '', notes: '', illustration: '' }
@@ -294,7 +294,6 @@ export function RoutineBuilderFields({
               label={t('routine_copy_to')}
               disabled={disabled}
               onPress={() => {
-                Keyboard.dismiss();
                 setCopy({ kind: 'to', source: selected, targets: [], steps: [], before: [] });
               }}
             />
@@ -344,7 +343,6 @@ export function RoutineBuilderFields({
             label={t('routine_copy_from_day')}
             disabled={disabled}
             onPress={() => {
-              Keyboard.dismiss();
               setCopy({ kind: 'from', source: -1, targets: [selected], steps: [], before: [] });
             }}
           />
@@ -364,7 +362,6 @@ export function RoutineBuilderFields({
             label={t('routine_undo_removed_named', { name: removed.step.name })}
             disabled={disabled}
             onPress={() => {
-              Keyboard.dismiss();
               const list = [...value.days[removed.day].exercises];
               list.splice(removed.index, 0, removed.step);
               setSteps(removed.day, list);
@@ -401,7 +398,11 @@ export function RoutineBuilderFields({
             <IconButton
               icon="more_vert"
               label={t('routine_more')}
-              onPress={() => setOptions(true)}
+              buttonRef={optionsTrigger}
+              onPress={() => {
+                Keyboard.dismiss();
+                setOptions(true);
+              }}
             />
           ) : undefined
         }
@@ -442,6 +443,7 @@ export function RoutineBuilderFields({
           purpose="commands"
           title={t('routine_more')}
           visible={options && !!editing}
+          returnFocusRef={optionsTrigger}
           onClose={() => setOptions(false)}
         >
           <ConnectedGroup>

@@ -265,7 +265,10 @@ An All day round trip preserves exact timed instants on the same date and in the
 same zone, including the later occurrence of a repeated hour. No alert hides inapplicable
 clock controls without destroying the draft time. Preview describes schedule only.
 
-Creation focuses the empty title. One persistent Save stays above the real IME,
+Creation focuses the empty title. Keyboard Done ends title entry without saving.
+Switching inputs keeps the keyboard open. Tapping empty space, choosing a
+non-text control or dragging the form dismisses it. The first tap on an
+active control also performs its action. One persistent Save stays above the real IME,
 with focused fields, caret and validation reachable. Nested forms merge only their
 owned draft fields; cancellation leaves the parent intact. Save confirmation follows
 native acknowledgement. Opening an editor again starts from the current saved
@@ -399,7 +402,9 @@ review; rename/reorder preserves IDs. Each day supports up to 100 steps; pending
 removal retains room for Undo. One parent Save commits nested draft changes.
 
 General steps support name, amount/duration, instructions and image. Exercise adds
-optional sets/reps/range, duration, each side and weight with units. Numeric entry
+optional sets/reps/range, duration, each side and weight with units. Choose seconds,
+minutes or hours and kg or lb directly in the exercise form. Changing the unit
+keeps the entered number and updates its meaning without converting it. Numeric entry
 preserves partial draft strings, validates natively and never parses legacy free
 text into structured targets. Switching presets must preserve authored data.
 Existing Shared plans convert to independent weekdays only on Save, preserving

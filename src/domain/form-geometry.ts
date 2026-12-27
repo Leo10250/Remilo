@@ -6,9 +6,19 @@ export function revealRange(
   viewportHeight: number,
   offset: number,
   contentHeight: number,
+  group?: { height: number; inputCenter: number },
 ) {
   const padding = 12,
     availableBottom = viewportTop + viewportHeight - padding;
+  // A centered, single-line input can share its reveal with its label and
+  // inline choices. If they cannot fit together, always prioritize the caret.
+  if (group && group.height + 2 * padding <= viewportHeight) {
+    const start = (top + bottom) / 2 - group.inputCenter;
+    if (start <= top && start + group.height >= bottom) {
+      top = start;
+      bottom = start + group.height;
+    }
+  }
   const delta =
     bottom > availableBottom
       ? bottom - availableBottom

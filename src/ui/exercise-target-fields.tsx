@@ -1,5 +1,5 @@
-import { useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native';
+import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
+import { TextInput, View, useWindowDimensions } from 'react-native';
 import type { RoutineExercise } from '../../modules/remilo-alarm/src/RemiloAlarm.types';
 import {
   applyTargetFields,
@@ -14,16 +14,14 @@ import {
   ActionFeedback,
   Button,
   CheckRow,
-  Choice,
   ConnectedGroup,
   Copy,
   Disclosure,
   Field,
-  PickerField,
-  Sheet,
   singleLineFieldMetrics,
 } from './components';
 import { useAppearanceConfirmation } from './confirmation';
+import { SegmentPicker } from './segment-picker';
 import { useFontScaleOverride } from './theme';
 
 export type ExerciseFormHandle = {
@@ -52,12 +50,8 @@ export function ExerciseTargetFieldsView({
   const [original] = useState(() => targetFields(exercise, general)),
     [fields, setFields] = useState(original);
   const [attempted, setAttempted] = useState(false),
-    [touched, setTouched] = useState<string[]>([]),
-    [picker, setPicker] = useState<'unit' | 'weightUnit' | null>(null);
+    [touched, setTouched] = useState<string[]>([]);
   const refs = useRef<Partial<Record<keyof ExerciseTargetFields, TextInput | null>>>({});
-  const pickerTrigger = useRef<View | null>(null),
-    unitTrigger = useRef<View | null>(null),
-    weightTrigger = useRef<View | null>(null);
   const stacked = Math.max(scale, fontScale) > 1.2 || width < 360;
   const errors = targetFieldErrors(fields),
     dirty = JSON.stringify(fields) !== JSON.stringify(original);
@@ -114,8 +108,11 @@ export function ExerciseTargetFieldsView({
     key: 'sets' | 'reps' | 'repsMax' | 'duration' | 'weight',
     label: string,
     placeholder: string,
+    units?: ReactNode,
   ) => (
-    <View style={{ flex: 1, minWidth: 0 }}>
+    <View
+      style={!stacked && (key === 'sets' || key === 'reps') ? { flex: 1, minWidth: 0 } : undefined}
+    >
       <Field
         inputRef={(value) => {
           refs.current[key] = value;
@@ -145,15 +142,11 @@ export function ExerciseTargetFieldsView({
             ),
           })
         }
-      />
+      >
+        {units}
+      </Field>
     </View>
   );
-  const unitLabel =
-    fields.unit === 'sec'
-      ? t('exercise_seconds')
-      : fields.unit === 'min'
-        ? t('exercise_minutes')
-        : t('exercise_hours');
   const value = Object.keys(errors).length
     ? undefined
     : applyTargetFields(exercise, fields, original);
@@ -193,23 +186,22 @@ export function ExerciseTargetFieldsView({
             {numeric('sets', t('exercise_sets'), '3')}
             {numeric('reps', t('exercise_reps'), '10')}
           </View>
-          <View style={{ flexDirection: stacked ? 'column' : 'row', gap: 12 }}>
-            {numeric('duration', t('exercise_time'), '40')}
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <PickerField
-                buttonRef={unitTrigger}
-                label={t('exercise_unit_label')}
-                accessibilityLabel={t('exercise_unit')}
-                value={unitLabel}
-                disabled={disabled}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  pickerTrigger.current = unitTrigger.current;
-                  setPicker('unit');
-                }}
-              />
-            </View>
-          </View>
+          {numeric(
+            'duration',
+            t('exercise_time'),
+            '40',
+            <SegmentPicker<ExerciseTargetFields['unit']>
+              label={t('exercise_unit')}
+              value={fields.unit}
+              disabled={disabled}
+              entries={[
+                { value: 'sec', label: t('exercise_seconds') },
+                { value: 'min', label: t('exercise_minutes') },
+                { value: 'hr', label: t('exercise_hours') },
+              ]}
+              onChange={(unit) => update({ unit })}
+            />,
+          )}
           <Disclosure
             title={t('exercise_more_targets')}
             initial={!!(fields.range || fields.eachSide || fields.weight || fields.additionalText)}
@@ -234,23 +226,21 @@ export function ExerciseTargetFieldsView({
             {!!message('eachSide') && (
               <ActionFeedback tone="danger" message={message('eachSide')} />
             )}
-            <View style={{ flexDirection: stacked ? 'column' : 'row', gap: 12 }}>
-              {numeric('weight', t('exercise_weight'), '35')}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <PickerField
-                  buttonRef={weightTrigger}
-                  label={t('exercise_unit_label')}
-                  accessibilityLabel={t('exercise_weight_unit')}
-                  value={fields.weightUnit}
-                  disabled={disabled}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    pickerTrigger.current = weightTrigger.current;
-                    setPicker('weightUnit');
-                  }}
-                />
-              </View>
-            </View>
+            {numeric(
+              'weight',
+              t('exercise_weight'),
+              '35',
+              <SegmentPicker<ExerciseTargetFields['weightUnit']>
+                label={t('exercise_weight_unit')}
+                value={fields.weightUnit}
+                disabled={disabled}
+                entries={[
+                  { value: 'kg', label: 'kg' },
+                  { value: 'lb', label: 'lb' },
+                ]}
+                onChange={(weightUnit) => update({ weightUnit })}
+              />,
+            )}
             <Field
               inputRef={(value) => {
                 refs.current.additionalText = value;
@@ -280,45 +270,6 @@ export function ExerciseTargetFieldsView({
           </View>
         </>
       )}
-      <Sheet
-        purpose="picker"
-        title={t(picker === 'unit' ? 'exercise_unit' : 'exercise_weight_unit')}
-        visible={picker !== null}
-        onClose={() => setPicker(null)}
-        returnFocusRef={pickerTrigger}
-      >
-        <ConnectedGroup radioGroup>
-          {picker === 'unit'
-            ? (['sec', 'min', 'hr'] as const).map((unit) => (
-                <Choice
-                  key={unit}
-                  label={t(
-                    unit === 'sec'
-                      ? 'exercise_seconds'
-                      : unit === 'min'
-                        ? 'exercise_minutes'
-                        : 'exercise_hours',
-                  )}
-                  selected={fields.unit === unit}
-                  onPress={() => {
-                    update({ unit });
-                    setPicker(null);
-                  }}
-                />
-              ))
-            : (['kg', 'lb'] as const).map((weightUnit) => (
-                <Choice
-                  key={weightUnit}
-                  label={weightUnit}
-                  selected={fields.weightUnit === weightUnit}
-                  onPress={() => {
-                    update({ weightUnit });
-                    setPicker(null);
-                  }}
-                />
-              ))}
-        </ConnectedGroup>
-      </Sheet>
     </View>
   );
 }

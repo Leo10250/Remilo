@@ -1,9 +1,9 @@
 import { useLocale } from '../localization/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, type PropsWithChildren } from 'react';
+import { useEffect, type PropsWithChildren } from 'react';
 import { AppState, Platform, View } from 'react-native';
-import { useRouteFocus } from '../ui/route-focus';
+import { useRouteFocus, useWebInert } from '../ui/route-focus';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
@@ -14,7 +14,7 @@ import { ThemeProvider, useTheme } from '../ui/theme';
 import PresentationPreview from '../ui/presentation-preview';
 import { TimeDisplayProvider } from '../ui/time-display';
 import { ConfirmationHost } from '../ui/confirmation-dialog';
-import { SheetRoute } from '../ui/route-sheet';
+import { SheetRoute, SheetRouteStack } from '../ui/route-sheet';
 import { PostponeLifecycle, refreshPostpone } from '../ui/postpone-host';
 import { LauncherQuickAdd } from '../ui/launcher-quick-add';
 import { creationOrigin, type OriginParams } from '../domain/navigation';
@@ -118,17 +118,11 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
-// Native ScreenStack blocks focus in covered screens. On web, pointerEvents
-// and aria-hidden alone leave descendants reachable by Tab.
 function WebRouteBoundary({ children }: PropsWithChildren) {
   const { focused } = useRouteFocus();
-  const root = useRef<View>(null);
-  useLayoutEffect(() => {
-    const node = root.current as (View & { inert: boolean }) | null;
-    if (node) node.inert = !focused;
-  }, [focused]);
+  const root = useWebInert(!focused);
   return (
-    <View ref={root} style={{ flex: 1 }}>
+    <View ref={root} aria-hidden={!focused} style={{ flex: 1 }}>
       {children}
     </View>
   );
@@ -140,7 +134,7 @@ function Navigation() {
   useLocale();
   const colors = useTheme();
   return (
-    <>
+    <SheetRouteStack>
       <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <Stack
         screenLayout={({ route, children }) => {
@@ -175,6 +169,6 @@ function Navigation() {
           })}
         />
       </Stack>
-    </>
+    </SheetRouteStack>
   );
 }

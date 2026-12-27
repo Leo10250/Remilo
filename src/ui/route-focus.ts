@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useSyncExternalStore,
   type RefObject,
@@ -13,6 +14,18 @@ import { confirmations } from './confirmation-state';
 import { presentation } from './atmosphere.generated';
 
 const alwaysFocused = () => true;
+
+/** Pointer blocking and aria-hidden alone leave covered controls reachable by Tab. */
+export function useWebInert(inactive: boolean) {
+  const ref = useRef<View>(null);
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = ref.current as (View & { inert: boolean }) | null;
+    if (node) node.inert = inactive;
+  }, [inactive]);
+  return ref;
+}
+
 const nativeFocus =
   Platform.OS === 'android'
     ? requireOptionalNativeModule<{ focusControl(tag: number): Promise<boolean> }>(

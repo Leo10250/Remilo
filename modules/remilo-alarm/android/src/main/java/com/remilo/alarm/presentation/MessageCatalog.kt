@@ -121,7 +121,7 @@ object MessageCatalog {
     "exercise_reps" to Entry(R.string.l10n_exercise_reps, false, listOf(), "Reps per set"),
     "exercise_time" to Entry(R.string.l10n_exercise_time, false, listOf(), "Time per set"),
     "exercise_unit" to Entry(R.string.l10n_exercise_unit, false, listOf(), "Time unit"),
-    "exercise_unit_label" to Entry(R.string.l10n_exercise_unit_label, false, listOf(), "Unit"),
+    "routine_discard_hint" to Entry(R.string.l10n_routine_discard_hint, false, listOf(), "Changes to this routine haven’t been saved."),
     "routine_alert_scope" to Entry(R.string.l10n_routine_alert_scope, false, listOf(), "One alert for the routine on each scheduled day."),
     "routine_no_alert_scope" to Entry(R.string.l10n_routine_no_alert_scope, false, listOf(), "The routine stays in your weekly plan without sending an alert."),
     "exercise_seconds" to Entry(R.string.l10n_exercise_seconds, false, listOf(), "Seconds"),

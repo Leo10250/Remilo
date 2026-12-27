@@ -67,7 +67,6 @@ export function RoutineTimingField({
     .filter(Boolean)
     .join(' · ');
   const open = (kind: 'Date' | 'Alert') => {
-    Keyboard.dismiss();
     trigger.current = kind === 'Date' ? dateTrigger.current : alertTrigger.current;
     setSheet(kind);
     setDraft({ ...value });
