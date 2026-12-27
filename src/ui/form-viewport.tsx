@@ -10,12 +10,15 @@ import {
   useState,
   type PropsWithChildren,
   type ReactNode,
+  type RefObject,
   type ComponentRef,
   type ComponentProps,
 } from 'react';
 import {
   Animated,
+  Keyboard,
   Platform,
+  Pressable,
   StyleSheet,
   View,
   type HostInstance,
@@ -30,6 +33,7 @@ import { inlineKeyboardActions, revealRange } from '../domain/form-geometry';
 import { useReducedMotion } from './motion';
 import { useRouteFocus } from './route-focus';
 import { SheetBodyContext } from './sheet-surface';
+import { space } from './tokens';
 type Geometry = {
   imeVisible: boolean;
   overlap: number;
@@ -51,6 +55,9 @@ const NativeGeometry =
     : null;
 const FormFocus = createContext<(top: number, bottom: number) => void>(() => {});
 export const useRevealInput = () => useContext(FormFocus);
+type FieldGroup = { field: number; height: number; inputCenter: number };
+const FocusedGroup = createContext<RefObject<FieldGroup | null> | null>(null);
+export const useFocusedGroup = () => useContext(FocusedGroup);
 
 type ViewportScroll = {
   getNativeScrollRef: () => HostInstance | null | undefined;
@@ -163,6 +170,7 @@ export function FormViewport<Item>({
   const sheetScroll = sheet?.scroll;
   const sheetOffset = sheet?.scrollY;
   const latestGeometry = useRef<Geometry | null>(null);
+  const focusedGroup = useRef<FieldGroup | null>(null);
   const [inline, setInline] = useState(false);
   const bodyHeight = useRef<number | null>(null);
   const footerHeight = useRef(0);
@@ -229,6 +237,7 @@ export function FormViewport<Item>({
       data.viewportHeight,
       data.viewportScrollY,
       content.current,
+      focusedGroup.current?.field === data.field ? focusedGroup.current : undefined,
     );
     if (Math.abs(y - data.viewportScrollY) > 1) {
       offset.current = y;
@@ -273,6 +282,9 @@ export function FormViewport<Item>({
     testID: viewportTestID,
     style: fill ? { flex: 1 } : { flexShrink: 1 },
     contentOffset,
+    // Leave text-to-text taps alone. A deliberate scroll ends typing, while a
+    // handled tap still reaches its control the first time.
+    keyboardDismissMode: sheet && !virtualList ? 'on-drag' : 'none',
     keyboardShouldPersistTaps: 'handled',
     contentContainerStyle: contentStyle,
     onLayout: (event) => {
@@ -308,6 +320,7 @@ export function FormViewport<Item>({
     },
     [sheetScroll],
   );
+  const Footer = sheet ? Pressable : View;
   const contents = (
     <>
       <FormFocus.Provider value={reveal}>
@@ -324,20 +337,31 @@ export function FormViewport<Item>({
           ) : (
             <Animated.ScrollView ref={attachScroll} {...scrollProps}>
               {children}
-              {inline && inlineFooter?.actions}
+              {inline &&
+                (inlineFooter?.when === 'keyboard' ? (
+                  // The action bar already provides its side and bottom insets.
+                  <View style={{ marginHorizontal: -space.gutter, marginBottom: -space.gutter }}>
+                    {inlineFooter.actions}
+                  </View>
+                ) : (
+                  inlineFooter?.actions
+                ))}
             </Animated.ScrollView>
           )}
         </View>
       </FormFocus.Provider>
       {footer && !inline && (
-        <View
+        <Footer
+          accessible={false}
+          focusable={false}
+          onPress={sheet ? () => Keyboard.dismiss() : undefined}
           onLayout={(event) => {
             footerHeight.current = event.nativeEvent.layout.height;
             measure();
           }}
         >
           {footer}
-        </View>
+        </Footer>
       )}
     </>
   );
@@ -358,7 +382,7 @@ export function FormViewport<Item>({
   // Sheets shrink to their content; pages fill their already-resized window.
   return (
     <WindowGeometryRegion fill={fill} onGeometry={observe} docked={docked}>
-      {contents}
+      <FocusedGroup.Provider value={focusedGroup}>{contents}</FocusedGroup.Provider>
     </WindowGeometryRegion>
   );
 }

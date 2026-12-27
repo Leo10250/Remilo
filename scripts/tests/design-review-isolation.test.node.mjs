@@ -482,8 +482,13 @@ test('browse controls stay outside the results with stable labels, targets and n
     // A newly mounted History collection used to change its label positions
     // after measuring, and the sliding overlay painted a second set of labels.
     for (const available of [300, 180]) {
+      const presses = [];
       const { SegmentPicker } = compile('src/ui/segment-picker.tsx', {
         ...dependencies,
+        'react-native': {
+          ...dependencies['react-native'],
+          Keyboard: { dismiss: () => presses.push('dismiss') },
+        },
         react: {
           ...dependencies.react,
           useState: (v) => [v === 0 ? available : v, () => {}],
@@ -503,10 +508,12 @@ test('browse controls stay outside the results with stable labels, targets and n
               value,
               disabled,
               onPrepare: () => {},
-              onChange: () => {},
+              onChange: (value) => presses.push(value),
             }),
           );
         const initial = choices('All');
+        initial[1].onPress();
+        assert.deepEqual(presses.splice(0), tabs ? ['Today'] : ['dismiss', 'Today']);
         for (const [index, choice] of entries.entries()) {
           const current = choices(choice.value);
           assert.equal(current.length, entries.length);
@@ -548,6 +555,86 @@ test('browse controls stay outside the results with stable labels, targets and n
         }
       }
     }
+  }
+  localizationFixture().confirmLanguage('en');
+});
+
+test('inline exercise units preserve numeric drafts, including incomplete decimals, in both languages', () => {
+  const target = compile('src/domain/exercise-target.ts');
+  const jsx = (type, props) => ({ type, props });
+  for (const language of ['en', 'zh-Hans']) {
+    localizationFixture().confirmLanguage(language);
+    const state = [];
+    let slot = 0;
+    const { ExerciseTargetFieldsView } = compile('src/ui/exercise-target-fields.tsx', {
+      react: {
+        useState: (initial) => {
+          const index = slot++;
+          state[index] ??= typeof initial === 'function' ? initial() : initial;
+          return [state[index], (value) => (state[index] = value)];
+        },
+        useRef: (current) => ({ current }),
+        useImperativeHandle: (ref, get) => (ref.current = get()),
+      },
+      'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+      'react-native': { View: 'View', useWindowDimensions: () => ({ width: 320, fontScale: 2 }) },
+      '../domain/exercise-target': target,
+      './components': { Field: 'Field', Sheet: 'Sheet', singleLineFieldMetrics: () => ({}) },
+      './confirmation': { useAppearanceConfirmation: () => () => assert.fail('Unexpected dialog') },
+      './segment-picker': { SegmentPicker: 'Units' },
+      './theme': { useFontScaleOverride: () => 1 },
+    });
+    const formRef = {};
+    const exercise = { name: 'Side plank', notes: '', target: '' };
+    const render = (disabled = false) => {
+      slot = 0;
+      const controls = [];
+      const collect = (node) => {
+        if (Array.isArray(node)) node.forEach(collect);
+        else if (node?.props) {
+          assert.notEqual(node.type, 'Sheet');
+          if (node.type === 'Units' || node.type === 'Field') controls.push(node.props);
+          collect(node.props.children);
+        }
+      };
+      collect(
+        ExerciseTargetFieldsView({
+          exercise,
+          general: false,
+          disabled,
+          formRef,
+          onChange: (patch) => Object.assign(exercise, patch),
+        }),
+      );
+      return controls;
+    };
+    const units = (disabled) => render(disabled).filter((control) => control.entries);
+    const [time, weight] = units();
+    assert.deepEqual(
+      Array.from(time.entries, (e) => e.label),
+      language === 'en' ? ['Seconds', 'Minutes', 'Hours'] : ['秒', '分钟', '小时'],
+    );
+    assert.deepEqual(
+      Array.from(weight.entries, (e) => e.label),
+      ['kg', 'lb'],
+    );
+    assert.ok(units(true).every((control) => control.disabled));
+    const field = (key) => render().find((c) => c.label === localizationFixture().t(key));
+    field('exercise_time').onChangeText('.');
+    units()[0].onChange('min');
+    assert.equal(field('exercise_time').value, '.');
+    assert.equal(formRef.current.validate(), undefined);
+    field('exercise_time').onChangeText('.5');
+    field('exercise_weight').onChangeText('12,5');
+    units()[1].onChange('lb');
+    assert.deepEqual(
+      units().map((control) => control.value),
+      ['min', 'lb'],
+    );
+    const saved = formRef.current.validate();
+    assert.deepEqual({ ...saved.exerciseTarget.duration }, { value: 0.5, unit: 'min' });
+    assert.deepEqual({ ...saved.exerciseTarget.weight }, { value: 12.5, unit: 'lb' });
+    assert.equal(saved.name, 'Side plank');
   }
   localizationFixture().confirmLanguage('en');
 });
@@ -1597,6 +1684,7 @@ function sheetSurface(dependencies, animations = {}) {
       cancelAnimation: () => {},
       createAnimatedComponent: (component) => component,
       useSharedValue: shared,
+      useDerivedValue: (get) => ({ get }),
       useAnimatedReaction: () => {},
       useAnimatedRef: () => () => {},
       useScrollOffset: () => shared(0),
@@ -1611,24 +1699,30 @@ function sheetSurface(dependencies, animations = {}) {
   });
 }
 
-function sheetMotionDriver(props = {}) {
+function sheetMotionDriver(props = {}, parent = null) {
   const values = [],
     reactions = [],
     flights = [];
   const calls = { closeRequests: 0, removals: 0 };
-  let slot = 0,
-    cleanup;
+  let slot = 0;
+  const cleanups = [];
+  const cleanup = () => cleanups.splice(0).forEach((release) => release());
   const jsx = (type, props) => ({ type, props });
   const surface = sheetSurface(
     {
       react: {
         createContext: () => ({ Provider: 'Provider' }),
-        useContext: () => null,
+        useContext: () => parent,
         useRef: (current) => (values[slot++] ??= { current }),
-        useReducer: (_, value) => [value, () => {}],
+        useReducer: (reduce, initial) => {
+          const index = slot++;
+          const state = (values[index] ??= { value: initial });
+          state.dispatch ??= (change) => (state.value = reduce(state.value, change));
+          return [state.value, state.dispatch];
+        },
         useLayoutEffect: (fn) => {
           const release = fn();
-          if (release) cleanup = release;
+          if (release) cleanups.push(release);
         },
       },
       'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
@@ -1638,7 +1732,10 @@ function sheetMotionDriver(props = {}) {
       './tokens': { space: {} },
       './contained-style': { contained: { layout: {} } },
       './confirmation-state': { confirmations: { getSnapshot: () => null } },
-      './route-focus': { useRouteFocus: () => ({ isFocused: () => true }) },
+      './route-focus': {
+        useRouteFocus: () => ({ isFocused: () => true }),
+        useWebInert: (inactive) => ({ inactive }),
+      },
     },
     {
       useSharedValue: (value) =>
@@ -1664,7 +1761,7 @@ function sheetMotionDriver(props = {}) {
     },
   );
   const render = (closing) => {
-    cleanup?.();
+    cleanup();
     slot = 0;
     reactions.length = 0;
     return surface.SheetSurface({
@@ -1674,8 +1771,59 @@ function sheetMotionDriver(props = {}) {
       ...props,
     }).props.children;
   };
-  return { render, flights, calls, measure: () => reactions.forEach((run) => run()) };
+  return { render, cleanup, flights, calls, measure: () => reactions.forEach((run) => run()) };
 }
+
+test('nested modals and transparent routes shade the mounted parent and release it after exit', () => {
+  for (const route of [false, true]) {
+    const stack = new Map();
+    const parent = sheetMotionDriver({
+      routeLink: route ? { stack, key: 'detail', depth: 0 } : undefined,
+    });
+    const [, panel] = parent.render(false);
+    panel.props.onLayout({ nativeEvent: { layout: { height: 400 } } });
+    parent.measure();
+    const context = panel.props.children[1].props.children.props.value;
+    const child = sheetMotionDriver(
+      {
+        reveal: 64,
+        routeLink: route ? { stack, key: 'edit', parentKey: 'detail', depth: 1 } : undefined,
+      },
+      route ? null : context,
+    );
+    const [backdrop, foreground] = child.render(false);
+    foreground.props.onLayout({ nativeEvent: { layout: { height: 600 } } });
+    child.measure();
+    const [background, covered] = parent.render(false);
+    const motion = () => covered.props.style.at(-1)();
+    const shade = () => covered.props.children.at(-1).props.style.at(-1)().opacity;
+    assert.equal(motion().opacity, 1);
+    assert.equal(motion().transform[0].translateY, -264, 'A taller child leaves a header visible');
+    assert.equal(background.props.children.props.style.at(-1)().opacity, 1);
+    assert.equal(backdrop.props.children.props.style.at(-1)().opacity, 0);
+    assert.equal(shade(), 1);
+    assert.equal(covered.props.importantForAccessibility, 'no-hide-descendants');
+    assert.equal(covered.props.pointerEvents, 'none');
+    assert.equal(covered.props['aria-hidden'], true);
+    assert.equal(covered.props.ref.inactive, true);
+    background.props.onPress();
+    assert.equal(parent.calls.closeRequests, 0);
+    const drag = foreground.props.children[0].props.gesture;
+    drag.start();
+    drag.update({ translationY: 300 });
+    assert.equal(shade(), 0.5);
+    assert.equal(motion().transform[0].translateY, 0);
+    child.cleanup();
+    const [, restored] = parent.render(false);
+    assert.equal(restored.props.pointerEvents, 'auto');
+    assert.equal(restored.props.importantForAccessibility, 'auto');
+    assert.equal(restored.props['aria-hidden'], false);
+    assert.equal(restored.props.ref.inactive, false);
+    assert.equal(restored.props.style.at(-1)().transform[0].translateY, 0);
+    parent.cleanup();
+    assert.equal(stack.size, 0);
+  }
+});
 
 test('a moving editor keeps its travel distance through keyboard resize and adopts the new height at rest', () => {
   let progress = 1;
@@ -1754,6 +1902,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           const tokens = compile('src/ui/tokens.ts', { './atmosphere.generated': generated });
           const jsx = (type, props, key) => ({ type, props, key });
           let controlFocused = true;
+          const formEvents = [];
           let windowHeight = 915;
           const dependencies = {
             ...Object.fromEntries(
@@ -1790,6 +1939,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
               TextInput: 'TextInput',
               Pressable: 'Pressable',
               Modal: 'Modal',
+              Keyboard: { dismiss: () => formEvents.push('dismiss') },
               Platform: { OS: 'web' },
               StyleSheet: { create: (styles) => styles, absoluteFill: { position: 'absolute' } },
               useWindowDimensions: () => ({ width: 412, height: windowHeight, fontScale: 1 }),
@@ -1819,6 +1969,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
             './native': {},
             './motion': { useReducedMotion: () => theme.useReducedMotionOverride() },
             './route-focus': {
+              useWebInert: () => null,
               useModalReturnFocus: (visible) => ({ visible, isFocused: () => true }),
               useRouteFocus: () => ({ focused: true, isFocused: () => true }),
             },
@@ -1829,6 +1980,7 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
                   children: [props.children, props.footer],
                 }),
               useRevealInput: () => () => {},
+              useFocusedGroup: () => null,
             },
             './atmosphere.generated': generated,
             './segment-picker': {},
@@ -1959,6 +2111,33 @@ test('sheets restore surface foregrounds and controls across all ten appearance 
           const detector = nodes.find((node) => node.type === 'GestureDetector');
           assert.ok(collect(detector).includes(close));
           assert.ok(!collect(detector).some((node) => node.type === 'Viewport'));
+          const headerSpace = detector.props.children;
+          assert.equal(headerSpace.props.accessible, false);
+          headerSpace.props.onPress();
+          assert.deepEqual(formEvents.splice(0), ['dismiss']);
+          const editorControls = render(
+            jsx(components.ControlSurface.Provider, {
+              value: 'form',
+              children: [
+                jsx(components.Toggle, {
+                  label: 'All day',
+                  value: false,
+                  layout: 'field',
+                  onChange: (value) => formEvents.push(value),
+                }),
+                jsx(components.PickerField, {
+                  label: 'Time',
+                  accessibilityLabel: 'Time',
+                  value: '09:00',
+                  onPress: () => formEvents.push('pick'),
+                }),
+                jsx(components.Button, { label: 'Save', onPress: () => formEvents.push('save') }),
+              ],
+            }),
+          );
+          for (const control of collect(editorControls).filter((item) => item.type === 'Pressable'))
+            control.props.onPress({ currentTarget: {} });
+          assert.deepEqual(formEvents, ['dismiss', true, 'dismiss', 'pick', 'dismiss', 'save']);
           const pull = { translationX: 1, translationY: 120, velocityY: 0 };
           detector.props.gesture.update(pull);
           detector.props.gesture.end(pull, false);

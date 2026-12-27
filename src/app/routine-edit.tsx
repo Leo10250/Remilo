@@ -220,7 +220,7 @@ function RoutineEditorForm({
       confirm(t('m_d8eb10e04288'), t('m_27b05dc65c32'));
       return;
     }
-    confirm(t('m_85bcf41666a5'), t('m_2a6bb39d73ff'), [
+    confirm(t('m_85bcf41666a5'), t('routine_discard_hint'), [
       { text: t('m_e76fd2add010'), style: 'cancel' },
       {
         text: t('m_eb1a70e39274'),
@@ -386,6 +386,8 @@ function RoutineEditorForm({
           maxLength={200}
           multiline
           compactMultiline
+          submitBehavior="blurAndSubmit"
+          enterKeyHint="done"
           autoFocus={!plan}
           editable={!frozen}
           error={attempted && !draft.title.trim() ? t('routine_title_error') : undefined}

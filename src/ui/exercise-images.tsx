@@ -103,6 +103,7 @@ export function ExerciseImageChooser({
 }) {
   const t = useTranslation(),
     colors = useTheme(),
+    photoTrigger = useRef<View>(null),
     live = useRef(true),
     running = useRef(false);
   const [candidate, setCandidate] = useState<ExercisePhoto | null>(null),
@@ -168,6 +169,7 @@ export function ExerciseImageChooser({
       }}
     >
       <Button
+        buttonRef={photoTrigger}
         label={t(exercise.customImageId ? 'routine_replace_photo' : 'routine_add_photo')}
         variant="secondary"
         busy={busy}
@@ -228,6 +230,7 @@ export function ExerciseImageChooser({
         purpose="form"
         title={t(preset === 'General' ? 'routine_step_image' : 'routine_illustration')}
         visible={!!candidate}
+        returnFocusRef={photoTrigger}
         onClose={() => {
           if (!running.current) setCandidate(null);
         }}

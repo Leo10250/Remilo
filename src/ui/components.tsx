@@ -42,6 +42,7 @@ import {
   ActivityIndicator,
   Animated,
   Image,
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -56,7 +57,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SheetBodyContext, SheetSurface, SheetTextInput } from './sheet-surface';
+import { SheetBodyContext, SheetSurface, SheetTextInput, sheetFrame } from './sheet-surface';
 import { SheetExit, SheetPresence } from './sheet-presence';
 import {
   PresentationProvider,
@@ -71,7 +72,12 @@ import { civilAt, deviceZone, mergeCivil, pickerCivil } from '../domain/time';
 import { engine, nativeAvailable } from './native';
 import type { Tone } from '../domain/actions';
 import { useReducedMotion } from './motion';
-import { FormViewport, useRevealInput, type ViewportListProps } from './form-viewport';
+import {
+  FormViewport,
+  useFocusedGroup,
+  useRevealInput,
+  type ViewportListProps,
+} from './form-viewport';
 import { presentation } from './atmosphere.generated';
 import { scheduleSnackbarDismiss } from './snackbar-timeout';
 import { confirmations, rememberConfirmationFocus } from './confirmation-state';
@@ -109,6 +115,7 @@ export function RowPressable({
   style,
   tonal,
   children,
+  onPress,
   ...props
 }: PropsWithChildren<
   Omit<ComponentProps<typeof Pressable>, 'style' | 'children'> & {
@@ -117,6 +124,7 @@ export function RowPressable({
   }
 >) {
   const colors = useTheme();
+  const form = useContext(ControlSurface) === 'form';
   const pressFill =
     style.backgroundColor === colors.selectedSurface
       ? colors.selectedPressed
@@ -126,6 +134,14 @@ export function RowPressable({
   return (
     <Pressable
       {...props}
+      onPress={
+        form && onPress
+          ? (event) => {
+              Keyboard.dismiss();
+              onPress(event);
+            }
+          : onPress
+      }
       style={({ pressed }) =>
         pressed && !props.disabled ? { ...style, backgroundColor: pressFill } : style
       }
@@ -287,6 +303,7 @@ export function Button({
     scale = useFontScaleOverride();
   const foundation = useFoundationStyle(),
     state = usePresentationState(),
+    form = useContext(ControlSurface) === 'form',
     stretch = useContext(StretchActionContext),
     [focused, setFocused] = useState(false);
 
@@ -335,6 +352,7 @@ export function Button({
       accessibilityState={{ disabled: blocked || guarded, busy }}
       disabled={blocked || guarded}
       onPress={(event) => {
+        if (form) Keyboard.dismiss();
         rememberConfirmationFocus(event.currentTarget);
         onPress();
       }}
@@ -437,6 +455,7 @@ export function Card({ children }: PropsWithChildren) {
 export function Field({
   label,
   error,
+  children,
   inputRef,
   compactMultiline = false,
   required = false,
@@ -458,8 +477,12 @@ export function Field({
   const foundation = useFoundationStyle(),
     [focused, setFocused] = useState(false);
   const [contentHeight, setContentHeight] = useState(0);
+  const [exampleHeight, setExampleHeight] = useState(0);
   const wrapper = useRef<View>(null),
     reveal = useRevealInput();
+  const focusedGroupRef = useFocusedGroup();
+  const group = useRef({ field: 0, height: 0, inputCenter: 0 });
+  const grouped = !!children && !props.multiline && Platform.OS === 'android';
   const show = useCallback(
     (entire = false) =>
       wrapper.current?.measureInWindow((_x, top, _width, height) =>
@@ -489,14 +512,23 @@ export function Field({
   // field fills, keep the viewport on line boundaries and move that space
   // outside it. Leave room for the actual underline or the two field edges.
   const line = lineHeight * fontScale;
+  const inputText = { fontSize: typography.body * scale, ...textMetrics(typography.body, scale) };
+  const measureExample = compactMultiline && !composer && !!props.placeholder;
   const stroke = composer && !(focused || error) ? 1 : 2;
   const capped = compactMultiline && contentHeight > Math.ceil(3 * line) + 22;
   const titleHeight = capped
     ? Math.ceil(3 * line) + stroke
-    : Math.max(48, Math.ceil(line) + 22, contentHeight);
+    : Math.max(48, Math.ceil(line) + 22, contentHeight, measureExample ? exampleHeight : 0);
   return (
     <View
       ref={wrapper}
+      onLayout={
+        grouped
+          ? (event) => {
+              group.current.height = event.nativeEvent.layout.height;
+            }
+          : undefined
+      }
       style={[
         { gap: space.xs },
         composer && {
@@ -513,6 +545,23 @@ export function Field({
           {required ? t('field_required_label', { label }) : label}
         </Copy>
       )}
+      {/* Android reports the typed text height without the hint. Reserve its
+          wrapped height throughout editing to keep the first keystroke steady. */}
+      {measureExample && (
+        <Text
+          aria-hidden
+          importantForAccessibility="no"
+          pointerEvents="none"
+          onLayout={(event) => setExampleHeight(Math.ceil(event.nativeEvent.layout.height))}
+          style={[
+            styles.input,
+            inputText,
+            { lineHeight, position: 'absolute', left: 0, right: 0, opacity: 0 },
+          ]}
+        >
+          {props.placeholder}
+        </Text>
+      )}
       <SheetTextInput
         ref={inputRef}
         accessibilityLabel={required ? t('field_required_label', { label }) : label}
@@ -520,12 +569,25 @@ export function Field({
         {...textSelection(colors)}
         underlineColorAndroid="transparent"
         {...props}
+        onLayout={
+          grouped
+            ? (event) => {
+                const { y, height } = event.nativeEvent.layout;
+                group.current.inputCenter = y + height / 2;
+                props.onLayout?.(event);
+              }
+            : props.onLayout
+        }
         placeholder={composer && Math.max(scale, fontScale) >= 1.6 ? label : props.placeholder}
         onContentSizeChange={
           props.multiline && (foundation || compactMultiline) ? resize : props.onContentSizeChange
         }
         onFocus={(event) => {
           rememberConfirmationFocus(event.currentTarget);
+          if (grouped && focusedGroupRef) {
+            group.current.field = event.nativeEvent.target;
+            focusedGroupRef.current = group.current;
+          }
           setFocused(true);
           // The Android observer follows the actual caret and IME on screen.
           // A second measurement during the sheet slide can scroll past it.
@@ -533,6 +595,7 @@ export function Field({
           props.onFocus?.(event);
         }}
         onBlur={(event) => {
+          if (focusedGroupRef?.current === group.current) focusedGroupRef.current = null;
           setFocused(false);
           props.onBlur?.(event);
         }}
@@ -556,8 +619,7 @@ export function Field({
                 : 48,
             ...(compactMultiline ? { height: titleHeight, lineHeight } : {}),
             ...(capped ? { paddingVertical: 0, marginVertical: 10 } : {}),
-            fontSize: typography.body * scale,
-            ...textMetrics(typography.body, scale),
+            ...inputText,
           },
           composer && {
             paddingHorizontal: 0,
@@ -585,6 +647,7 @@ export function Field({
           </Text>
         </View>
       )}
+      {children && <View style={{ marginTop: space.xs }}>{children}</View>}
     </View>
   );
 }
@@ -635,6 +698,7 @@ export function PickerField({
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={(event) => {
+          Keyboard.dismiss();
           rememberConfirmationFocus(event.currentTarget);
           onPress();
         }}
@@ -1680,7 +1744,6 @@ type SheetProps<Item> = PropsWithChildren<{
   visible: boolean;
   onClose: () => void;
   onBack?: () => void;
-  childPage?: boolean;
   footer?: ReactNode;
   overflowActions?: ReactNode;
   returnFocusRef?: RefObject<View | null>;
@@ -1745,7 +1808,6 @@ function SheetWindow<Item>({
   closeLabel,
   onClose,
   onBack,
-  childPage = false,
   children,
   footer,
   overflowActions,
@@ -1764,28 +1826,30 @@ function SheetWindow<Item>({
   // Always read the underlying palette when a sheet opens from a pressed row.
   const colors = useContainedColors(foundation?.colors);
   const heading = useRef<Text>(null);
-  // An in-place child can share its parent’s window and dismissal gesture.
-  const nested = !!useContext(SheetBodyContext) || childPage;
+  const parent = useContext(SheetBodyContext);
+  const fullScreen = fullHeight && !parent;
   const { isFocused } = useRouteFocus();
   const onExited = useContext(SheetExit);
   useLayoutEffect(() => launcherDraft.holdSheet(), []);
   useAppearanceHold(true);
   const { height, fontScale } = useWindowDimensions();
-  const expanded = !fullHeight && (height < 580 || Math.max(fontScale, scale) >= 1.6);
+  const largeText = Math.max(fontScale, scale) >= 1.6;
+  const expanded = !fullScreen && (height < 580 || largeText);
+  const { reveal, top } = sheetFrame(height, largeText, parent ? parent.depth + 1 : 0);
   const { header, scrollingTitle } = useSheetHeader({
     title,
     actions,
     ink: colors.ink,
     heading,
     canScroll: !virtualList,
-    onBack: nested ? (onBack ?? onClose) : undefined,
+    onBack: parent ? (onBack ?? onClose) : undefined,
     onClose,
     closeLabel: closeLabel ?? t('close_named_sheet', { title }),
   });
   // Switching between lists of different lengths must not move the source controls.
   // With very little vertical room they scroll with the choices instead.
   const fill = fullHeight || !!pickerTabs;
-  const fixedHeader = fullHeight ? (
+  const fixedHeader = fullScreen ? (
     <AppBar title={title} onBack={onBack ?? onClose} actions={actions} heading={heading} />
   ) : pickerTabs && !expanded ? (
     <View style={{ paddingBottom: space.md }}>
@@ -1820,24 +1884,29 @@ function SheetWindow<Item>({
           >
             <GestureHandlerRootView>
               <SafeAreaView
-                edges={expanded ? ['top'] : []}
+                edges={expanded || parent ? ['top'] : []}
                 accessibilityElementsHidden={covered}
                 importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
                 pointerEvents={covered ? 'none' : 'auto'}
-                style={{ flex: 1, justifyContent: 'flex-end' }}
+                style={{
+                  flex: 1,
+                  justifyContent: 'flex-end',
+                  paddingTop: parent ? top : 0,
+                }}
               >
                 <SheetSurface
                   header={fixedHeader}
-                  gripColor={fullHeight ? undefined : colors.dot}
+                  gripColor={fullScreen ? undefined : colors.dot}
+                  reveal={reveal}
                   backdropLabel={t('m_48845bff334a')}
                   onClose={onClose}
                   onExited={onExited}
                   covered={covered}
                   reduced={reduced}
-                  edges={fullHeight ? ['top', 'left', 'right'] : ['left', 'right']}
+                  edges={fullScreen ? ['top', 'left', 'right'] : ['left', 'right']}
                   style={{
                     ...readingColumn,
-                    maxHeight: fullHeight || expanded ? '100%' : '88%',
+                    maxHeight: parent || fullScreen || expanded ? '100%' : '88%',
                     flex: fill ? 1 : undefined,
                     flexShrink: 1,
                     backgroundColor: colors.surface,
@@ -1847,7 +1916,11 @@ function SheetWindow<Item>({
                     fill={fill}
                     footer={footer}
                     inlineFooter={
-                      overflowActions ? { when: 'overflow', actions: overflowActions } : undefined
+                      overflowActions
+                        ? { when: 'overflow', actions: overflowActions }
+                        : purpose === 'form' && footer
+                          ? { when: 'keyboard', actions: footer }
+                          : undefined
                     }
                     scrollResetToken={scrollResetToken}
                     contentStyle={
@@ -1869,8 +1942,8 @@ function SheetWindow<Item>({
                     }
                     virtualList={virtualList}
                   >
-                    {!fullHeight && scrollingTitle}
-                    {(expanded || fullHeight) && pickerTabs}
+                    {!fullScreen && scrollingTitle}
+                    {(expanded || fullScreen) && pickerTabs}
                     {children}
                   </FormViewport>
                 </SheetSurface>
@@ -1885,6 +1958,7 @@ function SheetWindow<Item>({
 
 type SelectionRowProps = {
   label: string;
+  buttonRef?: Ref<View>;
   description?: string;
   selected: boolean;
   onPress: () => void;
@@ -1928,6 +2002,7 @@ function OptionLabel({
 function SelectionRow({
   role,
   label,
+  buttonRef,
   description,
   selected,
   onPress,
@@ -1963,6 +2038,7 @@ function SelectionRow({
       }}
     >
       <RowPressable
+        ref={buttonRef}
         tonal={isSheet(surface) || selected}
         disabled={disabled}
         accessibilityRole={role}

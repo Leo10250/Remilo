@@ -20,7 +20,7 @@ import { readingColumn } from './app-bar';
 import { FormViewport } from './form-viewport';
 import { useContainedColors } from './contained-style';
 import { useReducedMotion } from './motion';
-import { SheetSurface } from './sheet-surface';
+import { SheetSurface, sheetFrame, type SheetRouteLink } from './sheet-surface';
 import { confirmations } from './confirmation-state';
 import { useRouteFocus } from './route-focus';
 import { useFontScaleOverride } from './theme';
@@ -29,9 +29,16 @@ import { space } from './tokens';
 const SheetFooter =
   Platform.OS === 'android' ? requireNativeView<ViewProps>('RemiloFormGeometry', 'Footer') : View;
 
+const RouteStack = createContext<SheetRouteLink['stack'] | null>(null);
+
+export function SheetRouteStack({ children }: PropsWithChildren) {
+  const [stack] = useState<SheetRouteLink['stack']>(() => new Map());
+  return <RouteStack.Provider value={stack}>{children}</RouteStack.Provider>;
+}
+
 const RouteMotion = createContext<{
   progress: SharedValue<number>;
-  nested: boolean;
+  link?: SheetRouteLink;
   leave: (action: NavigationAction) => void;
   finish?: () => void;
 } | null>(null);
@@ -45,9 +52,13 @@ export function SheetRoute({
   const navigation = useNavigation();
   const { focused } = useRouteFocus();
   const { key } = useRoute();
+  const stack = useContext(RouteStack);
   const routes = navigation.getState()?.routes ?? [];
-  const previous = routes[routes.findIndex((route) => route.key === key) - 1];
-  const nested = !!previous && sheetRoutes.includes(previous.name);
+  const index = routes.findIndex((route) => route.key === key);
+  let depth = 0;
+  while (index > depth && sheetRoutes.includes(routes[index - depth - 1].name)) depth++;
+  const parentKey = depth ? routes[index - 1].key : undefined;
+  const link = stack ? { stack, key, parentKey, depth } : undefined;
   const reduced = useReducedMotion();
   const progress = useSharedValue(reduced ? 0 : 1);
   const [pending, setPending] = useState<NavigationAction>();
@@ -67,9 +78,9 @@ export function SheetRoute({
         }
       : undefined;
   return (
-    <RouteMotion.Provider value={{ progress, leave, finish, nested }}>
+    <RouteMotion.Provider value={{ progress, leave, finish, link }}>
       <View
-        style={{ flex: 1, opacity: focused ? 1 : 0 }}
+        style={{ flex: 1 }}
         pointerEvents={focused ? 'auto' : 'none'}
         accessibilityElementsHidden={!focused}
         importantForAccessibility={focused ? 'auto' : 'no-hide-descendants'}
@@ -119,7 +130,7 @@ export function RouteSheet({
   footer,
   actions,
   editor = false,
-  inset = 20,
+  inset,
   scrollKey,
   children,
 }: PropsWithChildren<{
@@ -144,11 +155,18 @@ export function RouteSheet({
   const safeArea = useSafeAreaInsets();
   const { height, fontScale } = useWindowDimensions();
   const scale = Math.max(fontScale, useFontScaleOverride());
+  const depth = motion?.link?.depth ?? 0;
+  const { reveal, top } = sheetFrame(
+    height,
+    scale >= 1.6,
+    depth,
+    !editor && height < 580 ? space.xs : inset,
+  );
   const { header, scrollingTitle } = useSheetHeader({
     title,
     actions,
     ink: colors.ink,
-    onBack: motion?.nested ? onClose : undefined,
+    onBack: depth ? onClose : undefined,
     onClose,
     closeLabel: t('p7_close_sheet'),
   });
@@ -165,6 +183,8 @@ export function RouteSheet({
       >
         <SheetSurface
           routeProgress={motion?.progress}
+          routeLink={motion?.link}
+          reveal={reveal}
           anchoredTop={editor}
           onExited={motion?.finish}
           covered={covered}
@@ -175,7 +195,7 @@ export function RouteSheet({
           style={{
             ...readingColumn,
             // The title stays anchored as the keyboard takes space from the scroll area.
-            marginTop: scale >= 1.6 || (!editor && height < 580) ? space.xs : inset,
+            marginTop: top,
             flex: editor ? 1 : undefined,
             flexShrink: 1,
             overflow: 'hidden',
@@ -185,21 +205,7 @@ export function RouteSheet({
           <FormViewport
             fill={editor}
             footer={footer && <SheetFooter>{footer}</SheetFooter>}
-            inlineFooter={
-              editor && footer
-                ? {
-                    when: 'keyboard',
-                    // The action bar already supplies its own side and bottom insets.
-                    actions: (
-                      <View
-                        style={{ marginHorizontal: -space.gutter, marginBottom: -space.gutter }}
-                      >
-                        {footer}
-                      </View>
-                    ),
-                  }
-                : undefined
-            }
+            inlineFooter={editor && footer ? { when: 'keyboard', actions: footer } : undefined}
             scrollKey={scrollKey}
             contentStyle={{
               flexGrow: editor ? 1 : 0,

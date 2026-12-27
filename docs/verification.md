@@ -161,10 +161,25 @@ the scope, reversible move and permanent deletion confirmations. Cancel twice
 and check that focus returns to the footer and then the initiating control.
 Open Add from each root. On Android check title focus and Save during keyboard
 entry and dismissal, with motion enabled and reduced. Check that typing the
-first letter leaves the date and time fields in place. At 200% text on a
-short display, also check the first keyboard opening with a font-size notice.
-Type and backspace without tapping the field again. Scroll to Save, then
-hide the keyboard and verify that Save returns to the bottom of the editor.
+first letter leaves the date and time fields in place. With the keyboard open,
+try Date, Time, All day, an alert mode and a disclosure. Each should respond
+to one tap and dismiss the keyboard. Switch inputs, scroll the form and use
+keyboard Done separately. Verify that only Save submits the draft.
+Open Custom repeat, then Frequency. Close one level at a time, then apply a
+custom interval and check the reminder draft. For Postpone, choose a preset,
+open Custom and return. Check that the selected time and scroll position
+survive, and that submitting a custom time changes the next alert once.
+With a reminder title entered, open Make a routine, then Add exercise and the
+image picker. Each child should leave its parent visible and dimmed. Dismiss
+one level at a time and check focus, draft values and scroll position. Change
+both units inline with the keyboard open. Check that the field and choices
+stay above Done when space allows. Finish the exercise and reopen it to
+verify both targets.
+At 200% text on a short display, check that the examples in Additional
+target and Description wrap fully and typing the first letter keeps the
+field steady. Also check the first keyboard opening with a font-size notice.
+Type and backspace without tapping the field again. Drag to scroll and verify
+that the keyboard hides and Save returns to the bottom of the editor.
 Use `reviewScene=plain` with `reviewBrightness=light`, `dark` or `system`.
 `reviewQuickAdd=1` simulates an incoming shortcut during startup. In a
 controlled preview, call the event detail's `quickAdd()` to simulate another
