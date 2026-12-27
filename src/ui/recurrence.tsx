@@ -69,7 +69,8 @@ export function RepeatForm({
 }) {
   'use no memo';
   const t = useTranslation();
-  const trigger = useRef<View>(null);
+  const trigger = useRef<View>(null),
+    customTrigger = useRef<View>(null);
   const { repeatTiming, eventRange } = useTimeFormatting();
   const colors = useTheme(),
     [open, setOpen] = useState(false),
@@ -198,6 +199,11 @@ export function RepeatForm({
               : null;
   const noAlert = previewDraft.mode === 'None';
   const showEvent = !noAlert && hasSeparateEvent(editorDraft(previewDraft));
+  const closeCustom = () => {
+    if (busy) return;
+    setCustom(false);
+    setMessage('');
+  };
   const openCustom = () => {
     const next = cleanRepeat(value ?? base);
     setRule(next);
@@ -224,6 +230,13 @@ export function RepeatForm({
         : rule.frequency === 'yearly'
           ? t('m_1c50993b009c')
           : t('m_168374334431');
+  // Keep each native control mounted while its rule is being applied.
+  const lock = {
+    collapsable: false,
+    pointerEvents: busy ? 'none' : 'auto',
+    importantForAccessibility: busy ? 'no-hide-descendants' : 'auto',
+    accessibilityElementsHidden: busy,
+  } as const;
   return (
     <>
       <SettingRow
@@ -235,26 +248,72 @@ export function RepeatForm({
         disabled={disabled || busy}
         onPress={() => {
           if (disabled || busy) return;
-          Keyboard.dismiss();
           setCustom(false);
           setMessage('');
           setOpen(true);
         }}
       />
       <Sheet
-        purpose={custom ? 'form' : 'picker'}
-        title={custom ? t('m_78f1813922c0') : t('m_b6b7a0065808')}
+        purpose="picker"
+        title={t('m_b6b7a0065808')}
         visible={open}
         returnFocusRef={trigger}
         onClose={close}
-        onBack={() => {
-          if (!busy) {
-            if (custom) setCustom(false);
-            else close();
-          }
-        }}
-        footer={
-          custom ? (
+      >
+        <View {...lock}>
+          <ConnectedGroup radioGroup>
+            <Choice
+              label={t('m_621d129ab80a')}
+              selected={!value}
+              onPress={() => void apply(undefined)}
+            />
+            <Choice
+              label={t('m_c4e42b974c33')}
+              selected={preset('daily')}
+              onPress={() => quick('daily')}
+            />
+            <Choice
+              label={t('m_6f4b602bb529')}
+              selected={preset('weekly', [1, 2, 3, 4, 5])}
+              onPress={() => quick('weekly', [1, 2, 3, 4, 5])}
+            />
+            <Choice
+              label={t('m_73088c2d4cbd') + dayNames[weekday - 1]}
+              selected={preset('weekly')}
+              onPress={() => quick('weekly')}
+            />
+            <Choice
+              label={t('m_24859dc0201b')}
+              selected={preset('monthlyDay')}
+              onPress={() => quick('monthlyDay')}
+            />
+            <Choice
+              label={t('m_828ca0e45f14')}
+              selected={preset('yearly')}
+              onPress={() => quick('yearly')}
+            />
+            <Choice
+              label={t('m_78f1813922c0')}
+              buttonRef={customTrigger}
+              selected={customSelected}
+              description={value ? repeatLabel(value) : t('m_1fe6aa5476c4')}
+              onPress={openCustom}
+            />
+          </ConnectedGroup>
+        </View>
+        {!custom && busy && (
+          <DelayedProgress>
+            <ActionFeedback loading message={t('m_29080326dd40')} />
+          </DelayedProgress>
+        )}
+        {!custom && !!message && <ActionFeedback message={message} tone="danger" />}
+        <Sheet
+          purpose="form"
+          title={t('m_78f1813922c0')}
+          visible={custom}
+          returnFocusRef={customTrigger}
+          onClose={closeCustom}
+          footer={
             <BottomActionBar>
               <View style={{ flex: 1, gap: 8 }}>
                 {!!message && <ActionFeedback message={message} tone="danger" />}
@@ -274,62 +333,14 @@ export function RepeatForm({
                   label={t('m_f0714b3053e2')}
                   variant="outlined"
                   disabled={busy}
-                  onPress={() => setCustom(false)}
+                  onPress={closeCustom}
                 />
               </View>
             </BottomActionBar>
-          ) : undefined
-        }
-      >
-        {/* Applying a repeat must not reparent the sheet's native controls. */}
-        <View
-          collapsable={false}
-          pointerEvents={busy ? 'none' : 'auto'}
-          importantForAccessibility={busy ? 'no-hide-descendants' : 'auto'}
-          accessibilityElementsHidden={busy}
-          style={{ gap: custom ? 12 : 4 }}
+          }
         >
-          {!custom ? (
-            <ConnectedGroup radioGroup>
-              <Choice
-                label={t('m_621d129ab80a')}
-                selected={!value}
-                onPress={() => void apply(undefined)}
-              />
-              <Choice
-                label={t('m_c4e42b974c33')}
-                selected={preset('daily')}
-                onPress={() => quick('daily')}
-              />
-              <Choice
-                label={t('m_6f4b602bb529')}
-                selected={preset('weekly', [1, 2, 3, 4, 5])}
-                onPress={() => quick('weekly', [1, 2, 3, 4, 5])}
-              />
-              <Choice
-                label={t('m_73088c2d4cbd') + dayNames[weekday - 1]}
-                selected={preset('weekly')}
-                onPress={() => quick('weekly')}
-              />
-              <Choice
-                label={t('m_24859dc0201b')}
-                selected={preset('monthlyDay')}
-                onPress={() => quick('monthlyDay')}
-              />
-              <Choice
-                label={t('m_828ca0e45f14')}
-                selected={preset('yearly')}
-                onPress={() => quick('yearly')}
-              />
-              <Choice
-                label={t('m_78f1813922c0')}
-                selected={customSelected}
-                description={value ? repeatLabel(value) : t('m_1fe6aa5476c4')}
-                onPress={openCustom}
-              />
-            </ConnectedGroup>
-          ) : (
-            <>
+          {custom && (
+            <View {...lock} style={{ gap: 12 }}>
               <SelectRow
                 label={t('m_16b6668d9831')}
                 value={rule.frequency}
@@ -359,13 +370,14 @@ export function RepeatForm({
                           accessibilityLabel={name}
                           aria-checked={selected}
                           accessibilityState={{ checked: selected }}
-                          onPress={() =>
+                          onPress={() => {
+                            Keyboard.dismiss();
                             patch({
                               weekdays: selected
                                 ? rule.weekdays?.filter((day) => day !== index + 1)
                                 : [...(rule.weekdays ?? []), index + 1].sort(),
-                            })
-                          }
+                            });
+                          }}
                           style={({ pressed }) => ({
                             flex: 1,
                             minWidth: 48,
@@ -571,15 +583,9 @@ export function RepeatForm({
                   )
                 )}
               </Group>
-            </>
+            </View>
           )}
-        </View>
-        {!custom && busy && (
-          <DelayedProgress>
-            <ActionFeedback loading message={t('m_29080326dd40')} />
-          </DelayedProgress>
-        )}
-        {!custom && !!message && <ActionFeedback message={message} tone="danger" />}
+        </Sheet>
       </Sheet>
     </>
   );

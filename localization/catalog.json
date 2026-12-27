@@ -755,9 +755,10 @@
       "en": "Time unit",
       "zh-Hans": "时间单位"
     },
-    "exercise_unit_label": {
-      "en": "Unit",
-      "zh-Hans": "单位"
+    "routine_discard_hint": {
+      "en": "Changes to this routine haven’t been saved.",
+      "zh-Hans": "这份日常计划有未保存的更改。",
+      "context": "Discard confirmation for the whole routine editor, which can be open above a separate reminder draft."
     },
     "routine_alert_scope": {
       "en": "One alert for the routine on each scheduled day.",

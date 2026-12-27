@@ -1101,10 +1101,7 @@ function EditorForm({
               label={t('additional_details')}
               value={t(hasInformation(draft) ? 'additional_present' : 'additional_add')}
               disabled={frozen}
-              onPress={() => {
-                Keyboard.dismiss();
-                setFactsOpen(true);
-              }}
+              onPress={() => setFactsOpen(true)}
             />
           </ConnectedGroup>
           {invalidInterval && <ActionFeedback tone="danger" message={t('details_invalid')} />}

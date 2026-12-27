@@ -316,7 +316,11 @@ days above three when a full week cannot fit comfortably in one row.
 Brief confirmations use the opaque dialog. Commands, pickers, filter forms and
 rich reviews share a content-sized sheet with one grip, header, dimming layer and
 active focus scope. Give top-level sheets Close and nested pages leading Back.
-Keep the parent draft and scroll position while the child is visible.
+Keep the parent visible and dimmed, with its draft and scroll position intact.
+Only the top sheet receives touches and accessibility focus. Shade each covered
+panel once. Leave room for the parent heading above a tall child, reducing the
+gap on short screens and at large text sizes. If the child would cover a short
+parent, lift that panel just enough to show its top edge.
 On every bottom sheet, the fixed header shares the grip's drag area. A downward
 pull in the body moves the same surface when it starts at the top of the content
 and outside a text field. Preserve scrolling, text selection and ordinary taps.
@@ -361,6 +365,13 @@ Close or Back, one scrollable form and a persistent Save above the keyboard.
 Anchor the heading and title field at the top of the editor. Let the keyboard
 reduce the scrollable area while the footer follows its edge. When there is
 too little room for even one input row, let Save scroll with the form.
+Keep the keyboard open when moving between text inputs. Dismiss it on a
+background tap, deliberate form scroll or non-text action. Run the action
+on that same tap. Keyboard Done on the title ends typing without saving.
+Keep time and weight units inline with their exercise fields using the shared
+segmented radio control. Keep the field and its choices visible together above
+the keyboard when they fit. Prioritize the cursor when space is tight. Stack
+the choices when their labels need more space.
 Use the same contrasting connected rows inside editors for related destinations,
 switches and editable exercises. Keep text inputs and static explanations outside
 these groups. Outline editable date and time fields and leave fixed dates as text.

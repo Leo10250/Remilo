@@ -35,6 +35,8 @@ import {
 import { modeLabel } from '../domain/presentation';
 import { useFontScaleOverride, useTheme } from './theme';
 import { SheetPresence } from './sheet-presence';
+import { useReducedMotion } from './motion';
+import { useModalReturnFocus } from './route-focus';
 import { useTimeFormatting } from './time-display';
 import { exerciseTargetText } from '../domain/exercise-target';
 import { ExerciseTargetFieldsView, type ExerciseFormHandle } from './exercise-target-fields';
@@ -344,6 +346,8 @@ export function RoutineExerciseForm({
 }) {
   const t = useTranslation(),
     illustration = getExerciseIllustration(exercise.illustration);
+  const imageTrigger = useRef<View>(null);
+  useModalReturnFocus(imageOpen, imageTrigger, undefined, useReducedMotion());
   return (
     <View style={{ gap: 12 }}>
       <Field
@@ -356,6 +360,8 @@ export function RoutineExerciseForm({
         maxLength={200}
         multiline
         compactMultiline
+        submitBehavior="blurAndSubmit"
+        enterKeyHint="done"
         editable={!disabled}
         onChangeText={(name) => onChange({ name })}
       />
@@ -380,6 +386,7 @@ export function RoutineExerciseForm({
       />
       <ConnectedGroup>
         <SettingRow
+          buttonRef={imageTrigger}
           intent="picker"
           label={t('exercise_image')}
           icon="image"
@@ -393,10 +400,7 @@ export function RoutineExerciseForm({
                   ? t('routine_illustration_unavailable')
                   : t('exercise_image_hint')
           }
-          onPress={() => {
-            Keyboard.dismiss();
-            onImageOpenChange(true);
-          }}
+          onPress={() => onImageOpenChange(true)}
         />
       </ConnectedGroup>
       <SheetPresence>

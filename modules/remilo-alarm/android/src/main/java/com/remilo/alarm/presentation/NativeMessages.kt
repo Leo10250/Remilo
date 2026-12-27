@@ -115,7 +115,7 @@ object NativeMessages {
   fun exercise_reps(): L10n.Message = L10n.Message("exercise_reps")
   fun exercise_time(): L10n.Message = L10n.Message("exercise_time")
   fun exercise_unit(): L10n.Message = L10n.Message("exercise_unit")
-  fun exercise_unit_label(): L10n.Message = L10n.Message("exercise_unit_label")
+  fun routine_discard_hint(): L10n.Message = L10n.Message("routine_discard_hint")
   fun routine_alert_scope(): L10n.Message = L10n.Message("routine_alert_scope")
   fun routine_no_alert_scope(): L10n.Message = L10n.Message("routine_no_alert_scope")
   fun exercise_seconds(): L10n.Message = L10n.Message("exercise_seconds")

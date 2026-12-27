@@ -1,5 +1,5 @@
 import { useState, type Ref } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Pressable, View, useWindowDimensions } from 'react-native';
 import {
   containedLayout as layout,
   ContainedText,
@@ -79,7 +79,10 @@ export function SegmentPicker<T extends string>({
             onPressIn={
               !disabled && !selected && onPrepare ? () => onPrepare(entry.value) : undefined
             }
-            onPress={() => onChange(entry.value)}
+            onPress={() => {
+              if (!tabs) Keyboard.dismiss();
+              onChange(entry.value);
+            }}
             onFocus={() => setFocused(entry.value)}
             onBlur={() => setFocused(null)}
             style={() => ({
